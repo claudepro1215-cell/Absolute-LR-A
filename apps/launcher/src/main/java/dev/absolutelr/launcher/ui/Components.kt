@@ -1,0 +1,243 @@
+package dev.absolutelr.launcher.ui
+
+import android.graphics.Rect
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.absolutelr.design.Lr
+import dev.absolutelr.design.LrSpacing
+import dev.absolutelr.design.LrText
+import dev.absolutelr.design.lrPressable
+import dev.absolutelr.launcher.data.AppEntry
+import dev.absolutelr.launcher.data.AppRepository
+import java.util.Locale
+
+internal val LabelShadow = Shadow(color = Color(0x99000000), offset = Offset(0f, 1f), blurRadius = 6f)
+
+/** Icon from the cache when present (first frame), otherwise decoded off the main thread. */
+@Composable
+internal fun AppIconImage(entry: AppEntry, repo: AppRepository, size: Dp, modifier: Modifier = Modifier) {
+    val shape = LocalIconShape.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val bitmap by produceState(initialValue = repo.cachedIcon(entry, px, shape), entry.key, px, shape) {
+        if (value == null) value = repo.icon(entry, px, shape)
+    }
+    Box(modifier.size(size)) {
+        val b = bitmap
+        if (b != null) {
+            Image(bitmap = b, contentDescription = null, modifier = Modifier.fillMaxSize())
+        } else {
+            // placeholder in the final silhouette: no layout jump when the icon arrives
+            Box(Modifier.fillMaxSize().clip(shapeFor(shape, size)).background(Lr.colors.surfaceRaised.copy(alpha = 0.55f)))
+        }
+    }
+}
+
+/** Grid tile: icon + optional label. Reports its bounds for the clip-reveal launch. */
+@Composable
+internal fun AppTile(
+    entry: AppEntry,
+    repo: AppRepository,
+    iconSize: Dp,
+    showLabel: Boolean,
+    onOpen: (AppEntry, Rect?) -> Unit,
+    onLongPress: (AppEntry) -> Unit,
+    modifier: Modifier = Modifier,
+    shadow: Boolean = false,
+) {
+    val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Column(
+        modifier = modifier
+            .lrPressable(role = Role.Button, onLongClick = { onLongPress(entry) }, onClick = { onOpen(entry, coords[0]?.toRect()) })
+            .padding(vertical = LrSpacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AppIconImage(entry, repo, iconSize, Modifier.onPlaced { coords[0] = it })
+        if (showLabel) {
+            Spacer(Modifier.height(6.dp))
+            LrText(
+                entry.label,
+                style = if (shadow) Lr.type.caption.copy(shadow = LabelShadow) else Lr.type.caption,
+                color = Lr.colors.textPrimary.copy(alpha = 0.92f),
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            )
+        }
+    }
+}
+
+/** List row (drawer list, favourites list, search): icon + name, generous touch target. */
+@Composable
+internal fun AppListRow(
+    entry: AppEntry,
+    repo: AppRepository,
+    iconSize: Dp,
+    onOpen: (AppEntry, Rect?) -> Unit,
+    onLongPress: (AppEntry) -> Unit,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
+    showIcon: Boolean = true,
+    shadow: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .onPlaced { coords[0] = it }
+            .lrPressable(role = Role.Button, onLongClick = { onLongPress(entry) }, onClick = { onOpen(entry, coords[0]?.toRect()) })
+            .padding(horizontal = LrSpacing.l, vertical = if (large) 9.dp else 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showIcon) {
+            AppIconImage(entry, repo, iconSize)
+            Spacer(Modifier.width(if (large) 16.dp else 14.dp))
+        }
+        val style = if (large) Lr.type.title.copy(fontSize = Lr.type.title.fontSize * 0.86f) else Lr.type.body.copy(fontSize = Lr.type.body.fontSize * 1.08f)
+        LrText(
+            entry.label,
+            style = if (shadow) style.copy(shadow = LabelShadow) else style,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        trailing?.invoke()
+    }
+}
+
+/** Folder plate with up to four miniature icons, same footprint as one icon. */
+@Composable
+internal fun FolderPlate(apps: List<AppEntry>, repo: AppRepository, size: Dp) {
+    val shape = LocalIconShape.current
+    val mini = (size - size * 0.28f) / 2
+    Box(
+        Modifier.size(size).clip(shapeFor(shape, size)).background(Lr.colors.surface.copy(alpha = 0.82f)).padding(size * 0.1f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(size * 0.06f)) {
+            apps.take(4).chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(size * 0.06f)) {
+                    pair.forEach { AppIconImage(it, repo, mini) }
+                    if (pair.size == 1) Spacer(Modifier.size(mini))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FolderTile(
+    name: String, apps: List<AppEntry>, repo: AppRepository, iconSize: Dp, showLabel: Boolean,
+    onOpen: () -> Unit, onLongPress: () -> Unit, modifier: Modifier = Modifier, shadow: Boolean = false,
+) {
+    Column(
+        modifier.lrPressable(role = Role.Button, onLongClick = onLongPress, onClick = onOpen).padding(vertical = LrSpacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        FolderPlate(apps, repo, iconSize)
+        if (showLabel) {
+            Spacer(Modifier.height(6.dp))
+            LrText(
+                name, style = if (shadow) Lr.type.caption.copy(shadow = LabelShadow) else Lr.type.caption, maxLines = 1,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun FolderRow(
+    name: String, apps: List<AppEntry>, repo: AppRepository, iconSize: Dp, onOpen: () -> Unit, onLongPress: () -> Unit,
+    large: Boolean, showIcon: Boolean, shadow: Boolean,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .lrPressable(role = Role.Button, onLongClick = onLongPress, onClick = onOpen)
+            .padding(horizontal = LrSpacing.l, vertical = if (large) 9.dp else 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showIcon) {
+            FolderPlate(apps, repo, iconSize)
+            Spacer(Modifier.width(16.dp))
+        }
+        val style = if (large) Lr.type.title.copy(fontSize = Lr.type.title.fontSize * 0.86f) else Lr.type.body
+        LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, modifier = Modifier.weight(1f))
+        LrText("${apps.size}", style = Lr.type.caption.copy(shadow = if (shadow) LabelShadow else null), color = Lr.colors.textTertiary)
+    }
+}
+
+/** Continuous setting with a value readout; drag or tap anywhere on the track. */
+@Composable
+internal fun LrSlider(value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, format: (Float) -> String, modifier: Modifier = Modifier) {
+    val accent = Lr.colors.accent
+    val current by rememberUpdatedState(value)
+    val change by rememberUpdatedState(onChange)
+    val span = range.endInclusive - range.start
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Canvas(
+            Modifier
+                .weight(1f)
+                .height(32.dp)
+                .pointerInput(range) {
+                    detectTapGestures { p -> change((range.start + p.x / size.width * span).coerceIn(range)) }
+                }
+                .pointerInput(range) {
+                    detectHorizontalDragGestures { ch, dx ->
+                        ch.consume()
+                        change((current + dx / size.width * span).coerceIn(range))
+                    }
+                },
+        ) {
+            val y = size.height / 2
+            val x = (value - range.start) / span * size.width
+            drawLine(Color.White.copy(alpha = 0.16f), Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), StrokeCap.Round)
+            drawLine(accent, Offset(0f, y), Offset(x, y), 4.dp.toPx(), StrokeCap.Round)
+            drawCircle(Color.White, 9.dp.toPx(), Offset(x, y))
+        }
+        Spacer(Modifier.width(LrSpacing.s))
+        LrText(format(value), style = Lr.type.numeric, modifier = Modifier.width(52.dp), textAlign = TextAlign.End)
+    }
+}
+
+internal fun pct(v: Float) = String.format(Locale.ROOT, "%d %%", (v * 100).toInt())
+
+internal fun LayoutCoordinates.toRect(): Rect? {
+    if (!isAttached) return null
+    val b = boundsInWindow()
+    return Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
+}

@@ -15,7 +15,7 @@ android {
         minSdk = 33
         targetSdk = 35
         versionCode = 1
-        versionName = "0.2.0"
+        versionName = "1.0.0"
     }
 
     buildTypes {
@@ -41,5 +41,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.android)
+    // Installs the bundled baseline profile at install time: hot code is AOT-compiled (faster cold start, less jank).
+    implementation(libs.androidx.profileinstaller)
     testImplementation(libs.junit)
 }

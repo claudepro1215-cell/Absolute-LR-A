@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
@@ -40,7 +41,11 @@ data class AppEntry(
     /** Declared as a game in its manifest. Feeds LR Gaming's library later. */
     val isGame: Boolean,
     val isWorkProfile: Boolean,
-)
+    /** Automatic category (see [AppCategories]). */
+    val autoCategory: String,
+) {
+    val packageName: String get() = component.packageName
+}
 
 /**
  * Talks to LauncherApps only (the supported launcher API): no QUERY_ALL_PACKAGES,
@@ -98,6 +103,7 @@ class AppRepository(private val context: Context) {
                     user = user,
                     isGame = info.applicationInfo.category == ApplicationInfo.CATEGORY_GAME,
                     isWorkProfile = user != me,
+                    autoCategory = AppCategories.auto(cn.packageName, info.applicationInfo.category),
                 )
             }
         }
@@ -123,8 +129,8 @@ class AppRepository(private val context: Context) {
             val bmp = try {
                 when (shape) {
                     IconShape.SYSTEM -> info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-                    IconShape.LR -> {
-                        val shaped = IconShaper.render(info.getIcon(densityDpi), sizePx)
+                    else -> {
+                        val shaped = IconShaper.render(info.getIcon(densityDpi), sizePx, shape)
                         if (entry.isWorkProfile) {
                             pm.getUserBadgedIcon(BitmapDrawable(context.resources, shaped), entry.user)
                                 .toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
@@ -156,6 +162,54 @@ class AppRepository(private val context: Context) {
     } catch (e: Exception) {
         Log.w(TAG, "App info failed for ${entry.key}", e)
         false
+    }
+
+    // ---------------------------------------------------------- shortcuts (needs the default-launcher role)
+
+    fun canUseShortcuts(): Boolean = runCatching { launcherApps.hasShortcutHostPermission() }.getOrDefault(false)
+
+    suspend fun shortcuts(entry: AppEntry): List<ShortcutInfo> = withContext(Dispatchers.IO) {
+        if (!canUseShortcuts()) return@withContext emptyList()
+        runCatching {
+            val q = LauncherApps.ShortcutQuery()
+                .setPackage(entry.packageName)
+                .setActivity(entry.component)
+                .setQueryFlags(
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
+                )
+            launcherApps.getShortcuts(q, entry.user).orEmpty()
+                .filter { it.isEnabled }
+                .sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank }))
+                .take(5)
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun shortcutIcon(s: ShortcutInfo, sizePx: Int): ImageBitmap? = withContext(Dispatchers.IO) {
+        runCatching { launcherApps.getShortcutIconDrawable(s, densityDpi)?.toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)?.asImageBitmap() }.getOrNull()
+    }
+
+    fun startShortcut(s: ShortcutInfo): Boolean = try {
+        launcherApps.startShortcut(s, null, null)
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "Shortcut failed", e)
+        false
+    }
+
+    fun uninstall(entry: AppEntry): Boolean = try {
+        context.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_DELETE, android.net.Uri.parse("package:${entry.packageName}"))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    /** Warms the cache for what is about to be on screen (favourites, first drawer page). */
+    suspend fun prefetch(entries: List<AppEntry>, sizePx: Int, shape: IconShape) {
+        for (e in entries) if (cachedIcon(e, sizePx, shape) == null) icon(e, sizePx, shape)
     }
 
     private companion object {

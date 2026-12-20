@@ -11,6 +11,7 @@ coroutines = "1.9.0"
 junit = "4.13.2"
 camerax = "1.5.3"
 exifinterface = "1.4.2"
+profileinstaller = "1.4.1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -29,6 +30,7 @@ camerax-video = { module = "androidx.camera:camera-video", version.ref = "camera
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 camerax-extensions = { module = "androidx.camera:camera-extensions", version.ref = "camerax" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

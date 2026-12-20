@@ -1,11 +1,12 @@
 package dev.absolutelr.launcher.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Persists [HomeLayout]. Migrates the v0.1 pinned list on first run. */
+/** Persists [HomeLayout] (favourites, folders, dock). Migrates the v0.1 pinned list on first run. */
 class HomeStore(context: Context) {
     private val prefs = context.getSharedPreferences("lr_launcher", Context.MODE_PRIVATE)
     private val _layout = MutableStateFlow(load())
@@ -31,46 +32,91 @@ class HomeStore(context: Context) {
     }
 }
 
-enum class IconShape { SYSTEM, LR }
-
-enum class SwipeDownAction { NONE, SEARCH }
-
-data class LauncherSettings(
-    val homeColumns: Int = 4,
-    val showHomeLabels: Boolean = true,
-    val iconShape: IconShape = IconShape.LR,
-    val swipeDown: SwipeDownAction = SwipeDownAction.SEARCH,
-    val showNextAlarm: Boolean = true,
-)
-
+/** Settings v2 + snapshot history. Reads the v0.2 keys once and keeps them as the first snapshot. */
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("lr_launcher_settings", Context.MODE_PRIVATE)
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<LauncherSettings> = _settings.asStateFlow()
+    private val _snapshots = MutableStateFlow(SettingsSnapshot.decodeAll(prefs.getString(SNAPS, "") ?: ""))
+    val snapshots: StateFlow<List<SettingsSnapshot>> = _snapshots.asStateFlow()
 
     fun update(change: (LauncherSettings) -> LauncherSettings) {
         val s = change(_settings.value)
+        if (s == _settings.value) return
         _settings.value = s
-        prefs.edit()
-            .putInt("columns", s.homeColumns)
-            .putBoolean("labels", s.showHomeLabels)
-            .putString("shape", s.iconShape.name)
-            .putString("swipeDown", s.swipeDown.name)
-            .putBoolean("alarm", s.showNextAlarm)
-            .apply()
+        prefs.edit().putString(KEY, s.encode()).apply()
+    }
+
+    /** Stores the current configuration (named, or automatic when leaving the customisation screen). */
+    fun snapshot(name: String) {
+        val list = SettingsSnapshot.push(_snapshots.value, SettingsSnapshot(System.currentTimeMillis(), name, _settings.value))
+        _snapshots.value = list
+        prefs.edit().putString(SNAPS, SettingsSnapshot.encodeAll(list)).apply()
+    }
+
+    /** Restores a snapshot; the configuration being replaced is kept so the restore can be undone. */
+    fun restore(snap: SettingsSnapshot) {
+        snapshot("Antes de restaurar")
+        update { snap.settings }
+    }
+
+    fun deleteSnapshot(snap: SettingsSnapshot) {
+        val list = _snapshots.value - snap
+        _snapshots.value = list
+        prefs.edit().putString(SNAPS, SettingsSnapshot.encodeAll(list)).apply()
     }
 
     private fun load(): LauncherSettings {
-        val d = LauncherSettings()
-        return LauncherSettings(
-            homeColumns = prefs.getInt("columns", d.homeColumns).coerceIn(4, 5),
-            showHomeLabels = prefs.getBoolean("labels", d.showHomeLabels),
-            iconShape = enumOr(prefs.getString("shape", null), d.iconShape),
-            swipeDown = enumOr(prefs.getString("swipeDown", null), d.swipeDown),
-            showNextAlarm = prefs.getBoolean("alarm", d.showNextAlarm),
+        prefs.getString(KEY, null)?.let { return LauncherSettings.decode(it) }
+        if (!prefs.contains("columns")) return LauncherSettings()
+        val migrated = LauncherSettings.fromLegacy(
+            columns = prefs.getInt("columns", 4),
+            labels = prefs.getBoolean("labels", true),
+            shape = prefs.getString("shape", null),
+            swipeDown = prefs.getString("swipeDown", null),
+            alarm = prefs.getBoolean("alarm", true),
         )
+        prefs.edit().putString(KEY, migrated.encode()).apply()
+        return migrated
     }
 
-    private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
-        name?.let { n -> enumValues<E>().firstOrNull { it.name == n } } ?: default
+    private companion object {
+        const val KEY = "settings_v2"
+        const val SNAPS = "snapshots"
+    }
 }
+
+/** Generic store for a pure model with encode/decode. */
+class ModelStore<T>(
+    private val prefs: SharedPreferences,
+    private val key: String,
+    private val decode: (String) -> T,
+    private val encode: (T) -> String,
+    empty: T,
+) {
+    private val _value = MutableStateFlow(prefs.getString(key, null)?.let(decode) ?: empty)
+    val value: StateFlow<T> = _value.asStateFlow()
+
+    fun update(change: (T) -> T) {
+        val next = change(_value.value)
+        if (next == _value.value) return
+        _value.value = next
+        prefs.edit().putString(key, encode(next)).apply()
+    }
+}
+
+fun organizationStore(context: Context) = ModelStore(
+    context.getSharedPreferences("lr_launcher_org", Context.MODE_PRIVATE), "org_v1",
+    Organization::decode, Organization::encode, Organization(),
+)
+
+fun usageStore(context: Context) = ModelStore(
+    context.getSharedPreferences("lr_launcher_usage", Context.MODE_PRIVATE), "usage_v1",
+    Usage::decode, Usage::encode, Usage(),
+)
+
+/** App widgets placed on home (AppWidgetHost ids, in order). */
+fun widgetStore(context: Context) = ModelStore(
+    context.getSharedPreferences("lr_launcher_widgets", Context.MODE_PRIVATE), "widgets_v1",
+    { s -> s.split(',').mapNotNull { it.toIntOrNull() } }, { l: List<Int> -> l.joinToString(",") }, emptyList(),
+)

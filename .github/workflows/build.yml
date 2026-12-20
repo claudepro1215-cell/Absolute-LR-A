@@ -89,7 +89,7 @@ jobs:
       - name: Unit tests + assemble all apps
         id: build
         shell: bash
-        run: gradle --no-daemon --console=plain testDebugUnitTest :core:media:test assembleDebug 2>&1 | tee build.log
+        run: gradle --no-daemon --console=plain testDebugUnitTest :core:media:test assembleDebug :apps:launcher:assembleRelease 2>&1 | tee build.log
 
       - name: Save CI signing key
         if: steps.build.outcome == 'success' && env.LR_CI_KEY_NEW == 'true'
@@ -105,7 +105,7 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           {
             echo "signing: $LR_SIGNING (apksigner $(basename "$BT"))"
-            for apk in apps/*/build/outputs/apk/debug/*.apk; do
+            for apk in apps/*/build/outputs/apk/debug/*.apk apps/launcher/build/outputs/apk/release/*.apk; do
               out=$("$BT/apksigner" verify --print-certs "$apk") || { echo "INVALID SIGNATURE: $apk"; exit 1; }
               echo "== $(basename "$apk")"
               echo "$out" | grep -E "certificate (DN|SHA-256 digest)" | sort -u
@@ -117,7 +117,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp apps/launcher/build/outputs/apk/debug/launcher-debug.apk "dist/LR-Launcher-ci${GITHUB_RUN_NUMBER}.apk"
+          # LR Launcher ships as a release build (R8, not debuggable, baseline profile): real-world performance
+          cp apps/launcher/build/outputs/apk/release/launcher-release.apk "dist/LR-Launcher-ci${GITHUB_RUN_NUMBER}.apk"
           cp apps/center/build/outputs/apk/debug/center-debug.apk "dist/LR-Center-ci${GITHUB_RUN_NUMBER}.apk"
           cp apps/cameraprobe/build/outputs/apk/debug/cameraprobe-debug.apk "dist/LR-CameraProbe-ci${GITHUB_RUN_NUMBER}.apk"
           cp apps/camera/build/outputs/apk/debug/camera-debug.apk "dist/LR-Camera-ci${GITHUB_RUN_NUMBER}.apk"

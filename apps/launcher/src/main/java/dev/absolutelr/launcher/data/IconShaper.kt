@@ -20,7 +20,7 @@ object IconShaper {
     private const val LEGACY_PADDING = 0.17f
     private val PLATE = Color.parseColor("#202B37") // LR surfaceRaised
 
-    fun render(drawable: Drawable, size: Int): Bitmap {
+    fun render(drawable: Drawable, size: Int, shape: IconShape = IconShape.LR): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         if (drawable is AdaptiveIconDrawable) {
@@ -36,8 +36,15 @@ object IconShaper {
             drawable.setBounds(pad, pad, size - pad, size - pad)
             drawable.draw(canvas)
         }
-        val radius = size * CORNER
-        val path = Path().apply { addRoundRect(0f, 0f, size.toFloat(), size.toFloat(), radius, radius, Path.Direction.CW) }
+        val f = size.toFloat()
+        val path = Path().apply {
+            when (shape) {
+                IconShape.CIRCLE -> addCircle(f / 2, f / 2, f / 2, Path.Direction.CW)
+                IconShape.ROUNDED -> addRoundRect(0f, 0f, f, f, f * 0.18f, f * 0.18f, Path.Direction.CW)
+                IconShape.TEARDROP -> addRoundRect(0f, 0f, f, f, floatArrayOf(f / 2, f / 2, f / 2, f / 2, f * 0.16f, f * 0.16f, f / 2, f / 2), Path.Direction.CW)
+                else -> addRoundRect(0f, 0f, f, f, f * CORNER, f * CORNER, Path.Direction.CW)
+            }
+        }
         val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         canvas.drawPath(path, mask)
         return bmp

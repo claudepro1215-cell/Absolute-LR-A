@@ -28,8 +28,42 @@ object AppSearch {
         if (query.length >= 2 && words.joinToString("") { it.take(1) }.startsWith(query)) return 600
         val idx = key.indexOf(query)
         if (idx >= 0) return 500 - idx.coerceAtMost(99)
+        // typos: one edit (two for long queries) against the start of the name or of a word
+        if (query.length >= 4) {
+            val maxD = if (query.length >= 7) 2 else 1
+            val cands = listOf(key) + words
+            var best = Int.MAX_VALUE
+            for (c in cands) for (len in (query.length - 1)..(query.length + 1)) {
+                if (len <= 0 || len > c.length) continue
+                best = minOf(best, damerau(query, c.substring(0, len)))
+            }
+            if (best <= maxD) return 300 - 60 * best
+        }
         if (query.length >= 3 && isSubsequence(query, key)) return 100
         return -1
+    }
+
+    /** Ranked with usage: among matches, apps used more often move up (never above a better kind of match). */
+    fun <T> rank(query: String, items: List<T>, key: (T) -> String, usage: (T) -> Int): List<T> {
+        val q = normalize(query)
+        if (q.isEmpty()) return items
+        return items
+            .mapNotNull { item -> score(q, key(item)).takeIf { it >= 0 }?.let { item to it + minOf(usage(item), 40) * 2 } }
+            .sortedByDescending { it.second }
+            .map { it.first }
+    }
+
+    /** Optimal string alignment distance (insert, delete, substitute, swap neighbours). */
+    fun damerau(a: String, b: String): Int {
+        val d = Array(a.length + 1) { IntArray(b.length + 1) }
+        for (i in 0..a.length) d[i][0] = i
+        for (j in 0..b.length) d[0][j] = j
+        for (i in 1..a.length) for (j in 1..b.length) {
+            val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+            d[i][j] = minOf(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i][j] = minOf(d[i][j], d[i - 2][j - 2] + 1)
+        }
+        return d[a.length][b.length]
     }
 
     /** Stable: apps with equal scores keep their incoming (alphabetical) order. */

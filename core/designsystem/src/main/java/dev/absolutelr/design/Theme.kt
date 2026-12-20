@@ -15,12 +15,20 @@ val LocalLrTypography = staticCompositionLocalOf { DefaultLrTypography }
 /** Default colour for [LrText] when none is given. Set by surfaces. */
 val LocalLrContentColor = compositionLocalOf { DarkLrColors.textPrimary }
 
+/**
+ * [accent] and [typography] can be overridden (LR Launcher lets the user pick them);
+ * every other app keeps the identity defaults.
+ */
 @Composable
-fun LrTheme(content: @Composable () -> Unit) {
-    val colors = DarkLrColors
+fun LrTheme(
+    accent: Color = LrPalette.Cyan,
+    typography: LrTypography = DefaultLrTypography,
+    content: @Composable () -> Unit,
+) {
+    val colors = if (accent == DarkLrColors.accent) DarkLrColors else DarkLrColors.copy(accent = accent)
     CompositionLocalProvider(
         LocalLrColors provides colors,
-        LocalLrTypography provides DefaultLrTypography,
+        LocalLrTypography provides typography,
         LocalLrContentColor provides colors.textPrimary,
         LocalTextSelectionColors provides TextSelectionColors(
             handleColor = colors.accent,

@@ -1,0 +1,12 @@
+# Baseline profile for LR Launcher: classes and methods on the startup and scrolling paths are
+# compiled ahead of time when the app is installed (profileinstaller), instead of being interpreted
+# and JIT-compiled during the first frames.
+HSPLdev/absolutelr/launcher/**->**(**)**
+Ldev/absolutelr/launcher/**;
+HSPLdev/absolutelr/design/**->**(**)**
+Ldev/absolutelr/design/**;
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/**->**(**)**
+HSPLandroidx/compose/foundation/**->**(**)**
+HSPLandroidx/compose/animation/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**

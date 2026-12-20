@@ -28,3 +28,30 @@ class AppSearchTest {
         assertTrue(AppSearch.score("clc", "calculadora") > 0)
     }
 }
+
+class AppSearchFuzzyTest {
+    private fun n(s: String) = AppSearch.normalize(s)
+
+    @Test fun toleratesOneTypo() {
+        org.junit.Assert.assertTrue(AppSearch.score(n("whatsap"), n("WhatsApp")) > 0)
+        org.junit.Assert.assertTrue(AppSearch.score(n("spotfy"), n("Spotify")) > 0)
+        org.junit.Assert.assertTrue(AppSearch.score(n("insatgram"), n("Instagram")) > 0)   // swapped letters
+        org.junit.Assert.assertTrue(AppSearch.score(n("calcuadora"), n("Calculadora")) > 0)
+    }
+
+    @Test fun typosRankBelowRealMatches() {
+        val list = listOf("Spotify", "Sporty", "Ajustes").map(::n)
+        val ranked = AppSearch.rank("spot", list, { it }, { 0 })
+        org.junit.Assert.assertEquals(n("Spotify"), ranked.first())
+    }
+
+    @Test fun usageBreaksTiesAmongEqualMatches() {
+        val list = listOf("Chrome", "Calendario", "Cámara").map(::n)
+        val ranked = AppSearch.rank("c", list, { it }) { if (it == n("Cámara")) 30 else 0 }
+        org.junit.Assert.assertEquals(n("Cámara"), ranked.first())
+    }
+
+    @Test fun unrelatedDoesNotMatch() {
+        org.junit.Assert.assertTrue(AppSearch.score(n("xyz"), n("WhatsApp")) < 0)
+    }
+}

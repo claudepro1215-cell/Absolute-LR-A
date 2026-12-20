@@ -8,11 +8,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import dev.absolutelr.design.LrTheme
 import dev.absolutelr.launcher.ui.LauncherScreen
+import dev.absolutelr.launcher.ui.LauncherWidgets
 
 class LauncherActivity : ComponentActivity() {
     private val vm: LauncherViewModel by viewModels()
+    private val widgets by lazy { LauncherWidgets(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -20,7 +21,7 @@ class LauncherActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        setContent { LrTheme { LauncherScreen(vm) } }
+        setContent { LauncherScreen(vm, widgets) }
     }
 
     /** singleTask: pressing Home while the launcher is in front arrives here. */
@@ -29,8 +30,14 @@ class LauncherActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_MAIN) vm.onHomePressed()
     }
 
+    override fun onStart() {
+        super.onStart()
+        widgets.start()
+    }
+
     override fun onStop() {
         super.onStop()
+        widgets.stop()
         vm.onLeave()
     }
 }

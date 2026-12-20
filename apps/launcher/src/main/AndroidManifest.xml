@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Open the notification shade from a home gesture (optional, user-chosen). -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- "Desinstalar" in the app menu hands over to the system uninstaller. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <!-- Package visibility: only launchable activities, no QUERY_ALL_PACKAGES. -->
     <queries>
         <intent>

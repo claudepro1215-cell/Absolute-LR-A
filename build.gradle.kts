@@ -39,6 +39,8 @@ subprojects {
                     keyPassword = System.getenv("LR_KEY_PASSWORD")
                 }
                 buildTypes.getByName("debug").signingConfig = lrTest
+                // release builds (R8, not debuggable) use the same key, so they install over the debug builds
+                buildTypes.getByName("release").signingConfig = lrTest
             }
         }
     }

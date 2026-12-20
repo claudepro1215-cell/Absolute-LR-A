@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
-import dev.absolutelr.design.LrMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -33,6 +32,9 @@ class DrawerController(private val scope: CoroutineScope) {
     /** Called whenever a close starts (clear search, hide keyboard). */
     var onClose: () -> Unit = {}
 
+    /** Motion speed from the user's settings (REDUCED = no animation). */
+    var motion: MotionSpeedSpec = MotionSpeedSpec.NORMAL
+
     val isVisible: Boolean by derivedStateOf { progress > 0.001f }
     val isOpen: Boolean by derivedStateOf { progress > 0.999f }
 
@@ -52,12 +54,16 @@ class DrawerController(private val scope: CoroutineScope) {
     fun animateTo(target: Float, velocityUp: Float = 0f) {
         job?.cancel()
         if (target == 0f) onClose()
+        if (motion.reduced) {
+            progress = target
+            return
+        }
         job = scope.launch {
             animate(
                 initialValue = progress,
                 targetValue = target,
                 initialVelocity = velocityUp / heightPx,
-                animationSpec = LrMotion.panel(),
+                animationSpec = motion.panel(),
             ) { value, _ -> progress = value }
         }
     }
