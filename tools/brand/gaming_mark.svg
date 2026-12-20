@@ -1,15 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- LR Gaming: chevron shield, traced from the reference image -->
   <defs>
-    <linearGradient id="amber" x1="104" y1="118" x2="414" y2="262" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#F5B04A"/>
-      <stop offset="1" stop-color="#E37A22"/>
-    </linearGradient>
-    <linearGradient id="violet" x1="104" y1="394" x2="372" y2="286" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3F2780"/>
-      <stop offset="1" stop-color="#8A6AE8"/>
+    <linearGradient id="sweep" x1="116.2" y1="0" x2="395.8" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3A1BCB"/>
+      <stop offset="0.2" stop-color="#6A0C7C"/>
+      <stop offset="0.33" stop-color="#9A0550"/>
+      <stop offset="0.5" stop-color="#D40008"/>
+      <stop offset="0.7" stop-color="#E23A02"/>
+      <stop offset="0.88" stop-color="#EA6400"/>
+      <stop offset="1" stop-color="#F08A00"/>
     </linearGradient>
   </defs>
-  <!-- split chevron: the amber blade reaches the apex; the violet blade follows, one step behind -->
-  <polygon points="104,118 220,118 416,262 300,262" fill="url(#amber)"/>
-  <polygon points="104,394 220,394 368,288 252,288" fill="url(#violet)"/>
+  <g fill="url(#sweep)">
+    <polygon points="132.5,65.9 256.0,187.4 378.9,65.9 378.9,134.1 256.0,257.6 132.5,134.1"/>
+    <polygon points="116.2,162.1 175.4,221.9 175.4,329.1 256.0,388.9 336.6,329.1 336.6,221.9 395.8,162.1 395.8,216.7 384.7,227.1 384.7,348.6 256.0,446.1 127.3,348.6 127.3,225.1 116.2,215.4"/>
+    <polygon points="209.8,242.7 257.3,288.8 305.4,242.7 305.4,301.8 257.3,343.4 209.8,301.8"/>
+  </g>
 </svg>

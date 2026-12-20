@@ -1,24 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="core" x1="186" y1="186" x2="326" y2="326" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#34B083"/>
-      <stop offset="1" stop-color="#0F7A55"/>
-    </linearGradient>
-  </defs>
-  <!-- outer regulation ring: four arcs, openings on the diagonals with a status point in each -->
-  <g fill="none" stroke="#2FA37A" stroke-width="13" stroke-linecap="round">
-    <path d="M 297.6 85.0 A 176 176 0 0 1 427.0 214.4"/>
-    <path d="M 427.0 297.6 A 176 176 0 0 1 297.6 427.0"/>
-    <path d="M 214.4 427.0 A 176 176 0 0 1 85.0 297.6"/>
-    <path d="M 85.0 214.4 A 176 176 0 0 1 214.4 85.0"/>
+  <!-- LR Center: three segmented hexagon rings, traced from the reference image -->
+  <g fill="#0DBD97">
+    <polygon points="359.7,196.1 390.8,196.1 390.8,315.9 359.7,315.9"/>
+    <polygon points="359.7,315.8 375.3,342.8 271.5,402.7 255.9,375.8"/>
+    <polygon points="256.1,375.8 240.5,402.7 136.7,342.8 152.3,315.8"/>
+    <polygon points="152.3,315.9 121.2,315.9 121.2,196.1 152.3,196.1"/>
+    <polygon points="152.3,196.2 136.7,169.2 240.5,109.3 256.1,136.2"/>
+    <polygon points="255.9,136.2 271.5,109.3 375.3,169.2 359.7,196.2"/>
+    <polygon points="411.5,175.6 427.1,175.6 427.1,336.4 411.5,336.4"/>
+    <polygon points="403.3,350.5 411.1,364.0 271.9,444.3 264.2,430.9"/>
+    <polygon points="247.8,430.9 240.1,444.3 100.9,364.0 108.7,350.5"/>
+    <polygon points="100.5,336.4 84.9,336.4 84.9,175.6 100.5,175.6"/>
+    <polygon points="108.7,161.5 100.9,148.0 240.1,67.7 247.8,81.1"/>
+    <polygon points="264.2,81.1 271.9,67.7 411.1,148.0 403.3,161.5"/>
+    <polygon points="462.7,160.4 470.5,160.4 470.5,351.6 462.7,351.6"/>
+    <polygon points="442.1,387.2 446.0,394.0 280.5,489.5 276.6,482.8"/>
+    <polygon points="235.4,482.8 231.5,489.5 66.0,394.0 69.9,387.2"/>
+    <polygon points="49.3,351.6 41.5,351.6 41.5,160.4 49.3,160.4"/>
+    <polygon points="69.9,124.8 66.0,118.0 231.5,22.5 235.4,29.2"/>
+    <polygon points="276.6,29.2 280.5,22.5 446.0,118.0 442.1,124.8"/>
   </g>
-  <g fill="#9FE3C3">
-    <circle cx="380.5" cy="131.5" r="9"/><circle cx="380.5" cy="380.5" r="9"/>
-    <circle cx="131.5" cy="380.5" r="9"/><circle cx="131.5" cy="131.5" r="9"/>
-  </g>
-  <!-- inner monitoring ring -->
-  <circle cx="256" cy="256" r="122" fill="none" stroke="#9FE3C3" stroke-opacity="0.35" stroke-width="4"/>
-  <!-- core -->
-  <rect x="196" y="196" width="120" height="120" rx="24" transform="rotate(45 256 256)" fill="url(#core)"/>
-  <circle cx="256" cy="256" r="21" fill="#0B1411"/>
 </svg>

@@ -5,9 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.os.Process
 import androidx.compose.foundation.Image
@@ -97,13 +95,45 @@ class LauncherScreensTest {
         return b
     }
 
+    /**
+     * layoutlib can't construct AdaptiveIconDrawable (the system mask path is missing there), so the
+     * adaptive cases are pre-composed exactly as the platform crops them (the middle 72 of 108 dp) and
+     * go through IconShaper's full-bleed path; the three legacy icons go through their own paths.
+     */
+    private fun adaptive(bg: Int, fg: Bitmap, px: Int = 192): Bitmap {
+        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawColor(bg)
+        val inset = px * 0.25f
+        c.drawBitmap(fg, null, android.graphics.RectF(-inset, -inset, px + inset, px + inset), Paint(Paint.FILTER_BITMAP_FLAG))
+        return out
+    }
+
+    private fun hexagon(px: Int = 288): Bitmap {
+        val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0DBD97.toInt() }
+        val k = px / 108f * (64f / 512f) // same scale as the generated vector: 64 dp of 108 for 512 units
+        val off = px / 2f - 256f * k
+        listOf(Triple(119.2f, 31.1f, 119.9f), Triple(163.3f, 15.6f, 160.7f), Triple(210.6f, 7.8f, 191.2f)).forEach { (a, t, l) ->
+            for (i in 0 until 6) {
+                val ang = Math.toRadians(i * 60.0)
+                val nx = Math.cos(ang).toFloat(); val ny = Math.sin(ang).toFloat()
+                val path = android.graphics.Path()
+                listOf(a - t / 2 to -l / 2, a + t / 2 to -l / 2, a + t / 2 to l / 2, a - t / 2 to l / 2).forEachIndexed { j, (u, v) ->
+                    val x = off + (256f + nx * u - ny * v) * k; val y = off + (256f + ny * u + nx * v) * k
+                    if (j == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close(); c.drawPath(path, p)
+            }
+        }
+        return b
+    }
+
     private fun drawableFor(e: AppEntry): Drawable {
         val res = paparazzi.context.resources
         return when (e.label) {
-            "LR Center" -> AdaptiveIconDrawable(
-                res.getDrawable(dev.absolutelr.design.R.drawable.lr_center_icon_bg, null),
-                res.getDrawable(dev.absolutelr.design.R.drawable.lr_mark_center, null),
-            )
+            "LR Center" -> BitmapDrawable(res, adaptive(0xFF1A1A1A.toInt(), hexagon()))
             // legacy, full-bleed square artwork
             "Galería" -> BitmapDrawable(res, Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also {
                 Canvas(it).drawColor(0xFFF4B400.toInt()); Canvas(it).drawBitmap(letter("G", 0xFF202124.toInt(), 192), 0f, 0f, null)
@@ -121,7 +151,7 @@ class LauncherScreensTest {
             else -> {
                 val bg = palette.getValue(e.label).toInt()
                 val light = (bg and 0xFFFFFF) > 0xB0B0B0
-                AdaptiveIconDrawable(ColorDrawable(bg), BitmapDrawable(res, letter(e.label.take(1), if (light) 0xFF202124.toInt() else 0xFFFFFFFF.toInt())))
+                BitmapDrawable(res, adaptive(bg, letter(e.label.take(1), if (light) 0xFF202124.toInt() else 0xFFFFFFFF.toInt(), 288)))
             }
         }
     }
