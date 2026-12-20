@@ -113,7 +113,15 @@ jobs:
           cp apps/launcher/build/outputs/apk/debug/launcher-debug.apk "dist/LR-Launcher-ci${GITHUB_RUN_NUMBER}.apk"
           cp apps/center/build/outputs/apk/debug/center-debug.apk "dist/LR-Center-ci${GITHUB_RUN_NUMBER}.apk"
           cp apps/cameraprobe/build/outputs/apk/debug/cameraprobe-debug.apk "dist/LR-CameraProbe-ci${GITHUB_RUN_NUMBER}.apk"
+          cp apps/camera/build/outputs/apk/debug/camera-debug.apk "dist/LR-Camera-ci${GITHUB_RUN_NUMBER}.apk"
           ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
+        with:
+          name: lr-camera-debug-${{ github.run_number }}
+          path: dist/LR-Camera-ci*.apk
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         if: steps.build.outcome == 'success'

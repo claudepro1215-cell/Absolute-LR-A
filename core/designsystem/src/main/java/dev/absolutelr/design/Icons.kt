@@ -147,4 +147,66 @@ object LrIcons {
             moveTo(4f, 6f); lineTo(6.5f, 3.5f); moveTo(20f, 6f); lineTo(17.5f, 3.5f)
         }
     }
+
+    val FlashOff by lazy {
+        icon("flashoff") {
+            moveTo(13f, 3f); lineTo(5.5f, 13.5f); lineTo(11.5f, 13.5f); lineTo(10.5f, 21f); lineTo(18.5f, 10f); lineTo(12.5f, 10f); close()
+            moveTo(3.5f, 3.5f); lineTo(20.5f, 20.5f)
+        }
+    }
+
+    val Timer by lazy {
+        icon("timer") {
+            circle(12f, 13.5f, 7.5f)
+            moveTo(12f, 13.5f); lineTo(12f, 9.5f)
+            moveTo(9.5f, 3f); lineTo(14.5f, 3f)
+            moveTo(18.5f, 6.5f); lineTo(19.8f, 5.2f)
+        }
+    }
+
+    val GridLines by lazy {
+        icon("gridlines") {
+            roundRect(3.5f, 3.5f, 20.5f, 20.5f, 2.5f)
+            moveTo(9.2f, 3.5f); lineTo(9.2f, 20.5f); moveTo(14.8f, 3.5f); lineTo(14.8f, 20.5f)
+            moveTo(3.5f, 9.2f); lineTo(20.5f, 9.2f); moveTo(3.5f, 14.8f); lineTo(20.5f, 14.8f)
+        }
+    }
+
+    val Rotate by lazy {
+        icon("rotate") {
+            moveTo(4.5f, 11f); arcTo(7.5f, 7.5f, 0f, false, true, 17.6f, 6.4f)
+            moveTo(18f, 3f); lineTo(18f, 7f); lineTo(14f, 7f)
+            moveTo(19.5f, 13f); arcTo(7.5f, 7.5f, 0f, false, true, 6.4f, 17.6f)
+            moveTo(6f, 21f); lineTo(6f, 17f); lineTo(10f, 17f)
+        }
+    }
+
+    val Play by lazy { icon("play") { moveTo(8f, 5.5f); lineTo(18.5f, 12f); lineTo(8f, 18.5f); close() } }
+
+    val Pause by lazy { icon("pause") { moveTo(9f, 6f); lineTo(9f, 18f); moveTo(15f, 6f); lineTo(15f, 18f) } }
+
+    val Share by lazy {
+        icon("share") {
+            circle(18f, 5.5f, 2.5f); circle(6f, 12f, 2.5f); circle(18f, 18.5f, 2.5f)
+            moveTo(8.2f, 10.8f); lineTo(15.8f, 6.7f); moveTo(8.2f, 13.2f); lineTo(15.8f, 17.3f)
+        }
+    }
+
+    val Trash by lazy {
+        icon("trash") {
+            moveTo(4.5f, 7f); lineTo(19.5f, 7f)
+            moveTo(9.5f, 7f); lineTo(9.5f, 4.5f); lineTo(14.5f, 4.5f); lineTo(14.5f, 7f)
+            moveTo(6.5f, 7f); lineTo(7.5f, 20f); lineTo(16.5f, 20f); lineTo(17.5f, 7f)
+            moveTo(10.5f, 10.5f); lineTo(10.5f, 16.5f); moveTo(13.5f, 10.5f); lineTo(13.5f, 16.5f)
+        }
+    }
+
+    val ChevronLeft by lazy { icon("chevronleft") { moveTo(14.5f, 6f); lineTo(8.5f, 12f); lineTo(14.5f, 18f) } }
+
+    val Video by lazy {
+        icon("video") {
+            roundRect(3f, 7f, 15.5f, 17f, 2.5f)
+            moveTo(15.5f, 10.5f); lineTo(21f, 7.5f); lineTo(21f, 16.5f); lineTo(15.5f, 13.5f)
+        }
+    }
 }

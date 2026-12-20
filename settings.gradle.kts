@@ -23,4 +23,5 @@ include(
     ":apps:launcher",
     ":apps:center",
     ":apps:cameraprobe",
+    ":apps:camera",
 )
