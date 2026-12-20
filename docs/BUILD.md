@@ -1,35 +1,54 @@
 # Compilar, instalar y medir
 
-## 1. GitHub Actions (recomendado)
+## 1. Instalar en el teléfono (lo normal)
 
-Repo privado: cada push a `main` corre `.github/workflows/build.yml`:
+Cada push a `main` compila todo y publica los APK en **Releases → "Último build"** del
+repo (desde el navegador del teléfono o la app de GitHub). Descargá el APK y abrilo;
+la primera vez Android pide permitir "instalar apps de origen desconocido" para la app
+desde la que lo abrís.
+
+| APK | App |
+|---|---|
+| `LR-Launcher-ciN.apk` | LR Launcher |
+| `LR-Center-ciN.apk` | LR Center |
+| `LR-CameraProbe-ciN.apk` | LR Camera Probe |
+
+`N` es el número de compilación y también el `versionCode`: cada APK nuevo se instala
+**encima** del anterior, sin perder datos (apps fijadas, carpetas, ajustes).
+
+## 2. Qué hace cada compilación (GitHub Actions)
 
 1. Tests unitarios de todos los módulos.
 2. `assembleDebug` de las tres apps.
-3. Verifica la firma de cada APK con `apksigner`.
-4. Publica un artefacto por app (`lr-launcher-debug-N`, `lr-center-debug-N`,
-   `lr-cameraprobe-debug-N`) y uno con el log y los reportes de tests.
-5. Escribe un resumen en texto en la rama `ci-status` (`last-run.md`). Así puedo leer
-   el resultado sin acceso a Actions. Solo contiene salida del build.
+3. Verifica la firma de cada APK con `apksigner` y anota el certificado.
+4. Publica un artefacto por app y la pre-release "Último build".
+5. Escribe un resumen en la rama `ci-status` (`last-run.md`): resultado, errores,
+   número de tests y huella del certificado.
 
-`versionCode` = número de corrida, así cada APK se instala encima del anterior.
+## 3. Firma
 
-### Firma: clave de pruebas del proyecto (una vez, en tu PC)
+Ninguna clave ni contraseña está en el repo. Orden de preferencia:
 
-Ninguna clave ni contraseña vive en el repo. La clave queda en tu PC (como respaldo) y
-en GitHub Secrets (para CI). Sin ella, cada corrida firma con una clave descartable y
-Android no deja actualizar encima: habría que desinstalar, y el launcher perdería las
-apps fijadas.
+1. **Clave del proyecto en GitHub Secrets** (recomendado a largo plazo, ver abajo).
+2. **Clave de CI** (actual): se generó una sola vez dentro de Actions con contraseña
+   aleatoria y vive solo en la caché privada del repo. Huella SHA-256 del certificado:
+   `b2c0172963a6de0d9fcfac12447b8c2d0a9afe6aa9c99bc5d30a092bc287d34a`.
+   Límite: GitHub borra una entrada de caché si no se usa durante 7 días. Cada
+   compilación la usa, pero si el repo pasa una semana sin compilar, la clave se
+   pierde y habría que desinstalar las apps una vez.
+
+Si la huella del certificado en `ci-status` cambia, las apps instaladas no se van a
+poder actualizar encima: avisame antes de instalar.
+
+### Pasar a la clave del proyecto (cuando estés en una PC)
 
 ```bash
 keytool -genkeypair -v -keystore lr-test.keystore -alias lrtest \
   -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=ABSOLUTE LR Test"
 ```
 
-`keytool` viene con Android Studio (`<Android Studio>/jbr/bin/keytool`). Te pide una
-contraseña: usá una nueva, larga, que no uses en otro lado.
-
-Codificá el archivo en base64:
+`keytool` viene con Android Studio (`<Android Studio>/jbr/bin/keytool`). Usá una
+contraseña nueva y larga. Codificá el archivo en base64:
 
 - PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("lr-test.keystore")) | Set-Clipboard`
 - Linux/WSL: `base64 -w0 lr-test.keystore`
@@ -39,19 +58,14 @@ En GitHub: *repo → Settings → Secrets and variables → Actions → New repo
 | Secret | Valor |
 |---|---|
 | `LR_KEYSTORE_B64` | el base64 del archivo |
-| `LR_KEYSTORE_PASSWORD` | la contraseña del keystore |
+| `LR_KEYSTORE_PASSWORD` | la contraseña |
 | `LR_KEY_ALIAS` | `lrtest` |
-| `LR_KEY_PASSWORD` | la misma contraseña (keytool usa la misma para la clave) |
+| `LR_KEY_PASSWORD` | la misma contraseña |
 
-Guardá `lr-test.keystore` y la contraseña en un lugar seguro (gestor de contraseñas).
-Si se pierden, no se rompe nada: cambiás la clave y desinstalás las apps una vez.
+Guardá el archivo y la contraseña en un gestor de contraseñas. El cambio de clave
+requiere desinstalar las apps **una vez**; después actualizan normalmente para siempre.
 
-**Importante:** si instalaste APKs firmados con otra clave, la primera instalación con
-la clave nueva requiere desinstalar esa app una vez.
-
-El resumen de `ci-status` dice `signing: project-key` cuando la clave se usó.
-
-## 2. Local (opcional)
+## 4. Compilar en tu PC (opcional)
 
 Con 16 GB alcanza de sobra para estas apps (no es la ROM). Requiere JDK 17 y Android SDK
 (Android Studio lo instala). En Windows funciona directo; en WSL2/Linux también.
@@ -68,7 +82,7 @@ Para firmar localmente con la clave del proyecto, definí las mismas variables
 (`LR_KEYSTORE_PATH` apuntando al archivo, más las tres de contraseña y alias) antes
 de compilar.
 
-## 3. Instalar en el teléfono (sin root)
+## 5. Instalar por ADB (opcional)
 
 ```bash
 adb install -r apps/launcher/build/outputs/apk/debug/launcher-debug.apk
@@ -81,7 +95,7 @@ predeterminado. Si lo elegís como inicio, HyperOS desactiva los gestos de naveg
 con launchers de terceros y vuelve a 3 botones. Para volver, elegí de nuevo el launcher
 del sistema en los ajustes de apps predeterminadas (o desinstalá LR Launcher).
 
-## 4. Medir (antes de afirmar que algo es fluido)
+## 6. Medir (antes de afirmar que algo es fluido)
 
 Arranque en frío:
 
@@ -116,7 +130,7 @@ Abrila en https://ui.perfetto.dev y mirá la pista *Expected/Actual Timeline* de
 Guardá los números en `docs/ISSUES.md` (sección Mediciones) con fecha y ROM. Son la
 línea base contra la que se compara cada cambio.
 
-## 5. Camera Probe → reporte
+## 7. Camera Probe → reporte
 
 Abrí *LR Camera Probe → Analizar → Compartir* y mandame el JSON. Correlo dos veces:
 ahora en HyperOS y después en LineageOS 24.0. La diferencia entre ambos es la

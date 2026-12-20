@@ -1,29 +1,29 @@
 # Problemas, límites y próximos pasos
 
-## Estado de verificación (leer primero)
+## Estado de verificación
 
-- **Lógica pura: compilada y probada localmente** con Kotlin 2.0.21 + JUnit 4.13.2:
-  `AppSearch`, `Parsers`, `Reading`, `Optics`, `MotionPhoto`, `UltraResolution` (44 tests).
-  Además hay tests de lógica de pins, del cajón y del historial de LR Center que corren
-  en CI (dependen de clases Android).
-- **Código Android/Compose: sin compilar todavía.** Mi entorno no tiene acceso al
-  Android SDK ni a Maven/Google, así que la primera corrida de GitHub Actions es la
-  verificación real. Revisé APIs e imports a mano, pero puede haber errores. Si falla,
-  pasame el log de la corrida y lo corrijo.
-- Ninguna medición de rendimiento todavía: no hay números hasta que corran en el
-  teléfono (ver `BUILD.md §4`).
+- **Todo compila en CI** desde la compilación #2; la #5 en adelante firma con la clave
+  de CI estable. 77 tests unitarios aprobados.
+- **Sin mediciones en el dispositivo todavía.** Nada está declarado optimizado. Los
+  comandos de medición están en `BUILD.md §6`.
+- Historial de compilaciones: #1 falló solo la verificación de firma (patrón de
+  `apksigner`); #3 falló por un import (`animateColorAsState`); #2, #4 y #5 verdes.
+  #2 y #4 usaron claves descartables: sus APK no actualizan a los nuevos.
 
 ## Límites conocidos por componente
 
-**LR Launcher v0.1**
-- Sin widgets, carpetas ni gestos configurables (ver próximos pasos).
-- Gesto hacia abajo en el inicio no abre las notificaciones (requiere API oculta).
-- Recientes y animación de volver al inicio dependen del launcher del sistema
-  (`RESEARCH.md §4`).
-- En HyperOS, ponerlo como inicio predeterminado desactiva los gestos de navegación.
-- Inicio: máximo 20 apps fijadas (5 × 4), una sola página.
+**LR Launcher v0.2**
+- Hecho: dock (4), carpetas (crear, renombrar, sacar, desarmar), cajón A–Z con índice
+  lateral y vibración por letra, búsqueda sin acentos, forma de ícono LR o del sistema,
+  columnas 4/5, nombres on/off, próxima alarma, deslizar hacia abajo para buscar,
+  menú de inicio (personalizar, fondo, LR Center, ajustes).
+- Falta: reordenar arrastrando, widgets, varias páginas, desenfoque del fondo.
+- Gesto hacia abajo no abre notificaciones (requiere API oculta): por eso abre la búsqueda.
+- Recientes y la animación de volver al inicio dependen del launcher del sistema
+  (`RESEARCH.md §4`). En HyperOS, ponerlo como inicio predeterminado desactiva los
+  gestos de navegación.
 
-**LR Center v0.1**
+**LR Center v0.2**
 - Sin uso de CPU, frecuencia/carga de GPU ni, probablemente, zonas térmicas: Android
   los bloquea a apps sin root. Se muestran como "No disponible" con el motivo.
 - El signo y la unidad de la corriente de batería dependen del driver: hay que
