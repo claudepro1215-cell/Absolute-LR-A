@@ -29,6 +29,10 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Signing, in order of preference:
+      #  1. Project test key from repository Secrets (LR_KEYSTORE_B64 + passwords).
+      #  2. Fallback: one debug key kept in this repo's private Actions cache, so builds
+      #     still update over each other until the Secrets exist. Never committed.
       - name: Load signing key from Secrets
         env:
           KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
@@ -36,10 +40,19 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lr-test.keystore"
             echo "LR_KEYSTORE_PATH=$RUNNER_TEMP/lr-test.keystore" >> "$GITHUB_ENV"
-            echo "Signing with the project test key"
+            echo "LR_SIGNING=project-key" >> "$GITHUB_ENV"
           else
-            echo "::warning::LR_KEYSTORE_B64 not set: APKs use a throwaway debug key and will not update over previous installs (docs/BUILD.md)"
+            echo "LR_SIGNING=cached-debug-key" >> "$GITHUB_ENV"
+            echo "::warning::Secrets de firma no configurados: se usa la clave debug persistida en la caché de Actions (docs/BUILD.md)"
           fi
+
+      - name: Restore cached debug key
+        if: env.LR_SIGNING == 'cached-debug-key'
+        id: debugkey
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lr-debug-keystore-v1
 
       - name: Unit tests + assemble all apps
         id: build
@@ -50,35 +63,56 @@ jobs:
           LR_KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
         run: gradle --no-daemon --console=plain testDebugUnitTest :core:media:test assembleDebug 2>&1 | tee build.log
 
+      - name: Save debug key for next runs
+        if: steps.build.outcome == 'success' && env.LR_SIGNING == 'cached-debug-key' && steps.debugkey.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lr-debug-keystore-v1
+
       - name: Verify APK signatures
         if: steps.build.outcome == 'success'
         shell: bash
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for apk in apps/*/build/outputs/apk/debug/*.apk; do
-            echo "== $apk"
-            "$BT/apksigner" verify --print-certs "$apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
-          done | tee signing.txt
+          {
+            echo "signing: $LR_SIGNING (apksigner $(basename "$BT"))"
+            for apk in apps/*/build/outputs/apk/debug/*.apk; do
+              out=$("$BT/apksigner" verify --print-certs "$apk") || { echo "INVALID SIGNATURE: $apk"; exit 1; }
+              echo "== $(basename "$apk")"
+              echo "$out" | grep -E "certificate (DN|SHA-256 digest)" | sort -u
+            done
+          } | tee signing.txt
+
+      - name: Collect APKs
+        if: steps.build.outcome == 'success'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp apps/launcher/build/outputs/apk/debug/launcher-debug.apk "dist/LR-Launcher-ci${GITHUB_RUN_NUMBER}.apk"
+          cp apps/center/build/outputs/apk/debug/center-debug.apk "dist/LR-Center-ci${GITHUB_RUN_NUMBER}.apk"
+          cp apps/cameraprobe/build/outputs/apk/debug/cameraprobe-debug.apk "dist/LR-CameraProbe-ci${GITHUB_RUN_NUMBER}.apk"
+          ls -l dist
 
       - uses: actions/upload-artifact@v4
         if: steps.build.outcome == 'success'
         with:
           name: lr-launcher-debug-${{ github.run_number }}
-          path: apps/launcher/build/outputs/apk/debug/*.apk
+          path: dist/LR-Launcher-*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         if: steps.build.outcome == 'success'
         with:
           name: lr-center-debug-${{ github.run_number }}
-          path: apps/center/build/outputs/apk/debug/*.apk
+          path: dist/LR-Center-*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         if: steps.build.outcome == 'success'
         with:
           name: lr-cameraprobe-debug-${{ github.run_number }}
-          path: apps/cameraprobe/build/outputs/apk/debug/*.apk
+          path: dist/LR-CameraProbe-*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
@@ -90,6 +124,27 @@ jobs:
             signing.txt
             **/build/reports/tests/
           if-no-files-found: ignore
+
+      # Rolling pre-release: the newest APKs, downloadable from the phone's browser
+      # (GitHub app or github.com → Releases → "Último build").
+      - name: Publish latest build as pre-release
+        if: steps.build.outcome == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest-build --cleanup-tag -y 2>/dev/null || true
+          {
+            echo "Build automático #${GITHUB_RUN_NUMBER} · commit ${GITHUB_SHA::7}"
+            echo
+            echo "Instalá los APK directamente; actualizan la versión anterior sin desinstalar."
+            echo
+            echo '```'
+            cat signing.txt
+            echo '```'
+          } > notes.md
+          gh release create latest-build dist/*.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Último build (#${GITHUB_RUN_NUMBER})" --notes-file notes.md
 
       # Plain-text summary on a separate branch, readable without opening Actions.
       # Contains build output only (no secrets: GitHub masks them in logs anyway).
@@ -104,7 +159,7 @@ jobs:
             echo "# CI run ${{ github.run_number }}"
             echo "commit: ${GITHUB_SHA}"
             echo "result: ${{ steps.build.outcome }}"
-            echo "signing: $([ -n "${LR_KEYSTORE_PATH:-}" ] && echo project-key || echo throwaway-debug-key)"
+            echo "signing: ${LR_SIGNING:-unknown}"
             echo
             echo "## Errors"
             grep -E "^e: |error:|What went wrong|FAILED|> Task .*FAILED|Exception" "$GITHUB_WORKSPACE/build.log" | head -120 || true
