@@ -49,6 +49,14 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import android.view.TextureView
+import dev.absolutelr.camera.engine.EngineTuning
+import dev.absolutelr.camera.engine.RawCamera
+import dev.absolutelr.camera.engine.RawCaps
+import dev.absolutelr.camera.engine.RawDeveloper
+import dev.absolutelr.camera.engine.RawKind
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.google.common.util.concurrent.ListenableFuture
 import dev.absolutelr.camera.engine.BurstEngine
 import dev.absolutelr.camera.engine.BurstKind
@@ -91,6 +99,15 @@ enum class LrMode(val label: String, val engine: String) {
 
     val isPhoto: Boolean get() = this != VIDEO
     val isBurst: Boolean get() = this == NIGHT || this == HDR
+
+    /** Engine used when the RAW path (LR Fusion) is available. */
+    val rawKind: RawKind? get() = when (this) {
+        AUTO -> RawKind.AUTO
+        NIGHT -> RawKind.NIGHT
+        HDR -> RawKind.HDR
+        DETAIL -> RawKind.DETAIL
+        else -> null
+    }
 }
 
 enum class FlashSetting { OFF, AUTO, ON }
@@ -155,6 +172,13 @@ data class CameraUiState(
     val captureCount: Int = 0,
     val toast: String? = null,
     val error: String? = null,
+    /** LR Fusion (Camera2 RAW) is driving the viewfinder instead of CameraX. */
+    val rawActive: Boolean = false,
+    /** What this lens offers for RAW (diagnostics), null if it has none. */
+    val rawCaps: RawCaps? = null,
+    val rawProbed: Boolean = false,
+    /** Bursts captured and still being developed in the background. */
+    val developing: Int = 0,
 )
 
 /**
@@ -179,6 +203,14 @@ class LrCameraController(
 
     private val _state = MutableStateFlow(CameraUiState())
     val state: StateFlow<CameraUiState> = _state.asStateFlow()
+
+    /** Viewfinder of the RAW path. */
+    val rawPreview: TextureView = TextureView(context)
+    private val rawCam = RawCamera(context)
+    private val developMutex = Mutex()
+    private val rawCapsCache = HashMap<Int, RawCaps?>()
+    private val rawFailedFor = HashSet<Int>()
+    private var rawJob: Job? = null
 
     val proAnalyzer = ProAnalyzer()
     private val burst = BurstEngine(context, MEDIA_DIR)
@@ -245,6 +277,8 @@ class LrCameraController(
     fun stop() {
         recording?.stop()
         metaJob?.cancel()
+        rawJob?.cancel()
+        rawCam.close()
         provider?.unbindAll()
         live.release()
         proAnalyzer.clear()
@@ -256,7 +290,13 @@ class LrCameraController(
         metaJob?.cancel()
         metaJob = owner.lifecycleScope.launch {
             while (isActive) {
-                _state.update { it.copy(meta = LiveMeta(metaIso, metaExposure, metaFocus, fpsEma.takeIf { f -> f > 0f })) }
+                if (_state.value.rawActive) {
+                    rawCam.publishMeta()
+                    val r = rawCam.state.value
+                    _state.update { it.copy(meta = LiveMeta(r.iso, r.exposureNs, null, r.fps), zoom = r.zoom) }
+                } else {
+                    _state.update { it.copy(meta = LiveMeta(metaIso, metaExposure, metaFocus, fpsEma.takeIf { f -> f > 0f })) }
+                }
                 delay(250)
             }
         }
@@ -276,6 +316,22 @@ class LrCameraController(
         }
         val oemHdr = extAvailable(ExtensionMode.HDR)
         val mode = if (s.mode in modes) s.mode else LrMode.AUTO
+
+        val caps = rawCapsCache.getOrPut(s.lensFacing) {
+            runCatching { RawCaps.probe(context, Camera2CameraInfo.from(p.getCameraInfo(base)).cameraId) }.getOrNull()
+        }
+        _state.update { it.copy(rawCaps = caps, rawProbed = true) }
+        val kind = mode.rawKind
+        if (kind != null && settings.rawEngine && caps != null && s.lensFacing !in rawFailedFor && !(mode == LrMode.AUTO && s.oemHdrOn)) {
+            bindRaw(caps, mode, modes, oemHdr)
+            return
+        }
+        if (_state.value.rawActive || rawJob != null) {
+            rawJob?.cancel()
+            rawJob = null
+            rawCam.close()
+            _state.update { it.copy(rawActive = false) }
+        }
 
         val selector = when {
             mode == LrMode.PORTRAIT && ext != null -> ext.getExtensionEnabledCameraSelector(base, ExtensionMode.BOKEH)
@@ -426,6 +482,95 @@ class LrCameraController(
         }
     }
 
+    /** LR Fusion: CameraX releases the camera and a Camera2 RAW session takes over the viewfinder. */
+    private fun bindRaw(caps: RawCaps, mode: LrMode, modes: List<LrMode>, oemHdr: Boolean) {
+        if (_state.value.rawActive && rawCam.caps?.cameraId == caps.cameraId && (rawCam.state.value.ready || rawJob?.isActive == true)) {
+            // already streaming from this lens: switching between Foto/Noche/HDR/Detalle needs no new session
+            _state.update { it.copy(mode = mode, availableModes = modes, oemHdrAvailable = oemHdr) }
+            return
+        }
+        provider?.unbindAll()
+        live.release()
+        proAnalyzer.clear()
+        camera = null
+        imageCapture = null
+        videoCapture = null
+        val zoom = _state.value.zoom.coerceIn(caps.zoomRange.lower, caps.zoomRange.upper)
+        _state.update {
+            it.copy(
+                ready = false, rawActive = true, mode = mode, availableModes = modes, oemHdrAvailable = oemHdr,
+                hasFlash = false, torch = false, minZoom = caps.zoomRange.lower, maxZoom = caps.zoomRange.upper, zoom = zoom,
+                photoResolution = caps.rawSize, streamResolution = caps.rawSize, error = null,
+            )
+        }
+        rawJob?.cancel()
+        rawJob = owner.lifecycleScope.launch {
+            try {
+                rawCam.open(caps, rawPreview, zoom)
+                _state.update { it.copy(ready = true) }
+            } catch (e: Exception) {
+                Log.e(TAG, "RAW session failed, falling back to CameraX", e)
+                rawCam.close()
+                rawFailedFor.add(_state.value.lensFacing)
+                _state.update { it.copy(rawActive = false, toast = "LR Fusion no pudo abrir RAW: se usa el procesado del sistema") }
+                bind()
+            }
+        }
+    }
+
+    private fun rawRotation(caps: RawCaps): Int {
+        val surfaceDeg = when (rotation) {
+            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
+            Surface.ROTATION_270 -> 270
+            else -> 0
+        }
+        return if (caps.lensFacing == CameraMetadata.LENS_FACING_FRONT) (caps.sensorOrientation + surfaceDeg) % 360
+        else (caps.sensorOrientation - surfaceDeg + 360) % 360
+    }
+
+    private fun captureRaw(kind: RawKind) {
+        val s = _state.value
+        val caps = rawCam.caps ?: return
+        if (s.burst != null || s.developing >= 2) {
+            if (s.developing >= 2) _state.update { it.copy(toast = "Esperá a que termine de revelar") }
+            return
+        }
+        val settings = settingsStore.current
+        owner.lifecycleScope.launch {
+            val r = rawCam.state.value
+            val scene = (r.iso ?: 400).toDouble() * (r.exposureNs ?: 33_333_333L)
+            val tuning = EngineTuning.of(kind, scene)
+            val plan = rawCam.plan(tuning.frames, tuning.evBias, tuning.maxExposureNs, tuning.preferLongExposure, tuning.brighten)
+            if (settings.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+            _state.update { it.copy(burst = BurstProgress(kind.label, BurstProgress.Phase.COLLECTING, 0, plan.frames)) }
+            val captured = rawCam.captureBurst(plan, rawRotation(caps), settings.aspect == PhotoAspect.R16_9) { n ->
+                _state.update { it.copy(burst = BurstProgress(kind.label, BurstProgress.Phase.COLLECTING, n, plan.frames)) }
+            }
+            if (captured == null) {
+                _state.update { it.copy(burst = null, error = "La ráfaga RAW no se completó. Probá de nuevo.") }
+                return@launch
+            }
+            _state.update { it.copy(burst = null, developing = it.developing + 1) }
+            val result = developMutex.withLock {
+                RawDeveloper.develop(context, captured, kind, tuning, settings.lookSettings, settings.jpegQuality, MEDIA_DIR)
+            }
+            _state.update {
+                if (result != null) {
+                    val mp = result.width.toLong() * result.height / 1e6
+                    it.copy(
+                        developing = it.developing - 1,
+                        lastCapture = result.uri,
+                        captureCount = it.captureCount + 1,
+                        toast = String.format(Locale.ROOT, "%s · %d cuadros RAW · %.1f MP · %.1f s", kind.label, result.frames, mp, result.totalMs / 1000.0),
+                    )
+                } else {
+                    it.copy(developing = it.developing - 1, error = "No se pudo revelar la foto.")
+                }
+            }
+        }
+    }
+
     private fun proCaps(cam: Camera): ProCaps {
         val info = Camera2CameraInfo.from(cam.cameraInfo)
         val iso = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
@@ -537,12 +682,23 @@ class LrCameraController(
 
     fun setZoom(ratio: Float) {
         val s = _state.value
+        if (s.rawActive) {
+            rawCam.setZoom(ratio.coerceIn(s.minZoom, s.maxZoom))
+            _state.update { it.copy(zoom = rawCam.state.value.zoom) }
+            return
+        }
         camera?.cameraControl?.setZoomRatio(ratio.coerceIn(s.minZoom, s.maxZoom))
     }
 
     fun zoomBy(factor: Float) = setZoom(_state.value.zoom * factor)
 
     fun focusAt(x: Float, y: Float) {
+        if (_state.value.rawActive) {
+            val w = rawPreview.width.toFloat()
+            val h = rawPreview.height.toFloat()
+            if (w > 0 && h > 0) rawCam.focusAt(x / w, y / h, w / h)
+            return
+        }
         if (_state.value.mode == LrMode.PRO && _state.value.pro.focusDiopters != null) return // manual focus wins
         val point = previewView.meteringPointFactory.createPoint(x, y)
         val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
@@ -565,6 +721,7 @@ class LrCameraController(
         val s = _state.value
         when {
             !s.ready -> Unit
+            s.rawActive && s.mode.rawKind != null -> captureRaw(s.mode.rawKind!!)
             s.mode == LrMode.VIDEO -> toggleRecording()
             s.mode.isBurst -> captureBurst(if (s.mode == LrMode.NIGHT) BurstKind.NIGHT else BurstKind.HDR)
             s.mode == LrMode.LIVE -> captureLive()
@@ -752,6 +909,7 @@ class LrCameraController(
 
     fun release() {
         recording?.stop()
+        rawCam.release()
         live.release()
         sound.release()
         analysisExecutor.shutdown()

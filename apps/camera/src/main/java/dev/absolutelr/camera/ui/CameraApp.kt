@@ -45,6 +45,7 @@ import dev.absolutelr.design.LrText
 private sealed interface Screen {
     data object Camera : Screen
     data class Gallery(val openNewest: Boolean) : Screen
+    data object Compare : Screen
 }
 
 @Composable
@@ -96,7 +97,8 @@ fun CameraApp(activity: CameraActivity) {
                 repo = repo,
                 onOpenGallery = { screen = Screen.Gallery(openNewest = true) },
             )
-            is Screen.Gallery -> GalleryScreen(repo, s.openNewest, onClose = { screen = Screen.Camera })
+            is Screen.Gallery -> GalleryScreen(repo, s.openNewest, onClose = { screen = Screen.Camera }, onCompare = { screen = Screen.Compare })
+            Screen.Compare -> dev.absolutelr.camera.compare.CompareScreen(onClose = { screen = Screen.Gallery(openNewest = false) })
         }
     }
 }

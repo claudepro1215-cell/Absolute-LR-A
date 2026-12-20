@@ -9,3 +9,7 @@ build/
 captures/
 keystore.properties
 local.properties
+
+tools/raw-tests/run_raw
+tools/raw-tests/run_raw_san
+__pycache__/

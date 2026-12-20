@@ -19,7 +19,7 @@ import java.util.Locale
 
 enum class BurstKind(val label: String) { NIGHT("LR Night"), HDR("LR HDR") }
 
-data class BurstProgress(val kind: BurstKind, val phase: Phase, val collected: Int, val total: Int) {
+data class BurstProgress(val label: String, val phase: Phase, val collected: Int, val total: Int) {
     enum class Phase { COLLECTING, PROCESSING, SAVING }
 }
 
@@ -96,11 +96,11 @@ class BurstEngine(private val context: Context, private val mediaDir: String) {
         val s = Session(frames, done)
         synchronized(lock) { session = s }
         try {
-            onProgress(BurstProgress(kind, BurstProgress.Phase.COLLECTING, 0, frames))
+            onProgress(BurstProgress(kind.label, BurstProgress.Phase.COLLECTING, 0, frames))
             // Long exposures in the dark can run at 5–10 fps: allow ~0.4 s per frame.
             val ok = withTimeoutOrNull(frames * 400L + 2_000L) {
                 while (!done.isCompleted) {
-                    onProgress(BurstProgress(kind, BurstProgress.Phase.COLLECTING, synchronized(lock) { s.count }, frames))
+                    onProgress(BurstProgress(kind.label, BurstProgress.Phase.COLLECTING, synchronized(lock) { s.count }, frames))
                     kotlinx.coroutines.delay(60)
                 }
                 true
@@ -109,7 +109,7 @@ class BurstEngine(private val context: Context, private val mediaDir: String) {
             val collected = synchronized(lock) { s.count }
             if (s.handle == 0L || (!ok && collected < 3)) return null
 
-            onProgress(BurstProgress(kind, BurstProgress.Phase.PROCESSING, collected, frames))
+            onProgress(BurstProgress(kind.label, BurstProgress.Phase.PROCESSING, collected, frames))
             val start = System.currentTimeMillis()
             val rotated = s.rotation == 90 || s.rotation == 270
             val outW = if (rotated) s.height else s.width
@@ -129,7 +129,7 @@ class BurstEngine(private val context: Context, private val mediaDir: String) {
             } ?: return null
             val processMs = System.currentTimeMillis() - start
 
-            onProgress(BurstProgress(kind, BurstProgress.Phase.SAVING, collected, frames))
+            onProgress(BurstProgress(kind.label, BurstProgress.Phase.SAVING, collected, frames))
             val uri = withContext(Dispatchers.IO) { save(bitmap, kind, stats[0], jpegQuality) }
             bitmap.recycle()
             return uri?.let { BurstResult(it, stats[0], outW, outH, processMs) }

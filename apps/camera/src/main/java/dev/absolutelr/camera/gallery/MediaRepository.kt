@@ -31,15 +31,24 @@ data class MediaItem(
     val durationMs: Long,
     val mime: String = "",
 ) {
-    /** Motion Photo written by LR Live (or any camera following the MP naming). */
-    val isLive: Boolean get() = !isVideo && MotionPhoto.FILE_NAME_REGEX.matches(name)
-    val isRaw: Boolean get() = mime == "image/x-adobe-dng" || name.endsWith(".dng", ignoreCase = true)
+    val isLive: Boolean get() = !isVideo && MediaNaming.isMotionPhoto(name)
+    val isRaw: Boolean get() = MediaNaming.isRaw(name, mime)
+    val engine: String? get() = MediaNaming.engineBadge(name, mime)
+}
 
-    /** Which LR engine produced it, from the file name the camera wrote. */
-    val engine: String? get() = when {
+/** How LR Camera names what it saves; pure so it is covered by unit tests (Live regression). */
+object MediaNaming {
+    /** Motion Photo written by LR Live (or any camera following the …MP.jpg naming). */
+    fun isMotionPhoto(name: String): Boolean = MotionPhoto.FILE_NAME_REGEX.matches(name)
+    fun isRaw(name: String, mime: String): Boolean = mime == "image/x-adobe-dng" || name.endsWith(".dng", ignoreCase = true)
+
+    /** Which LR engine produced it, from the name the camera wrote. */
+    fun engineBadge(name: String, mime: String): String? = when {
         "_NIGHT" in name -> "NOCHE"
         "_HDR" in name -> "HDR"
-        isRaw -> "RAW"
+        "_FUSION" in name -> "FUSION"
+        "_DETAIL" in name -> "DETALLE"
+        isRaw(name, mime) -> "RAW"
         else -> null
     }
 }

@@ -1,6 +1,8 @@
 package dev.absolutelr.camera
 
 import android.content.Context
+import dev.absolutelr.camera.engine.ColorLook
+import dev.absolutelr.camera.engine.LookSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +26,16 @@ data class CameraSettings(
     val peaking: Boolean = false,
     val histogram: Boolean = true,
     val level: Boolean = true,
-)
+    /** LR Fusion: develop Foto/Noche/HDR/Detalle from RAW bursts (falls back automatically if the camera has no RAW). */
+    val rawEngine: Boolean = true,
+    val look: ColorLook = ColorLook.VIVID,
+    val lookSaturation: Float = 0f,
+    val lookContrast: Float = 0f,
+    val lookTemperature: Float = 0f,
+    val lookTint: Float = 0f,
+) {
+    val lookSettings: LookSettings get() = LookSettings(look, lookSaturation, lookContrast, lookTemperature, lookTint)
+}
 
 class CameraSettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("lr_camera", Context.MODE_PRIVATE)
@@ -49,6 +60,12 @@ class CameraSettingsStore(context: Context) {
             .putBoolean("peaking", s.peaking)
             .putBoolean("histogram", s.histogram)
             .putBoolean("level", s.level)
+            .putBoolean("raw", s.rawEngine)
+            .putString("look", s.look.name)
+            .putFloat("look_sat", s.lookSaturation)
+            .putFloat("look_con", s.lookContrast)
+            .putFloat("look_temp", s.lookTemperature)
+            .putFloat("look_tint", s.lookTint)
             .apply()
     }
 
@@ -68,6 +85,12 @@ class CameraSettingsStore(context: Context) {
             peaking = prefs.getBoolean("peaking", d.peaking),
             histogram = prefs.getBoolean("histogram", d.histogram),
             level = prefs.getBoolean("level", d.level),
+            rawEngine = prefs.getBoolean("raw", d.rawEngine),
+            look = enumOr(prefs.getString("look", null), d.look),
+            lookSaturation = prefs.getFloat("look_sat", 0f).coerceIn(-1f, 1f),
+            lookContrast = prefs.getFloat("look_con", 0f).coerceIn(-1f, 1f),
+            lookTemperature = prefs.getFloat("look_temp", 0f).coerceIn(-1f, 1f),
+            lookTint = prefs.getFloat("look_tint", 0f).coerceIn(-1f, 1f),
         )
     }
 

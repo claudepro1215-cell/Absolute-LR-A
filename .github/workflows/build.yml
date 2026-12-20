@@ -79,6 +79,13 @@ jobs:
             echo "LR_SIGNING=ci-cache-key"
           } >> "$GITHUB_ENV"
 
+      - name: RAW engine regression tests (host, ASan + UBSan)
+        id: rawtests
+        shell: bash
+        run: |
+          python3 -m pip install --quiet --break-system-packages numpy scipy scikit-image 2>&1 | tail -2 || python3 -m pip install --quiet numpy scipy scikit-image
+          SAN=1 tools/raw-tests/run.sh 2>&1 | tee raw-tests.log
+
       - name: Unit tests + assemble all apps
         id: build
         shell: bash
@@ -201,6 +208,9 @@ jobs:
             done
             echo "tests: $total, failures: $failed"
             grep -E "BUILD (SUCCESSFUL|FAILED)" "$GITHUB_WORKSPACE/build.log" || true
+            echo
+            echo "## RAW engine tests (${{ steps.rawtests.outcome }})"
+            grep -E "^(OK|FAIL) |pruebas|fallas|ERROR|runtime error" "$GITHUB_WORKSPACE/raw-tests.log" 2>/dev/null | head -40 || true
             echo
             echo "## Signatures"
             cat "$GITHUB_WORKSPACE/signing.txt" 2>/dev/null || echo "(not verified)"

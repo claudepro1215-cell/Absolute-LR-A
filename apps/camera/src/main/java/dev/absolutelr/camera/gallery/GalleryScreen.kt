@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,7 +78,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun GalleryScreen(repo: MediaRepository, openNewest: Boolean, onClose: () -> Unit) {
+fun GalleryScreen(repo: MediaRepository, openNewest: Boolean, onClose: () -> Unit, onCompare: () -> Unit = {}) {
     var items by remember { mutableStateOf<List<MediaItem>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
@@ -91,7 +92,7 @@ fun GalleryScreen(repo: MediaRepository, openNewest: Boolean, onClose: () -> Uni
     BackHandler(onBack = { if (viewerIndex != null) viewerIndex = null else onClose() })
 
     Box(Modifier.fillMaxSize().background(Lr.colors.background)) {
-        GalleryGrid(items, repo, onClose, onOpen = { viewerIndex = it })
+        GalleryGrid(items, repo, onClose, onCompare, onOpen = { viewerIndex = it })
         val list = items
         AnimatedVisibility(viewerIndex != null && list != null && list.isNotEmpty(), enter = fadeIn(tween(160)), exit = fadeOut(tween(140))) {
             if (list != null && list.isNotEmpty()) {
@@ -108,7 +109,7 @@ fun GalleryScreen(repo: MediaRepository, openNewest: Boolean, onClose: () -> Uni
 }
 
 @Composable
-private fun GalleryGrid(items: List<MediaItem>?, repo: MediaRepository, onClose: () -> Unit, onOpen: (Int) -> Unit) {
+private fun GalleryGrid(items: List<MediaItem>?, repo: MediaRepository, onClose: () -> Unit, onCompare: () -> Unit, onOpen: (Int) -> Unit) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(Modifier.fillMaxSize()) {
@@ -125,6 +126,14 @@ private fun GalleryGrid(items: List<MediaItem>?, repo: MediaRepository, onClose:
                     color = Lr.colors.textTertiary,
                 )
             }
+            LrText(
+                "Comparar",
+                style = Lr.type.label,
+                color = Lr.colors.accent,
+                modifier = Modifier.clip(LrShapes.pill).border(1.dp, Lr.colors.accent, LrShapes.pill)
+                    .pointerInput(Unit) { detectTapGestures { onCompare() } }
+                    .padding(horizontal = LrSpacing.m, vertical = 6.dp),
+            )
         }
         when {
             items == null -> Unit

@@ -50,6 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -176,8 +177,15 @@ fun CameraScreen(
 
     LaunchedEffect(Unit) { activity.shutterKeys.collect { shutter() } }
 
+    // RAW bursts: confirm when the burst starts (development continues in the background)
+    LaunchedEffect(state.burst != null) {
+        if (state.rawActive && state.burst != null) {
+            flashOverlay.snapTo(0.6f)
+            flashOverlay.animateTo(0f, tween(240))
+        }
+    }
     LaunchedEffect(state.captureCount) {
-        if (state.captureCount > 0 && state.mode.isPhoto && !state.mode.isBurst) {
+        if (state.captureCount > 0 && state.mode.isPhoto && !state.mode.isBurst && !state.rawActive) {
             flashOverlay.snapTo(0.6f)
             flashOverlay.animateTo(0f, tween(240))
         }
@@ -214,13 +222,17 @@ fun CameraScreen(
                     onSwipe = { dir -> if (!state.recording) stepMode(dir) },
                 ),
         ) {
-            AndroidView(
-                factory = {
-                    (controller.previewView.parent as? ViewGroup)?.removeView(controller.previewView)
-                    controller.previewView
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
+            // LR Fusion draws the viewfinder from its own Camera2 session; other modes use CameraX.
+            key(state.rawActive) {
+                AndroidView(
+                    factory = {
+                        val v = if (state.rawActive) controller.rawPreview else controller.previewView
+                        (v.parent as? ViewGroup)?.removeView(v)
+                        v
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             if (state.mode == LrMode.PRO) {
                 proFrame?.overlay?.let { overlay ->
                     val mirror = state.lensFacing == CameraSelector.LENS_FACING_FRONT
@@ -248,6 +260,9 @@ fun CameraScreen(
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = flashOverlay.value }.background(Color.Black))
             state.burst?.let { BurstOverlay(it, iconRotation) }
             if (state.liveSaving) LiveSavingPill(Modifier.align(Alignment.TopCenter).padding(top = LrSpacing.m))
+            if (state.developing > 0 && state.burst == null) {
+                DevelopingPill(state.developing, Modifier.align(Alignment.BottomCenter).padding(bottom = LrSpacing.m))
+            }
             if (!state.ready && state.error == null) OpeningIndicator()
             state.error?.let { ErrorCard(it, onRetry = { controller.clearError(); controller.rebind() }) }
         }
@@ -430,8 +445,11 @@ private fun TopBar(
 private fun InfoStrip(state: CameraUiState, iconRotation: Float) {
     if (!state.ready) return
     val tags = buildList {
-        add(state.mode.engine.uppercase(Locale.ROOT))
+        val kind = state.mode.rawKind
+        add(if (state.rawActive && kind != null) kind.label.uppercase(Locale.ROOT) else state.mode.engine.uppercase(Locale.ROOT))
+        if (state.rawActive) add("RAW")
         val res = when {
+            state.rawActive -> state.photoResolution
             state.mode.isBurst -> state.streamResolution
             state.mode == LrMode.VIDEO -> null
             else -> state.photoResolution
@@ -441,7 +459,7 @@ private fun InfoStrip(state: CameraUiState, iconRotation: Float) {
         if (state.mode == LrMode.LIVE) add("LIVE ±1.5 s")
         if (state.mode == LrMode.AUTO && state.oemHdrOn) add("HDR OEM")
         state.meta.fps?.let { add("${it.roundToInt()} FPS") }
-        if (state.mode == LrMode.PRO || state.mode.isBurst) {
+        if (state.mode == LrMode.PRO || state.mode.isBurst || state.rawActive) {
             state.meta.iso?.let { add("ISO $it") }
             state.meta.exposureNs?.let { add(shutterLabel(it / 1e9)) }
         }
@@ -722,7 +740,7 @@ private fun BoxScope.BurstOverlay(p: BurstProgress, iconRotation: Float) {
         BurstProgress.Phase.SAVING -> "Guardando"
     }
     val detail = when (p.phase) {
-        BurstProgress.Phase.COLLECTING -> "${p.kind.label} · cuadro ${p.collected} de ${p.total}"
+        BurstProgress.Phase.COLLECTING -> "${p.label} · cuadro ${p.collected} de ${p.total}"
         BurstProgress.Phase.PROCESSING -> "Alineación, reducción de ruido y tono"
         BurstProgress.Phase.SAVING -> "JPEG en DCIM/LR Camera"
     }
@@ -754,6 +772,20 @@ private fun LiveSavingPill(modifier: Modifier) {
         Box(Modifier.size(8.dp).clip(LrShapes.pill).background(Lr.colors.accent))
         Spacer(Modifier.width(LrSpacing.s))
         LrText("Grabando movimiento…", style = Lr.type.caption)
+    }
+}
+
+@Composable
+private fun DevelopingPill(count: Int, modifier: Modifier) {
+    val t = rememberInfiniteTransition(label = "dev")
+    val a by t.animateFloat(0.4f, 1f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "devA")
+    Row(
+        modifier.clip(LrShapes.pill).background(GlassStrong).padding(horizontal = LrSpacing.m, vertical = LrSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).graphicsLayer { alpha = a }.clip(LrShapes.pill).background(Lr.colors.accent))
+        Spacer(Modifier.width(LrSpacing.s))
+        LrText(if (count > 1) "Revelando $count fotos RAW…" else "Revelando RAW…", style = Lr.type.caption)
     }
 }
 
