@@ -289,3 +289,40 @@ fun LrCardHeader(title: String, icon: ImageVector, modifier: Modifier = Modifier
     }
 }
 
+
+/**
+ * Value + trend for a short history of real samples. Shows the latest value large,
+ * the line, and the observed min–max of the window so the line has a scale.
+ */
+@Composable
+fun LrTrend(
+    title: String,
+    value: String,
+    samples: List<Float>,
+    unit: String,
+    modifier: Modifier = Modifier,
+    color: Color = Lr.colors.accent,
+    format: (Float) -> String = { String.format(java.util.Locale.getDefault(), "%.0f", it) },
+) {
+    val finite = samples.filter { it.isFinite() }
+    Column(modifier.fillMaxWidth().padding(vertical = LrSpacing.s)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            LrText(title, style = Lr.type.body, color = Lr.colors.textSecondary, modifier = Modifier.weight(1f))
+            LrText(value, style = Lr.type.numeric)
+        }
+        Spacer(Modifier.height(LrSpacing.s))
+        if (finite.size >= 2) {
+            LrSparkline(samples, color = color)
+            Spacer(Modifier.height(LrSpacing.xs))
+            LrText(
+                "mín ${format(finite.min())} · máx ${format(finite.max())} $unit · ${finite.size} muestras",
+                style = Lr.type.caption,
+                color = Lr.colors.textTertiary,
+            )
+        } else {
+            LrSkeleton(Modifier.fillMaxWidth(), height = 36.dp)
+            Spacer(Modifier.height(LrSpacing.xs))
+            LrText("Juntando muestras…", style = Lr.type.caption, color = Lr.colors.textTertiary)
+        }
+    }
+}

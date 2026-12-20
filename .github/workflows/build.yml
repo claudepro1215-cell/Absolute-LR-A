@@ -31,44 +31,65 @@ jobs:
 
       # Signing, in order of preference:
       #  1. Project test key from repository Secrets (LR_KEYSTORE_B64 + passwords).
-      #  2. Fallback: one debug key kept in this repo's private Actions cache, so builds
-      #     still update over each other until the Secrets exist. Never committed.
-      - name: Load signing key from Secrets
+      #  2. Fallback: a CI key generated once, with a random password, kept only in this
+      #     repository's private Actions cache. Nothing secret is ever committed.
+      #     Every run restores it (which also keeps the cache entry alive).
+      - name: Restore CI signing key
+        id: cikey
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.lr-ci-key
+          key: lr-ci-key-v1
+
+      - name: Select signing key
         env:
           KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lr-test.keystore"
-            echo "LR_KEYSTORE_PATH=$RUNNER_TEMP/lr-test.keystore" >> "$GITHUB_ENV"
-            echo "LR_SIGNING=project-key" >> "$GITHUB_ENV"
-          else
-            echo "LR_SIGNING=cached-debug-key" >> "$GITHUB_ENV"
-            echo "::warning::Secrets de firma no configurados: se usa la clave debug persistida en la caché de Actions (docs/BUILD.md)"
+            {
+              echo "LR_KEYSTORE_PATH=$RUNNER_TEMP/lr-test.keystore"
+              echo "LR_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "LR_KEY_ALIAS=$KEY_ALIAS"
+              echo "LR_KEY_PASSWORD=$KEY_PASSWORD"
+              echo "LR_SIGNING=project-key"
+            } >> "$GITHUB_ENV"
+            exit 0
           fi
-
-      - name: Restore cached debug key
-        if: env.LR_SIGNING == 'cached-debug-key'
-        id: debugkey
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: lr-debug-keystore-v1
+          dir="$HOME/.lr-ci-key"
+          if [ ! -f "$dir/key.p12" ]; then
+            mkdir -p "$dir"
+            openssl rand -hex 32 > "$dir/pass"
+            keytool -genkeypair -noprompt -keystore "$dir/key.p12" -storetype PKCS12 \
+              -storepass "$(cat "$dir/pass")" -alias lrci -keyalg RSA -keysize 3072 \
+              -validity 10000 -dname "CN=ABSOLUTE LR CI"
+            echo "LR_CI_KEY_NEW=true" >> "$GITHUB_ENV"
+            echo "::warning::Se generó una clave de firma de CI nueva: los APK anteriores deben desinstalarse una vez."
+          fi
+          pass="$(cat "$dir/pass")"
+          echo "::add-mask::$pass"
+          {
+            echo "LR_KEYSTORE_PATH=$dir/key.p12"
+            echo "LR_KEYSTORE_PASSWORD=$pass"
+            echo "LR_KEY_ALIAS=lrci"
+            echo "LR_KEY_PASSWORD=$pass"
+            echo "LR_SIGNING=ci-cache-key"
+          } >> "$GITHUB_ENV"
 
       - name: Unit tests + assemble all apps
         id: build
         shell: bash
-        env:
-          LR_KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
-          LR_KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
-          LR_KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
         run: gradle --no-daemon --console=plain testDebugUnitTest :core:media:test assembleDebug 2>&1 | tee build.log
 
-      - name: Save debug key for next runs
-        if: steps.build.outcome == 'success' && env.LR_SIGNING == 'cached-debug-key' && steps.debugkey.outputs.cache-hit != 'true'
+      - name: Save CI signing key
+        if: steps.build.outcome == 'success' && env.LR_CI_KEY_NEW == 'true'
         uses: actions/cache/save@v4
         with:
-          path: ~/.android/debug.keystore
-          key: lr-debug-keystore-v1
+          path: ~/.lr-ci-key
+          key: lr-ci-key-v1
 
       - name: Verify APK signatures
         if: steps.build.outcome == 'success'
