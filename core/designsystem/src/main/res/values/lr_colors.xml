@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lr_graphite">#080B10</color>
+    <color name="lr_titanium">#18212B</color>
+    <color name="lr_cyan">#56CFE1</color>
+    <color name="lr_deep_blue">#173B57</color>
+    <color name="lr_cold_white">#EAF3F8</color>
+</resources>

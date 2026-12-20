@@ -1,0 +1,26 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "absolute-lr"
+
+include(
+    ":core:designsystem",
+    ":core:sysinfo",
+    ":core:media",
+    ":apps:launcher",
+    ":apps:center",
+    ":apps:cameraprobe",
+)

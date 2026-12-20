@@ -1,0 +1,130 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write # only used to publish the CI summary to the ci-status branch
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Load signing key from Secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lr-test.keystore"
+            echo "LR_KEYSTORE_PATH=$RUNNER_TEMP/lr-test.keystore" >> "$GITHUB_ENV"
+            echo "Signing with the project test key"
+          else
+            echo "::warning::LR_KEYSTORE_B64 not set: APKs use a throwaway debug key and will not update over previous installs (docs/BUILD.md)"
+          fi
+
+      - name: Unit tests + assemble all apps
+        id: build
+        shell: bash
+        env:
+          LR_KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
+          LR_KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
+          LR_KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
+        run: gradle --no-daemon --console=plain testDebugUnitTest :core:media:test assembleDebug 2>&1 | tee build.log
+
+      - name: Verify APK signatures
+        if: steps.build.outcome == 'success'
+        shell: bash
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for apk in apps/*/build/outputs/apk/debug/*.apk; do
+            echo "== $apk"
+            "$BT/apksigner" verify --print-certs "$apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          done | tee signing.txt
+
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
+        with:
+          name: lr-launcher-debug-${{ github.run_number }}
+          path: apps/launcher/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
+        with:
+          name: lr-center-debug-${{ github.run_number }}
+          path: apps/center/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
+        with:
+          name: lr-cameraprobe-debug-${{ github.run_number }}
+          path: apps/cameraprobe/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ github.run_number }}
+          path: |
+            build.log
+            signing.txt
+            **/build/reports/tests/
+          if-no-files-found: ignore
+
+      # Plain-text summary on a separate branch, readable without opening Actions.
+      # Contains build output only (no secrets: GitHub masks them in logs anyway).
+      - name: Publish CI summary to ci-status branch
+        if: always() && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/status" && cd "$RUNNER_TEMP/status"
+          {
+            echo "# CI run ${{ github.run_number }}"
+            echo "commit: ${GITHUB_SHA}"
+            echo "result: ${{ steps.build.outcome }}"
+            echo "signing: $([ -n "${LR_KEYSTORE_PATH:-}" ] && echo project-key || echo throwaway-debug-key)"
+            echo
+            echo "## Errors"
+            grep -E "^e: |error:|What went wrong|FAILED|> Task .*FAILED|Exception" "$GITHUB_WORKSPACE/build.log" | head -120 || true
+            echo
+            echo "## Tests"
+            total=0; failed=0
+            for f in $(find "$GITHUB_WORKSPACE" -path "*/build/test-results/*" -name "TEST-*.xml"); do
+              t=$(grep -o 'tests="[0-9]*"' "$f" | head -1 | tr -dc 0-9); x=$(grep -o 'failures="[0-9]*"' "$f" | head -1 | tr -dc 0-9)
+              total=$((total + ${t:-0})); failed=$((failed + ${x:-0}))
+            done
+            echo "tests: $total, failures: $failed"
+            grep -E "BUILD (SUCCESSFUL|FAILED)" "$GITHUB_WORKSPACE/build.log" || true
+            echo
+            echo "## Signatures"
+            cat "$GITHUB_WORKSPACE/signing.txt" 2>/dev/null || echo "(not verified)"
+            echo
+            echo "## Log tail"
+            tail -80 "$GITHUB_WORKSPACE/build.log" 2>/dev/null || true
+          } > last-run.md
+          git init -q -b ci-status
+          git add last-run.md
+          git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "CI ${{ github.run_number }}: ${{ steps.build.outcome }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-status

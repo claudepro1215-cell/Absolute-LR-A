@@ -1,0 +1,144 @@
+package dev.absolutelr.launcher.data
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import android.util.Log
+import android.util.LruCache
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.concurrent.ConcurrentHashMap
+
+@Immutable
+data class AppEntry(
+    /** "pkg/.Activity#userSerial": stable across reboots, used for pins. */
+    val key: String,
+    val label: String,
+    val searchKey: String,
+    val component: ComponentName,
+    val user: UserHandle,
+    /** Declared as a game in its manifest. Feeds LR Gaming's library later. */
+    val isGame: Boolean,
+    val isWorkProfile: Boolean,
+)
+
+/**
+ * Talks to LauncherApps only (the supported launcher API): no QUERY_ALL_PACKAGES,
+ * work-profile aware, and package changes arrive as callbacks instead of polling.
+ */
+class AppRepository(private val context: Context) {
+    private val launcherApps = context.getSystemService(LauncherApps::class.java)
+    private val userManager = context.getSystemService(UserManager::class.java)
+    private val infos = ConcurrentHashMap<String, LauncherActivityInfo>()
+    private val densityDpi = context.resources.displayMetrics.densityDpi
+
+    private val iconCache = object : LruCache<String, ImageBitmap>(ICON_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
+
+    /** Emits once immediately and again on every install/update/removal. */
+    val changes: Flow<Unit> = callbackFlow {
+        val cb = object : LauncherApps.Callback() {
+            override fun onPackageRemoved(packageName: String, user: UserHandle) { trySend(Unit) }
+            override fun onPackageAdded(packageName: String, user: UserHandle) { trySend(Unit) }
+            override fun onPackageChanged(packageName: String, user: UserHandle) { trySend(Unit) }
+            override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) { trySend(Unit) }
+            override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) { trySend(Unit) }
+        }
+        launcherApps.registerCallback(cb, Handler(Looper.getMainLooper()))
+        trySend(Unit)
+        awaitClose { launcherApps.unregisterCallback(cb) }
+    }.conflate()
+
+    suspend fun loadApps(): List<AppEntry> = withContext(Dispatchers.IO) {
+        val own = context.packageName
+        val me = Process.myUserHandle()
+        val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+        val out = ArrayList<AppEntry>(256)
+        for (user in userManager.userProfiles) {
+            val list = try {
+                launcherApps.getActivityList(null, user)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Profile $user not readable", e)
+                emptyList()
+            }
+            val serial = userManager.getSerialNumberForUser(user)
+            for (info in list) {
+                val cn = info.componentName
+                if (cn.packageName == own) continue
+                val key = "${cn.flattenToShortString()}#$serial"
+                val label = info.label?.toString()?.trim().orEmpty().ifEmpty { cn.packageName }
+                infos[key] = info
+                out += AppEntry(
+                    key = key,
+                    label = label,
+                    searchKey = AppSearch.normalize(label),
+                    component = cn,
+                    user = user,
+                    isGame = info.applicationInfo.category == ApplicationInfo.CATEGORY_GAME,
+                    isWorkProfile = user != me,
+                )
+            }
+        }
+        out.sortedWith { a, b -> collator.compare(a.label, b.label) }
+    }
+
+    fun cachedIcon(key: String): ImageBitmap? = iconCache.get(key)
+
+    /** Decodes off the main thread and uploads to the GPU early, so the first frame that shows it doesn't. */
+    suspend fun icon(entry: AppEntry, sizePx: Int): ImageBitmap? {
+        iconCache.get(entry.key)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            val info = infos[entry.key] ?: return@withContext null
+            val drawable = try {
+                info.getBadgedIcon(densityDpi)
+            } catch (e: Exception) {
+                Log.w(TAG, "Icon failed for ${entry.key}", e)
+                null
+            } ?: return@withContext null
+            val bmp = drawable.toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            bmp.prepareToDraw()
+            bmp.asImageBitmap().also { iconCache.put(entry.key, it) }
+        }
+    }
+
+    fun launch(entry: AppEntry, sourceBounds: Rect?, options: Bundle?): Boolean = try {
+        launcherApps.startMainActivity(entry.component, entry.user, sourceBounds, options)
+        true
+    } catch (e: Exception) { // ActivityNotFound, Security (profile paused), etc.
+        Log.w(TAG, "Launch failed for ${entry.key}", e)
+        false
+    }
+
+    fun openAppInfo(entry: AppEntry): Boolean = try {
+        launcherApps.startAppDetailsActivity(entry.component, entry.user, null, null)
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "App info failed for ${entry.key}", e)
+        false
+    }
+
+    private companion object {
+        const val TAG = "LrLauncher"
+        const val ICON_CACHE_BYTES = 24 * 1024 * 1024
+    }
+}

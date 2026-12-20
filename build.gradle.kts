@@ -1,0 +1,45 @@
+import com.android.build.api.dsl.ApplicationExtension
+
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+}
+
+/*
+ * Shared config for every LR app module:
+ *
+ * Signing — test builds are signed with the project's own key when CI (or your PC)
+ * provides it through environment variables. Nothing secret lives in the repo:
+ *   LR_KEYSTORE_PATH, LR_KEYSTORE_PASSWORD, LR_KEY_ALIAS, LR_KEY_PASSWORD
+ * In GitHub Actions they come from repository Secrets (see docs/BUILD.md).
+ * Without them the build falls back to the machine's default debug key.
+ *
+ * Versioning — versionCode follows the CI run number, so each APK installs over the
+ * previous one and you can tell builds apart in Settings › Apps.
+ */
+val lrKeystore: String? = System.getenv("LR_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
+val ciRun: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+
+subprojects {
+    plugins.withId("com.android.application") {
+        extensions.configure<ApplicationExtension> {
+            if (ciRun != null) {
+                defaultConfig.versionCode = ciRun
+                defaultConfig.versionName = "${defaultConfig.versionName}-ci$ciRun"
+            }
+            val ks = lrKeystore
+            if (ks != null) {
+                val lrTest = signingConfigs.create("lrTest") {
+                    storeFile = file(ks)
+                    storePassword = System.getenv("LR_KEYSTORE_PASSWORD")
+                    keyAlias = System.getenv("LR_KEY_ALIAS")
+                    keyPassword = System.getenv("LR_KEY_PASSWORD")
+                }
+                buildTypes.getByName("debug").signingConfig = lrTest
+            }
+        }
+    }
+}
