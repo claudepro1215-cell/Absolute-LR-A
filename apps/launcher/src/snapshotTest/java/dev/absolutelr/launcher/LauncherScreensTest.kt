@@ -85,12 +85,15 @@ class LauncherScreensTest {
     private val apps = (palette.keys + legacy + "LR Center").sortedBy { it.lowercase() }.map(::app)
     private fun byName(n: String) = apps.first { it.label == n }
 
+    /** A glyph for a synthetic icon: the initial, or a simple disc if text can't be drawn here. */
     private fun letter(text: String, color: Int, px: Int = 216): Bitmap {
         val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color; textSize = px * 0.26f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
-        }
-        Canvas(b).drawText(text, px / 2f, px / 2f - (p.descent() + p.ascent()) / 2, p)
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        runCatching {
+            p.textSize = px * 0.26f; p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD
+            c.drawText(text, px / 2f, px / 2f - (p.descent() + p.ascent()) / 2, p)
+        }.onFailure { c.drawCircle(px / 2f, px / 2f, px * 0.12f, p) }
         return b
     }
 
