@@ -34,9 +34,9 @@ Java_dev_absolutelr_camera_engine_RawNative_add(JNIEnv* env, jclass, jlong h, jo
  * meta:   black[4], white, wb[4], ccm[9], noiseS, noiseO            (20 floats)
  * ints:   cfa, lscW, lscH, rotation, look, cropW, cropH             (7)
  * params: exposureGain, hdr, sharpen, denoise, mergeStrength,
- *         saturation, contrast, temperature, tint                    (9)
+ *         saturation, contrast, temperature, tint, keyTarget, evComp  (11)
  * stats:  frames, meanWeight, noise, shortGain, longGain, clipped%,
- *         msAlign, msMerge, msDemosaic, msFinish                      (10, out)
+ *         msAlign, msMerge, msDemosaic, msFinish, aeGain, sceneKey    (12, out)
  */
 JNIEXPORT jint JNICALL
 Java_dev_absolutelr_camera_engine_RawNative_process(JNIEnv* env, jclass, jlong h, jobject bitmap, jfloatArray metaArr,
@@ -44,12 +44,12 @@ Java_dev_absolutelr_camera_engine_RawNative_process(JNIEnv* env, jclass, jlong h
                                                     jfloatArray statsArr) {
     auto* b = burst(h);
     if (!b || !bitmap) return -10;
-    if (env->GetArrayLength(metaArr) < 20 || env->GetArrayLength(intsArr) < 7 || env->GetArrayLength(paramsArr) < 9) return -12;
-    float meta[20], params[9];
+    if (env->GetArrayLength(metaArr) < 20 || env->GetArrayLength(intsArr) < 7 || env->GetArrayLength(paramsArr) < 11) return -12;
+    float meta[20], params[11];
     jint ints[7];
     env->GetFloatArrayRegion(metaArr, 0, 20, meta);
     env->GetIntArrayRegion(intsArr, 0, 7, ints);
-    env->GetFloatArrayRegion(paramsArr, 0, 9, params);
+    env->GetFloatArrayRegion(paramsArr, 0, 11, params);
 
     lr::RawMeta m;
     for (int i = 0; i < 4; ++i) m.black[i] = meta[i];
@@ -87,6 +87,8 @@ Java_dev_absolutelr_camera_engine_RawNative_process(JNIEnv* env, jclass, jlong h
     p.look.contrast = params[6];
     p.look.temperature = params[7];
     p.look.tint = params[8];
+    p.keyTarget = params[9];
+    p.evComp = params[10];
 
     int ow, oh;
     b->outputSize(p, &ow, &oh);
@@ -99,10 +101,10 @@ Java_dev_absolutelr_camera_engine_RawNative_process(JNIEnv* env, jclass, jlong h
     lr::Stats st;
     const int r = b->process(m, p, static_cast<uint8_t*>(pixels), (int) info.stride, &st);
     AndroidBitmap_unlockPixels(env, bitmap);
-    if (statsArr && env->GetArrayLength(statsArr) >= 10) {
-        const float s[10] = {(float) st.frames, st.meanMergeWeight, st.noiseSigma, st.shortGain, st.longGain, st.clippedPct,
-                             (float) st.msAlign, (float) st.msMerge, (float) st.msDemosaic, (float) st.msFinish};
-        env->SetFloatArrayRegion(statsArr, 0, 10, s);
+    if (statsArr && env->GetArrayLength(statsArr) >= 12) {
+        const float s[12] = {(float) st.frames, st.meanMergeWeight, st.noiseSigma, st.shortGain, st.longGain, st.clippedPct,
+                             (float) st.msAlign, (float) st.msMerge, (float) st.msDemosaic, (float) st.msFinish, st.aeGain, st.sceneKey};
+        env->SetFloatArrayRegion(statsArr, 0, 12, s);
     }
     __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "frames %d w %.2f align %d merge %d demosaic %d finish %d ms",
                         st.frames, st.meanMergeWeight, st.msAlign, st.msMerge, st.msDemosaic, st.msFinish);

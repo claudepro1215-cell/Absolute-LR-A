@@ -179,6 +179,12 @@ data class CameraUiState(
     val rawProbed: Boolean = false,
     /** Bursts captured and still being developed in the background. */
     val developing: Int = 0,
+    /** User exposure compensation in stops (all modes except Pro, which has its own EV). */
+    val evComp: Float = 0f,
+    val hiResReport: String? = null,
+    /** OEM (Xiaomi) processing the system exposes to apps through CameraX Extensions. */
+    val oemExtensions: List<String> = emptyList(),
+    val hiResRunning: Boolean = false,
 )
 
 /**
@@ -210,6 +216,7 @@ class LrCameraController(
     private val developMutex = Mutex()
     private val rawCapsCache = HashMap<Int, RawCaps?>()
     private val rawFailedFor = HashSet<Int>()
+    private var videoFpsFallback = false
     private var rawJob: Job? = null
 
     val proAnalyzer = ProAnalyzer()
@@ -315,6 +322,11 @@ class LrCameraController(
             if (extAvailable(ExtensionMode.BOKEH)) add(LrMode.PORTRAIT)
         }
         val oemHdr = extAvailable(ExtensionMode.HDR)
+        val oemList = listOf(
+            ExtensionMode.NIGHT to "Noche", ExtensionMode.HDR to "HDR", ExtensionMode.AUTO to "Auto",
+            ExtensionMode.BOKEH to "Retrato", ExtensionMode.FACE_RETOUCH to "Retoque facial",
+        ).filter { extAvailable(it.first) }.map { it.second }
+        _state.update { it.copy(oemExtensions = oemList) }
         val mode = if (s.mode in modes) s.mode else LrMode.AUTO
 
         val caps = rawCapsCache.getOrPut(s.lensFacing) {
@@ -350,6 +362,9 @@ class LrCameraController(
             // Allow long exposures in the dark: the stream may drop to 5 fps.
             Camera2Interop.Extender(previewBuilder).setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(5, 30))
         }
+        if (mode == LrMode.VIDEO) {
+            videoFpsRange(runCatching { p.getCameraInfo(base) }.getOrNull(), settings.videoFps)?.let { previewBuilder.setTargetFrameRate(it) }
+        }
         val preview = previewBuilder.build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
 
         p.unbindAll()
@@ -373,8 +388,13 @@ class LrCameraController(
                         .setQualitySelector(QualitySelector.from(wanted, FallbackStrategy.lowerQualityOrHigherThan(wanted)))
                         .build()
                     val info = runCatching { p.getCameraInfo(base) }.getOrNull()
-                    val stab = info != null && runCatching { Recorder.getVideoCapabilities(info).isStabilizationSupported }.getOrDefault(false)
-                    val vc = VideoCapture.Builder(recorder).apply { if (stab) setVideoStabilizationEnabled(true) }.build()
+                    val stab = settings.videoStabilization && !videoFpsFallback && info != null &&
+                        runCatching { Recorder.getVideoCapabilities(info).isStabilizationSupported }.getOrDefault(false)
+                    val fpsRange = videoFpsRange(info, settings.videoFps)
+                    val vc = VideoCapture.Builder(recorder).apply {
+                        if (stab) setVideoStabilizationEnabled(true)
+                        fpsRange?.let { setTargetFrameRate(it) }
+                    }.build()
                     vc.targetRotation = rotation
                     useCases += vc
                     videoCapture = vc
@@ -475,8 +495,16 @@ class LrCameraController(
                     error = null,
                 )
             }
-            if (mode == LrMode.PRO) applyPro(_state.value.pro) else clearManual()
+            if (mode == LrMode.PRO) applyPro(_state.value.pro) else { clearManual(); applyEvComp() }
         } catch (e: Exception) {
+            if (mode == LrMode.VIDEO && !videoFpsFallback && settings.videoFps == 60) {
+                // the combination (e.g. 4K + 60 fps + stabilization) was refused: retry at 30 fps
+                Log.w(TAG, "Video at 60 fps refused, retrying at 30", e)
+                videoFpsFallback = true
+                _state.update { it.copy(toast = "Esta combinación no admite 60 fps: grabando a 30") }
+                bind()
+                return
+            }
             Log.e(TAG, "Bind failed for $mode", e)
             _state.update { it.copy(ready = false, error = "Este modo no está disponible con esta cámara (${e.javaClass.simpleName}).") }
         }
@@ -508,6 +536,7 @@ class LrCameraController(
             try {
                 rawCam.open(caps, rawPreview, zoom)
                 _state.update { it.copy(ready = true) }
+                applyEvComp()
             } catch (e: Exception) {
                 Log.e(TAG, "RAW session failed, falling back to CameraX", e)
                 rawCam.close()
@@ -517,6 +546,20 @@ class LrCameraController(
             }
         }
     }
+
+    /** Fixed frame-rate range for video if the camera supports it (60 fps falls back to 30 when unsupported). */
+    private fun videoFpsRange(info: androidx.camera.core.CameraInfo?, wanted: Int): Range<Int>? {
+        val fps = if (videoFpsFallback) 30 else wanted
+        val ranges = runCatching { info?.supportedFrameRateRanges }.getOrNull().orEmpty()
+        return when {
+            ranges.any { it.lower == fps && it.upper == fps } -> Range(fps, fps)
+            ranges.any { it.upper >= fps } -> Range(minOf(fps, ranges.filter { it.upper >= fps }.minOf { it.lower }.coerceAtLeast(fps / 2)), fps)
+            else -> null
+        }
+    }
+
+    /** Settings changes reset the 60 → 30 fallback so a new combination is tried again. */
+    fun resetVideoFallback() { videoFpsFallback = false }
 
     private fun rawRotation(caps: RawCaps): Int {
         val surfaceDeg = when (rotation) {
@@ -553,7 +596,7 @@ class LrCameraController(
             }
             _state.update { it.copy(burst = null, developing = it.developing + 1) }
             val result = developMutex.withLock {
-                RawDeveloper.develop(context, captured, kind, tuning, settings.lookSettings, settings.jpegQuality, MEDIA_DIR)
+                RawDeveloper.develop(context, captured, kind, tuning, settings.lookSettings, settings.jpegQuality, MEDIA_DIR, _state.value.evComp)
             }
             _state.update {
                 if (result != null) {
@@ -592,7 +635,10 @@ class LrCameraController(
         )
     }
 
-    fun rebind() = bind()
+    fun rebind() {
+        videoFpsFallback = false
+        bind()
+    }
 
     // ------------------------------------------------------------ Pro
 
@@ -629,6 +675,46 @@ class LrCameraController(
         val cam = camera ?: return
         Camera2CameraControl.from(cam.cameraControl).clearCaptureRequestOptions()
         cam.cameraControl.setExposureCompensationIndex(0)
+    }
+
+    /** Tries the 50/200 MP route through the HAL's vendor tags and reports what really happened. */
+    fun probeHighRes() {
+        val caps = rawCam.caps
+        if (!_state.value.rawActive || caps == null || _state.value.hiResRunning) {
+            _state.update { it.copy(hiResReport = "Para la prueba, activá LR Fusion y abrí Foto, Noche, HDR o Detalle.") }
+            return
+        }
+        owner.lifecycleScope.launch {
+            _state.update { it.copy(hiResRunning = true, ready = false, hiResReport = "Probando…") }
+            val report = runCatching { rawCam.probeHighRes(MEDIA_DIR) }.getOrElse { "Error: ${it.message}" }
+            _state.update { it.copy(hiResRunning = false, hiResReport = report) }
+            runCatching { rawCam.open(caps, rawPreview, _state.value.zoom) }
+                .onSuccess { _state.update { it.copy(ready = true) } }
+                .onFailure { bind() }
+        }
+    }
+
+    fun setEvComp(ev: Float) {
+        val e = ((ev.coerceIn(-2f, 2f) * 3f).roundToInt() / 3f)
+        if (e == _state.value.evComp) return
+        _state.update { it.copy(evComp = e) }
+        applyEvComp()
+    }
+
+    private fun applyEvComp() {
+        val s = _state.value
+        when {
+            s.rawActive -> rawCam.setAeCompensation(s.evComp)
+            s.mode != LrMode.PRO -> {
+                val cam = camera ?: return
+                val st = cam.cameraInfo.exposureState
+                val step = st.exposureCompensationStep.toFloat()
+                if (step > 0f && st.isExposureCompensationSupported) {
+                    val r = st.exposureCompensationRange
+                    cam.cameraControl.setExposureCompensationIndex((s.evComp / step).roundToInt().coerceIn(r.lower, r.upper))
+                }
+            }
+        }
     }
 
     fun setProAssists(zebra: Boolean, peaking: Boolean) {

@@ -40,6 +40,8 @@ struct ProcessParams {
     float sharpen = 0.6f;       // 0..1.5
     float denoise = 1.0f;       // multiplier of the noise-model denoise strength
     float mergeStrength = 1.0f; // >1 merges more aggressively (more noise reduction, more ghosting risk)
+    float keyTarget = 0.20f;    // automatic exposure: scene log-average luminance target (0 = off)
+    float evComp = 0.f;         // user exposure compensation, stops
     int cropW = 0, cropH = 0;   // centred crop of the rotated output (0 = none)
     LookParams look;
 };
@@ -50,6 +52,7 @@ struct Stats {
     float noiseSigma = 0;       // single-frame noise σ at mid-grey, normalised ×1000
     float shortGain = 1, longGain = 1;
     float clippedPct = 0;
+    float aeGain = 1, sceneKey = 0;
     int msAlign = 0, msMerge = 0, msDemosaic = 0, msFinish = 0;
 };
 
@@ -105,7 +108,7 @@ void denoise(Rgb& img, const Plane& weightSum, const RawMeta& meta, float streng
 /** Camera RGB → linear Display P3, with highlight reconstruction toward neutral. */
 void toLinearP3(Rgb& img, const RawMeta& meta, const Plane& highlightMask);
 /** Global exposure + two-exposure fusion. */
-void toneMap(Rgb& img, float exposureGain, float hdrStrength, Stats* stats);
+void toneMap(Rgb& img, float exposureGain, float hdrStrength, float keyTarget, float evComp, Stats* stats);
 /** Oklab look, clarity, sharpening and gamut mapping; result stays linear P3 in img. */
 void applyLook(Rgb& img, const LookParams& look, float sharpen, float noiseHint);
 /** Linear P3 → 8-bit (sRGB transfer), rotated and cropped. */

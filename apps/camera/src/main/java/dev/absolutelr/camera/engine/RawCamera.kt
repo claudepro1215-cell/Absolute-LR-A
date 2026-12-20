@@ -63,6 +63,9 @@ data class RawCaps(
     val aperture: Float?,
     val focalLength: Float?,
     val minFrameDurationNs: Long,
+    val aeCompStep: Float,
+    val aeCompRange: Range<Int>,
+    val postRawBoostRange: Range<Int>?,
 ) {
     val rawMegapixels: Float get() = rawSize.width * rawSize.height / 1e6f
 
@@ -108,6 +111,9 @@ data class RawCaps(
                 aperture = ch[CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES]?.firstOrNull(),
                 focalLength = ch[CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS]?.firstOrNull(),
                 minFrameDurationNs = map.getOutputMinFrameDuration(ImageFormat.RAW_SENSOR, raw),
+                aeCompStep = ch[CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP]?.toFloat() ?: (1f / 3f),
+                aeCompRange = ch[CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE] ?: Range(0, 0),
+                postRawBoostRange = ch[CameraCharacteristics.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE],
             )
         }.onFailure { Log.w("LrRaw", "probe $id failed", it) }.getOrNull()
     }
@@ -116,7 +122,7 @@ data class RawCaps(
 fun ColorSpaceTransform.toArray(): FloatArray = FloatArray(9) { i -> getElement(i % 3, i / 3).toFloat() }
 
 /** Exposure of every frame in a burst, and the gain that restores the intended brightness afterwards. */
-data class ExposurePlan(val frames: Int, val iso: Int, val exposureNs: Long, val gain: Float)
+data class ExposurePlan(val frames: Int, val iso: Int, val exposureNs: Long, val gain: Float, val ispBoost: Float = 1f)
 
 /** A captured burst held in native memory, with the metadata the developer needs. */
 class CapturedBurst(
@@ -144,6 +150,7 @@ data class RawPreviewState(
     val iso: Int? = null,
     val exposureNs: Long? = null,
     val fps: Float? = null,
+    val ispBoost: Float = 1f,
     val error: String? = null,
 )
 
@@ -194,7 +201,12 @@ class RawCamera(private val context: Context) {
 
     fun publishMeta() {
         val r = latest ?: return
-        _state.update { it.copy(iso = r[CaptureResult.SENSOR_SENSITIVITY], exposureNs = r[CaptureResult.SENSOR_EXPOSURE_TIME], fps = fpsEma.takeIf { f -> f > 0 }) }
+        _state.update {
+            it.copy(
+                iso = r[CaptureResult.SENSOR_SENSITIVITY], exposureNs = r[CaptureResult.SENSOR_EXPOSURE_TIME], fps = fpsEma.takeIf { f -> f > 0 },
+                ispBoost = (r[CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST] ?: 100) / 100f,
+            )
+        }
     }
 
     // ------------------------------------------------------------------ open / close
@@ -308,6 +320,15 @@ class RawCamera(private val context: Context) {
         _state.update { it.copy(zoom = z) }
     }
 
+    /** Exposure compensation on the preview (so the capture plan, which follows preview AE, includes it). */
+    fun setAeCompensation(ev: Float) {
+        val c = caps ?: return
+        val b = previewBuilder ?: return
+        val idx = (ev / c.aeCompStep).roundToInt().coerceIn(c.aeCompRange.lower, c.aeCompRange.upper)
+        b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, idx)
+        runCatching { session?.setRepeatingRequest(b.build(), previewCallback, handler) }
+    }
+
     /** Tap to focus/meter. (u, v) are normalised view coordinates; the view shows the centre of the 3:4 stream. */
     fun focusAt(u: Float, v: Float, viewAspect: Float) {
         val c = caps ?: return
@@ -355,6 +376,136 @@ class RawCamera(private val context: Context) {
         }, AF_TOKEN, android.os.SystemClock.uptimeMillis() + 5000)
     }
 
+    // ------------------------------------------------------------------ 50 / 200 MP probe
+
+    /**
+     * Looks for a resolution above the standard maps through the HAL's own vendor tags (Xiaomi QCFA /
+     * remosaic) and tries one real capture at that size. Reports what the system accepted and the
+     * dimensions of the file actually produced. Leaves the camera closed; the caller reopens it.
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun probeHighRes(mediaDir: String): String {
+        val c = caps ?: return "Abrí primero un modo de LR Fusion."
+        val ch = manager.getCameraCharacteristics(c.cameraId)
+        val sb = StringBuilder()
+        val map = ch[CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP]
+        fun largest(fmt: Int, m: android.hardware.camera2.params.StreamConfigurationMap?) =
+            m?.getOutputSizes(fmt)?.maxByOrNull { it.width.toLong() * it.height }
+        val stdJpeg = largest(ImageFormat.JPEG, map)
+        val stdYuv = largest(ImageFormat.YUV_420_888, map)
+        sb.append("Tamaños estándar: JPEG ${stdJpeg ?: "–"}, YUV ${stdYuv ?: "–"}, RAW ${c.rawSize}\n")
+        val maxMap = runCatching { ch[CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP_MAXIMUM_RESOLUTION] }.getOrNull()
+        sb.append("Mapa de máxima resolución: ${if (maxMap == null) "no publicado" else "JPEG ${largest(ImageFormat.JPEG, maxMap)}, RAW ${largest(ImageFormat.RAW_SENSOR, maxMap)}"}\n")
+
+        // vendor tags published by the HAL (names and real values, nothing assumed)
+        val pattern = Regex("qcfa|remosaic|superresolution|ultra|hires|highres|fullsize|binning|pixel", RegexOption.IGNORE_CASE)
+        val vendorChars = ch.keys.filter { pattern.containsMatchIn(it.name) && !it.name.startsWith("android.") }
+        val candidates = ArrayList<Size>()
+        for (k in vendorChars) {
+            @Suppress("UNCHECKED_CAST")
+            val v: Any? = runCatching { ch.get(k as CameraCharacteristics.Key<Any>) }.getOrNull()
+            val text = when (v) {
+                is IntArray -> v.joinToString(",", limit = 24)
+                is ByteArray -> v.joinToString(",", limit = 24)
+                is LongArray -> v.joinToString(",", limit = 24)
+                is FloatArray -> v.joinToString(",", limit = 24)
+                null -> "sin valor"
+                else -> v.toString()
+            }
+            sb.append("· ${k.name} = $text\n")
+            if (v is IntArray) {
+                for (i in 0 until v.size - 1) {
+                    val w = v[i]; val h = v[i + 1]
+                    if (w in 4000..20000 && h in 3000..16000 && w > h && w.toLong() * h > 14_000_000L) candidates += Size(w, h)
+                }
+            }
+        }
+        if (vendorChars.isEmpty()) sb.append("· El sistema no publica parámetros QCFA/remosaico para apps.\n")
+        val reqKeys = ch.availableCaptureRequestKeys.filter { pattern.containsMatchIn(it.name) && !it.name.startsWith("android.") }
+        if (reqKeys.isNotEmpty()) sb.append("Parámetros de captura disponibles: ${reqKeys.joinToString { it.name }}\n")
+        maxMap?.let { m -> largest(ImageFormat.JPEG, m)?.let { candidates += it } }
+        val target = candidates.distinct().maxByOrNull { it.width.toLong() * it.height }
+        if (target == null) {
+            sb.append("\nResultado: no hay ningún tamaño mayor a ${String.format(java.util.Locale.ROOT, "%.1f", c.rawMegapixels)} MP disponible para apps.")
+            return sb.toString()
+        }
+        sb.append("\nIntento de captura a ${target.width}×${target.height} (${String.format(java.util.Locale.ROOT, "%.1f", target.width * target.height / 1e6)} MP)…\n")
+
+        close()
+        val dev = try {
+            suspendCancellableCoroutine<CameraDevice> { cont ->
+                manager.openCamera(c.cameraId, executor, object : CameraDevice.StateCallback() {
+                    override fun onOpened(d: CameraDevice) { if (cont.isActive) cont.resume(d) else d.close() }
+                    override fun onDisconnected(d: CameraDevice) { d.close(); if (cont.isActive) cont.resumeWithException(IllegalStateException("desconectada")) }
+                    override fun onError(d: CameraDevice, e: Int) { d.close(); if (cont.isActive) cont.resumeWithException(IllegalStateException("error $e")) }
+                })
+            }
+        } catch (e: Exception) {
+            return sb.append("No se pudo abrir la cámara: ${e.message}").toString()
+        }
+        val rd = ImageReader.newInstance(target.width, target.height, ImageFormat.JPEG, 1)
+        try {
+            val session = try {
+                withTimeoutOrNull(5000) {
+                    suspendCancellableCoroutine<CameraCaptureSession> { cont ->
+                        dev.createCaptureSession(SessionConfiguration(SessionConfiguration.SESSION_REGULAR, listOf(OutputConfiguration(rd.surface)), executor,
+                            object : CameraCaptureSession.StateCallback() {
+                                override fun onConfigured(cs: CameraCaptureSession) { if (cont.isActive) cont.resume(cs) }
+                                override fun onConfigureFailed(cs: CameraCaptureSession) {
+                                    if (cont.isActive) cont.resumeWithException(IllegalStateException("el sistema rechazó la configuración"))
+                                }
+                            }))
+                    }
+                }
+            } catch (e: Exception) {
+                return sb.append("Resultado: rechazado (${e.message ?: e.javaClass.simpleName}).").toString()
+            } ?: return sb.append("Resultado: el sistema no respondió.").toString()
+            val req = dev.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
+                addTarget(rd.surface)
+                set(CaptureRequest.JPEG_QUALITY, 97.toByte())
+                for (k in reqKeys.filter { it.name.contains("remosaic", true) && it.name.contains("enable", true) }) {
+                    // the value type of a vendor key is not public: try the usual encodings
+                    val name = k.name
+                    runCatching { set(CaptureRequest.Key(name, Byte::class.javaObjectType), 1.toByte()) }
+                        .recoverCatching { set(CaptureRequest.Key(name, Int::class.javaObjectType), 1) }
+                }
+            }
+            val bytes = withTimeoutOrNull(8000) {
+                suspendCancellableCoroutine<ByteArray?> { cont ->
+                    rd.setOnImageAvailableListener({ r ->
+                        val img = runCatching { r.acquireNextImage() }.getOrNull()
+                        val b = img?.planes?.get(0)?.buffer?.let { buf -> ByteArray(buf.remaining()).also { buf.get(it) } }
+                        img?.close()
+                        if (cont.isActive) cont.resume(b)
+                    }, handler)
+                    try { session.capture(req.build(), null, handler) } catch (e: Exception) { if (cont.isActive) cont.resume(null) }
+                }
+            }
+            runCatching { session.close() }
+            if (bytes == null) return sb.append("Resultado: la captura no llegó.").toString()
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+            sb.append(String.format(java.util.Locale.ROOT, "Resultado: archivo real de %d×%d (%.1f MP), %.1f MB.",
+                opts.outWidth, opts.outHeight, opts.outWidth * opts.outHeight / 1e6, bytes.size / 1e6))
+            // keep it so the detail can be inspected
+            runCatching {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "LR_HIRES_PROBE_${System.currentTimeMillis()}")
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, mediaDir)
+                }
+                context.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)?.let { uri ->
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    sb.append(" Guardada en la galería para ampliarla y revisar el detalle.")
+                }
+            }
+            return sb.toString()
+        } finally {
+            runCatching { rd.close() }
+            runCatching { dev.close() }
+        }
+    }
+
     // ------------------------------------------------------------------ burst
 
     /**
@@ -366,7 +517,10 @@ class RawCamera(private val context: Context) {
         val r = latest
         val iso0 = r?.get(CaptureResult.SENSOR_SENSITIVITY) ?: 400
         val exp0 = r?.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: 33_333_333L
-        val target = iso0.toDouble() * exp0 // ISO·ns the AE wanted
+        // Many ISPs underexpose the sensor and add digital gain after RAW (POST_RAW_SENSITIVITY_BOOST, 100 = ×1).
+        // The brightness AE aimed for includes that boost; ignoring it makes every RAW development too dark.
+        val boost = (r?.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100).coerceAtLeast(100) / 100.0
+        val target = iso0.toDouble() * exp0 * boost // ISO·ns the AE wanted, as seen on the preview
         val wanted = target * Math.pow(2.0, evBias.toDouble())
         val expMax = min(maxExposureNs, c.exposureRange.upper)
         var exp = if (preferLongExposure) min(expMax, max(exp0, (wanted / c.isoRange.lower).roundToLong())) else min(exp0, expMax)
@@ -378,7 +532,7 @@ class RawCamera(private val context: Context) {
         }
         iso = iso.coerceIn(c.isoRange.lower, c.isoRange.upper)
         val gain = (target / (iso.toDouble() * exp)).toFloat() * brighten
-        return ExposurePlan(frames, iso, exp, gain.coerceIn(0.25f, 64f))
+        return ExposurePlan(frames, iso, exp, gain.coerceIn(0.25f, 64f), boost.toFloat())
     }
 
     /**

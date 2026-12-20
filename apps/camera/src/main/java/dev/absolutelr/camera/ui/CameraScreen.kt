@@ -137,6 +137,9 @@ fun CameraScreen(
     var countdown by remember { mutableStateOf<Int?>(null) }
     var timerJob by remember { mutableStateOf<Job?>(null) }
     val flashOverlay = remember { Animatable(0f) }
+    var evDrag by remember { mutableFloatStateOf(0f) }
+    var showEv by remember { mutableStateOf(false) }
+    LaunchedEffect(state.evComp, showEv) { if (showEv && state.evComp == 0f) { delay(1500); showEv = false } }
 
     LaunchedEffect(rotation) { controller.setRotation(rotation) }
     LaunchedEffect(settings.zebra, settings.peaking) { controller.setProAssists(settings.zebra, settings.peaking) }
@@ -220,6 +223,14 @@ fun CameraScreen(
                     },
                     onZoom = controller::zoomBy,
                     onSwipe = { dir -> if (!state.recording) stepMode(dir) },
+                    onExposure = { delta ->
+                        if (state.mode != LrMode.PRO) {
+                            evDrag += delta
+                            controller.setEvComp(evDrag)
+                            showEv = true
+                        }
+                    },
+                    onExposureEnd = { evDrag = controller.state.value.evComp },
                 ),
         ) {
             // LR Fusion draws the viewfinder from its own Camera2 session; other modes use CameraX.
@@ -252,6 +263,12 @@ fun CameraScreen(
                     style = Lr.type.display,
                     modifier = Modifier.align(Alignment.Center).graphicsLayer { rotationZ = iconRotation },
                 )
+            }
+            if ((showEv || state.evComp != 0f) && state.mode != LrMode.PRO) {
+                EvPill(state.evComp, Modifier.align(Alignment.CenterEnd).padding(end = LrSpacing.m)) {
+                    evDrag = 0f
+                    controller.setEvComp(0f)
+                }
             }
             if (state.recording) RecordingPill(state.recordingMs, Modifier.align(Alignment.TopCenter).padding(top = LrSpacing.m))
             if (state.mode == LrMode.PRO && settings.histogram) {
@@ -354,22 +371,34 @@ fun CameraScreen(
                 settingsStore.update(change)
                 if (needsRebind) controller.rebind()
             },
+            onProbeHighRes = controller::probeHighRes,
         )
     }
 }
 
 // ===================================================================== gestures
 
-/** One gesture handler: tap = focus, pinch = zoom, horizontal swipe = change mode. */
-private fun Modifier.viewfinderGestures(onTap: (Offset) -> Unit, onZoom: (Float) -> Unit, onSwipe: (Int) -> Unit): Modifier =
+/**
+ * One gesture handler: tap = focus, pinch = zoom, horizontal swipe = change mode,
+ * vertical drag = exposure compensation (up = brighter).
+ */
+private fun Modifier.viewfinderGestures(
+    onTap: (Offset) -> Unit,
+    onZoom: (Float) -> Unit,
+    onSwipe: (Int) -> Unit,
+    onExposure: (Float) -> Unit,
+    onExposureEnd: () -> Unit,
+): Modifier =
     pointerInput(Unit) {
         val swipeThreshold = 72.dp.toPx()
         val slop = viewConfiguration.touchSlop
+        val pxPerStop = 110.dp.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             var pan = Offset.Zero
             var multi = false
             var swiped = false
+            var exposing = false
             while (true) {
                 val event = awaitPointerEvent()
                 val pressed = event.changes.filter { it.pressed }
@@ -380,14 +409,22 @@ private fun Modifier.viewfinderGestures(onTap: (Offset) -> Unit, onZoom: (Float)
                     if (z != 1f) onZoom(z)
                     event.changes.forEach { it.consume() }
                 } else if (!multi && !swiped) {
-                    pan += pressed[0].positionChange()
-                    if (abs(pan.x) > swipeThreshold && abs(pan.x) > abs(pan.y) * 1.5f) {
+                    val d = pressed[0].positionChange()
+                    pan += d
+                    if (exposing) {
+                        onExposure(-d.y / pxPerStop)
+                        pressed[0].consume()
+                    } else if (abs(pan.y) > slop * 2 && abs(pan.y) > abs(pan.x) * 1.5f) {
+                        exposing = true
+                        onExposure(-pan.y / pxPerStop)
+                    } else if (abs(pan.x) > swipeThreshold && abs(pan.x) > abs(pan.y) * 1.5f) {
                         swiped = true
                         onSwipe(if (pan.x < 0) 1 else -1)
                     }
                 }
             }
-            if (!multi && !swiped && pan.getDistance() < slop) onTap(down.position)
+            if (exposing) onExposureEnd()
+            if (!multi && !swiped && !exposing && pan.getDistance() < slop) onTap(down.position)
         }
     }
 
@@ -772,6 +809,31 @@ private fun LiveSavingPill(modifier: Modifier) {
         Box(Modifier.size(8.dp).clip(LrShapes.pill).background(Lr.colors.accent))
         Spacer(Modifier.width(LrSpacing.s))
         LrText("Grabando movimiento…", style = Lr.type.caption)
+    }
+}
+
+/** Exposure compensation scale: drag up/down on the viewfinder; tap to reset. */
+@Composable
+private fun EvPill(ev: Float, modifier: Modifier, onReset: () -> Unit) {
+    val accent = Lr.colors.accent
+    Column(
+        modifier
+            .clip(LrShapes.pill)
+            .background(GlassStrong)
+            .lrPressable(role = Role.Button, onClick = onReset)
+            .padding(horizontal = 6.dp, vertical = LrSpacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        LrIcon(LrIcons.Bolt, tint = if (ev != 0f) accent else Lr.colors.textSecondary, size = 16.dp)
+        Spacer(Modifier.height(4.dp))
+        Canvas(Modifier.size(width = 6.dp, height = 110.dp)) {
+            drawLine(Color.White.copy(alpha = 0.25f), Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 2.dp.toPx())
+            val y = size.height / 2 - ev / 2f * (size.height / 2)
+            drawLine(accent, Offset(size.width / 2, size.height / 2), Offset(size.width / 2, y), 3.dp.toPx(), StrokeCap.Round)
+            drawCircle(Color.White, 4.dp.toPx(), Offset(size.width / 2, y))
+        }
+        Spacer(Modifier.height(4.dp))
+        LrText(String.format(Locale.ROOT, "%+.1f", ev), style = Lr.type.caption, color = if (ev != 0f) accent else Lr.colors.textSecondary)
     }
 }
 

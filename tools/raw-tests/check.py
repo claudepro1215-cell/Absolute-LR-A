@@ -52,5 +52,10 @@ v = read_ppm(f'{T}/vivid.ppm'); n = read_ppm(f'{T}/day8.ppm')
 sat = lambda x: (x.max(-1) - x.min(-1)).mean()
 check('Vivid más saturado que neutro', sat(v) > sat(n) * 1.08, f'saturación media {sat(n):.3f} → {sat(v):.3f}')
 
+t, _ = truth_p3(f'{T}/b_day')
+mu, mo, mt = read_ppm(f'{T}/ae_under.ppm').mean(), read_ppm(f'{T}/ae_ok.ppm').mean(), t.mean()
+check('exposición automática recupera ráfaga 4× subexpuesta', abs(mu - mt) <= 0.06, f'original {mt:.3f}, recuperada {mu:.3f}')
+check('exposición correcta no queda oscura', mo >= mt - 0.01 and mo <= mt + 0.10, f'original {mt:.3f}, LR {mo:.3f}')
+
 print(f"\n{len(fails)} fallas" if fails else "\nTodas las pruebas del motor pasaron")
 sys.exit(1 if fails else 0)

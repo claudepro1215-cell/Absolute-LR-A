@@ -39,12 +39,13 @@ int main(int argc, char** argv) {
     p.rotation = argc > 9 ? std::atoi(argv[9]) : 0;
     p.cropW = argc > 10 ? std::atoi(argv[10]) : 0;
     p.cropH = argc > 11 ? std::atoi(argv[11]) : 0;
+    p.keyTarget = argc > 12 ? std::atof(argv[12]) : 0.f;  // AE off by default: fidelity tests
     int ow, oh; burst.outputSize(p, &ow, &oh);
     std::vector<uint8_t> out((size_t) ow * oh * 4);
     lr::Stats st;
     int r = burst.process(m, p, out.data(), ow * 4, &st);
-    std::printf("r=%d frames=%d weight=%.3f noise=%.2f gs=%.2f gl=%.2f clip=%.2f%% ms align=%d merge=%d demosaic=%d finish=%d\n",
-                r, st.frames, st.meanMergeWeight, st.noiseSigma, st.shortGain, st.longGain, st.clippedPct, st.msAlign, st.msMerge, st.msDemosaic, st.msFinish);
+    std::printf("r=%d ae=%.2f key=%.3f frames=%d weight=%.3f noise=%.2f gs=%.2f gl=%.2f clip=%.2f%% ms align=%d merge=%d demosaic=%d finish=%d\n",
+                r, st.aeGain, st.sceneKey, st.frames, st.meanMergeWeight, st.noiseSigma, st.shortGain, st.longGain, st.clippedPct, st.msAlign, st.msMerge, st.msDemosaic, st.msFinish);
     FILE* f = std::fopen(outPath, "wb");
     std::fprintf(f, "P6\n%d %d\n255\n", ow, oh);
     for (size_t i = 0; i < (size_t) ow * oh; ++i) std::fwrite(&out[i * 4], 1, 3, f);

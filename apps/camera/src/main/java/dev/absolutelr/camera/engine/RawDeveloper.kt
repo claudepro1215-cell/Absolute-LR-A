@@ -46,6 +46,8 @@ data class EngineTuning(
     val sharpen: Float,
     val denoise: Float,
     val mergeStrength: Float,
+    /** automatic exposure in development: scene log-average target (night keeps a night look) */
+    val keyTarget: Float,
 ) {
     companion object {
         fun of(kind: RawKind, sceneIsoTimesExposureNs: Double): EngineTuning {
@@ -54,20 +56,20 @@ data class EngineTuning(
             return when (kind) {
                 RawKind.AUTO -> EngineTuning(
                     frames = if (dark > 20) 10 else 8, evBias = -0.7f, maxExposureNs = 33_000_000L, preferLongExposure = false,
-                    brighten = 1f, hdr = 0.45f, sharpen = 0.6f, denoise = 1f, mergeStrength = 1f,
+                    brighten = 1f, hdr = 0.45f, sharpen = 0.6f, denoise = 1f, mergeStrength = 1f, keyTarget = 0.20f,
                 )
                 RawKind.HDR -> EngineTuning(
                     frames = 10, evBias = -1.7f, maxExposureNs = 33_000_000L, preferLongExposure = false,
-                    brighten = 1f, hdr = 0.9f, sharpen = 0.55f, denoise = 1f, mergeStrength = 1f,
+                    brighten = 1f, hdr = 0.9f, sharpen = 0.55f, denoise = 1f, mergeStrength = 1f, keyTarget = 0.19f,
                 )
                 RawKind.NIGHT -> EngineTuning(
                     frames = if (dark > 200) 15 else 12, evBias = 0f, maxExposureNs = if (dark > 200) 125_000_000L else 66_000_000L,
                     preferLongExposure = true, brighten = if (dark > 200) 1.5f else 1.25f, hdr = 0.65f, sharpen = 0.45f,
-                    denoise = 1.6f, mergeStrength = 1.4f,
+                    denoise = 1.6f, mergeStrength = 1.4f, keyTarget = 0.13f,
                 )
                 RawKind.DETAIL -> EngineTuning(
                     frames = 12, evBias = -0.5f, maxExposureNs = 16_600_000L, preferLongExposure = false,
-                    brighten = 1f, hdr = 0.35f, sharpen = 0.9f, denoise = 0.6f, mergeStrength = 0.8f,
+                    brighten = 1f, hdr = 0.35f, sharpen = 0.9f, denoise = 0.6f, mergeStrength = 0.8f, keyTarget = 0.19f,
                 )
             }
         }
@@ -88,6 +90,7 @@ object RawDeveloper {
         look: LookSettings,
         jpegQuality: Int,
         mediaDir: String,
+        evComp: Float = 0f,
     ): DevelopResult? = withContext(Dispatchers.Default) {
         val start = System.currentTimeMillis()
         try {
@@ -100,9 +103,9 @@ object RawDeveloper {
             val ints = intArrayOf(burst.cfa, burst.lscW, burst.lscH, rot, look.look.ordinal, burst.cropW, burst.cropH)
             val params = floatArrayOf(
                 burst.plan.gain, tuning.hdr, tuning.sharpen, tuning.denoise, tuning.mergeStrength,
-                look.saturation, look.contrast, look.temperature, look.tint,
+                look.saturation, look.contrast, look.temperature, look.tint, tuning.keyTarget, evComp,
             )
-            val stats = FloatArray(10)
+            val stats = FloatArray(12)
             val r = RawNative.process(burst.handle, bmp, burst.meta, burst.lsc, ints, params, stats)
             if (r != 0) {
                 Log.e(TAG, "native process failed: $r")

@@ -18,6 +18,9 @@ data class CameraSettings(
     val priority: CapturePriority = CapturePriority.QUALITY,
     val aspect: PhotoAspect = PhotoAspect.R4_3,
     val videoQuality: VideoQualityPref = VideoQualityPref.FHD,
+    val videoFps: Int = 60,
+    /** Electronic stabilization; at 4K it can force 30 fps, so it is off by default. */
+    val videoStabilization: Boolean = false,
     val grid: Boolean = false,
     val shutterSound: Boolean = true,
     val mirrorFront: Boolean = true,
@@ -52,6 +55,8 @@ class CameraSettingsStore(context: Context) {
             .putString("priority", s.priority.name)
             .putString("aspect", s.aspect.name)
             .putString("video", s.videoQuality.name)
+            .putInt("video_fps", s.videoFps)
+            .putBoolean("video_stab", s.videoStabilization)
             .putBoolean("grid", s.grid)
             .putBoolean("sound", s.shutterSound)
             .putBoolean("mirror", s.mirrorFront)
@@ -77,6 +82,8 @@ class CameraSettingsStore(context: Context) {
             priority = enumOr(prefs.getString("priority", null), d.priority),
             aspect = enumOr(prefs.getString("aspect", null), d.aspect),
             videoQuality = enumOr(prefs.getString("video", null), d.videoQuality),
+            videoFps = prefs.getInt("video_fps", d.videoFps).let { if (it == 30) 30 else 60 },
+            videoStabilization = prefs.getBoolean("video_stab", d.videoStabilization),
             grid = prefs.getBoolean("grid", d.grid),
             shutterSound = prefs.getBoolean("sound", d.shutterSound),
             mirrorFront = prefs.getBoolean("mirror", d.mirrorFront),

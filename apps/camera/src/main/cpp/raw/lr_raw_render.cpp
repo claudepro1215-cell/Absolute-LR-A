@@ -485,76 +485,116 @@ void toLinearP3(Rgb& img, const RawMeta& meta, const Plane& hl) {
 
 // ================================================================= tone
 
-void toneMap(Rgb& img, float g0, float hdrStrength, Stats* st) {
+void toneMap(Rgb& img, float g0, float hdrStrength, float keyTarget, float evComp, Stats* st) {
     const int w = img.g.w, h = img.g.h;
     Plane Y(w, h);
-    for (size_t i = 0; i < Y.d.size(); ++i) Y.d[i] = g0 * (kP3Lum[0] * img.r.d[i] + kP3Lum[1] * img.g.d[i] + kP3Lum[2] * img.b.d[i]);
+    for (size_t i = 0; i < Y.d.size(); ++i) Y.d[i] = kP3Lum[0] * img.r.d[i] + kP3Lum[1] * img.g.d[i] + kP3Lum[2] * img.b.d[i];
+
+    // ---- scene analysis on a sparse grid (centre-weighted, like a camera's metering)
     std::vector<float> s;
     s.reserve(Y.d.size() / 16 + 1);
+    double logSum = 0, wSum = 0;
     for (int y = 0; y < h; y += 4)
-        for (int x = 0; x < w; x += 4) s.push_back(Y.at(x, y));
+        for (int x = 0; x < w; x += 4) {
+            const float v = Y.at(x, y) * g0;
+            s.push_back(v);
+            const float dx = (x - 0.5f * w) / (0.5f * w), dy = (y - 0.5f * h) / (0.5f * h);
+            const float cw = 1.f + 1.5f * std::exp(-(dx * dx + dy * dy) * 2.f);
+            logSum += cw * std::log(std::max(v, 1e-4f));
+            wSum += cw;
+        }
+    const float key = (float) std::exp(logSum / std::max(wSum, 1.0));
     auto pct = [&](float p) {
         const size_t k = std::min(s.size() - 1, (size_t) (p * (s.size() - 1)));
         std::nth_element(s.begin(), s.begin() + (long) k, s.end());
         return s[k];
     };
-    const float p05 = pct(0.05f), p995 = pct(0.995f);
+    const float p05 = pct(0.05f), p97 = pct(0.97f), p995 = pct(0.995f);
     size_t clipped = 0;
     for (float v : s) clipped += v >= 1.f;
 
-    const float gs = p995 > 0.97f ? 0.97f / p995 : 1.f;
-    const float stops = clampf(std::log2(0.03f / std::max(p05 * gs, 1e-5f)), 0.f, 3.f) * hdrStrength;
-    float gl = gs * std::exp2(stops);
-    if (hdrStrength > 0) gl = std::max(gl, std::min(1.f, gs * 4.f));
-    if (st) { st->shortGain = gs; st->longGain = gl; st->clippedPct = 100.f * (float) clipped / (float) s.size(); }
-
-    Plane F(w, h);
-    auto T = [](float v) { return std::pow(clampf(v, 0.f, 1.f), 1.f / 2.2f); };
-    if (gl / gs < 1.05f) {
-        for (size_t i = 0; i < F.d.size(); ++i) F.d[i] = T(Y.d[i] * gs);
-    } else {
-        Plane d(w, h), W(w, h), e2(w, h);
-        parallelFor(h, [&](int a, int b) {
-            for (int y = a; y < b; ++y)
-                for (int x = 0; x < w; ++x) {
-                    const size_t i = (size_t) y * w + x;
-                    const float e1 = T(Y.d[i] * gs), ee2 = T(Y.d[i] * gl);
-                    const float w1 = std::exp(-(e1 - 0.5f) * (e1 - 0.5f) / (2 * 0.2f * 0.2f));
-                    const float w2 = std::exp(-(ee2 - 0.5f) * (ee2 - 0.5f) / (2 * 0.2f * 0.2f));
-                    W.d[i] = (w1 + 1e-4f) / (w1 + w2 + 2e-4f);
-                    d.d[i] = e1 - ee2;
-                    e2.d[i] = ee2;
-                }
-        });
-        std::vector<Plane> gd, gw;
-        gd.push_back(std::move(d));
-        gw.push_back(std::move(W));
-        while (std::min(gd.back().w, gd.back().h) > 8) {
-            gd.push_back(pyrDown(gd.back()));
-            gw.push_back(pyrDown(gw.back()));
-        }
-        // fused detail = Σ_k GW_k · Lap(d)_k, collapsed from the top
-        const int K = (int) gd.size() - 1;
-        Plane acc(gd[K].w, gd[K].h);
-        for (size_t i = 0; i < acc.d.size(); ++i) acc.d[i] = gw[K].d[i] * gd[K].d[i];
-        for (int k = K - 1; k >= 0; --k) {
-            Plane upD = upsample(gd[k + 1], gd[k].w, gd[k].h);
-            Plane upA = upsample(acc, gd[k].w, gd[k].h);
-            Plane next(gd[k].w, gd[k].h);
-            for (size_t i = 0; i < next.d.size(); ++i) next.d[i] = gw[k].d[i] * (gd[k].d[i] - upD.d[i]) + upA.d[i];
-            acc = std::move(next);
-            gd[k + 1] = Plane();
-            gw[k + 1] = Plane();
-        }
-        for (size_t i = 0; i < F.d.size(); ++i) F.d[i] = clampf(e2.d[i] + acc.d[i], 0.f, 1.f);
+    // ---- automatic exposure in development: bring the scene key to the target (bounded), plus user EV.
+    // Brightening stops before the bright part of the scene (97th percentile) would pass 0.9: dark-dominant
+    // scenes (black backgrounds, night streets) are not pushed to grey.
+    float gAe = 1.f;
+    if (keyTarget > 0) {
+        gAe = clampf(keyTarget / std::max(key, 1e-4f), 0.7f, 2.5f);
+        if (gAe > 1.f) gAe = std::max(1.f, std::min(gAe, 0.9f / std::max(p97, 1e-4f)));
     }
-    const float maxRatio = std::max(gl, gs) * 1.5f;
+    const float g = g0 * gAe * std::exp2(evComp);
+    const float hi = p995 * gAe * std::exp2(evComp), lo = p05 * gAe * std::exp2(evComp);
+
+    // ---- exposures to fuse: the main one keeps mid-tones; a short one only rescues highlights,
+    // a long one only lifts shadows (Mertens weights decide per region, Laplacian blend = no halos)
+    std::vector<float> extra;
+    if (hi > 0.95f) extra.push_back(0.95f / hi);
+    const float stops = clampf(std::log2(0.035f / std::max(lo, 1e-5f)), 0.f, 2.5f) * hdrStrength;
+    if (stops > 0.1f) extra.push_back(std::exp2(stops));
+    if (st) {
+        st->shortGain = extra.empty() || extra[0] >= 1 ? 1.f : extra[0];
+        st->longGain = extra.empty() || extra.back() <= 1 ? 1.f : extra.back();
+        st->clippedPct = 100.f * (float) clipped / (float) s.size();
+        st->aeGain = gAe;
+        st->sceneKey = key;
+    }
+
+    auto T = [](float v) { return std::pow(clampf(v, 0.f, 1.f), 1.f / 2.2f); };
+    auto wexp = [](float e) { return std::exp(-(e - 0.5f) * (e - 0.5f) / (2 * 0.2f * 0.2f)); };
+    Plane F(w, h);
+    for (size_t i = 0; i < F.d.size(); ++i) F.d[i] = T(Y.d[i] * g);
+    if (!extra.empty()) {
+        Plane acc;  // Σ_j collapse(GW_j · Lap(e_j − e_mid))
+        for (size_t j = 0; j < extra.size(); ++j) {
+            Plane d(w, h), W(w, h);
+            parallelFor(h, [&](int a, int b) {
+                for (int y = a; y < b; ++y)
+                    for (int x = 0; x < w; ++x) {
+                        const size_t i = (size_t) y * w + x;
+                        const float em = F.d[i];
+                        float wsum = wexp(em) * 1.1f + 1e-4f;  // slight preference for the main exposure
+                        float wj = 0;
+                        for (size_t k = 0; k < extra.size(); ++k) {
+                            const float wk = wexp(T(Y.d[i] * g * extra[k])) + 1e-4f;
+                            wsum += wk;
+                            if (k == j) wj = wk;
+                        }
+                        W.d[i] = wj / wsum;
+                        d.d[i] = T(Y.d[i] * g * extra[j]) - em;
+                    }
+            });
+            std::vector<Plane> gd, gw;
+            gd.push_back(std::move(d));
+            gw.push_back(std::move(W));
+            while (std::min(gd.back().w, gd.back().h) > 8) {
+                gd.push_back(pyrDown(gd.back()));
+                gw.push_back(pyrDown(gw.back()));
+            }
+            const int K = (int) gd.size() - 1;
+            Plane c(gd[K].w, gd[K].h);
+            for (size_t i = 0; i < c.d.size(); ++i) c.d[i] = gw[K].d[i] * gd[K].d[i];
+            for (int k = K - 1; k >= 0; --k) {
+                Plane upD = upsample(gd[k + 1], gd[k].w, gd[k].h);
+                Plane upC = upsample(c, gd[k].w, gd[k].h);
+                Plane next(gd[k].w, gd[k].h);
+                for (size_t i = 0; i < next.d.size(); ++i) next.d[i] = gw[k].d[i] * (gd[k].d[i] - upD.d[i]) + upC.d[i];
+                c = std::move(next);
+                gd[k + 1] = Plane();
+                gw[k + 1] = Plane();
+            }
+            if (acc.d.empty()) acc = std::move(c);
+            else for (size_t i = 0; i < acc.d.size(); ++i) acc.d[i] += c.d[i];
+        }
+        for (size_t i = 0; i < F.d.size(); ++i) F.d[i] = clampf(F.d[i] + acc.d[i], 0.f, 1.f);
+    }
+    float maxMul = 1.f;
+    for (float e : extra) maxMul = std::max(maxMul, e);
+    const float maxRatio = g * maxMul * 1.5f;
     parallelFor(h, [&](int a, int b) {
         for (int y = a; y < b; ++y)
             for (int x = 0; x < w; ++x) {
                 const size_t i = (size_t) y * w + x;
                 const float lin = std::pow(F.d[i], 2.2f);
-                const float ratio = std::min(lin / std::max(Y.d[i], 1e-6f), maxRatio) * g0;
+                const float ratio = std::min(lin / std::max(Y.d[i], 1e-7f), maxRatio);
                 img.r.d[i] *= ratio; img.g.d[i] *= ratio; img.b.d[i] *= ratio;
             }
     });
@@ -566,13 +606,13 @@ void lookTable(int look, float* sat, float* vib, float* contrast, float* clarity
     // hue order: red 25°, orange 55°, yellow 100°, green 140°, cyan 200°, blue 262° (Oklab hue angles)
     switch (look) {
         case kNatural: {
-            *sat = 0.02f; *vib = 0.14f; *contrast = 0.17f; *clarity = 0.05f; *skinCap = 0.05f; *sky = 0.02f; *blackPoint = 0.015f;
+            *sat = 0.02f; *vib = 0.14f; *contrast = 0.17f; *clarity = 0.05f; *skinCap = 0.05f; *sky = 0.02f; *blackPoint = 0.008f;
             const float h[6] = {0.02f, 0, 0.02f, 0.05f, 0.02f, 0.06f};
             std::copy(h, h + 6, hue);
             break;
         }
         case kDynamic: {
-            *sat = 0.08f; *vib = 0.28f; *contrast = 0.36f; *clarity = 0.30f; *skinCap = 0.07f; *sky = 0.06f; *blackPoint = 0.03f;
+            *sat = 0.08f; *vib = 0.28f; *contrast = 0.36f; *clarity = 0.30f; *skinCap = 0.07f; *sky = 0.06f; *blackPoint = 0.018f;
             const float h[6] = {0.05f, 0.02f, 0.04f, 0.09f, 0.05f, 0.10f};
             std::copy(h, h + 6, hue);
             break;
@@ -580,7 +620,7 @@ void lookTable(int look, float* sat, float* vib, float* contrast, float* clarity
         case kCustom:
         case kVivid:
         default: {
-            *sat = 0.14f; *vib = 0.40f; *contrast = 0.30f; *clarity = 0.12f; *skinCap = 0.08f; *sky = 0.06f; *blackPoint = 0.025f;
+            *sat = 0.16f; *vib = 0.45f; *contrast = 0.26f; *clarity = 0.14f; *skinCap = 0.08f; *sky = 0.06f; *blackPoint = 0.012f;
             const float h[6] = {0.08f, 0.03f, 0.06f, 0.13f, 0.08f, 0.15f};
             std::copy(h, h + 6, hue);
             break;

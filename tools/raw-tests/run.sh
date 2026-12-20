@@ -19,4 +19,6 @@ $R "$T/b_motion" 8 4 0 0 "$T/motion8.ppm" 2
 $R "$T/b_day" 8 1 0.5 0.6 "$T/rot0.ppm" 2 1 0
 $R "$T/b_day" 8 1 0.5 0.6 "$T/rot90.ppm" 2 1 90
 $R "$T/b_day" 8 1 0.5 0.6 "$T/crop.ppm" 2 1 90 558 992
+$R "$T/b_day" 8 1 0.45 0.6 "$T/ae_under.ppm" 0.5 1 0 0 0 0.20
+$R "$T/b_day" 8 1 0.45 0.6 "$T/ae_ok.ppm" 2 1 0 0 0 0.20
 python3 check.py "$T"

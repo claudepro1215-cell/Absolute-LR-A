@@ -46,6 +46,7 @@ internal fun SettingsSheet(
     settings: CameraSettings,
     onDismiss: () -> Unit,
     onChange: (needsRebind: Boolean, change: (CameraSettings) -> CameraSettings) -> Unit,
+    onProbeHighRes: () -> Unit = {},
 ) {
     LrSheet(visible = visible, onDismiss = onDismiss) {
         Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
@@ -122,6 +123,12 @@ internal fun SettingsSheet(
                     { v -> onChange(true) { it.copy(videoQuality = v) } },
                 )
             }
+            LrSettingRow("Cuadros por segundo", detail = "60 fps en 4K si la cámara lo admite; el valor real se ve arriba en el visor") {
+                LrSegmented(listOf(30 to "30", 60 to "60"), settings.videoFps, { v -> onChange(true) { it.copy(videoFps = v) } })
+            }
+            LrSettingRow("Estabilización de video", detail = "Puede limitar 4K a 30 fps") {
+                LrSwitch(settings.videoStabilization, { v -> onChange(true) { it.copy(videoStabilization = v) } })
+            }
             LrSettingRow("Sonido del obturador") {
                 LrSwitch(settings.shutterSound, { v -> onChange(false) { it.copy(shutterSound = v) } })
             }
@@ -147,6 +154,13 @@ internal fun SettingsSheet(
             LrText("Sensor (diagnóstico)", style = Lr.type.label, color = Lr.colors.textSecondary, modifier = Modifier.padding(top = LrSpacing.m))
             LrText(sensorReport(state), style = Lr.type.caption, color = Lr.colors.textTertiary)
             Spacer(Modifier.height(LrSpacing.s))
+            dev.absolutelr.design.LrButton(
+                if (state.hiResRunning) "Probando…" else "Probar 50 / 200 MP",
+                onProbeHighRes,
+                style = dev.absolutelr.design.LrButtonStyle.Secondary,
+            )
+            state.hiResReport?.let { LrText(it, style = Lr.type.caption, color = Lr.colors.textSecondary, modifier = Modifier.padding(top = LrSpacing.s)) }
+            Spacer(Modifier.height(LrSpacing.s))
             LrText(
                 "Noche y HDR fusionan varios cuadros reales con un motor propio (sin IA). " +
                     "Detalle usa la mayor resolución que el sistema le da a una app independiente; el valor real se muestra sin interpolar.",
@@ -166,7 +180,8 @@ private fun VideoQualityPref.label() = when (this) {
 
 /** What this lens really gives an independent app. Read from Camera2; nothing estimated. */
 private fun sensorReport(state: CameraUiState): String {
-    val c = state.rawCaps ?: return if (state.rawProbed) "Sin RAW_SENSOR para apps en esta cámara." else "Se lee al abrir la cámara."
+    val oem = "Procesado Xiaomi para apps (extensiones): " + (state.oemExtensions.joinToString().ifEmpty { "ninguno" })
+    val c = state.rawCaps ?: return (if (state.rawProbed) "Sin RAW_SENSOR para apps en esta cámara." else "Se lee al abrir la cámara.") + "\n" + oem
     val cfa = listOf("RGGB", "GRBG", "GBRG", "BGGR").getOrElse(c.cfa) { "?" }
     val maxRes = c.maxResolutionRaw
     val uhr = when {
@@ -177,9 +192,11 @@ private fun sensorReport(state: CameraUiState): String {
     }
     return String.format(
         Locale.ROOT,
-        "RAW %d×%d (%.1f MP) · CFA %s · nivel de blanco %d\nISO %d–%d · mapa de sombreado: %s\nUltra alta resolución: %s",
+        "RAW %d×%d (%.1f MP) · CFA %s · nivel de blanco %d\nISO %d–%d · mapa de sombreado: %s\nGanancia digital del ISP: %s\nUltra alta resolución: %s\n%s",
         c.rawSize.width, c.rawSize.height, c.rawMegapixels, cfa, c.white, c.isoRange.lower, c.isoRange.upper,
-        if (c.lensShadingMap) "sí" else "no", uhr,
+        if (c.lensShadingMap) "sí" else "no",
+        c.postRawBoostRange?.let { "${it.lower / 100.0}× – ${it.upper / 100.0}× (LR Fusion la compensa)" } ?: "no publicada",
+        uhr, oem,
     )
 }
 

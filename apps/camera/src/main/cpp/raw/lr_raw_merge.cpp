@@ -391,12 +391,12 @@ int RawBurst::process(const RawMeta& meta, const ProcessParams& p, uint8_t* out,
     denoise(img, ws, meta, p.denoise);
     toLinearP3(img, meta, highlights);
     highlights = Plane();
-    toneMap(img, p.exposureGain, p.hdrStrength, st);
+    toneMap(img, p.exposureGain, p.hdrStrength, p.keyTarget, p.evComp, st);
     // residual luma noise after merge, at mid grey, in display units: drives sharpening coring
     float meanWs = 0;
     for (float v : ws.d) meanWs += v;
     meanWs = ws.d.empty() ? 1.f : meanWs / (float) ws.d.size();
-    const float noiseHint = std::sqrt(std::max(0.f, meta.noiseS * 0.18f + meta.noiseO) / std::max(1.f, meanWs)) * p.exposureGain;
+    const float noiseHint = std::sqrt(std::max(0.f, meta.noiseS * 0.18f + meta.noiseO) / std::max(1.f, meanWs)) * p.exposureGain * st->aeGain;
     applyLook(img, p.look, p.sharpen, noiseHint);
     int ow, oh;
     outputSize(p, &ow, &oh);
