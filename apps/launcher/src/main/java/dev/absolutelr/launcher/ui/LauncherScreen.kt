@@ -4,112 +4,78 @@ import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
-import android.provider.AlarmClock
-import android.text.format.DateFormat
+import android.provider.Settings
 import android.view.View
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.absolutelr.design.Lr
-import dev.absolutelr.design.LrButton
-import dev.absolutelr.design.LrButtonStyle
-import dev.absolutelr.design.LrCard
-import dev.absolutelr.design.LrPalette
-import dev.absolutelr.design.LrSearchField
-import dev.absolutelr.design.LrShapes
-import dev.absolutelr.design.LrSpacing
-import dev.absolutelr.design.LrText
-import dev.absolutelr.design.lrPressable
+import dev.absolutelr.design.LrSheet
+import dev.absolutelr.launcher.HomeCell
 import dev.absolutelr.launcher.LauncherEvent
 import dev.absolutelr.launcher.LauncherViewModel
 import dev.absolutelr.launcher.data.AppEntry
-import dev.absolutelr.launcher.data.AppRepository
-import kotlinx.coroutines.delay
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import dev.absolutelr.launcher.data.SwipeDownAction
+import kotlinx.coroutines.flow.first
 
-private val HomeIconSize = 56.dp
-private val DrawerIconSize = 52.dp
-private const val HOME_COLUMNS = 4
-private const val DRAWER_COLUMNS = 5
-
-private val LabelShadow = Shadow(color = Color(0x99000000), offset = Offset(0f, 1f), blurRadius = 6f)
+private const val SWIPE_DOWN_PX_S = 1500f
+private const val CENTER_PACKAGE = "dev.absolutelr.center"
 
 @Composable
 fun LauncherScreen(vm: LauncherViewModel) {
-    val results by vm.results.collectAsStateWithLifecycle()
-    val pinned by vm.pinned.collectAsStateWithLifecycle()
-    val pinnedKeys by vm.pinnedKeys.collectAsStateWithLifecycle()
+    val home by vm.home.collectAsStateWithLifecycle()
+    val drawerModel by vm.drawer.collectAsStateWithLifecycle()
+    val layout by vm.layout.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     val loaded by vm.loaded.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val drawer = remember { DrawerController(scope) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val view = LocalView.current
-    var menuFor by remember { mutableStateOf<AppEntry?>(null) }
+    val searchFocus = remember { FocusRequester() }
+
+    var sheet by remember { mutableStateOf<LauncherSheet>(LauncherSheet.None) }
+    var lastSheet by remember { mutableStateOf<LauncherSheet>(LauncherSheet.None) }
+    var openFolderId by remember { mutableStateOf<String?>(null) }
+    var lastFolder by remember { mutableStateOf<HomeCell.FolderCell?>(null) }
+    var pendingSearchFocus by remember { mutableStateOf(false) }
+
+    fun showSheet(s: LauncherSheet) {
+        if (s != LauncherSheet.None) lastSheet = s
+        sheet = s
+    }
+
+    fun closeAll(animated: Boolean) {
+        sheet = LauncherSheet.None
+        openFolderId = null
+        if (animated) drawer.animateTo(0f) else drawer.snapClosed()
+    }
 
     drawer.onClose = {
         keyboard?.hide()
@@ -120,26 +86,27 @@ fun LauncherScreen(vm: LauncherViewModel) {
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
-                LauncherEvent.CloseDrawer -> {
-                    menuFor = null
-                    drawer.animateTo(0f)
-                }
-                LauncherEvent.Reset -> {
-                    menuFor = null
-                    drawer.snapClosed()
-                }
+                LauncherEvent.CloseAll -> closeAll(animated = true)
+                LauncherEvent.Reset -> closeAll(animated = false)
             }
         }
     }
 
-    val launch: (AppEntry, Rect?) -> Unit = { entry, bounds ->
-        vm.launch(entry, bounds, revealOptions(view, bounds))
+    // Swipe-down search: open the drawer, then focus the field once it is composed.
+    LaunchedEffect(pendingSearchFocus) {
+        if (!pendingSearchFocus) return@LaunchedEffect
+        snapshotFlow { drawer.isOpen }.first { it }
+        runCatching { searchFocus.requestFocus() }
+        keyboard?.show()
+        pendingSearchFocus = false
     }
 
-    // Lowest priority: Home never finishes on Back.
+    val launch: (AppEntry, Rect?) -> Unit = { entry, bounds -> vm.launch(entry, bounds, revealOptions(view, bounds)) }
+    val appMenu: (AppEntry) -> Unit = { showSheet(LauncherSheet.AppActions(it)) }
+
+    // Lowest priority first: Home never finishes on Back.
     BackHandler(enabled = true) {}
     BackHandler(enabled = drawer.isVisible) { drawer.animateTo(0f) }
-    BackHandler(enabled = menuFor != null) { menuFor = null }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         drawer.heightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
@@ -147,19 +114,33 @@ fun LauncherScreen(vm: LauncherViewModel) {
         val dragModifier = Modifier.draggable(
             state = dragState,
             orientation = Orientation.Vertical,
-            onDragStopped = { velocity -> drawer.settle(-velocity) },
+            onDragStopped = { velocity ->
+                val wasClosed = !drawer.isVisible
+                drawer.settle(-velocity)
+                if (wasClosed && velocity > SWIPE_DOWN_PX_S && settings.swipeDown == SwipeDownAction.SEARCH) {
+                    drawer.animateTo(1f)
+                    pendingSearchFocus = true
+                }
+            },
         )
 
-        // ---- home page: wallpaper shows through
         HomePage(
-            pinned = pinned,
+            home = home,
+            settings = settings,
             loaded = loaded,
             repo = vm.repo,
             onOpen = launch,
-            onMenu = { menuFor = it },
+            onAppMenu = appMenu,
+            onOpenFolder = { id -> openFolderId = id },
+            onFolderMenu = { id ->
+                val f = home.grid.firstOrNull { it.id == id } as? HomeCell.FolderCell
+                if (f != null) showSheet(LauncherSheet.FolderActions(f.id, f.name))
+            },
+            onHomeMenu = { showSheet(LauncherSheet.HomeMenu) },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
+                    // Read only here (draw phase): dragging never recomposes the home page.
                     val p = drawer.progress
                     alpha = 1f - p
                     val s = 1f - 0.05f * p
@@ -169,7 +150,6 @@ fun LauncherScreen(vm: LauncherViewModel) {
                 .then(dragModifier),
         )
 
-        // ---- app drawer: composed only while visible, moved only in the draw phase
         if (drawer.isVisible) {
             Box(
                 Modifier
@@ -183,25 +163,79 @@ fun LauncherScreen(vm: LauncherViewModel) {
                     .then(dragModifier),
             ) {
                 DrawerPage(
-                    apps = results,
+                    model = drawerModel,
                     query = query,
+                    loaded = loaded,
+                    shape = settings.iconShape,
                     repo = vm.repo,
                     drawer = drawer,
+                    searchFocus = searchFocus,
                     onQuery = vm::setQuery,
                     onOpen = launch,
-                    onMenu = { menuFor = it },
+                    onMenu = appMenu,
                 )
             }
         }
 
-        menuFor?.let { entry ->
-            AppMenu(
-                entry = entry,
-                pinned = entry.key in pinnedKeys,
-                onTogglePin = { vm.togglePin(entry); menuFor = null },
-                onInfo = { vm.openAppInfo(entry); menuFor = null },
-                onDismiss = { menuFor = null },
-            )
+        // ---- folder
+        val folder = openFolderId?.let { id -> home.grid.firstOrNull { it.id == id } as? HomeCell.FolderCell }
+        SideEffect { if (folder != null) lastFolder = folder }
+        LaunchedEffect(openFolderId, folder == null) {
+            // Dissolved while open. Checked against the store itself, which updates synchronously,
+            // so a just-created folder isn't closed before the home model catches up.
+            val id = openFolderId
+            if (id != null && folder == null && vm.layout.value.folders().none { it.id == id }) openFolderId = null
+        }
+        FolderOverlay(
+            folder = folder ?: lastFolder,
+            visible = folder != null,
+            repo = vm.repo,
+            settings = settings,
+            onOpen = launch,
+            onAppMenu = appMenu,
+            onRename = { id, name -> vm.renameFolder(id, name) },
+            onDismiss = { openFolderId = null },
+        )
+
+        // ---- bottom sheet (content kept during the exit animation)
+        LrSheet(visible = sheet != LauncherSheet.None, onDismiss = { sheet = LauncherSheet.None }) {
+            when (val s = if (sheet == LauncherSheet.None) lastSheet else sheet) {
+                is LauncherSheet.AppActions -> AppActionsContent(
+                    entry = s.entry,
+                    layout = layout,
+                    onAddHome = { vm.addToHome(s.entry); sheet = LauncherSheet.None },
+                    onToggleDock = { vm.toggleDock(s.entry); sheet = LauncherSheet.None },
+                    onPickFolder = { showSheet(LauncherSheet.FolderPicker(s.entry)) },
+                    onTakeOut = { vm.takeOutOfFolder(s.entry); sheet = LauncherSheet.None },
+                    onRemove = { vm.removeFromHome(s.entry); sheet = LauncherSheet.None },
+                    onInfo = { vm.openAppInfo(s.entry); sheet = LauncherSheet.None },
+                )
+                is LauncherSheet.FolderPicker -> FolderPickerContent(
+                    entry = s.entry,
+                    folders = layout.folders(),
+                    onPick = { id -> vm.addToFolder(s.entry, id); sheet = LauncherSheet.None },
+                    onNew = {
+                        val id = vm.createFolder(s.entry)
+                        sheet = LauncherSheet.None
+                        if (id != null) openFolderId = id
+                    },
+                )
+                is LauncherSheet.FolderActions -> FolderActionsContent(
+                    name = s.name,
+                    onOpen = { sheet = LauncherSheet.None; openFolderId = s.folderId },
+                    onDissolve = { vm.dissolveFolder(s.folderId); sheet = LauncherSheet.None },
+                )
+                LauncherSheet.HomeMenu -> HomeMenuContent(
+                    onCustomize = { showSheet(LauncherSheet.Settings) },
+                    onWallpaper = { sheet = LauncherSheet.None; openWallpaperPicker(context) },
+                    onCenter = launchIntent(context, CENTER_PACKAGE)?.let { intent ->
+                        { sheet = LauncherSheet.None; context.startActivity(intent) }
+                    },
+                    onSystemSettings = { sheet = LauncherSheet.None; safeStart(context, Intent(Settings.ACTION_SETTINGS)) },
+                )
+                LauncherSheet.Settings -> SettingsContent(settings) { change -> vm.updateSettings(change) }
+                LauncherSheet.None -> Unit
+            }
         }
     }
 }
@@ -211,239 +245,16 @@ private fun revealOptions(view: View, bounds: Rect?) = bounds?.let {
     ActivityOptions.makeClipRevealAnimation(view, it.left, it.top, it.width(), it.height()).toBundle()
 }
 
-// ===================================================================== home
+private fun launchIntent(context: Context, pkg: String): Intent? =
+    context.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-@Composable
-private fun HomePage(
-    pinned: List<AppEntry>,
-    loaded: Boolean,
-    repo: AppRepository,
-    onOpen: (AppEntry, Rect?) -> Unit,
-    onMenu: (AppEntry) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    Column(
-        modifier
-            .background(
-                Brush.verticalGradient(
-                    0f to LrPalette.Graphite.copy(alpha = 0.40f),
-                    0.28f to Color.Transparent,
-                    0.62f to Color.Transparent,
-                    1f to LrPalette.Graphite.copy(alpha = 0.55f),
-                ),
-            )
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(horizontal = LrSpacing.xl),
-    ) {
-        Spacer(Modifier.height(LrSpacing.xxl))
-        Clock(onClick = { openAlarms(context) })
-        Spacer(Modifier.weight(1f))
+private fun openWallpaperPicker(context: Context) =
+    safeStart(context, Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fondo de pantalla"))
 
-        if (loaded && pinned.isEmpty()) {
-            LrText(
-                "Deslizá hacia arriba para ver tus apps.\nMantené presionada una app para fijarla acá.",
-                modifier = Modifier.fillMaxWidth().padding(bottom = LrSpacing.xl),
-                style = Lr.type.body.copy(shadow = LabelShadow),
-                color = Lr.colors.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-
-        pinned.chunked(HOME_COLUMNS).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                row.forEach { entry ->
-                    AppIcon(entry, repo, HomeIconSize, onOpen, onMenu, labelShadow = true)
-                }
-                repeat(HOME_COLUMNS - row.size) { Spacer(Modifier.width(HomeIconSize + LrSpacing.l)) }
-            }
-        }
-
-        Spacer(Modifier.height(LrSpacing.l))
-        Box(
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(width = 36.dp, height = 4.dp)
-                .background(Lr.colors.textTertiary, LrShapes.pill),
-        )
-        Spacer(Modifier.height(LrSpacing.s))
-    }
-}
-
-@Composable
-private fun Clock(onClick: () -> Unit) {
-    val context = LocalContext.current
-    val now by produceState(initialValue = LocalDateTime.now()) {
-        while (true) {
-            value = LocalDateTime.now()
-            delay(60_000L - System.currentTimeMillis() % 60_000L + 50L) // wake right after the minute flips
-        }
-    }
-    val locale = remember { Locale.getDefault() }
-    val timeFmt = remember(context) {
-        DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", locale)
-    }
-    val dateFmt = remember { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale) }
-
-    Column(Modifier.lrPressable(role = Role.Button, onClick = onClick)) {
-        LrText(now.format(timeFmt), style = Lr.type.display.copy(shadow = LabelShadow))
-        LrText(
-            now.format(dateFmt).replaceFirstChar { it.titlecase(locale) },
-            style = Lr.type.headline.copy(shadow = LabelShadow),
-            color = Lr.colors.textSecondary,
-        )
-    }
-}
-
-private fun openAlarms(context: Context) {
+private fun safeStart(context: Context, intent: Intent) {
     try {
-        context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {
-        // No clock app: tapping the clock just does nothing.
-    }
-}
-
-// ===================================================================== drawer
-
-@Composable
-private fun DrawerPage(
-    apps: List<AppEntry>,
-    query: String,
-    repo: AppRepository,
-    drawer: DrawerController,
-    onQuery: (String) -> Unit,
-    onOpen: (AppEntry, Rect?) -> Unit,
-    onMenu: (AppEntry) -> Unit,
-) {
-    val grid = rememberLazyGridState()
-    LaunchedEffect(query) { grid.scrollToItem(0) }
-
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))) {
-        Spacer(Modifier.height(LrSpacing.m))
-        Box(
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(width = 36.dp, height = 4.dp)
-                .background(Lr.colors.textTertiary, LrShapes.pill),
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(DRAWER_COLUMNS),
-            state = grid,
-            modifier = Modifier
-                .weight(1f)
-                .nestedScroll(drawer.nestedScroll),
-            contentPadding = PaddingValues(horizontal = LrSpacing.m, vertical = LrSpacing.l),
-        ) {
-            items(apps, key = { it.key }, contentType = { 0 }) { entry ->
-                AppIcon(entry, repo, DrawerIconSize, onOpen, onMenu, labelShadow = false)
-            }
-            if (apps.isEmpty() && query.isNotBlank()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    LrText(
-                        "Sin resultados para “$query”",
-                        modifier = Modifier.padding(top = LrSpacing.xxl),
-                        color = Lr.colors.textTertiary,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-        LrSearchField(
-            value = query,
-            onValueChange = onQuery,
-            placeholder = "Buscar apps",
-            onSubmit = { apps.firstOrNull()?.let { onOpen(it, null) } },
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                .padding(horizontal = LrSpacing.l, vertical = LrSpacing.m),
-        )
-    }
-}
-
-// ===================================================================== shared
-
-@Composable
-private fun AppIcon(
-    entry: AppEntry,
-    repo: AppRepository,
-    iconSize: Dp,
-    onOpen: (AppEntry, Rect?) -> Unit,
-    onMenu: (AppEntry) -> Unit,
-    labelShadow: Boolean,
-) {
-    val px = with(LocalDensity.current) { iconSize.roundToPx() }
-    val bitmap by produceState(initialValue = repo.cachedIcon(entry.key), entry.key, px) {
-        if (value == null) value = repo.icon(entry, px)
-    }
-    // Coordinates are kept, not bounds: computing a Rect on every scroll frame would be waste.
-    val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-
-    Column(
-        modifier = Modifier
-            .width(iconSize + LrSpacing.l)
-            .lrPressable(
-                role = Role.Button,
-                onLongClick = { onMenu(entry) },
-                onClick = { onOpen(entry, coords[0]?.toRect()) },
-            )
-            .padding(vertical = LrSpacing.s),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.size(iconSize).onPlaced { coords[0] = it }) {
-            bitmap?.let { Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
-        }
-        Spacer(Modifier.height(LrSpacing.xs + LrSpacing.xxs))
-        LrText(
-            entry.label,
-            style = if (labelShadow) Lr.type.caption.copy(shadow = LabelShadow) else Lr.type.caption,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-private fun LayoutCoordinates.toRect(): Rect? {
-    if (!isAttached) return null
-    val b = boundsInWindow()
-    return Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
-}
-
-@Composable
-private fun AppMenu(
-    entry: AppEntry,
-    pinned: Boolean,
-    onTogglePin: () -> Unit,
-    onInfo: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Lr.colors.scrim)
-            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
-    ) {
-        LrCard(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(LrSpacing.l)
-                .fillMaxWidth()
-                .pointerInput(Unit) { detectTapGestures { } }, // taps on the card itself don't dismiss
-        ) {
-            LrText(entry.label, style = Lr.type.headline, maxLines = 1)
-            if (entry.isWorkProfile) LrText("Perfil de trabajo", style = Lr.type.caption, color = Lr.colors.textTertiary)
-            Spacer(Modifier.height(LrSpacing.l))
-            LrButton(
-                text = if (pinned) "Quitar de inicio" else "Fijar en inicio",
-                onClick = onTogglePin,
-                style = LrButtonStyle.Primary,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(LrSpacing.s))
-            LrButton("Información de la app", onInfo, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(LrSpacing.s))
-            LrButton("Cancelar", onDismiss, Modifier.fillMaxWidth(), style = LrButtonStyle.Quiet)
-        }
+        // Nothing handles it on this build: ignore rather than crash the home screen.
     }
 }

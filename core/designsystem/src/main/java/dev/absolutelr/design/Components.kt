@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -46,7 +48,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -297,6 +298,7 @@ fun LrSearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
     onSubmit: () -> Unit = {},
+    focusRequester: FocusRequester? = null,
 ) {
     val c = Lr.colors
     var focused by remember { mutableStateOf(false) }
@@ -309,6 +311,7 @@ fun LrSearchField(
             .clip(LrShapes.pill)
             .background(c.surfaceRaised)
             .border(1.dp, if (focused) c.accent.copy(alpha = 0.6f) else c.outline, LrShapes.pill)
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
             .padding(horizontal = LrSpacing.l),
         singleLine = true,
@@ -353,29 +356,4 @@ fun LrIcon(
         modifier = modifier.size(size),
         colorFilter = ColorFilter.tint(tint),
     )
-}
-
-/** Stroke icons on a 24 grid, 2 px line, round caps. Drawn white, tinted at use. */
-object LrIcons {
-    val Search: ImageVector by lazy {
-        ImageVector.Builder("lr.search", 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
-                moveTo(17f, 10.5f)
-                arcTo(6.5f, 6.5f, 0f, true, true, 4f, 10.5f)
-                arcTo(6.5f, 6.5f, 0f, true, true, 17f, 10.5f)
-                close()
-                moveTo(15.4f, 15.4f)
-                lineTo(20f, 20f)
-            }
-        }.build()
-    }
-
-    val Close: ImageVector by lazy {
-        ImageVector.Builder("lr.close", 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
-                moveTo(6.5f, 6.5f); lineTo(17.5f, 17.5f)
-                moveTo(17.5f, 6.5f); lineTo(6.5f, 17.5f)
-            }
-        }.build()
-    }
 }

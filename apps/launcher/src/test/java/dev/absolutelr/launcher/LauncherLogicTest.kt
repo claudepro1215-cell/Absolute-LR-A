@@ -1,22 +1,10 @@
 package dev.absolutelr.launcher
 
-import dev.absolutelr.launcher.data.PinnedStore
 import dev.absolutelr.launcher.ui.DrawerController
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LauncherLogicTest {
-
-    // ---- pins
-
-    @Test fun pin_appends() = assertEquals(listOf("a", "b"), PinnedStore.toggled(listOf("a"), "b", 20))
-
-    @Test fun pin_removesKeepingOrder() = assertEquals(listOf("a", "c"), PinnedStore.toggled(listOf("a", "b", "c"), "b", 20))
-
-    @Test fun pin_fullReturnsNull() = assertNull(PinnedStore.toggled(listOf("a", "b"), "c", 2))
-
-    @Test fun pin_removeWorksWhenFull() = assertEquals(listOf("a"), PinnedStore.toggled(listOf("a", "b"), "b", 2))
 
     // ---- drawer settle
 

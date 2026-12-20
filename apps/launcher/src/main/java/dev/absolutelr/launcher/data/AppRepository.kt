@@ -7,6 +7,7 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -50,6 +51,7 @@ class AppRepository(private val context: Context) {
     private val userManager = context.getSystemService(UserManager::class.java)
     private val infos = ConcurrentHashMap<String, LauncherActivityInfo>()
     private val densityDpi = context.resources.displayMetrics.densityDpi
+    private val pm = context.packageManager
 
     private val iconCache = object : LruCache<String, ImageBitmap>(ICON_CACHE_BYTES) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
@@ -102,22 +104,41 @@ class AppRepository(private val context: Context) {
         out.sortedWith { a, b -> collator.compare(a.label, b.label) }
     }
 
-    fun cachedIcon(key: String): ImageBitmap? = iconCache.get(key)
+    private fun cacheKey(entry: AppEntry, sizePx: Int, shape: IconShape) = "${entry.key}|$sizePx|$shape"
 
-    /** Decodes off the main thread and uploads to the GPU early, so the first frame that shows it doesn't. */
-    suspend fun icon(entry: AppEntry, sizePx: Int): ImageBitmap? {
-        iconCache.get(entry.key)?.let { return it }
+    fun cachedIcon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? = iconCache.get(cacheKey(entry, sizePx, shape))
+
+    /**
+     * Decodes off the main thread and uploads to the GPU early (prepareToDraw), so the
+     * first frame that shows the icon doesn't pay for it.
+     *
+     * [IconShape.LR] redraws every icon in one shape: adaptive icons keep their own
+     * layers, legacy icons sit on a titanium plate. Same silhouette everywhere.
+     */
+    suspend fun icon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? {
+        val ck = cacheKey(entry, sizePx, shape)
+        iconCache.get(ck)?.let { return it }
         return withContext(Dispatchers.IO) {
             val info = infos[entry.key] ?: return@withContext null
-            val drawable = try {
-                info.getBadgedIcon(densityDpi)
+            val bmp = try {
+                when (shape) {
+                    IconShape.SYSTEM -> info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                    IconShape.LR -> {
+                        val shaped = IconShaper.render(info.getIcon(densityDpi), sizePx)
+                        if (entry.isWorkProfile) {
+                            pm.getUserBadgedIcon(BitmapDrawable(context.resources, shaped), entry.user)
+                                .toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                        } else {
+                            shaped
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Icon failed for ${entry.key}", e)
                 null
             } ?: return@withContext null
-            val bmp = drawable.toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
             bmp.prepareToDraw()
-            bmp.asImageBitmap().also { iconCache.put(entry.key, it) }
+            bmp.asImageBitmap().also { iconCache.put(ck, it) }
         }
     }
 
