@@ -1,12 +1,12 @@
 package dev.absolutelr.launcher.data
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Shader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 
@@ -21,7 +21,7 @@ import android.graphics.drawable.Drawable
  *   - icons that are already round fill it edge to edge,
  *   - anything else (irregular shapes, transparent artwork) sits at 64 % on a graphite plate, so it
  *     reads at the same weight as its neighbours instead of floating smaller.
- * The mask is an anti-aliased DST_IN pass: smooth edges, no halo.
+ * The silhouette is filled through a BitmapShader: one anti-aliased edge, no halo.
  */
 object IconShaper {
     private const val CORNER = 0.30f
@@ -30,8 +30,9 @@ object IconShaper {
     private enum class LegacyKind { FULL_BLEED, ROUND, IRREGULAR }
 
     fun render(drawable: Drawable, size: Int, shape: IconShape = IconShape.CIRCLE): Bitmap {
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
+        // 1) the artwork, square and unmasked
+        val art = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(art)
         if (drawable is AdaptiveIconDrawable) {
             // Layers are 108 dp with the visible 72 dp in the middle: extend 25 % each side.
             val inset = (size * 0.25f).toInt()
@@ -60,6 +61,8 @@ object IconShaper {
                 }
             }
         }
+        // 2) the silhouette, filled with the artwork through a shader: one anti-aliased edge,
+        //    no transfer modes (which some renderers ignore), nothing outside the shape.
         val f = size.toFloat()
         val path = Path().apply {
             when (shape) {
@@ -69,9 +72,13 @@ object IconShaper {
                 else -> addRoundRect(0f, 0f, f, f, f * CORNER, f * CORNER, Path.Direction.CW)
             }
         }
-        val mask = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-        canvas.drawPath(path, mask)
-        return bmp
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            shader = BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        }
+        Canvas(out).drawPath(path, paint)
+        art.recycle()
+        return out
     }
 
     /** Samples a 48 px rendering: opaque corners → full-bleed; clear corners but opaque edge midpoints → round. */

@@ -21,7 +21,23 @@ class LauncherActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        preferHighestRefreshRate()
         setContent { LauncherScreen(vm, widgets) }
+    }
+
+    /**
+     * Asks for the panel's fastest mode at the current resolution (120 Hz on the 12T Pro).
+     * Only a preference: the system still drops it for battery saver or thermal limits.
+     */
+    private fun preferHighestRefreshRate() {
+        val display = display ?: return
+        val current = display.mode
+        val best = display.supportedModes
+            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+            .maxByOrNull { it.refreshRate } ?: return
+        if (best.modeId != current.modeId) {
+            window.attributes = window.attributes.also { it.preferredDisplayModeId = best.modeId }
+        }
     }
 
     /** singleTask: pressing Home while the launcher is in front arrives here. */

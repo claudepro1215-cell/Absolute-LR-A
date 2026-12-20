@@ -176,7 +176,8 @@ internal fun HomeContent(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .then(if (preview) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))
-                    .padding(vertical = 120.dp),
+                    // the rail serves the list: it starts below the clock and the ecosystem cards
+                    .padding(top = if (settings.showEcosystem) 320.dp else 230.dp, bottom = 110.dp),
             )
         }
         val apps = letters.firstOrNull { it.first == railLetter }?.second.orEmpty()
