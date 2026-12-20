@@ -202,6 +202,7 @@ internal fun CustomizeScreen(
                     Toggle("Fecha", settings.showDate) { v -> u { it.copy(showDate = v) } }
                     Toggle("Batería", settings.showBattery) { v -> u { it.copy(showBattery = v) } }
                     Toggle("Próxima alarma", settings.showNextAlarm, "Solo si es dentro de las próximas 24 h") { v -> u { it.copy(showNextAlarm = v) } }
+                    Toggle("LR Center y LR Gaming", settings.showEcosystem, "Junto al reloj. Por ahora son solo visuales") { v -> u { it.copy(showEcosystem = v) } }
                     Caption("Tocá el reloj para abrir las alarmas y la fecha para el calendario.")
                 }
                 CustomizeTab.GESTURES -> {

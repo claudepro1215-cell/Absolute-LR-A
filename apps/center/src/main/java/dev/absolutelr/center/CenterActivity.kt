@@ -18,6 +18,7 @@ class CenterActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        setContent { LrTheme { CenterScreen(vm) } }
+        // LR Center has its own green identity: jade accent on the shared design system
+        setContent { LrTheme(accent = dev.absolutelr.design.LrCenterPalette.Jade) { CenterScreen(vm) } }
     }
 }

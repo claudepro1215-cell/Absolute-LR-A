@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -332,7 +331,7 @@ private fun GroupsBody(
                 modifier = Modifier
                     .padding(LrSpacing.m)
                     .clip(RoundedCornerShape(50))
-                    .border(1.dp, Lr.colors.accent.copy(alpha = 0.5f), RoundedCornerShape(50))
+                    .background(Lr.colors.accent.copy(alpha = 0.10f))
                     .lrPressable(role = Role.Button, onClick = actions.onNewGroup)
                     .padding(horizontal = LrSpacing.l, vertical = LrSpacing.s),
             )

@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -54,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -121,7 +121,15 @@ internal fun HomeContent(
                 .padding(end = if (settings.showAlphabetRail && settings.homeStyle != HomeStyle.GRID) 30.dp else 0.dp),
         ) {
             Spacer(Modifier.height(LrSpacing.xl))
-            ClockHeader(settings, preview)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { ClockHeader(settings, preview) }
+                if (settings.showEcosystem) {
+                    EcosystemButtons(
+                        Modifier.padding(end = if (settings.showAlphabetRail && settings.homeStyle != HomeStyle.GRID) 34.dp else LrSpacing.l),
+                        interactive = !preview,
+                    )
+                }
+            }
             InfoLine(settings, preview)
             if (settings.showWidgets && widgets != null && !preview) {
                 Spacer(Modifier.height(LrSpacing.l))
@@ -345,8 +353,7 @@ private fun Dock(apps: List<AppEntry>, repo: AppRepository, settings: LauncherSe
             .padding(horizontal = LrSpacing.l)
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(Lr.colors.surface.copy(alpha = 0.42f))
-            .border(1.dp, Lr.colors.outline, RoundedCornerShape(30.dp))
+            .background(Lr.colors.surface.copy(alpha = 0.36f))
             .padding(horizontal = LrSpacing.s, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
@@ -449,9 +456,9 @@ private fun BoxScope.LetterPopup(
             Modifier
                 .width(250.dp)
                 .onSizeChanged { panelH = it.height }
+                .shadow(20.dp, RoundedCornerShape(22.dp), ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(RoundedCornerShape(22.dp))
-                .background(Lr.colors.surface.copy(alpha = 0.94f))
-                .border(1.dp, Lr.colors.outline, RoundedCornerShape(22.dp))
+                .background(Lr.colors.surface.copy(alpha = 0.96f))
                 .padding(vertical = LrSpacing.s),
         ) {
             LrText(

@@ -71,7 +71,12 @@ private const val CENTER_PACKAGE = "dev.absolutelr.center"
 @Composable
 fun LauncherScreen(vm: LauncherViewModel, widgets: LauncherWidgets) {
     val settings by vm.settings.collectAsStateWithLifecycle()
-    LauncherTheme(settings) { LauncherRoot(vm, widgets) }
+    LauncherTheme(settings) {
+        Box(Modifier.fillMaxSize()) {
+            LauncherRoot(vm, widgets)
+            LauncherIntro(enabled = !LocalMotion.current.reduced)
+        }
+    }
 }
 
 @Composable

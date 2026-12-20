@@ -9,7 +9,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
@@ -284,9 +285,9 @@ internal fun FolderOverlay(
                 Modifier
                     .padding(LrSpacing.xl)
                     .fillMaxWidth()
+                    .shadow(24.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black, spotColor = Color.Black)
                     .clip(RoundedCornerShape(28.dp))
-                    .background(Lr.colors.surface.copy(alpha = 0.95f))
-                    .border(1.dp, Lr.colors.outline, RoundedCornerShape(28.dp))
+                    .background(Lr.colors.surface.copy(alpha = 0.97f))
                     .pointerInput(Unit) { detectTapGestures { } }
                     .padding(LrSpacing.l),
             ) {

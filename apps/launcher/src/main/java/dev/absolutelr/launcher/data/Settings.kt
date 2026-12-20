@@ -57,6 +57,8 @@ data class LauncherSettings(
     val showDate: Boolean = true,
     val showBattery: Boolean = true,
     val showNextAlarm: Boolean = true,
+    /** LR Center / LR Gaming entry points beside the clock (visual only for now). */
+    val showEcosystem: Boolean = true,
     // motion & gestures
     val motion: MotionSpeed = MotionSpeed.NORMAL,
     val swipeDown: GestureAction = GestureAction.SEARCH,
@@ -76,7 +78,7 @@ data class LauncherSettings(
         "labels" to showLabels, "recents" to showRecents,
         "shape" to iconShape.name, "textScale" to textScale, "font" to font.name, "accent" to accent.name,
         "dim" to wallpaperDim, "blur" to blur,
-        "clock" to clockStyle.name, "date" to showDate, "battery" to showBattery, "alarm" to showNextAlarm,
+        "clock" to clockStyle.name, "date" to showDate, "battery" to showBattery, "alarm" to showNextAlarm, "eco" to showEcosystem,
         "motion" to motion.name, "swipeDown" to swipeDown.name, "swipeLeft" to swipeLeft.name, "swipeRight" to swipeRight.name,
         "doubleTap" to doubleTap.name, "swipeLeftApp" to swipeLeftApp, "swipeRightApp" to swipeRightApp, "doubleTapApp" to doubleTapApp,
         "history" to searchHistory,
@@ -101,7 +103,7 @@ data class LauncherSettings(
                 font = enumOr(m["font"], d.font), accent = enumOr(m["accent"], d.accent),
                 wallpaperDim = f("dim", d.wallpaperDim, 0f, 0.85f), blur = b("blur", d.blur),
                 clockStyle = enumOr(m["clock"], d.clockStyle), showDate = b("date", d.showDate),
-                showBattery = b("battery", d.showBattery), showNextAlarm = b("alarm", d.showNextAlarm),
+                showBattery = b("battery", d.showBattery), showNextAlarm = b("alarm", d.showNextAlarm), showEcosystem = b("eco", d.showEcosystem),
                 motion = enumOr(m["motion"], d.motion), swipeDown = enumOr(m["swipeDown"], d.swipeDown),
                 swipeLeft = enumOr(m["swipeLeft"], d.swipeLeft), swipeRight = enumOr(m["swipeRight"], d.swipeRight),
                 doubleTap = enumOr(m["doubleTap"], d.doubleTap), swipeLeftApp = m["swipeLeftApp"] ?: "",

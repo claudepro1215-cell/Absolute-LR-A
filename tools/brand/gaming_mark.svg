@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="amber" x1="104" y1="118" x2="414" y2="262" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F5B04A"/>
+      <stop offset="1" stop-color="#E37A22"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="104" y1="394" x2="372" y2="286" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3F2780"/>
+      <stop offset="1" stop-color="#8A6AE8"/>
+    </linearGradient>
+  </defs>
+  <!-- split chevron: the amber blade reaches the apex; the violet blade follows, one step behind -->
+  <polygon points="104,118 220,118 416,262 300,262" fill="url(#amber)"/>
+  <polygon points="104,394 220,394 368,288 252,288" fill="url(#violet)"/>
+</svg>
