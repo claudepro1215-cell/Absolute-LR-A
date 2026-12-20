@@ -158,6 +158,16 @@ private fun Thumb(item: MediaItem, repo: MediaRepository, onClick: () -> Unit) {
             .pointerInput(item.id) { detectTapGestures { onClick() } },
     ) {
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        val badge = if (item.isLive) "LIVE" else item.engine
+        if (badge != null) {
+            LrText(
+                badge,
+                style = Lr.type.caption,
+                color = Lr.colors.accent,
+                modifier = Modifier.align(Alignment.TopEnd).padding(LrSpacing.xs).clip(LrShapes.pill)
+                    .background(Lr.colors.scrim.copy(alpha = 0.75f)).padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
         if (item.isVideo) {
             Row(
                 Modifier.align(Alignment.BottomStart).padding(LrSpacing.xs).clip(LrShapes.pill)
@@ -180,6 +190,8 @@ private fun Viewer(items: List<MediaItem>, start: Int, repo: MediaRepository, on
     var chrome by remember { mutableStateOf(true) }
     var infoFor by remember { mutableStateOf<MediaItem?>(null) }
     var confirmDelete by remember { mutableStateOf<MediaItem?>(null) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast) { if (toast != null) { kotlinx.coroutines.delay(2200); toast = null } }
     val deleteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { onChanged() }
     val maxPx = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.roundToPx() }
 
@@ -189,7 +201,7 @@ private fun Viewer(items: List<MediaItem>, start: Int, repo: MediaRepository, on
             if (item.isVideo) {
                 VideoPage(item, active = page == pager.currentPage, onTap = { chrome = !chrome })
             } else {
-                PhotoPage(item, repo, maxPx, onTap = { chrome = !chrome })
+                PhotoPage(item, repo, maxPx, active = page == pager.currentPage, onTap = { chrome = !chrome })
             }
         }
 
@@ -217,12 +229,21 @@ private fun Viewer(items: List<MediaItem>, start: Int, repo: MediaRepository, on
                     LrIconButton(LrIcons.Share, "Compartir", {
                         current?.let { item ->
                             val send = Intent(Intent.ACTION_SEND)
-                                .setType(if (item.isVideo) "video/mp4" else "image/jpeg")
+                                .setType(item.mime.ifBlank { if (item.isVideo) "video/mp4" else "image/jpeg" })
                                 .putExtra(Intent.EXTRA_STREAM, item.uri)
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             context.startActivity(Intent.createChooser(send, "Compartir"))
                         }
                     }, tint = Lr.colors.textPrimary)
+                    if (current?.isLive == true) {
+                        LrIconButton(LrIcons.Video, "Guardar el movimiento como video", {
+                            scope.launch {
+                                val uri = repo.exportMotion(current)
+                                toast = if (uri != null) "Movimiento guardado como video" else "No se pudo exportar el movimiento"
+                                if (uri != null) onChanged()
+                            }
+                        }, tint = Lr.colors.textPrimary)
+                    }
                     LrIconButton(LrIcons.Info, "Información", { infoFor = current }, tint = Lr.colors.textPrimary)
                     LrIconButton(LrIcons.Trash, "Eliminar", { confirmDelete = current }, tint = Lr.colors.textPrimary)
                 }
@@ -237,7 +258,31 @@ private fun Viewer(items: List<MediaItem>, start: Int, repo: MediaRepository, on
                 if (it.width > 0) LrMetricRow("Resolución", "${it.width} × ${it.height} · ${String.format(Locale.ROOT, "%.1f", it.width.toLong() * it.height / 1e6)} MP")
                 LrMetricRow("Tamaño", Parsers.formatBytes(it.sizeBytes))
                 if (it.isVideo) LrMetricRow("Duración", duration(it.durationMs))
+                if (it.isLive) LrMetricRow("Tipo", "Motion Photo (foto + video)")
+                if (it.isRaw) LrMetricRow("Tipo", "RAW DNG del sensor")
+                val details by produceState<PhotoDetails?>(null, it.id) { value = repo.details(it) }
+                details?.let { d ->
+                    d.model?.let { v -> LrMetricRow("Cámara", v) }
+                    d.iso?.let { v -> LrMetricRow("ISO", v) }
+                    d.exposure?.let { v -> LrMetricRow("Obturación", v) }
+                    d.aperture?.let { v -> LrMetricRow("Apertura", v) }
+                    d.focal?.let { v -> LrMetricRow("Focal", v) }
+                    d.processing?.let { v ->
+                        Spacer(Modifier.height(LrSpacing.s))
+                        LrText("Procesamiento", style = Lr.type.label, color = Lr.colors.textSecondary)
+                        LrText(v, style = Lr.type.caption, color = Lr.colors.textTertiary)
+                    }
+                }
             }
+        }
+
+        toast?.let { msg ->
+            LrText(
+                msg,
+                style = Lr.type.label,
+                modifier = Modifier.align(Alignment.Center).clip(LrShapes.pill).background(Lr.colors.scrim.copy(alpha = 0.85f))
+                    .padding(horizontal = LrSpacing.l, vertical = LrSpacing.s),
+            )
         }
 
         LrSheet(visible = confirmDelete != null, onDismiss = { confirmDelete = null }) {
@@ -262,14 +307,30 @@ private fun Viewer(items: List<MediaItem>, start: Int, repo: MediaRepository, on
 }
 
 @Composable
-private fun PhotoPage(item: MediaItem, repo: MediaRepository, maxPx: Int, onTap: () -> Unit) {
+private fun PhotoPage(item: MediaItem, repo: MediaRepository, maxPx: Int, active: Boolean, onTap: () -> Unit) {
     val bmp by produceState<android.graphics.Bitmap?>(null, item.uri) { value = repo.fullImage(item.uri, maxPx) }
     var zoomed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (zoomed) 2.5f else 1f, tween(220), label = "zoom")
+    var clip by remember { mutableStateOf<java.io.File?>(null) }
+    var playing by remember { mutableStateOf(false) }
+    LaunchedEffect(item.id, active) {
+        if (item.isLive && active) {
+            clip = repo.motionClip(item)
+            if (clip != null) playing = true // play once when the photo comes into view, like a Live Photo
+        } else {
+            playing = false
+        }
+    }
     Box(
         Modifier
             .fillMaxSize()
-            .pointerInput(item.id) { detectTapGestures(onTap = { onTap() }, onDoubleTap = { zoomed = !zoomed }) },
+            .pointerInput(item.id) {
+                detectTapGestures(
+                    onTap = { onTap() },
+                    onDoubleTap = { zoomed = !zoomed },
+                    onLongPress = { if (clip != null) playing = true },
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
         bmp?.let {
@@ -277,6 +338,32 @@ private fun PhotoPage(item: MediaItem, repo: MediaRepository, maxPx: Int, onTap:
                 it.asImageBitmap(), null,
                 Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale },
                 contentScale = ContentScale.Fit,
+            )
+        }
+        val file = clip
+        if (playing && file != null) {
+            AndroidView(
+                factory = { ctx ->
+                    VideoView(ctx).apply {
+                        setVideoPath(file.path)
+                        setOnPreparedListener { mp -> mp.setVolume(0f, 0f); start() }
+                        setOnCompletionListener { playing = false }
+                        setOnErrorListener { _, _, _ -> playing = false; true }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                onRelease = { it.stopPlayback() },
+            )
+        }
+        if (item.isLive) {
+            LrText(
+                if (playing) "● LIVE" else "LIVE · mantené presionado",
+                style = Lr.type.caption,
+                color = if (playing) Lr.colors.accent else Lr.colors.textPrimary,
+                modifier = Modifier.align(Alignment.TopStart)
+                    .windowInsetsPadding(WindowInsets.statusBars).padding(top = 64.dp, start = LrSpacing.m)
+                    .clip(LrShapes.pill).background(Lr.colors.scrim.copy(alpha = 0.7f))
+                    .padding(horizontal = LrSpacing.s, vertical = 2.dp),
             )
         }
     }

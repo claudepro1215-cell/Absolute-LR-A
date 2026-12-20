@@ -20,6 +20,10 @@ data class CameraSettings(
     val shutterSound: Boolean = true,
     val mirrorFront: Boolean = true,
     val timerSeconds: Int = 0,
+    val zebra: Boolean = true,
+    val peaking: Boolean = false,
+    val histogram: Boolean = true,
+    val level: Boolean = true,
 )
 
 class CameraSettingsStore(context: Context) {
@@ -41,6 +45,10 @@ class CameraSettingsStore(context: Context) {
             .putBoolean("sound", s.shutterSound)
             .putBoolean("mirror", s.mirrorFront)
             .putInt("timer", s.timerSeconds)
+            .putBoolean("zebra", s.zebra)
+            .putBoolean("peaking", s.peaking)
+            .putBoolean("histogram", s.histogram)
+            .putBoolean("level", s.level)
             .apply()
     }
 
@@ -56,6 +64,10 @@ class CameraSettingsStore(context: Context) {
             shutterSound = prefs.getBoolean("sound", d.shutterSound),
             mirrorFront = prefs.getBoolean("mirror", d.mirrorFront),
             timerSeconds = prefs.getInt("timer", d.timerSeconds),
+            zebra = prefs.getBoolean("zebra", d.zebra),
+            peaking = prefs.getBoolean("peaking", d.peaking),
+            histogram = prefs.getBoolean("histogram", d.histogram),
+            level = prefs.getBoolean("level", d.level),
         )
     }
 

@@ -10,7 +10,11 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.util.Size
 import androidx.compose.runtime.Immutable
+import androidx.exifinterface.media.ExifInterface
 import dev.absolutelr.camera.LrCameraController
+import dev.absolutelr.media.MotionPhoto
+import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -25,6 +29,29 @@ data class MediaItem(
     val height: Int,
     val sizeBytes: Long,
     val durationMs: Long,
+    val mime: String = "",
+) {
+    /** Motion Photo written by LR Live (or any camera following the MP naming). */
+    val isLive: Boolean get() = !isVideo && MotionPhoto.FILE_NAME_REGEX.matches(name)
+    val isRaw: Boolean get() = mime == "image/x-adobe-dng" || name.endsWith(".dng", ignoreCase = true)
+
+    /** Which LR engine produced it, from the file name the camera wrote. */
+    val engine: String? get() = when {
+        "_NIGHT" in name -> "NOCHE"
+        "_HDR" in name -> "HDR"
+        isRaw -> "RAW"
+        else -> null
+    }
+}
+
+/** What the gallery shows in "Información": read from the file's own EXIF. */
+data class PhotoDetails(
+    val model: String?,
+    val iso: String?,
+    val exposure: String?,
+    val aperture: String?,
+    val focal: String?,
+    val processing: String?,
 )
 
 /** Photos and videos LR Camera saved (DCIM/LR Camera), newest first, straight from MediaStore. */
@@ -44,6 +71,7 @@ class MediaRepository(private val context: Context) {
             MediaStore.MediaColumns.HEIGHT,
             MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.DURATION,
+            MediaStore.MediaColumns.MIME_TYPE,
         )
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?, ?)"
         val args = arrayOf(
@@ -62,6 +90,7 @@ class MediaRepository(private val context: Context) {
                 val iH = c.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
                 val iSize = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
                 val iDur = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION)
+                val iMime = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
                 while (c.moveToNext()) {
                     val id = c.getLong(iId)
                     val video = c.getInt(iType) == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
@@ -77,6 +106,7 @@ class MediaRepository(private val context: Context) {
                         height = c.getInt(iH),
                         sizeBytes = c.getLong(iSize),
                         durationMs = c.getLong(iDur),
+                        mime = c.getString(iMime) ?: "",
                     )
                 }
             }
@@ -84,6 +114,54 @@ class MediaRepository(private val context: Context) {
             // Without media permission only our own new items are visible; that is fine.
         }
         out
+    }
+
+    /** Extracts the embedded video of a Motion Photo to the cache (for playback). */
+    suspend fun motionClip(item: MediaItem): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = resolver.openInputStream(item.uri)?.use { it.readBytes() } ?: return@runCatching null
+            val parsed = MotionPhoto.parse(bytes) ?: return@runCatching null
+            val dir = File(context.cacheDir, "motion").apply { mkdirs() }
+            val out = File(dir, "${item.id}.mp4")
+            if (!out.exists() || out.length() != parsed.videoLength.toLong()) {
+                out.writeBytes(bytes.copyOfRange(parsed.videoOffset, parsed.videoOffset + parsed.videoLength))
+            }
+            out
+        }.getOrNull()
+    }
+
+    /** Saves the movement of a Motion Photo as a normal MP4 next to it. */
+    suspend fun exportMotion(item: MediaItem): Uri? = withContext(Dispatchers.IO) {
+        val clip = motionClip(item) ?: return@withContext null
+        val values = android.content.ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, item.name.substringBeforeLast('.') + "_movimiento")
+            put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, LrCameraController.MEDIA_DIR)
+        }
+        val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return@withContext null
+        runCatching { resolver.openOutputStream(uri)?.use { out -> clip.inputStream().use { it.copyTo(out) } }; uri }
+            .getOrElse { resolver.delete(uri, null, null); null }
+    }
+
+    suspend fun details(item: MediaItem): PhotoDetails? = withContext(Dispatchers.IO) {
+        if (item.isVideo) return@withContext null
+        runCatching {
+            resolver.openInputStream(item.uri)?.use { input ->
+                val e = ExifInterface(input)
+                val exp = e.getAttributeDouble(ExifInterface.TAG_EXPOSURE_TIME, 0.0)
+                val fn = e.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0)
+                val fl = e.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0)
+                PhotoDetails(
+                    model = listOfNotNull(e.getAttribute(ExifInterface.TAG_MAKE), e.getAttribute(ExifInterface.TAG_MODEL)).joinToString(" ").ifBlank { null },
+                    iso = e.getAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY),
+                    exposure = if (exp > 0) shutterLabel(exp) else null,
+                    aperture = if (fn > 0) String.format(Locale.ROOT, "f/%.1f", fn) else null,
+                    focal = if (fl > 0) String.format(Locale.ROOT, "%.2f mm", fl) else null,
+                    processing = e.getAttribute(ExifInterface.TAG_USER_COMMENT)?.takeIf { it.isNotBlank() }
+                        ?: e.getAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION)?.takeIf { it.isNotBlank() },
+                )
+            }
+        }.getOrNull()
     }
 
     suspend fun thumbnail(uri: Uri, px: Int): Bitmap? = withContext(Dispatchers.IO) {
@@ -120,3 +198,6 @@ class MediaRepository(private val context: Context) {
         }
     }
 }
+
+fun shutterLabel(seconds: Double): String =
+    if (seconds >= 0.5) String.format(Locale.ROOT, "%.1f s", seconds) else "1/${(1.0 / seconds).let { Math.round(it) }} s"

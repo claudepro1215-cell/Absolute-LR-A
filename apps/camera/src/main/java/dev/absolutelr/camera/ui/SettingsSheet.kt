@@ -85,10 +85,23 @@ internal fun SettingsSheet(
             LrSettingRow("Cuadrícula") {
                 LrSwitch(settings.grid, { v -> onChange(false) { it.copy(grid = v) } })
             }
+            LrSettingRow("Nivel", detail = "Línea de horizonte con el sensor de gravedad") {
+                LrSwitch(settings.level, { v -> onChange(false) { it.copy(level = v) } })
+            }
+            LrText("Asistentes del modo Pro", style = Lr.type.label, color = Lr.colors.textSecondary, modifier = Modifier.padding(top = LrSpacing.m))
+            LrSettingRow("Histograma") {
+                LrSwitch(settings.histogram, { v -> onChange(false) { it.copy(histogram = v) } })
+            }
+            LrSettingRow("Zebra", detail = "Rayas sobre las luces quemadas") {
+                LrSwitch(settings.zebra, { v -> onChange(false) { it.copy(zebra = v) } })
+            }
+            LrSettingRow("Focus peaking", detail = "Resalta en cian los bordes en foco") {
+                LrSwitch(settings.peaking, { v -> onChange(false) { it.copy(peaking = v) } })
+            }
             Spacer(Modifier.height(LrSpacing.s))
             LrText(
-                "200 MP: en investigación. \"Máxima\" usa la mayor resolución que el sistema le da a una app independiente; " +
-                    "el valor real aparece arriba, sin interpolar.",
+                "Noche y HDR fusionan varios cuadros reales con un motor propio (sin IA). " +
+                    "Detalle usa la mayor resolución que el sistema le da a una app independiente; el valor real se muestra sin interpolar.",
                 style = Lr.type.caption,
                 color = Lr.colors.textTertiary,
                 modifier = Modifier.padding(bottom = LrSpacing.s),

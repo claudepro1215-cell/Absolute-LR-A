@@ -5,18 +5,32 @@ import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
 import android.media.MediaActionSound
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
+import android.util.Range
 import android.util.Size
 import android.view.Surface
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.DynamicRange
 import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCase
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
@@ -34,35 +48,92 @@ import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import com.google.common.util.concurrent.ListenableFuture
+import dev.absolutelr.camera.engine.BurstEngine
+import dev.absolutelr.camera.engine.BurstKind
+import dev.absolutelr.camera.engine.BurstProgress
+import dev.absolutelr.camera.engine.LiveRecorder
+import dev.absolutelr.camera.engine.ProAnalyzer
+import dev.absolutelr.media.MotionPhoto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.roundToInt
 
-enum class CaptureMode(val label: String) {
-    NIGHT("NOCHE"), PHOTO("FOTO"), VIDEO("VIDEO"), PORTRAIT("RETRATO");
+/** Photo engines and capture modes. Each binds its own CameraX use-case set. */
+enum class LrMode(val label: String, val engine: String) {
+    NIGHT("NOCHE", "LR Night"),
+    PRO("PRO", "LR Pro"),
+    AUTO("FOTO", "LR Auto"),
+    HDR("HDR", "LR HDR"),
+    LIVE("LIVE", "LR Live"),
+    VIDEO("VIDEO", "Video"),
+    DETAIL("DETALLE", "LR Detail"),
+    PORTRAIT("RETRATO", "Retrato (Xiaomi)");
 
     val isPhoto: Boolean get() = this != VIDEO
+    val isBurst: Boolean get() = this == NIGHT || this == HDR
 }
 
 enum class FlashSetting { OFF, AUTO, ON }
+enum class WbPreset(val label: String, val awb: Int) {
+    AUTO("Auto", CameraMetadata.CONTROL_AWB_MODE_AUTO),
+    DAYLIGHT("Día", CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT),
+    CLOUDY("Nublado", CameraMetadata.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT),
+    SHADE("Sombra", CameraMetadata.CONTROL_AWB_MODE_SHADE),
+    TUNGSTEN("Cálida", CameraMetadata.CONTROL_AWB_MODE_INCANDESCENT),
+    FLUORESCENT("Fluor.", CameraMetadata.CONTROL_AWB_MODE_FLUORESCENT),
+}
+
+/** Manual controls for LR Pro. null = automatic. */
+data class ProSettings(
+    val iso: Int? = null,
+    val shutterNs: Long? = null,
+    val ev: Int = 0,
+    val wb: WbPreset = WbPreset.AUTO,
+    val focusDiopters: Float? = null,
+    val raw: Boolean = false,
+)
+
+data class ProCaps(
+    val isoRange: IntRange? = null,
+    val shutterRangeNs: LongRange? = null,
+    val evRange: IntRange = 0..0,
+    val evStep: Float = 0f,
+    val minFocusDiopters: Float = 0f,
+    val manualSensor: Boolean = false,
+    val rawSupported: Boolean = false,
+)
+
+/** Real-time capture metadata from the camera (CaptureResult), not estimates. */
+data class LiveMeta(val iso: Int? = null, val exposureNs: Long? = null, val focusDiopters: Float? = null, val fps: Float? = null)
 
 data class CameraUiState(
     val ready: Boolean = false,
     val lensFacing: Int = CameraSelector.LENS_FACING_BACK,
     val hasFrontAndBack: Boolean = true,
-    val mode: CaptureMode = CaptureMode.PHOTO,
-    val availableModes: List<CaptureMode> = listOf(CaptureMode.PHOTO, CaptureMode.VIDEO),
-    val hdrAvailable: Boolean = false,
-    val hdrOn: Boolean = false,
+    val mode: LrMode = LrMode.AUTO,
+    val availableModes: List<LrMode> = listOf(LrMode.AUTO, LrMode.VIDEO),
+    val oemHdrAvailable: Boolean = false,
+    val oemHdrOn: Boolean = false,
     val hasFlash: Boolean = false,
     val flash: FlashSetting = FlashSetting.OFF,
     val torch: Boolean = false,
@@ -72,19 +143,29 @@ data class CameraUiState(
     val recording: Boolean = false,
     val recordingMs: Long = 0,
     val capturing: Boolean = false,
+    val burst: BurstProgress? = null,
+    val liveSaving: Boolean = false,
     val photoResolution: Size? = null,
+    val streamResolution: Size? = null,
     val videoQualities: List<VideoQualityPref> = emptyList(),
+    val pro: ProSettings = ProSettings(),
+    val proCaps: ProCaps = ProCaps(),
+    val meta: LiveMeta = LiveMeta(),
     val lastCapture: Uri? = null,
     val captureCount: Int = 0,
+    val toast: String? = null,
     val error: String? = null,
 )
 
 /**
- * Owns CameraX for LR Camera. One bind per (lens, mode, HDR, settings) combination;
- * everything else (zoom, focus, flash, torch, rotation) is applied to the bound camera
- * without rebinding, so those controls are instant.
- *
- * Bound to the activity lifecycle: the camera closes as soon as the app is not visible.
+ * Owns CameraX for LR Camera. Each mode binds the use cases its engine needs:
+ *   AUTO / DETAIL / PORTRAIT : Preview + ImageCapture
+ *   PRO                      : Preview + ImageCapture (+RAW) + small ImageAnalysis (histogram, zebra, peaking)
+ *   NIGHT / HDR              : Preview + full-resolution YUV ImageAnalysis → native burst merge
+ *   LIVE                     : Preview + ImageCapture + ImageAnalysis → H.264 ring buffer
+ *   VIDEO                    : Preview + VideoCapture
+ * Zoom, focus, flash, torch, rotation and Pro values apply without rebinding.
+ * Bound to the activity lifecycle: the camera closes when the app is not visible.
  */
 class LrCameraController(
     private val context: Context,
@@ -92,14 +173,19 @@ class LrCameraController(
     private val settingsStore: CameraSettingsStore,
 ) {
     val previewView: PreviewView = PreviewView(context).apply {
-        implementationMode = PreviewView.ImplementationMode.PERFORMANCE // SurfaceView: lowest latency
+        implementationMode = PreviewView.ImplementationMode.PERFORMANCE
         scaleType = PreviewView.ScaleType.FILL_CENTER
     }
 
     private val _state = MutableStateFlow(CameraUiState())
     val state: StateFlow<CameraUiState> = _state.asStateFlow()
 
+    val proAnalyzer = ProAnalyzer()
+    private val burst = BurstEngine(context, MEDIA_DIR)
+    private val live = LiveRecorder()
+
     private val main = ContextCompat.getMainExecutor(context)
+    private val analysisExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "lr-analysis") }
     private var provider: ProcessCameraProvider? = null
     private var extensions: ExtensionsManager? = null
     private var camera: Camera? = null
@@ -108,6 +194,28 @@ class LrCameraController(
     private var recording: Recording? = null
     private var rotation: Int = Surface.ROTATION_0
     private val sound = MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) }
+    private var metaJob: Job? = null
+
+    @Volatile private var metaIso: Int? = null
+    @Volatile private var metaExposure: Long? = null
+    @Volatile private var metaFocus: Float? = null
+    @Volatile private var lastTs = 0L
+    @Volatile private var fpsEma = 0f
+
+    private val captureCallback = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
+            metaIso = result.get(CaptureResult.SENSOR_SENSITIVITY)
+            metaExposure = result.get(CaptureResult.SENSOR_EXPOSURE_TIME)
+            metaFocus = result.get(CaptureResult.LENS_FOCUS_DISTANCE)
+            val ts = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: return
+            val prev = lastTs
+            lastTs = ts
+            if (prev > 0 && ts > prev) {
+                val fps = 1e9f / (ts - prev)
+                fpsEma = if (fpsEma == 0f) fps else fpsEma * 0.9f + fps * 0.1f
+            }
+        }
+    }
 
     // ------------------------------------------------------------ binding
 
@@ -126,6 +234,7 @@ class LrCameraController(
                 )
             }
             bind()
+            startMetaTicker()
         } catch (e: Exception) {
             Log.e(TAG, "Camera start failed", e)
             _state.update { it.copy(error = "No se pudo abrir la cámara: ${e.message ?: e.javaClass.simpleName}") }
@@ -135,9 +244,22 @@ class LrCameraController(
     /** Releases the camera (e.g. while the gallery is open). [start] binds again. */
     fun stop() {
         recording?.stop()
+        metaJob?.cancel()
         provider?.unbindAll()
+        live.release()
+        proAnalyzer.clear()
         camera = null
         _state.update { it.copy(ready = false) }
+    }
+
+    private fun startMetaTicker() {
+        metaJob?.cancel()
+        metaJob = owner.lifecycleScope.launch {
+            while (isActive) {
+                _state.update { it.copy(meta = LiveMeta(metaIso, metaExposure, metaFocus, fpsEma.takeIf { f -> f > 0f })) }
+                delay(250)
+            }
+        }
     }
 
     private fun bind() {
@@ -147,80 +269,129 @@ class LrCameraController(
         val base = CameraSelector.Builder().requireLensFacing(s.lensFacing).build()
         val ext = extensions
 
-        // OEM extensions (Night, HDR, Bokeh) only appear if the phone's vendor library offers them.
         fun extAvailable(mode: Int) = ext != null && runCatching { ext.isExtensionAvailable(base, mode) }.getOrDefault(false)
         val modes = buildList {
-            if (extAvailable(ExtensionMode.NIGHT)) add(CaptureMode.NIGHT)
-            add(CaptureMode.PHOTO)
-            add(CaptureMode.VIDEO)
-            if (extAvailable(ExtensionMode.BOKEH)) add(CaptureMode.PORTRAIT)
+            add(LrMode.NIGHT); add(LrMode.PRO); add(LrMode.AUTO); add(LrMode.HDR); add(LrMode.LIVE); add(LrMode.VIDEO); add(LrMode.DETAIL)
+            if (extAvailable(ExtensionMode.BOKEH)) add(LrMode.PORTRAIT)
         }
-        val hdrAvailable = extAvailable(ExtensionMode.HDR)
-        val mode = if (s.mode in modes) s.mode else CaptureMode.PHOTO
+        val oemHdr = extAvailable(ExtensionMode.HDR)
+        val mode = if (s.mode in modes) s.mode else LrMode.AUTO
 
         val selector = when {
-            mode == CaptureMode.NIGHT && ext != null -> ext.getExtensionEnabledCameraSelector(base, ExtensionMode.NIGHT)
-            mode == CaptureMode.PORTRAIT && ext != null -> ext.getExtensionEnabledCameraSelector(base, ExtensionMode.BOKEH)
-            mode == CaptureMode.PHOTO && s.hdrOn && hdrAvailable && ext != null -> ext.getExtensionEnabledCameraSelector(base, ExtensionMode.HDR)
+            mode == LrMode.PORTRAIT && ext != null -> ext.getExtensionEnabledCameraSelector(base, ExtensionMode.BOKEH)
+            mode == LrMode.AUTO && s.oemHdrOn && oemHdr && ext != null -> ext.getExtensionEnabledCameraSelector(base, ExtensionMode.HDR)
             else -> base
         }
 
-        val aspect = if (mode == CaptureMode.VIDEO || settings.aspect == PhotoAspect.R16_9) {
+        val aspect = if (mode == LrMode.VIDEO || settings.aspect == PhotoAspect.R16_9) {
             AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
         } else {
             AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
         }
-        val preview = Preview.Builder()
-            .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(aspect).build())
-            .build()
-            .also { it.setSurfaceProvider(previewView.surfaceProvider) }
+        val previewBuilder = Preview.Builder().setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(aspect).build())
+        Camera2Interop.Extender(previewBuilder).setSessionCaptureCallback(captureCallback)
+        if (mode == LrMode.NIGHT) {
+            // Allow long exposures in the dark: the stream may drop to 5 fps.
+            Camera2Interop.Extender(previewBuilder).setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(5, 30))
+        }
+        val preview = previewBuilder.build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
 
         p.unbindAll()
+        live.release()
+        proAnalyzer.clear()
         imageCapture = null
         videoCapture = null
         camera?.cameraInfo?.zoomState?.removeObservers(owner)
 
         try {
-            val cam: Camera
-            if (mode == CaptureMode.VIDEO) {
-                val wanted = when (settings.videoQuality) {
-                    VideoQualityPref.HD -> Quality.HD
-                    VideoQualityPref.FHD -> Quality.FHD
-                    VideoQualityPref.UHD -> Quality.UHD
-                }
-                val recorder = Recorder.Builder()
-                    .setQualitySelector(QualitySelector.from(wanted, FallbackStrategy.lowerQualityOrHigherThan(wanted)))
-                    .build()
-                val vc = VideoCapture.withOutput(recorder).also { it.targetRotation = rotation }
-                cam = p.bindToLifecycle(owner, selector, preview, vc)
-                videoCapture = vc
-            } else {
-                val rs = ResolutionSelector.Builder().setAspectRatioStrategy(aspect).apply {
-                    if (settings.resolution == PhotoResolution.MAXIMUM) {
-                        // Includes the sensor's "slow" high-resolution sizes, not only stream-rate ones.
-                        setAllowedResolutionMode(ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE)
-                        setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+            val useCases = mutableListOf<UseCase>(preview)
+            var analysisSize: Size? = null
+            when (mode) {
+                LrMode.VIDEO -> {
+                    val wanted = when (settings.videoQuality) {
+                        VideoQualityPref.HD -> Quality.HD
+                        VideoQualityPref.FHD -> Quality.FHD
+                        VideoQualityPref.UHD -> Quality.UHD
                     }
-                }.build()
-                val ic = ImageCapture.Builder()
-                    .setCaptureMode(
-                        if (settings.priority == CapturePriority.SPEED) ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
-                        else ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY,
-                    )
-                    .setJpegQuality(settings.jpegQuality)
-                    .setFlashMode(s.flash.toCameraX())
-                    .setResolutionSelector(rs)
-                    .setTargetRotation(rotation)
-                    .build()
-                cam = p.bindToLifecycle(owner, selector, preview, ic)
-                imageCapture = ic
+                    val recorder = Recorder.Builder()
+                        .setQualitySelector(QualitySelector.from(wanted, FallbackStrategy.lowerQualityOrHigherThan(wanted)))
+                        .build()
+                    val info = runCatching { p.getCameraInfo(base) }.getOrNull()
+                    val stab = info != null && runCatching { Recorder.getVideoCapabilities(info).isStabilizationSupported }.getOrDefault(false)
+                    val vc = VideoCapture.Builder(recorder).apply { if (stab) setVideoStabilizationEnabled(true) }.build()
+                    vc.targetRotation = rotation
+                    useCases += vc
+                    videoCapture = vc
+                }
+                LrMode.NIGHT, LrMode.HDR -> {
+                    val analysis = ImageAnalysis.Builder()
+                        .setResolutionSelector(
+                            ResolutionSelector.Builder()
+                                .setAspectRatioStrategy(aspect)
+                                .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                                .build(),
+                        )
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                        .build()
+                    analysis.setAnalyzer(analysisExecutor) { img -> img.use { burst.onFrame(it) } }
+                    useCases += analysis
+                }
+                else -> {
+                    val rs = ResolutionSelector.Builder().setAspectRatioStrategy(aspect).apply {
+                        if (mode == LrMode.DETAIL || settings.resolution == PhotoResolution.MAXIMUM) {
+                            setAllowedResolutionMode(ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE)
+                            setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                        }
+                    }.build()
+                    val info = runCatching { p.getCameraInfo(selector) }.getOrNull()
+                    val rawOk = info != null && runCatching {
+                        ImageCapture.getImageCaptureCapabilities(info).supportedOutputFormats.contains(ImageCapture.OUTPUT_FORMAT_RAW_JPEG)
+                    }.getOrDefault(false)
+                    val useRaw = mode == LrMode.PRO && s.pro.raw && rawOk
+                    val ic = ImageCapture.Builder()
+                        .setCaptureMode(
+                            if (mode == LrMode.DETAIL || settings.priority == CapturePriority.QUALITY) ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY
+                            else ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY,
+                        )
+                        .setJpegQuality(if (mode == LrMode.DETAIL) 100 else settings.jpegQuality)
+                        .setFlashMode(if (mode == LrMode.PRO) ImageCapture.FLASH_MODE_OFF else s.flash.toCameraX())
+                        .setResolutionSelector(rs)
+                        .setTargetRotation(rotation)
+                        .apply { if (useRaw) setOutputFormat(ImageCapture.OUTPUT_FORMAT_RAW_JPEG) }
+                        .build()
+                    useCases += ic
+                    imageCapture = ic
+                    if (mode == LrMode.PRO || mode == LrMode.LIVE) {
+                        val target = if (mode == LrMode.LIVE) Size(1440, 1080) else Size(640, 480)
+                        val analysis = ImageAnalysis.Builder()
+                            .setResolutionSelector(
+                                ResolutionSelector.Builder()
+                                    .setAspectRatioStrategy(aspect)
+                                    .setResolutionStrategy(ResolutionStrategy(target, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+                                    .build(),
+                            )
+                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                            .build()
+                        if (mode == LrMode.LIVE) {
+                            analysis.setAnalyzer(analysisExecutor) { img -> img.use { live.onFrame(it) } }
+                        } else {
+                            analysis.setAnalyzer(analysisExecutor) { img -> img.use { proAnalyzer.onFrame(it) } }
+                        }
+                        useCases += analysis
+                        analysisSize = target
+                    }
+                }
             }
+
+            val cam = p.bindToLifecycle(owner, selector, *useCases.toTypedArray())
             camera = cam
             cam.cameraInfo.zoomState.observe(owner) { z ->
                 _state.update { it.copy(zoom = z.zoomRatio, minZoom = z.minZoomRatio, maxZoom = z.maxZoomRatio) }
             }
             val qualities = runCatching {
-                Recorder.getVideoCapabilities(cam.cameraInfo).getSupportedQualities(androidx.camera.core.DynamicRange.SDR)
+                Recorder.getVideoCapabilities(cam.cameraInfo).getSupportedQualities(DynamicRange.SDR)
             }.getOrDefault(emptyList()).mapNotNull {
                 when (it) {
                     Quality.HD -> VideoQualityPref.HD
@@ -229,49 +400,122 @@ class LrCameraController(
                     else -> null
                 }
             }.sortedBy { it.ordinal }
+
+            val caps = proCaps(cam)
+            val streamRes = (useCases.firstOrNull { it is ImageAnalysis } as? ImageAnalysis)?.resolutionInfo?.resolution
             _state.update {
                 it.copy(
                     ready = true,
                     mode = mode,
                     availableModes = modes,
-                    hdrAvailable = hdrAvailable,
+                    oemHdrAvailable = oemHdr,
                     hasFlash = cam.cameraInfo.hasFlashUnit(),
                     torch = false,
                     photoResolution = imageCapture?.resolutionInfo?.resolution,
+                    streamResolution = streamRes ?: analysisSize,
                     videoQualities = qualities,
+                    proCaps = caps,
+                    pro = if (caps.rawSupported) it.pro else it.pro.copy(raw = false),
                     error = null,
                 )
             }
+            if (mode == LrMode.PRO) applyPro(_state.value.pro) else clearManual()
         } catch (e: Exception) {
             Log.e(TAG, "Bind failed for $mode", e)
-            _state.update { it.copy(ready = false, error = "Esta combinación de cámara y modo no está disponible.") }
+            _state.update { it.copy(ready = false, error = "Este modo no está disponible con esta cámara (${e.javaClass.simpleName}).") }
         }
+    }
+
+    private fun proCaps(cam: Camera): ProCaps {
+        val info = Camera2CameraInfo.from(cam.cameraInfo)
+        val iso = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+        val exp = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        val caps = info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.toSet().orEmpty()
+        val minFocus = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+        val ev = cam.cameraInfo.exposureState
+        val rawOk = runCatching {
+            ImageCapture.getImageCaptureCapabilities(cam.cameraInfo).supportedOutputFormats.contains(ImageCapture.OUTPUT_FORMAT_RAW_JPEG)
+        }.getOrDefault(false)
+        return ProCaps(
+            isoRange = iso?.let { it.lower..it.upper },
+            shutterRangeNs = exp?.let { it.lower..it.upper },
+            evRange = ev.exposureCompensationRange.let { it.lower..it.upper },
+            evStep = ev.exposureCompensationStep.toFloat(),
+            minFocusDiopters = minFocus,
+            manualSensor = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR in caps,
+            rawSupported = rawOk,
+        )
     }
 
     fun rebind() = bind()
 
+    // ------------------------------------------------------------ Pro
+
+    fun updatePro(change: (ProSettings) -> ProSettings) {
+        val old = _state.value.pro
+        val new = change(old)
+        _state.update { it.copy(pro = new) }
+        if (new.raw != old.raw) bind() else applyPro(new)
+    }
+
+    private fun applyPro(pro: ProSettings) {
+        val cam = camera ?: return
+        val control = Camera2CameraControl.from(cam.cameraControl)
+        val b = CaptureRequestOptions.Builder()
+        val manualExposure = pro.iso != null || pro.shutterNs != null
+        if (manualExposure) {
+            val iso = pro.iso ?: metaIso ?: 400
+            val exp = pro.shutterNs ?: metaExposure ?: 16_666_666L
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exp)
+            b.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, maxOf(exp, 33_333_333L))
+        }
+        b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, pro.wb.awb)
+        pro.focusDiopters?.let {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
+            b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, it)
+        }
+        control.setCaptureRequestOptions(b.build())
+        if (!manualExposure) cam.cameraControl.setExposureCompensationIndex(pro.ev)
+    }
+
+    private fun clearManual() {
+        val cam = camera ?: return
+        Camera2CameraControl.from(cam.cameraControl).clearCaptureRequestOptions()
+        cam.cameraControl.setExposureCompensationIndex(0)
+    }
+
+    fun setProAssists(zebra: Boolean, peaking: Boolean) {
+        proAnalyzer.zebra = zebra
+        proAnalyzer.peaking = peaking
+    }
+
     // ------------------------------------------------------------ controls
 
-    fun setMode(mode: CaptureMode) {
-        if (mode == _state.value.mode || _state.value.recording) return
+    fun setMode(mode: LrMode) {
+        val s = _state.value
+        if (mode == s.mode || s.recording || s.burst != null || s.liveSaving) return
         _state.update { it.copy(mode = mode) }
         bind()
     }
 
     fun switchLens() {
-        if (_state.value.recording) return
+        val s = _state.value
+        if (s.recording || s.burst != null) return
         _state.update {
             it.copy(
                 lensFacing = if (it.lensFacing == CameraSelector.LENS_FACING_BACK) CameraSelector.LENS_FACING_FRONT else CameraSelector.LENS_FACING_BACK,
                 zoom = 1f,
+                pro = ProSettings(raw = it.pro.raw),
             )
         }
         bind()
     }
 
-    fun toggleHdr() {
-        if (!_state.value.hdrAvailable) return
-        _state.update { it.copy(hdrOn = !it.hdrOn) }
+    fun toggleOemHdr() {
+        if (!_state.value.oemHdrAvailable) return
+        _state.update { it.copy(oemHdrOn = !it.oemHdrOn) }
         bind()
     }
 
@@ -298,8 +542,8 @@ class LrCameraController(
 
     fun zoomBy(factor: Float) = setZoom(_state.value.zoom * factor)
 
-    /** Tap-to-focus: AF + AE on the touched point, back to continuous AF after 4 s. */
     fun focusAt(x: Float, y: Float) {
+        if (_state.value.mode == LrMode.PRO && _state.value.pro.focusDiopters != null) return // manual focus wins
         val point = previewView.meteringPointFactory.createPoint(x, y)
         val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
             .setAutoCancelDuration(4, TimeUnit.SECONDS)
@@ -307,7 +551,6 @@ class LrCameraController(
         camera?.cameraControl?.startFocusAndMetering(action)
     }
 
-    /** Keeps saved photos/videos upright while the UI stays in portrait. */
     fun setRotation(surfaceRotation: Int) {
         if (surfaceRotation == rotation) return
         rotation = surfaceRotation
@@ -317,38 +560,158 @@ class LrCameraController(
 
     // ------------------------------------------------------------ capture
 
-    fun takePhoto() {
+    /** One entry point for the shutter, whatever the mode. */
+    fun shutter() {
+        val s = _state.value
+        when {
+            !s.ready -> Unit
+            s.mode == LrMode.VIDEO -> toggleRecording()
+            s.mode.isBurst -> captureBurst(if (s.mode == LrMode.NIGHT) BurstKind.NIGHT else BurstKind.HDR)
+            s.mode == LrMode.LIVE -> captureLive()
+            else -> takePhoto()
+        }
+    }
+
+    private fun photoValues(name: String, mime: String) = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+        put(MediaStore.MediaColumns.MIME_TYPE, mime)
+        put(MediaStore.MediaColumns.RELATIVE_PATH, MEDIA_DIR)
+    }
+
+    private fun metadata() = ImageCapture.Metadata().apply {
+        isReversedHorizontal = _state.value.lensFacing == CameraSelector.LENS_FACING_FRONT && settingsStore.current.mirrorFront
+    }
+
+    private fun takePhoto() {
         val ic = imageCapture ?: return
         if (_state.value.capturing) return
-        val s = _state.value
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "LR_${stamp()}")
-            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, MEDIA_DIR)
-        }
-        val metadata = ImageCapture.Metadata().apply {
-            isReversedHorizontal = s.lensFacing == CameraSelector.LENS_FACING_FRONT && settingsStore.current.mirrorFront
-        }
-        val output = ImageCapture.OutputFileOptions
-            .Builder(context.contentResolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            .setMetadata(metadata)
+        val stamp = stamp()
+        val resolver = context.contentResolver
+        val jpeg = ImageCapture.OutputFileOptions
+            .Builder(resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, photoValues("LR_$stamp", "image/jpeg"))
+            .setMetadata(metadata())
             .build()
         _state.update { it.copy(capturing = true) }
         if (settingsStore.current.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
-        ic.takePicture(output, main, object : ImageCapture.OnImageSavedCallback {
+        val callback = object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(result: ImageCapture.OutputFileResults) {
-                _state.update { it.copy(capturing = false, lastCapture = result.savedUri, captureCount = it.captureCount + 1) }
+                val uri = result.savedUri
+                // RAW+JPEG calls this twice; the JPEG is the one shown as "last capture".
+                val isJpeg = uri == null || context.contentResolver.getType(uri)?.contains("jpeg") != false
+                _state.update {
+                    it.copy(
+                        capturing = false,
+                        lastCapture = if (isJpeg) uri else it.lastCapture,
+                        captureCount = if (isJpeg) it.captureCount + 1 else it.captureCount,
+                        toast = if (!isJpeg) "RAW (DNG) guardado" else it.toast,
+                    )
+                }
             }
 
             override fun onError(e: ImageCaptureException) {
                 Log.e(TAG, "Capture failed", e)
                 _state.update { it.copy(capturing = false, error = "No se pudo guardar la foto (${e.imageCaptureError}).") }
             }
-        })
+        }
+        if (_state.value.mode == LrMode.PRO && _state.value.pro.raw && ic.outputFormat == ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
+            val raw = ImageCapture.OutputFileOptions
+                .Builder(resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, photoValues("LR_${stamp}_RAW", "image/x-adobe-dng"))
+                .setMetadata(metadata())
+                .build()
+            ic.takePicture(raw, jpeg, main, callback)
+        } else {
+            ic.takePicture(jpeg, main, callback)
+        }
+    }
+
+    private fun captureBurst(kind: BurstKind) {
+        if (burst.isRunning || _state.value.burst != null) return
+        val frames = burst.framesFor(kind)
+        if (settingsStore.current.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+        owner.lifecycleScope.launch {
+            val cam = camera
+            // LR HDR: underexpose the burst by ~1.3 EV to keep highlights; shadows are recovered in the merge.
+            var evRestore: Int? = null
+            if (kind == BurstKind.HDR && cam != null) {
+                val step = _state.value.proCaps.evStep.takeIf { it > 0f }
+                if (step != null) {
+                    val idx = (-1.3f / step).roundToInt().coerceIn(_state.value.proCaps.evRange)
+                    evRestore = cam.cameraInfo.exposureState.exposureCompensationIndex
+                    cam.cameraControl.setExposureCompensationIndex(idx)
+                    delay(450) // let AE settle on the new target
+                }
+            }
+            val result = try {
+                burst.capture(kind, frames, settingsStore.current.jpegQuality) { p -> _state.update { it.copy(burst = p) } }
+            } finally {
+                evRestore?.let { camera?.cameraControl?.setExposureCompensationIndex(it) }
+            }
+            _state.update {
+                if (result != null) {
+                    it.copy(
+                        burst = null,
+                        lastCapture = result.uri,
+                        captureCount = it.captureCount + 1,
+                        toast = "${kind.label} · ${result.frames} cuadros · ${result.width * result.height / 100_000 / 10f} MP · ${result.processMs / 100 / 10f} s",
+                    )
+                } else {
+                    it.copy(burst = null, error = "La ráfaga no se completó. Mantené la app abierta y probá de nuevo.")
+                }
+            }
+        }
+    }
+
+    private fun captureLive() {
+        val ic = imageCapture ?: return
+        if (_state.value.capturing || _state.value.liveSaving) return
+        _state.update { it.copy(capturing = true) }
+        if (settingsStore.current.shutterSound) sound.play(MediaActionSound.SHUTTER_CLICK)
+        val bytes = ByteArrayOutputStream()
+        val options = ImageCapture.OutputFileOptions.Builder(bytes).setMetadata(metadata()).build()
+        owner.lifecycleScope.launch {
+            val clipDeferred = async { live.capture(context.cacheDir) }
+            val saved = suspendCancellableCoroutine<Boolean> { cont ->
+                ic.takePicture(options, main, object : ImageCapture.OnImageSavedCallback {
+                    override fun onImageSaved(result: ImageCapture.OutputFileResults) { cont.resume(true) }
+                    override fun onError(e: ImageCaptureException) { Log.e(TAG, "Live still failed", e); cont.resume(false) }
+                })
+            }
+            _state.update { it.copy(capturing = false, liveSaving = true) }
+            val clip = clipDeferred.await()
+            val uri = if (saved) saveLive(bytes.toByteArray(), clip) else null
+            _state.update {
+                when {
+                    uri == null -> it.copy(liveSaving = false, error = "No se pudo guardar la foto Live.")
+                    clip == null -> it.copy(liveSaving = false, lastCapture = uri, captureCount = it.captureCount + 1, toast = "Foto guardada sin movimiento (el clip no estuvo listo)")
+                    else -> it.copy(liveSaving = false, lastCapture = uri, captureCount = it.captureCount + 1, toast = "LR Live guardada · ${clip.durationUs / 100_000 / 10f} s de movimiento")
+                }
+            }
+        }
+    }
+
+    private suspend fun saveLive(jpeg: ByteArray, clip: LiveRecorder.Clip?): Uri? = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val base = "LR_${stamp()}"
+        val name = if (clip != null) MotionPhoto.fileName(base).removeSuffix(".jpg") else base
+        val values = photoValues(name, "image/jpeg").apply { put(MediaStore.MediaColumns.IS_PENDING, 1) }
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@withContext null
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                if (clip != null) MotionPhoto.write(jpeg, clip.mp4, out, clip.presentationUs) else out.write(jpeg)
+            }
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            uri
+        } catch (e: Exception) {
+            Log.e(TAG, "Saving Live failed", e)
+            runCatching { resolver.delete(uri, null, null) }
+            null
+        }
     }
 
     @SuppressLint("MissingPermission") // audio is enabled only after checking RECORD_AUDIO
-    fun toggleRecording() {
+    private fun toggleRecording() {
         recording?.let {
             it.stop()
             return
@@ -377,9 +740,7 @@ class LrCameraController(
                         Log.e(TAG, "Recording error ${event.error}", event.cause)
                         _state.update { it.copy(recording = false, error = "La grabación terminó con un error (${event.error}).") }
                     } else {
-                        _state.update {
-                            it.copy(recording = false, lastCapture = event.outputResults.outputUri, captureCount = it.captureCount + 1)
-                        }
+                        _state.update { it.copy(recording = false, lastCapture = event.outputResults.outputUri, captureCount = it.captureCount + 1) }
                     }
                 }
             }
@@ -387,10 +748,13 @@ class LrCameraController(
     }
 
     fun clearError() = _state.update { it.copy(error = null) }
+    fun clearToast() = _state.update { it.copy(toast = null) }
 
     fun release() {
         recording?.stop()
+        live.release()
         sound.release()
+        analysisExecutor.shutdown()
     }
 
     private fun FlashSetting.toCameraX() = when (this) {
