@@ -68,6 +68,12 @@ class DrawerController(private val scope: CoroutineScope) {
         }
     }
 
+    /** Fully open without animation (screenshot tests, restoring state). */
+    fun snapOpen() {
+        job?.cancel()
+        progress = 1f
+    }
+
     fun snapClosed() {
         job?.cancel()
         progress = 0f

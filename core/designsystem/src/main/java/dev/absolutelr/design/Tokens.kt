@@ -94,22 +94,23 @@ object LrMotion {
     const val PRESS_SCALE = 0.96f
 }
 
-/** LR Center: control, precision, stability. Emerald family on a green-tinted graphite. */
+/** LR Center: control, precision, stability. Teal from the reference, on neutral charcoal. */
 object LrCenterPalette {
-    val Ground = Color(0xFF0B1411)
-    val Surface = Color(0xFF111C18)
-    val Emerald = Color(0xFF0F7A55)
-    val Jade = Color(0xFF2FA37A)
-    val Mint = Color(0xFF9FE3C3)
-    val ColdWhite = Color(0xFFEAF3F8)
+    val Ground = Color(0xFF121212)
+    val Surface = Color(0xFF1E1E1E)
+    val Teal = Color(0xFF0DBD97)
+    val DeepTeal = Color(0xFF0A6E59)
+    val Mist = Color(0xFF8FE0CC)
+    val ColdWhite = Color(0xFFEDF2F0)
 }
 
-/** LR Gaming: performance, speed. Amber leads, dark violet supports, on near-black. */
+/** LR Gaming: performance, speed. The reference's violet → crimson → orange on deep navy. */
 object LrGamingPalette {
-    val Ground = Color(0xFF100B17)
-    val Surface = Color(0xFF17101F)
-    val Amber = Color(0xFFF2A03A)
-    val Ember = Color(0xFFE37A22)
-    val Violet = Color(0xFF6E4FD0)
-    val Night = Color(0xFF2A1A4D)
+    val Ground = Color(0xFF07061F)
+    val Navy = Color(0xFF0C0A4A)
+    val Violet = Color(0xFF3A1BCB)
+    val Crimson = Color(0xFFD40008)
+    val Orange = Color(0xFFF08A00)
+    val Ember = Color(0xFFE85400)
+    val Warm = Color(0xFFFFF3EA)
 }

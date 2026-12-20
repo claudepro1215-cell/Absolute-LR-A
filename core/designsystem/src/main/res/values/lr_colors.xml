@@ -6,15 +6,13 @@
     <color name="lr_cyan">#56CFE1</color>
     <color name="lr_deep_blue">#173B57</color>
     <color name="lr_cold_white">#EAF3F8</color>
-    <!-- LR Center -->
-    <color name="lr_center_ground">#0B1411</color>
-    <color name="lr_center_emerald">#0F7A55</color>
-    <color name="lr_center_jade">#2FA37A</color>
-    <color name="lr_center_mint">#9FE3C3</color>
-    <!-- LR Gaming -->
-    <color name="lr_gaming_ground">#100B17</color>
-    <color name="lr_gaming_amber">#F2A03A</color>
-    <color name="lr_gaming_ember">#E37A22</color>
-    <color name="lr_gaming_violet">#6E4FD0</color>
-    <color name="lr_gaming_night">#2A1A4D</color>
+    <!-- LR Center (reference: teal segmented hexagon on charcoal) -->
+    <color name="lr_center_ground">#161616</color>
+    <color name="lr_center_teal">#0DBD97</color>
+    <color name="lr_center_deep_teal">#0A6E59</color>
+    <!-- LR Gaming (reference: violet → crimson → orange shield on deep navy) -->
+    <color name="lr_gaming_ground">#0A0838</color>
+    <color name="lr_gaming_violet">#3A1BCB</color>
+    <color name="lr_gaming_crimson">#D40008</color>
+    <color name="lr_gaming_orange">#F08A00</color>
 </resources>

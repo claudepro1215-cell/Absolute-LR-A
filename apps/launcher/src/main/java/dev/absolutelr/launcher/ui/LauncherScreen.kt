@@ -399,7 +399,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     val e = s.entry
                     val fav = layout.isOnHome(e.key)
                     AppActionsContent(
-                        entry = e, repo = vm.repo, isFavorite = fav, inDock = layout.isInDock(e.key), folderOf = layout.folderOf(e.key),
+                        entry = e, repo = vm.repo, isFavorite = fav, inDock = layout.isInDock(e.key), isFloating = layout.isFloating(e.key), folderOf = layout.folderOf(e.key),
                         isTopLevelFavorite = layout.grid.any { it is dev.absolutelr.launcher.data.HomeItem.App && it.key == e.key },
                         category = org.allCategories.firstOrNull { it.id == org.categoryOf(e.key, e.autoCategory) }?.name ?: "",
                         section = org.sectionOf(e.key)?.name,
@@ -408,6 +408,12 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                         onShortcut = { sc -> closeSheet(); vm.startShortcut(sc) },
                         onToggleFavorite = { if (fav) vm.removeFromHome(e) else vm.addToHome(e); closeSheet() },
                         onToggleDock = { vm.toggleDock(e); closeSheet() },
+                        onToggleFloating = {
+                            vm.toggleFloating(e)
+                            if (!layout.isFloating(e.key) && !vm.settings.value.showFloating) vm.updateSettings { it.copy(showFloating = true) }
+                            closeSheet()
+                        },
+                        onMoveFloating = { d -> vm.moveFloating(e, d) },
                         onFolder = { showSheet(LauncherSheet.FolderPicker(e)) },
                         onTakeOut = { vm.takeOutOfFolder(e); closeSheet() },
                         onMove = { d -> vm.moveFavorite("a:${e.key}", d) },

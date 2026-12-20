@@ -11,6 +11,8 @@ class SettingsTest {
             homeStyle = HomeStyle.GRID, drawerStyle = DrawerStyle.CATEGORIES, gridColumns = 5, iconSizeDp = 60,
             accent = AccentPreset.MINT, textScale = 1.15f, swipeLeft = GestureAction.OPEN_APP, swipeLeftApp = "com.a/.Main#0",
             motion = MotionSpeed.FAST, clockStyle = ClockStyle.STACKED, wallpaperDim = 0.5f,
+            iconSide = IconSide.LEFT, rowSpacing = RowSpacing.AIRY, showFloating = true, floatingSide = FloatingSide.RIGHT,
+            floatingIconDp = 52, floatingLabels = true, iconShape = IconShape.TEARDROP,
         )
         assertEquals(s, LauncherSettings.decode(s.encode()))
     }
@@ -18,9 +20,18 @@ class SettingsTest {
     @Test fun unknownAndMissingKeysKeepDefaults() {
         val s = LauncherSettings.decode("columns=99\nfoo=bar\nshape=NOPE\ntextScale=x")
         assertEquals(6, s.gridColumns)          // clamped
-        assertEquals(IconShape.LR, s.iconShape) // unknown enum → default
+        assertEquals(IconShape.CIRCLE, s.iconShape) // unknown enum → default
         assertEquals(1f, s.textScale)
         assertEquals(LauncherSettings().drawerStyle, s.drawerStyle)
+    }
+
+    @Test fun savesFromBeforeCircularIconsMoveToTheCircleOnce() {
+        val old = LauncherSettings.decode("shape=LR\ncolumns=5")
+        assertEquals(IconShape.CIRCLE, old.iconShape)
+        assertEquals(5, old.gridColumns)
+        // once saved in the new format, the person's own choice sticks
+        val chosen = old.copy(iconShape = IconShape.ROUNDED)
+        assertEquals(IconShape.ROUNDED, LauncherSettings.decode(chosen.encode()).iconShape)
     }
 
     @Test fun legacyV02SettingsMigrate() {

@@ -52,8 +52,8 @@ data class AppEntry(
  * work-profile aware, and package changes arrive as callbacks instead of polling.
  */
 class AppRepository(private val context: Context) {
-    private val launcherApps = context.getSystemService(LauncherApps::class.java)
-    private val userManager = context.getSystemService(UserManager::class.java)
+    private val launcherApps by lazy { context.getSystemService(LauncherApps::class.java) }
+    private val userManager by lazy { context.getSystemService(UserManager::class.java) }
     private val infos = ConcurrentHashMap<String, LauncherActivityInfo>()
     private val densityDpi = context.resources.displayMetrics.densityDpi
     private val pm = context.packageManager
@@ -112,7 +112,12 @@ class AppRepository(private val context: Context) {
 
     private fun cacheKey(entry: AppEntry, sizePx: Int, shape: IconShape) = "${entry.key}|$sizePx|$shape"
 
-    fun cachedIcon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? = iconCache.get(cacheKey(entry, sizePx, shape))
+    fun cachedIcon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? =
+        iconSource?.invoke(entry, sizePx, shape) ?: iconCache.get(cacheKey(entry, sizePx, shape))
+
+    /** Screenshot tests only: supplies icons without PackageManager. Always null in the app. */
+    @androidx.annotation.VisibleForTesting
+    internal var iconSource: ((AppEntry, Int, IconShape) -> ImageBitmap?)? = null
 
     /**
      * Decodes off the main thread and uploads to the GPU early (prepareToDraw), so the
@@ -122,6 +127,7 @@ class AppRepository(private val context: Context) {
      * layers, legacy icons sit on a titanium plate. Same silhouette everywhere.
      */
     suspend fun icon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? {
+        iconSource?.invoke(entry, sizePx, shape)?.let { return it }
         val ck = cacheKey(entry, sizePx, shape)
         iconCache.get(ck)?.let { return it }
         return withContext(Dispatchers.IO) {

@@ -8,7 +8,7 @@ enum class HomeStyle(val label: String) { LIST("Lista"), GRID("Cuadrícula"), MI
 /** How all apps are organised in the drawer. Switching never touches the organisation data. */
 enum class DrawerStyle(val label: String) { LIST("Lista A–Z"), GRID("Cuadrícula"), CATEGORIES("Categorías"), CUSTOM("Personalizado") }
 
-enum class IconShape(val label: String) { SYSTEM("Sistema"), LR("LR"), CIRCLE("Círculo"), ROUNDED("Redondeado"), TEARDROP("Gota") }
+enum class IconShape(val label: String) { CIRCLE("Círculo"), LR("LR"), ROUNDED("Redondeado"), TEARDROP("Gota"), SYSTEM("Sistema") }
 
 enum class ClockStyle(val label: String) { LARGE("Grande"), STACKED("Apilado"), COMPACT("Compacto"), HIDDEN("Oculto") }
 
@@ -22,6 +22,15 @@ enum class GestureAction(val label: String) {
 }
 
 enum class FavoritesAlign(val label: String) { BOTTOM("Abajo"), CENTER("Centro") }
+
+/** Which side of a list row holds the icon. RIGHT is the Niagara layout: icon at the edge, name just to its left. */
+enum class IconSide(val label: String) { RIGHT("Derecha"), LEFT("Izquierda") }
+
+/** Vertical rhythm of list rows. */
+enum class RowSpacing(val label: String, val padDp: Int) { COMPACT("Compacta", 8), COMFORT("Cómoda", 12), AIRY("Amplia", 16) }
+
+/** Which edge the floating column sits on. */
+enum class FloatingSide(val label: String) { LEFT("Izquierda"), RIGHT("Derecha") }
 
 /** Accent presets that sit well on graphite. Cyan stays the identity default. */
 enum class AccentPreset(val label: String, val argb: Long) {
@@ -46,7 +55,15 @@ data class LauncherSettings(
     val showLabels: Boolean = true,
     val showRecents: Boolean = true,
     // look
-    val iconShape: IconShape = IconShape.LR,
+    val iconShape: IconShape = IconShape.CIRCLE,
+    // lists (home favourites and the A–Z drawer)
+    val iconSide: IconSide = IconSide.RIGHT,
+    val rowSpacing: RowSpacing = RowSpacing.COMFORT,
+    // floating column
+    val showFloating: Boolean = false,
+    val floatingSide: FloatingSide = FloatingSide.LEFT,
+    val floatingIconDp: Int = 46,
+    val floatingLabels: Boolean = false,
     val textScale: Float = 1f,
     val font: FontChoice = FontChoice.SYSTEM,
     val accent: AccentPreset = AccentPreset.CYAN,
@@ -76,7 +93,8 @@ data class LauncherSettings(
         "dock" to showDock, "rail" to showAlphabetRail, "widgets" to showWidgets,
         "drawerStyle" to drawerStyle.name, "columns" to gridColumns, "iconSize" to iconSizeDp, "spacing" to gridSpacing,
         "labels" to showLabels, "recents" to showRecents,
-        "shape" to iconShape.name, "textScale" to textScale, "font" to font.name, "accent" to accent.name,
+        "shape2" to iconShape.name, "iconSide" to iconSide.name, "rowSpacing" to rowSpacing.name,
+        "floating" to showFloating, "floatSide" to floatingSide.name, "floatIcon" to floatingIconDp, "floatLabels" to floatingLabels, "textScale" to textScale, "font" to font.name, "accent" to accent.name,
         "dim" to wallpaperDim, "blur" to blur,
         "clock" to clockStyle.name, "date" to showDate, "battery" to showBattery, "alarm" to showNextAlarm, "eco" to showEcosystem,
         "motion" to motion.name, "swipeDown" to swipeDown.name, "swipeLeft" to swipeLeft.name, "swipeRight" to swipeRight.name,
@@ -99,7 +117,11 @@ data class LauncherSettings(
                 drawerStyle = enumOr(m["drawerStyle"], d.drawerStyle), gridColumns = i("columns", d.gridColumns, 3..6),
                 iconSizeDp = i("iconSize", d.iconSizeDp, 40..68), gridSpacing = i("spacing", d.gridSpacing, 0..2),
                 showLabels = b("labels", d.showLabels), showRecents = b("recents", d.showRecents),
-                iconShape = enumOr(m["shape"], d.iconShape), textScale = f("textScale", d.textScale, 0.85f, 1.3f),
+                // "shape2": icons became circular by default in 1.2; earlier saves move to the circle once.
+                iconShape = enumOr(m["shape2"], d.iconShape),
+                iconSide = enumOr(m["iconSide"], d.iconSide), rowSpacing = enumOr(m["rowSpacing"], d.rowSpacing),
+                showFloating = b("floating", d.showFloating), floatingSide = enumOr(m["floatSide"], d.floatingSide),
+                floatingIconDp = i("floatIcon", d.floatingIconDp, 38..60), floatingLabels = b("floatLabels", d.floatingLabels), textScale = f("textScale", d.textScale, 0.85f, 1.3f),
                 font = enumOr(m["font"], d.font), accent = enumOr(m["accent"], d.accent),
                 wallpaperDim = f("dim", d.wallpaperDim, 0f, 0.85f), blur = b("blur", d.blur),
                 clockStyle = enumOr(m["clock"], d.clockStyle), showDate = b("date", d.showDate),

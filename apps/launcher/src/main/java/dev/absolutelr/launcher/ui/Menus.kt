@@ -101,6 +101,7 @@ internal fun ColumnScope.AppActionsContent(
     repo: AppRepository,
     isFavorite: Boolean,
     inDock: Boolean,
+    isFloating: Boolean,
     folderOf: HomeItem.Folder?,
     isTopLevelFavorite: Boolean,
     category: String,
@@ -110,6 +111,8 @@ internal fun ColumnScope.AppActionsContent(
     onShortcut: (ShortcutInfo) -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleDock: () -> Unit,
+    onToggleFloating: () -> Unit,
+    onMoveFloating: (Int) -> Unit,
     onFolder: () -> Unit,
     onTakeOut: () -> Unit,
     onMove: (Int) -> Unit,
@@ -147,6 +150,13 @@ internal fun ColumnScope.AppActionsContent(
             }
         }
         LrActionRow(if (inDock) "Quitar de la barra inferior" else "Poner en la barra inferior", LrIcons.Display, onToggleDock)
+        LrActionRow(if (isFloating) "Quitar de la columna flotante" else "Agregar a la columna flotante", LrIcons.Pulse, onToggleFloating)
+        if (isFloating) {
+            Row {
+                LrActionRow("Subir en la columna", LrIcons.ChevronLeft, { onMoveFloating(-1) }, Modifier.weight(1f))
+                LrActionRow("Bajar", LrIcons.ChevronRight, { onMoveFloating(1) }, Modifier.weight(1f))
+            }
+        }
         if (folderOf != null) LrActionRow("Sacar de “${folderOf.name}”", LrIcons.Folder, onTakeOut)
         else LrActionRow("Agregar a una carpeta", LrIcons.Folder, onFolder)
         LrActionRow("Categoría: $category", LrIcons.Grid, onCategory)

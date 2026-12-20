@@ -81,4 +81,18 @@ class HomeLayoutTest {
 
     @Test fun legacyPins() =
         assertEquals(HomeLayout(grid = listOf(app("a"), app("b"))), HomeLayout.fromLegacyPins(listOf("a", "b", "a")))
+
+    @Test fun floatingColumn_isIndependentOrderedAndPersisted() {
+        var l = HomeLayout(grid = listOf(app("a")))
+        l = l.toggleFloating("a")!!.toggleFloating("b")!!.toggleFloating("c")!!
+        assertEquals(listOf("a", "b", "c"), l.floating)
+        assertTrue(l.isOnHome("a")) // still a favourite too
+        l = l.moveFloating("c", -1)
+        assertEquals(listOf("a", "c", "b"), l.floating)
+        assertEquals(l, HomeLayout.decode(l.encode()))
+        assertEquals(listOf("c", "b"), l.toggleFloating("a")!!.floating)
+        var full = HomeLayout()
+        repeat(HomeLayout.MAX_FLOATING) { full = full.toggleFloating("k$it")!! }
+        assertNull(full.toggleFloating("extra"))
+    }
 }

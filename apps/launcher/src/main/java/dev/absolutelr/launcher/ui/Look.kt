@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import dev.absolutelr.design.DefaultLrTypography
@@ -39,7 +40,13 @@ data class MotionSpeedSpec(val scale: Float) {
 }
 
 val LocalMotion = staticCompositionLocalOf { MotionSpeedSpec.NORMAL }
-val LocalIconShape = staticCompositionLocalOf { IconShape.LR }
+val LocalIconShape = staticCompositionLocalOf { IconShape.CIRCLE }
+
+/** How app rows are laid out (home favourites list and A–Z drawer). */
+@Immutable
+data class ListStyle(val iconRight: Boolean = true, val rowPad: Dp = 12.dp)
+
+val LocalListStyle = staticCompositionLocalOf { ListStyle() }
 
 /** Compose shape matching the icon silhouette (folder plates, placeholders, pressed states). */
 fun shapeFor(shape: IconShape, size: Dp): Shape = when (shape) {
@@ -76,6 +83,11 @@ fun LauncherTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
     val type = remember(settings.textScale, settings.font) { typographyFor(settings.textScale, settings.font) }
     val motion = remember(settings.motion) { MotionSpeedSpec.of(settings.motion) }
     LrTheme(accent = Color(settings.accent.argb), typography = type) {
-        CompositionLocalProvider(LocalMotion provides motion, LocalIconShape provides settings.iconShape, content = content)
+        val list = remember(settings.iconSide, settings.rowSpacing) {
+            ListStyle(settings.iconSide == dev.absolutelr.launcher.data.IconSide.RIGHT, settings.rowSpacing.padDp.dp)
+        }
+        CompositionLocalProvider(
+            LocalMotion provides motion, LocalIconShape provides settings.iconShape, LocalListStyle provides list, content = content,
+        )
     }
 }

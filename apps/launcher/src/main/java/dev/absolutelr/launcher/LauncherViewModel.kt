@@ -65,7 +65,11 @@ sealed interface HomeCell {
 }
 
 @Immutable
-data class HomeModel(val favorites: List<HomeCell> = emptyList(), val dock: List<AppEntry> = emptyList())
+data class HomeModel(
+    val favorites: List<HomeCell> = emptyList(),
+    val dock: List<AppEntry> = emptyList(),
+    val floating: List<AppEntry> = emptyList(),
+)
 
 /** The drawer, already shaped for the chosen style (built off the main thread). */
 sealed interface DrawerContent {
@@ -126,6 +130,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 }
             },
             dock = l.dock.mapNotNull { byKey[it] },
+            floating = l.floating.mapNotNull { byKey[it] },
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeModel())
 
@@ -219,6 +224,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun removeFromHome(e: AppEntry) = edit(null) { it.remove(e.key) }
 
     fun toggleDock(e: AppEntry) = edit("Barra inferior llena (${HomeLayout.MAX_DOCK})") { it.toggleDock(e.key) }
+
+    fun toggleFloating(e: AppEntry) = edit("Columna flotante llena (${HomeLayout.MAX_FLOATING})") { it.toggleFloating(e.key) }
+
+    fun moveFloating(e: AppEntry, delta: Int) = edit(null) { it.moveFloating(e.key, delta) }
 
     /** @return the new folder id, or null if it couldn't be created. */
     fun createFolder(e: AppEntry): String? {

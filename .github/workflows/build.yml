@@ -185,6 +185,21 @@ jobs:
 
       # Plain-text summary on a separate branch, readable without opening Actions.
       # Contains build output only (no secrets: GitHub masks them in logs anyway).
+      - name: Launcher screenshots for visual review (Paparazzi)
+        id: shots
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: gradle --no-daemon --console=plain -Psnapshots :apps:launcher:recordPaparazziDebug 2>&1 | tee shots.log | tail -80
+
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
+        with:
+          name: launcher-screens-${{ github.run_number }}
+          path: |
+            apps/launcher/src/test/snapshots/images/
+            shots.log
+          if-no-files-found: ignore
+
       - name: Publish CI summary to ci-status branch
         if: always() && github.event_name != 'pull_request'
         shell: bash

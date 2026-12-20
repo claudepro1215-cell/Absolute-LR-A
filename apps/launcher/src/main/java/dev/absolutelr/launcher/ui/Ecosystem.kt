@@ -6,18 +6,20 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,12 +31,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,150 +56,141 @@ import dev.absolutelr.design.LrGamingPalette
 import dev.absolutelr.design.LrText
 import kotlinx.coroutines.launch
 
-private val ButtonWidth = 132.dp
-private val ButtonHeight = 48.dp
-
 /**
- * LR Center and LR Gaming entry points, stacked beside the clock. Two products, two treatments:
- * Center is a calm capsule (precision); Gaming is a forward-slanted blade (speed).
- * Visual only for now: a tap plays each identity's interaction, nothing is launched.
+ * LR Center and LR Gaming entry points: two cards side by side under the clock, equal width.
+ * Each carries its own reference: Center is charcoal with the teal hexagon and soft, rounded corners;
+ * Gaming is deep navy with the shield, cut corners and the violet→orange sweep as a hairline at its base.
+ * Visual only for now: a tap plays each identity's interaction and nothing is launched.
  */
 @Composable
-internal fun EcosystemButtons(modifier: Modifier = Modifier, interactive: Boolean = true) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
-        CenterButton(interactive)
-        GamingButton(interactive)
+internal fun EcosystemCards(modifier: Modifier = Modifier, interactive: Boolean = true) {
+    Row(modifier.fillMaxWidth().height(CardHeight), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        CenterCard(interactive, Modifier.weight(1f))
+        GamingCard(interactive, Modifier.weight(1f))
     }
 }
 
-/** Calm capsule; on touch the regulation ring turns a quarter and the core settles. */
+private val CardHeight = 76.dp
+
+/** Press → 0.97 with a quick spring, release → back softly. Shared so both cards feel equally solid. */
 @Composable
-private fun CenterButton(interactive: Boolean) {
-    val haptics = LocalHapticFeedback.current
+private fun Modifier.cardPress(interactive: Boolean, press: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, onTap: () -> Unit): Modifier {
     val scope = rememberCoroutineScope()
-    val spin = remember { Animatable(0f) }
-    val core = remember { Animatable(1f) }
-    val press = remember { Animatable(1f) }
     val motion = LocalMotion.current
-    val shape = RoundedCornerShape(50)
+    val haptics = LocalHapticFeedback.current
+    return this
+        .graphicsLayer { scaleX = press.value; scaleY = press.value }
+        .semantics { role = Role.Button }
+        .pointerInput(interactive) {
+            if (!interactive) return@pointerInput
+            detectTapGestures(
+                onPress = {
+                    scope.launch { press.animateTo(0.97f, motion.quick()) }
+                    tryAwaitRelease()
+                    scope.launch { press.animateTo(1f, motion.soft()) }
+                },
+                onTap = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onTap()
+                },
+            )
+        }
+}
+
+@Composable
+private fun CenterCard(interactive: Boolean, modifier: Modifier) {
+    val scope = rememberCoroutineScope()
+    val motion = LocalMotion.current
+    val turn = remember { Animatable(0f) }
+    val press = remember { Animatable(1f) }
+    val shape = RoundedCornerShape(24.dp)
     Row(
-        Modifier
-            .width(ButtonWidth)
-            .height(ButtonHeight)
-            .graphicsLayer { scaleX = press.value; scaleY = press.value }
-            .shadow(10.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+        modifier
+            .fillMaxHeight()
+            .cardPress(interactive, press) {
+                if (!motion.reduced) scope.launch {
+                    turn.snapTo(0f)
+                    turn.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
+                    turn.snapTo(0f)
+                }
+            }
+            .shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(LrCenterPalette.Surface.copy(alpha = 0.94f), LrCenterPalette.Ground.copy(alpha = 0.94f))))
-            .border(1.dp, LrCenterPalette.Mint.copy(alpha = 0.12f), shape)
-            .semantics { role = Role.Button }
-            .pointerInput(interactive) {
-                if (!interactive) return@pointerInput
-                detectTapGestures(
-                    onPress = {
-                        scope.launch { press.animateTo(0.97f, motion.quick()) }
-                        tryAwaitRelease()
-                        scope.launch { press.animateTo(1f, motion.soft()) }
-                    },
-                    onTap = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        scope.launch {
-                            if (motion.reduced) return@launch
-                            spin.animateTo(spin.value + 90f, tween(520, easing = FastOutSlowInEasing))
-                        }
-                        scope.launch {
-                            if (motion.reduced) return@launch
-                            core.animateTo(0.86f, tween(140))
-                            core.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 520f))
-                        }
-                    },
+            .drawBehind {
+                // charcoal ground, a little lighter behind the mark (as in the reference)
+                drawRect(LrCenterPalette.Ground)
+                drawCircle(
+                    Brush.radialGradient(listOf(Color(0xFF262626), Color(0x00262626)), center = Offset(42.dp.toPx(), size.height / 2), radius = size.height * 1.3f),
+                    radius = size.height * 1.3f, center = Offset(42.dp.toPx(), size.height / 2),
                 )
             }
-            .padding(start = 9.dp, end = 14.dp),
+            .padding(start = 14.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CenterMark(Modifier.size(32.dp), spin = spin.value, core = core.value)
-        Spacer(Modifier.width(10.dp))
-        Column {
-            LrText("LR Center", style = Lr.type.label.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = LrCenterPalette.ColdWhite)
-            LrText("CONTROL", style = Lr.type.caption.copy(fontSize = 9.5.sp, letterSpacing = 1.6.sp), color = LrCenterPalette.Mint.copy(alpha = 0.72f))
+        CenterMark(Modifier.size(44.dp), turn = turn.value)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            LrText("LR Center", style = Lr.type.label.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = LrCenterPalette.ColdWhite, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            LrText("Control", style = Lr.type.caption.copy(fontSize = 11.sp, letterSpacing = 0.6.sp), color = LrCenterPalette.Teal, maxLines = 1)
         }
     }
 }
 
-/** Blade with slanted ends; on touch the chevron pushes forward and an amber glint runs along the base. */
-private val BladeShape = GenericShape { size, _ ->
-    val slant = size.height * 0.32f
-    moveTo(slant, 0f)
-    lineTo(size.width, 0f)
-    lineTo(size.width - slant, size.height)
-    lineTo(0f, size.height)
-    close()
-}
+/** Cut corners top-left and bottom-right, echoing the shield's chamfers; small rounding on the other two. */
+private val GamingShape = CutCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomEnd = 16.dp, bottomStart = 4.dp)
 
 @Composable
-private fun GamingButton(interactive: Boolean) {
-    val haptics = LocalHapticFeedback.current
+private fun GamingCard(interactive: Boolean, modifier: Modifier) {
     val scope = rememberCoroutineScope()
-    val advance = remember { Animatable(0f) }
-    val glint = remember { Animatable(-1f) }
-    val press = remember { Animatable(1f) }
     val motion = LocalMotion.current
+    val advance = remember { Animatable(0f) }
+    val sweep = remember { Animatable(-1f) }
+    val press = remember { Animatable(1f) }
+    val edge = remember { Brush.horizontalGradient(*dev.absolutelr.design.LrGamingSweep.toTypedArray()) }
     Row(
-        Modifier
-            .width(ButtonWidth)
-            .height(ButtonHeight)
-            .graphicsLayer { scaleX = press.value; scaleY = press.value }
-            .shadow(10.dp, BladeShape, ambientColor = Color.Black, spotColor = Color.Black)
-            .clip(BladeShape)
-            .background(Brush.horizontalGradient(listOf(LrGamingPalette.Ground.copy(alpha = 0.95f), LrGamingPalette.Surface.copy(alpha = 0.95f))))
-            .drawWithContent {
-                drawContent()
-                // a hairline of warm light along the base: barely there at rest, a glint on touch
-                val y = size.height - 1.5f
-                drawLine(
-                    Brush.horizontalGradient(listOf(Color.Transparent, LrGamingPalette.Amber.copy(alpha = 0.35f), Color.Transparent)),
-                    Offset(0f, y), Offset(size.width * 0.7f, y), strokeWidth = 1.5f,
-                )
-                if (glint.value > -1f) {
-                    val x = size.width * glint.value
-                    drawLine(
-                        Brush.horizontalGradient(listOf(Color.Transparent, LrGamingPalette.Amber, Color.Transparent), startX = x - 60f, endX = x + 60f),
-                        Offset(x - 60f, y), Offset(x + 60f, y), strokeWidth = 2f,
+        modifier
+            .fillMaxHeight()
+            .cardPress(interactive, press) {
+                if (motion.reduced) return@cardPress
+                scope.launch {
+                    advance.animateTo(1f, tween(120, easing = LinearEasing))
+                    advance.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 650f))
+                }
+                scope.launch {
+                    sweep.snapTo(0f)
+                    sweep.animateTo(1f, tween(480, easing = FastOutSlowInEasing))
+                    sweep.snapTo(-1f)
+                }
+            }
+            .shadow(14.dp, GamingShape, ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(GamingShape)
+            .drawBehind {
+                // deep navy ground, lifted toward the mark (as in the reference)
+                drawRect(LrGamingPalette.Ground)
+                val c = Offset(40.dp.toPx(), size.height / 2)
+                drawCircle(Brush.radialGradient(listOf(LrGamingPalette.Navy, Color(0x000C0A4A)), center = c, radius = size.height * 1.4f), size.height * 1.4f, c)
+                // the reference's sweep as a hairline along the base: colour from the logo, not a glow
+                val h = 2.dp.toPx()
+                drawRect(edge, topLeft = Offset(0f, size.height - h), size = Size(size.width, h), alpha = 0.85f)
+                if (sweep.value >= 0f) {
+                    val x = size.width * sweep.value
+                    val w = size.width * 0.35f
+                    drawRect(
+                        Brush.horizontalGradient(listOf(Color(0x00FFFFFF), Color(0x8CFFF3EA), Color(0x00FFFFFF)), startX = x - w / 2, endX = x + w / 2),
+                        topLeft = Offset(x - w / 2, size.height - h), size = Size(w, h),
                     )
                 }
             }
-            .semantics { role = Role.Button }
-            .pointerInput(interactive) {
-                if (!interactive) return@pointerInput
-                detectTapGestures(
-                    onPress = {
-                        scope.launch { press.animateTo(0.97f, motion.quick()) }
-                        tryAwaitRelease()
-                        scope.launch { press.animateTo(1f, motion.soft()) }
-                    },
-                    onTap = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        if (motion.reduced) return@detectTapGestures
-                        scope.launch {
-                            advance.animateTo(1f, tween(110, easing = LinearEasing))
-                            advance.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 700f))
-                        }
-                        scope.launch {
-                            glint.snapTo(-0.2f)
-                            glint.animateTo(1.2f, tween(420, easing = FastOutSlowInEasing))
-                            glint.snapTo(-1f)
-                        }
-                    },
-                )
-            }
-            .padding(start = 18.dp, end = 20.dp),
+            .padding(start = 16.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GamingMark(Modifier.size(28.dp), advance = advance.value)
-        Spacer(Modifier.width(10.dp))
-        Column {
-            LrText("LR Gaming", style = Lr.type.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp), color = Color(0xFFF6EFE8))
-            LrText("RENDIMIENTO", style = Lr.type.caption.copy(fontSize = 9.5.sp, letterSpacing = 1.6.sp), color = LrGamingPalette.Amber.copy(alpha = 0.8f))
+        GamingMark(Modifier.size(42.dp), advance = advance.value)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            LrText("LR Gaming", style = Lr.type.label.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = LrGamingPalette.Warm, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            LrText("Rendimiento", style = Lr.type.caption.copy(fontSize = 11.sp, letterSpacing = 0.6.sp), color = LrGamingPalette.Orange, maxLines = 1)
         }
     }
 }

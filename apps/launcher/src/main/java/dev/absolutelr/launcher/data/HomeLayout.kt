@@ -22,7 +22,27 @@ sealed interface HomeItem {
 data class HomeLayout(
     val grid: List<HomeItem> = emptyList(),
     val dock: List<String> = emptyList(),
+    /** Optional second column of floating apps. Independent: an app may also be a favourite. */
+    val floating: List<String> = emptyList(),
 ) {
+    fun isFloating(key: String) = key in floating
+
+    /** Adds to / removes from the floating column. Null if it is full. */
+    fun toggleFloating(key: String): HomeLayout? = when {
+        key in floating -> copy(floating = floating - key)
+        floating.size >= MAX_FLOATING -> null
+        else -> copy(floating = floating + key)
+    }
+
+    /** Moves a floating app one place up (-1) or down (+1). */
+    fun moveFloating(key: String, delta: Int): HomeLayout {
+        val i = floating.indexOf(key)
+        val j = i + delta
+        if (i < 0 || j !in floating.indices) return this
+        val l = floating.toMutableList(); l[i] = l[j].also { l[j] = l[i] }
+        return copy(floating = l)
+    }
+
     fun isOnHome(key: String): Boolean = key in dock || grid.any {
         (it is HomeItem.App && it.key == key) || (it is HomeItem.Folder && key in it.keys)
     }
@@ -116,17 +136,20 @@ data class HomeLayout(
             append('\n')
         }
         dock.forEach { append("D|").append(enc(it)).append('\n') }
+        floating.forEach { append("L|").append(enc(it)).append('\n') }
     }
 
     companion object {
         const val MAX_GRID = 24
         const val MAX_DOCK = 4
         const val MAX_FOLDER = 16
+        const val MAX_FLOATING = 7
         const val DEFAULT_FOLDER_NAME = "Carpeta"
 
         fun decode(text: String): HomeLayout {
             val grid = ArrayList<HomeItem>()
             val dock = ArrayList<String>()
+            val floating = ArrayList<String>()
             text.lineSequence().filter { it.isNotBlank() }.forEach { line ->
                 val p = line.split('|')
                 when (p[0]) {
@@ -136,9 +159,10 @@ data class HomeLayout(
                         if (keys.isNotEmpty()) grid += HomeItem.Folder(dec(p[1]), dec(p[2]), keys)
                     }
                     "D" -> if (p.size >= 2 && dock.size < MAX_DOCK) dock += dec(p[1])
+                    "L" -> if (p.size >= 2 && floating.size < MAX_FLOATING) dec(p[1]).let { if (it !in floating) floating += it }
                 }
             }
-            return HomeLayout(grid.take(MAX_GRID), dock)
+            return HomeLayout(grid.take(MAX_GRID), dock, floating)
         }
 
         /** v0.1 stored a plain ordered list of pinned keys. */

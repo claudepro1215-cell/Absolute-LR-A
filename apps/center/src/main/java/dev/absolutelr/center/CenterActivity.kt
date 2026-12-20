@@ -19,6 +19,6 @@ class CenterActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         // LR Center has its own green identity: jade accent on the shared design system
-        setContent { LrTheme(accent = dev.absolutelr.design.LrCenterPalette.Jade) { CenterScreen(vm) } }
+        setContent { LrTheme(accent = dev.absolutelr.design.LrCenterPalette.Teal) { CenterScreen(vm) } }
     }
 }

@@ -1,5 +1,8 @@
 package dev.absolutelr.launcher.ui
 
+import dev.absolutelr.launcher.data.RowSpacing
+import dev.absolutelr.launcher.data.IconSide
+import dev.absolutelr.launcher.data.FloatingSide
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -140,6 +143,15 @@ internal fun CustomizeScreen(
                     Choice("Estilo de inicio", HomeStyle.entries, settings.homeStyle, { it.label }) { v -> u { it.copy(homeStyle = v) } }
                     Choice("Favoritos", FavoritesAlign.entries, settings.favoritesAlign, { it.label }) { v -> u { it.copy(favoritesAlign = v) } }
                     Toggle("Íconos en la lista de favoritos", settings.showFavoriteIcons) { v -> u { it.copy(showFavoriteIcons = v) } }
+                    Header("Columna flotante")
+                    Toggle("Mostrar la columna flotante", settings.showFloating, "Hasta 7 apps aparte de favoritos, en su propio borde") { v -> u { it.copy(showFloating = v) } }
+                    if (settings.showFloating) {
+                        Choice("Lado", FloatingSide.entries, settings.floatingSide, { it.label }) { v -> u { it.copy(floatingSide = v) } }
+                        Slider("Tamaño de los íconos", settings.floatingIconDp.toFloat(), 38f..60f, { "${it.toInt()} dp" }) { v -> u { it.copy(floatingIconDp = v.toInt()) } }
+                        Toggle("Nombres debajo de los íconos", settings.floatingLabels) { v -> u { it.copy(floatingLabels = v) } }
+                        Caption("Para sumar o reordenar apps, mantené presionada una app y elegí «Agregar a la columna flotante».")
+                    }
+                    Header("Pantalla principal")
                     Toggle("Barra inferior", settings.showDock, "Hasta 4 apps abajo de todo") { v -> u { it.copy(showDock = v) } }
                     Toggle("Riel alfabético", settings.showAlphabetRail, "Letras en el borde para llegar a cualquier app") { v -> u { it.copy(showAlphabetRail = v) } }
                     Toggle("Widgets", settings.showWidgets) { v -> u { it.copy(showWidgets = v) } }
@@ -156,6 +168,8 @@ internal fun CustomizeScreen(
                 CustomizeTab.APPS -> {
                     Choice("Organización", DrawerStyle.entries, settings.drawerStyle, { it.label }) { v -> u { it.copy(drawerStyle = v) } }
                     Caption("Cambiar de estilo no borra nada: carpetas, categorías y secciones se conservan.")
+                    Choice("Ícono en las listas", IconSide.entries, settings.iconSide, { it.label }) { v -> u { it.copy(iconSide = v) } }
+                    Choice("Espacio entre filas", RowSpacing.entries, settings.rowSpacing, { it.label }) { v -> u { it.copy(rowSpacing = v) } }
                     Stepper("Columnas", settings.gridColumns, 3..6) { v -> u { it.copy(gridColumns = v) } }
                     Slider("Tamaño de íconos", settings.iconSizeDp.toFloat(), 40f..68f, { "${it.toInt()} dp" }) { v -> u { it.copy(iconSizeDp = v.toInt()) } }
                     Choice("Separación", listOf(0, 1, 2), settings.gridSpacing, { listOf("Compacta", "Normal", "Amplia")[it] }) { v -> u { it.copy(gridSpacing = v) } }
@@ -202,7 +216,7 @@ internal fun CustomizeScreen(
                     Toggle("Fecha", settings.showDate) { v -> u { it.copy(showDate = v) } }
                     Toggle("Batería", settings.showBattery) { v -> u { it.copy(showBattery = v) } }
                     Toggle("Próxima alarma", settings.showNextAlarm, "Solo si es dentro de las próximas 24 h") { v -> u { it.copy(showNextAlarm = v) } }
-                    Toggle("LR Center y LR Gaming", settings.showEcosystem, "Junto al reloj. Por ahora son solo visuales") { v -> u { it.copy(showEcosystem = v) } }
+                    Toggle("LR Center y LR Gaming", settings.showEcosystem, "Debajo del reloj. Por ahora son solo visuales") { v -> u { it.copy(showEcosystem = v) } }
                     Caption("Tocá el reloj para abrir las alarmas y la fecha para el calendario.")
                 }
                 CustomizeTab.GESTURES -> {
@@ -278,7 +292,7 @@ private fun PreviewDrawer(settings: LauncherSettings, apps: List<AppEntry>, repo
         Spacer(Modifier.height(LrSpacing.l))
         val sample = apps.take(24)
         if (settings.drawerStyle == DrawerStyle.LIST) {
-            sample.take(14).forEach { AppListRow(it, repo, (settings.iconSizeDp * 0.74f).dp, { _, _ -> }, {}) }
+            sample.take(14).forEach { AppListRow(it, repo, (settings.iconSizeDp * 0.78f).dp, { _, _ -> }, {}, follow = true) }
         } else {
             if (settings.drawerStyle != DrawerStyle.GRID) LrText(if (settings.drawerStyle == DrawerStyle.CATEGORIES) "Redes sociales" else "Mi sección", style = Lr.type.headline, modifier = Modifier.padding(LrSpacing.m))
             val sp = when (settings.gridSpacing) { 0 -> 0.dp; 1 -> 6.dp; else -> 14.dp }

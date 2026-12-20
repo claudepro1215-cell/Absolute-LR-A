@@ -1,5 +1,16 @@
 package dev.absolutelr.launcher.ui
 
+import dev.absolutelr.launcher.data.ClockFit
+import dev.absolutelr.launcher.data.FloatingSide
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -114,38 +125,43 @@ internal fun HomeContent(
 
     Box(modifier.fillMaxSize()) {
         if (settings.wallpaperDim > 0f) Box(Modifier.fillMaxSize().background(Color(0xFF080B10).copy(alpha = settings.wallpaperDim)))
+        val railPad = if (settings.showAlphabetRail && settings.homeStyle != HomeStyle.GRID) 30.dp else 0.dp
         Column(
             Modifier
                 .fillMaxSize()
-                .then(if (preview) Modifier.padding(top = 36.dp, bottom = 20.dp) else Modifier.windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars))
-                .padding(end = if (settings.showAlphabetRail && settings.homeStyle != HomeStyle.GRID) 30.dp else 0.dp),
+                .then(if (preview) Modifier.padding(top = 36.dp, bottom = 20.dp) else Modifier.windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)),
         ) {
-            Spacer(Modifier.height(LrSpacing.xl))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { ClockHeader(settings, preview) }
-                if (settings.showEcosystem) {
-                    EcosystemButtons(
-                        Modifier.padding(end = if (settings.showAlphabetRail && settings.homeStyle != HomeStyle.GRID) 34.dp else LrSpacing.l),
-                        interactive = !preview,
-                    )
-                }
-            }
+            // header: centred clock, date and context, then the two ecosystem cards
+            Spacer(Modifier.height(28.dp))
+            ClockHeader(settings, preview)
             InfoLine(settings, preview)
+            if (settings.showEcosystem) {
+                Spacer(Modifier.height(22.dp))
+                EcosystemCards(Modifier.padding(horizontal = 20.dp), interactive = !preview)
+            }
             if (settings.showWidgets && widgets != null && !preview) {
                 Spacer(Modifier.height(LrSpacing.l))
                 widgets()
             }
             val align = settings.favoritesAlign
             Spacer(Modifier.weight(1f))
-            when (settings.homeStyle) {
-                HomeStyle.LIST -> FavoritesList(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
-                HomeStyle.GRID -> FavoritesGrid(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
-                HomeStyle.MINIMAL -> Unit
+            // favourites, with the optional floating column on its own edge
+            val floating = settings.showFloating
+            Row(Modifier.fillMaxWidth().padding(end = railPad), verticalAlignment = Alignment.Bottom) {
+                if (floating && settings.floatingSide == FloatingSide.LEFT) FloatingColumn(home.floating, repo, settings, onOpen, onAppMenu)
+                Box(Modifier.weight(1f)) {
+                    when (settings.homeStyle) {
+                        HomeStyle.LIST -> FavoritesList(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
+                        HomeStyle.GRID -> FavoritesGrid(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
+                        HomeStyle.MINIMAL -> Unit
+                    }
+                }
+                if (floating && settings.floatingSide == FloatingSide.RIGHT) FloatingColumn(home.floating, repo, settings, onOpen, onAppMenu)
             }
             if (align == FavoritesAlign.CENTER) Spacer(Modifier.weight(1f))
             if (settings.showDock && home.dock.isNotEmpty()) {
                 Spacer(Modifier.height(LrSpacing.m))
-                Dock(home.dock, repo, settings, onOpen, onAppMenu)
+                Box(Modifier.padding(end = railPad)) { Dock(home.dock, repo, settings, onOpen, onAppMenu) }
             }
             Spacer(Modifier.height(LrSpacing.m))
         }
@@ -203,42 +219,80 @@ private fun ClockHeader(settings: LauncherSettings, preview: Boolean) {
     val is24 = android.text.format.DateFormat.is24HourFormat(context)
     val time = remember(now, is24) { SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now)) }
     val date = remember(now) { SimpleDateFormat("EEEE d 'de' MMMM", Locale("es")).format(Date(now)).replaceFirstChar { it.uppercase() } }
-    val openAlarms = { safeStart(context, Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
-    val openCalendar = { safeStart(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)) }
+    ClockFace(
+        time = time, date = date.takeIf { settings.showDate }, style = settings.clockStyle,
+        onTime = { safeStart(context, Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
+        onDate = { safeStart(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)) },
+    )
+}
+
+/**
+ * The clock, always on one line and centred. Digits are tabular, and the size is fitted to the width
+ * this screen gives it, measured on the widest time ("00:00") so the clock never jumps or wraps as
+ * the minutes change, in 12 h or 24 h.
+ */
+@Composable
+internal fun ClockFace(time: String, date: String?, style: ClockStyle, onTime: () -> Unit, onDate: () -> Unit) {
     val base = Lr.type.display
-    Column(Modifier.padding(horizontal = LrSpacing.xl)) {
-        when (settings.clockStyle) {
+    val digits = base.copy(fontFeatureSettings = "tnum", shadow = LabelShadow, textAlign = TextAlign.Center)
+    val dateStyle = Lr.type.headline.copy(fontWeight = FontWeight.Normal, shadow = LabelShadow, textAlign = TextAlign.Center)
+    Column(Modifier.fillMaxWidth().padding(horizontal = LrSpacing.xl), horizontalAlignment = Alignment.CenterHorizontally) {
+        when (style) {
             ClockStyle.LARGE -> {
-                LrText(
-                    time, style = base.copy(fontSize = base.fontSize * 1.25f, fontWeight = FontWeight.Light, shadow = LabelShadow),
-                    modifier = Modifier.lrPressable(role = Role.Button, onClick = openAlarms),
-                )
-                if (settings.showDate) {
-                    LrText(date, style = Lr.type.headline.copy(fontWeight = FontWeight.Normal, shadow = LabelShadow), color = Lr.colors.textSecondary,
-                        modifier = Modifier.lrPressable(role = Role.Button, onClick = openCalendar))
+                FitLine(time, digits.copy(fontSize = base.fontSize * 1.3f, fontWeight = FontWeight.Light, letterSpacing = (-1).sp), "00:00",
+                    Modifier.lrPressable(role = Role.Button, onClick = onTime))
+                if (date != null) {
+                    LrText(date, style = dateStyle, color = Lr.colors.textSecondary, maxLines = 1,
+                        modifier = Modifier.padding(top = 2.dp).lrPressable(role = Role.Button, onClick = onDate))
                 }
             }
             ClockStyle.STACKED -> {
                 val parts = time.split(':')
-                Column(Modifier.lrPressable(role = Role.Button, onClick = openAlarms)) {
-                    LrText(parts.getOrElse(0) { "" }, style = base.copy(fontSize = base.fontSize * 1.5f, lineHeight = base.fontSize * 1.42f, fontWeight = FontWeight.Medium, shadow = LabelShadow))
-                    LrText(parts.getOrElse(1) { "" }, style = base.copy(fontSize = base.fontSize * 1.5f, lineHeight = base.fontSize * 1.42f, fontWeight = FontWeight.Light, shadow = LabelShadow), color = Lr.colors.accent)
+                val big = digits.copy(fontSize = base.fontSize * 1.5f)
+                Column(Modifier.lrPressable(role = Role.Button, onClick = onTime), horizontalAlignment = Alignment.CenterHorizontally) {
+                    FitLine(parts.getOrElse(0) { "" }.padStart(2, '0'), big.copy(fontWeight = FontWeight.Medium), "00")
+                    FitLine(parts.getOrElse(1) { "" }, big.copy(fontWeight = FontWeight.Light, color = Lr.colors.accent), "00")
                 }
-                if (settings.showDate) {
-                    LrText(date, style = Lr.type.headline.copy(fontWeight = FontWeight.Normal, shadow = LabelShadow), color = Lr.colors.textSecondary,
-                        modifier = Modifier.padding(top = LrSpacing.s).lrPressable(role = Role.Button, onClick = openCalendar))
+                if (date != null) {
+                    LrText(date, style = dateStyle, color = Lr.colors.textSecondary, maxLines = 1,
+                        modifier = Modifier.padding(top = LrSpacing.s).lrPressable(role = Role.Button, onClick = onDate))
                 }
             }
-            ClockStyle.COMPACT -> Row(verticalAlignment = Alignment.Bottom) {
-                LrText(time, style = Lr.type.title.copy(fontSize = 34.sp, fontWeight = FontWeight.Normal, shadow = LabelShadow), modifier = Modifier.lrPressable(role = Role.Button, onClick = openAlarms))
-                if (settings.showDate) {
+            ClockStyle.COMPACT -> Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center) {
+                BasicText(time, style = Lr.type.title.copy(fontSize = 34.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum", shadow = LabelShadow, color = Lr.colors.textPrimary),
+                    softWrap = false, maxLines = 1, modifier = Modifier.lrPressable(role = Role.Button, onClick = onTime))
+                if (date != null) {
                     Spacer(Modifier.width(LrSpacing.m))
-                    LrText(date, style = Lr.type.body.copy(shadow = LabelShadow), color = Lr.colors.textSecondary,
-                        modifier = Modifier.padding(bottom = 6.dp).lrPressable(role = Role.Button, onClick = openCalendar))
+                    LrText(date, style = Lr.type.body.copy(shadow = LabelShadow), color = Lr.colors.textSecondary, maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false).padding(bottom = 6.dp).lrPressable(role = Role.Button, onClick = onDate))
                 }
             }
             ClockStyle.HIDDEN -> Unit
         }
+    }
+}
+
+/**
+ * One line of text that shrinks (never grows) to fit its width, sized from [sample] so the size is
+ * stable for every value the line can show. Never wraps.
+ */
+@Composable
+internal fun FitLine(text: String, style: TextStyle, sample: String, modifier: Modifier = Modifier) {
+    val color = if (style.color.isSpecified) style.color else Lr.colors.textPrimary
+    val measurer = rememberTextMeasurer(cacheSize = 8)
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val available = constraints.maxWidth.toFloat()
+        val fitted = remember(style, sample, text.length, available) {
+            fun w(s: String) = measurer.measure(s, style, softWrap = false, maxLines = 1).size.width.toFloat()
+            val scale = ClockFit.scale(maxOf(w(sample), w(text)), available)
+            if (scale < 1f) style.copy(fontSize = style.fontSize * scale, letterSpacing = if (style.letterSpacing.isSpecified) style.letterSpacing * scale else style.letterSpacing) else style
+        }
+        BasicText(
+            text,
+            style = fitted.copy(color = color, lineHeight = fitted.fontSize * 1.08f, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)),
+            softWrap = false, maxLines = 1, overflow = TextOverflow.Clip,
+            modifier = modifier,
+        )
     }
 }
 
@@ -284,7 +338,10 @@ private fun InfoLine(settings: LauncherSettings, preview: Boolean) {
         if (preview && settings.showNextAlarm) add(LrIcons.Alarm to "07:30")
     }
     if (items.isEmpty()) return
-    Row(Modifier.padding(horizontal = LrSpacing.xl, vertical = LrSpacing.s), horizontalArrangement = Arrangement.spacedBy(LrSpacing.l)) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = LrSpacing.xl, vertical = LrSpacing.s),
+        horizontalArrangement = Arrangement.spacedBy(LrSpacing.l, Alignment.CenterHorizontally),
+    ) {
         items.forEach { (icon, text) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LrIcon(icon, tint = Lr.colors.textSecondary, size = 15.dp)
@@ -314,9 +371,9 @@ private fun FavoritesList(
     Column(Modifier.padding(horizontal = LrSpacing.s)) {
         cells.forEach { c ->
             when (c) {
-                is HomeCell.AppCell -> AppListRow(c.entry, repo, icon, onOpen, onAppMenu, large = true, showIcon = settings.showFavoriteIcons, shadow = true)
+                is HomeCell.AppCell -> AppListRow(c.entry, repo, icon, onOpen, onAppMenu, large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true)
                 is HomeCell.FolderCell -> FolderRow(c.name, c.apps, repo, icon, { onOpenFolder(c.id) }, { onFolderMenu(c.id) },
-                    large = true, showIcon = settings.showFavoriteIcons, shadow = true)
+                    large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true)
             }
         }
     }
@@ -342,6 +399,46 @@ private fun FavoritesGrid(
                 }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+/**
+ * Optional second column: a few apps that float on their own edge, icons only (labels optional),
+ * on a quiet capsule. Configured apart from favourites; long-press an app to add or reorder it.
+ */
+@Composable
+private fun FloatingColumn(
+    apps: List<AppEntry>, repo: AppRepository, settings: LauncherSettings,
+    onOpen: (AppEntry, Rect?) -> Unit, onAppMenu: (AppEntry) -> Unit,
+) {
+    val context = LocalContext.current
+    val shape = RoundedCornerShape(percent = 50)
+    val icon = settings.floatingIconDp.dp
+    Column(
+        Modifier
+            .padding(start = if (settings.floatingSide == FloatingSide.LEFT) 14.dp else 4.dp, end = if (settings.floatingSide == FloatingSide.RIGHT) 10.dp else 4.dp, bottom = 6.dp)
+            .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(shape)
+            .background(Lr.colors.surface.copy(alpha = 0.58f))
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (apps.isEmpty()) {
+            Box(
+                Modifier
+                    .size(icon)
+                    .clip(CircleShape)
+                    .background(Lr.colors.surfaceRaised.copy(alpha = 0.6f))
+                    .lrPressable(role = Role.Button) {
+                        android.widget.Toast.makeText(context, "Mantené presionada una app y elegí «Agregar a la columna flotante»", android.widget.Toast.LENGTH_LONG).show()
+                    },
+                contentAlignment = Alignment.Center,
+            ) { LrIcon(LrIcons.Plus, tint = Lr.colors.textSecondary, size = 20.dp) }
+        }
+        apps.forEach { e ->
+            AppTile(e, repo, icon, settings.floatingLabels, onOpen, onAppMenu, Modifier.width(icon + 16.dp))
         }
     }
 }

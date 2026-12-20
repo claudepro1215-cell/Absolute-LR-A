@@ -14,8 +14,8 @@ android {
         applicationId = "dev.absolutelr.launcher"
         minSdk = 33
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     buildTypes {
@@ -33,6 +33,13 @@ android {
 }
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+
+// Screenshot review (Paparazzi renders the real composables to PNG on the JVM).
+// Only with -Psnapshots, so normal builds and the unit tests never depend on it.
+if (providers.gradleProperty("snapshots").isPresent) {
+    apply(plugin = "app.cash.paparazzi")
+    android.sourceSets.getByName("test").java.srcDir("src/snapshotTest/java")
+}
 
 dependencies {
     implementation(project(":core:designsystem"))

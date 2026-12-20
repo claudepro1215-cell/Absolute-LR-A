@@ -101,7 +101,11 @@ internal fun AppTile(
     }
 }
 
-/** List row (drawer list, favourites list, search): icon + name, generous touch target. */
+/**
+ * List row (drawer list, favourites list, search): icon + name, generous touch target.
+ * With [follow] the row takes the person's list style: by default the Niagara layout, icon at the right
+ * edge and the name right-aligned just to its left; the row rhythm comes from the spacing setting.
+ */
 @Composable
 internal fun AppListRow(
     entry: AppEntry,
@@ -113,18 +117,24 @@ internal fun AppListRow(
     large: Boolean = false,
     showIcon: Boolean = true,
     shadow: Boolean = false,
+    follow: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val list = LocalListStyle.current
+    val right = follow && list.iconRight
+    val vPad = if (follow) list.rowPad else if (large) 9.dp else 7.dp
     Row(
         modifier
             .fillMaxWidth()
             .onPlaced { coords[0] = it }
             .lrPressable(role = Role.Button, onLongClick = { onLongPress(entry) }, onClick = { onOpen(entry, coords[0]?.toRect()) })
-            .padding(horizontal = LrSpacing.l, vertical = if (large) 9.dp else 7.dp),
+            .padding(horizontal = LrSpacing.l, vertical = vPad),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (right) Arrangement.End else Arrangement.Start,
     ) {
-        if (showIcon) {
+        if (right) trailing?.invoke()
+        if (showIcon && !right) {
             AppIconImage(entry, repo, iconSize)
             Spacer(Modifier.width(if (large) 16.dp else 14.dp))
         }
@@ -133,9 +143,14 @@ internal fun AppListRow(
             entry.label,
             style = if (shadow) style.copy(shadow = LabelShadow) else style,
             maxLines = 1,
+            textAlign = if (right) TextAlign.End else null,
             modifier = Modifier.weight(1f),
         )
-        trailing?.invoke()
+        if (showIcon && right) {
+            Spacer(Modifier.width(if (large) 16.dp else 14.dp))
+            AppIconImage(entry, repo, iconSize)
+        }
+        if (!right) trailing?.invoke()
     }
 }
 
@@ -182,22 +197,35 @@ internal fun FolderTile(
 @Composable
 internal fun FolderRow(
     name: String, apps: List<AppEntry>, repo: AppRepository, iconSize: Dp, onOpen: () -> Unit, onLongPress: () -> Unit,
-    large: Boolean, showIcon: Boolean, shadow: Boolean,
+    large: Boolean, showIcon: Boolean, shadow: Boolean, follow: Boolean = false,
 ) {
+    val list = LocalListStyle.current
+    val right = follow && list.iconRight
     Row(
         Modifier
             .fillMaxWidth()
             .lrPressable(role = Role.Button, onLongClick = onLongPress, onClick = onOpen)
-            .padding(horizontal = LrSpacing.l, vertical = if (large) 9.dp else 7.dp),
+            .padding(horizontal = LrSpacing.l, vertical = if (follow) list.rowPad else if (large) 9.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showIcon) {
-            FolderPlate(apps, repo, iconSize)
-            Spacer(Modifier.width(16.dp))
-        }
         val style = if (large) Lr.type.title.copy(fontSize = Lr.type.title.fontSize * 0.86f) else Lr.type.body
-        LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, modifier = Modifier.weight(1f))
-        LrText("${apps.size}", style = Lr.type.caption.copy(shadow = if (shadow) LabelShadow else null), color = Lr.colors.textTertiary)
+        val count = @Composable { LrText("${apps.size}", style = Lr.type.caption.copy(shadow = if (shadow) LabelShadow else null), color = Lr.colors.textTertiary) }
+        if (right) {
+            count()
+            Spacer(Modifier.width(10.dp))
+            LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            if (showIcon) {
+                Spacer(Modifier.width(16.dp))
+                FolderPlate(apps, repo, iconSize)
+            }
+        } else {
+            if (showIcon) {
+                FolderPlate(apps, repo, iconSize)
+                Spacer(Modifier.width(16.dp))
+            }
+            LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, modifier = Modifier.weight(1f))
+            count()
+        }
     }
 }
 

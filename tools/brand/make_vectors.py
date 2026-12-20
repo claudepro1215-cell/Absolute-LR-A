@@ -55,10 +55,10 @@ def vector(paths, size_units=58.0):
             f'  <group android:translateX="{t:.3f}" android:translateY="{t:.3f}" android:scaleX="{s:.5f}" android:scaleY="{s:.5f}">\n    '
             + "\n    ".join(paths) + "\n  </group>\n</vector>\n")
 
-# ---------------- ABSOLUTE LR: black hole
-disk = lin(40, 0, 472, 0, [(0, "#00173B57"), (0.2, "#B356CFE1"), (0.4, "#FFEAF3F8"), (0.6, "#CCEAF3F8"), (0.82, "#8C2A5F80"), (1, "#00173B57")])
-halo = lin(120, 0, 392, 0, [(0, "#2656CFE1"), (0.3, "#F2EAF3F8"), (0.7, "#BFC9EBF2"), (1, "#1A173B57")])
-depth = rad(256, 256, 150, [(0.62, "#1A56CFE1"), (1, "#0056CFE1")])
+# ---------------- ABSOLUTE LR: black hole (monochrome light: white disk, lensed halo, no colour wash)
+disk = lin(40, 0, 472, 0, [(0, "#00FFFFFF"), (0.18, "#8CD9DEE3"), (0.42, "#FFFFFFFF"), (0.62, "#F2F4F6F8"), (0.84, "#66A9B2BA"), (1, "#00FFFFFF")])
+halo = lin(120, 0, 392, 0, [(0, "#33FFFFFF"), (0.32, "#FFFFFFFF"), (0.72, "#D9E6EAEE"), (1, "#26FFFFFF")])
+depth = rad(256, 256, 150, [(0.62, "#14FFFFFF"), (1, "#00FFFFFF")])
 far = "M40,262 A216,30 0 0,1 472,262"
 near = "M40,262 A216,30 0 0,0 472,262"
 haloTop = "M122,262 C122,150 186,116 256,116 C326,116 390,150 390,262"
@@ -68,7 +68,7 @@ absolute = [
     path(far, stroke=disk, width=3, alpha=0.5),
     path(haloTop, stroke=halo, width=9),
     path(haloBot, stroke=halo, width=3, alpha=0.55),
-    path(circle(256, 256, 104), stroke="#E6EAF3F8", width=2),
+    path(circle(256, 256, 104), stroke="#E6FFFFFF", width=2),
     path(circle(256, 256, 101), fill="#FF000000"),
     path(near, stroke=disk, width=8),
 ]
@@ -80,26 +80,37 @@ absolute_mono = [
     path(near, stroke="#FFFFFFFF", width=10),
 ]
 
-# ---------------- LR Center: regulation core
-arcs = ["M297.6,85.0 A176,176 0 0,1 427.0,214.4", "M427.0,297.6 A176,176 0 0,1 297.6,427.0",
-        "M214.4,427.0 A176,176 0 0,1 85.0,297.6", "M85.0,214.4 A176,176 0 0,1 214.4,85.0"]
-dots = [(380.5, 131.5), (380.5, 380.5), (131.5, 380.5), (131.5, 131.5)]
-core_d = rounded_diamond(256, 256, 60, 24)
-core = lin(186, 186, 326, 326, [(0, "#FF34B083"), (1, "#FF0F7A55")])
-center = ([path(a, stroke="#FF2FA37A", width=13) for a in arcs] + [path(circle(x, y, 9), fill="#FF9FE3C3") for x, y in dots] +
-          [path(circle(256, 256, 122), stroke="#599FE3C3", width=4), path(core_d, fill=core), path(circle(256, 256, 21), fill="#FF0B1411")])
-center_mono = ([path(a, stroke="#FFFFFFFF", width=14) for a in arcs] + [path(circle(x, y, 10), fill="#FFFFFFFF") for x, y in dots] +
-               [path(circle(256, 256, 122), stroke="#FFFFFFFF", width=4, alpha=0.4), path(core_d + " " + circle(256, 256, 21), fill="#FFFFFFFF").replace('<path ', '<path android:fillType="evenOdd" ')])
+# ---------------- LR Center: three segmented hexagon rings, traced from the user's reference image
+def hex_rings():
+    out = []
+    s = 0.648
+    for a, t, L in [(184, 48, 185), (252, 24, 248), (325, 12, 295)]:
+        a, t, L = a * s, t * s, L * s
+        for k in range(6):
+            ang = math.radians(k * 60)
+            nx, ny = math.cos(ang), math.sin(ang)
+            dx, dy = -ny, nx
+            pts = [(256 + nx * u + dx * v, 256 + ny * u + dy * v) for u, v in [(a - t / 2, -L / 2), (a + t / 2, -L / 2), (a + t / 2, L / 2), (a - t / 2, L / 2)]]
+            out.append("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z")
+    return out
+CENTER_TEAL = "#FF0DBD97"
+center = [path(" ".join(hex_rings()), fill=CENTER_TEAL)]
+center_mono = [path(" ".join(hex_rings()), fill="#FFFFFFFF")]
 
-# ---------------- LR Gaming: split chevron
-amber_d = "M104,118 L220,118 L416,262 L300,262 Z"
-violet_d = "M104,394 L220,394 L368,288 L252,288 Z"
-gaming = [path(amber_d, fill=lin(104, 118, 416, 262, [(0, "#FFF5B04A"), (1, "#FFE37A22")])),
-          path(violet_d, fill=lin(104, 394, 372, 286, [(0, "#FF3F2780"), (1, "#FF8A6AE8")]))]
-gaming_mono = [path(amber_d, fill="#FFFFFFFF"), path(violet_d, fill="#FFFFFFFF", alpha=0.7)]
+# ---------------- LR Gaming: chevron shield, traced from the user's reference image
+GS, GC = 0.65, (576, 1257.5)
+def gp(pts): return "M" + " L".join(f"{256 + (x - GC[0]) * GS:.1f},{256 + (y - GC[1]) * GS:.1f}" for x, y in pts) + " Z"
+TOPV = [(386, 965), (576, 1152), (765, 965), (765, 1070), (576, 1260), (386, 1070)]
+SHIELD = [(361, 1113), (452, 1205), (452, 1370), (576, 1462), (700, 1370), (700, 1205), (791, 1113), (791, 1197), (774, 1213), (774, 1400), (576, 1550), (378, 1400), (378, 1210), (361, 1195)]
+INNER = [(505, 1237), (578, 1308), (652, 1237), (652, 1328), (578, 1392), (505, 1328)]
+GAMING_STOPS = [(0, "#FF3A1BCB"), (0.2, "#FF6A0C7C"), (0.33, "#FF9A0550"), (0.5, "#FFD40008"), (0.7, "#FFE23A02"), (0.88, "#FFEA6400"), (1, "#FFF08A00")]
+gx0, gx1 = 256 + (361 - 576) * GS, 256 + (791 - 576) * GS
+gaming_d = " ".join(gp(p) for p in (TOPV, SHIELD, INNER))
+gaming = [path(gaming_d, fill=lin(f"{gx0:.1f}", 0, f"{gx1:.1f}", 0, GAMING_STOPS))]
+gaming_mono = [path(gaming_d, fill="#FFFFFFFF")]
 
 for name, p, size in [("lr_mark_absolute", absolute, 70), ("lr_mark_absolute_mono", absolute_mono, 70),
                       ("lr_mark_center", center, 64), ("lr_mark_center_mono", center_mono, 64),
-                      ("lr_mark_gaming", gaming, 60), ("lr_mark_gaming_mono", gaming_mono, 60)]:
+                      ("lr_mark_gaming", gaming, 66), ("lr_mark_gaming_mono", gaming_mono, 66)]:
     open(f"{OUT}/{name}.xml", "w").write(vector(p, size))
 print("ok")

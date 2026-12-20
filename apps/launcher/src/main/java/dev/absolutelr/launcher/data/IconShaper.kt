@@ -11,16 +11,25 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 
 /**
- * Draws any app icon in the LR silhouette: a continuous rounded square (corner = 30 %).
- * The mask is applied with an anti-aliased DST_IN pass, so edges stay smooth
- * (Canvas.clipPath on a software bitmap would be jagged).
+ * Draws any app icon in the chosen silhouette, at the requested pixel size (never upscaled from a
+ * smaller bitmap). The circle is the ABSOLUTE LR default.
+ *
+ * - Adaptive icons: background + foreground at the platform's 108→72 dp crop, so every app has the
+ *   same visual size inside the circle.
+ * - Legacy icons are measured first:
+ *   - full-bleed squares fill the circle (slightly over-scaled so no corner shows),
+ *   - icons that are already round fill it edge to edge,
+ *   - anything else (irregular shapes, transparent artwork) sits at 64 % on a graphite plate, so it
+ *     reads at the same weight as its neighbours instead of floating smaller.
+ * The mask is an anti-aliased DST_IN pass: smooth edges, no halo.
  */
 object IconShaper {
     private const val CORNER = 0.30f
-    private const val LEGACY_PADDING = 0.17f
-    private val PLATE = Color.parseColor("#202B37") // LR surfaceRaised
+    private val PLATE = Color.parseColor("#1B2129")
 
-    fun render(drawable: Drawable, size: Int, shape: IconShape = IconShape.LR): Bitmap {
+    private enum class LegacyKind { FULL_BLEED, ROUND, IRREGULAR }
+
+    fun render(drawable: Drawable, size: Int, shape: IconShape = IconShape.CIRCLE): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         if (drawable is AdaptiveIconDrawable) {
@@ -31,10 +40,25 @@ object IconShaper {
                 layer.draw(canvas)
             }
         } else {
-            canvas.drawColor(PLATE)
-            val pad = (size * LEGACY_PADDING).toInt()
-            drawable.setBounds(pad, pad, size - pad, size - pad)
-            drawable.draw(canvas)
+            when (classify(drawable)) {
+                LegacyKind.FULL_BLEED -> {
+                    val over = (size * 0.04f).toInt()
+                    drawable.setBounds(-over, -over, size + over, size + over)
+                    drawable.draw(canvas)
+                }
+                LegacyKind.ROUND -> {
+                    val over = (size * 0.02f).toInt()
+                    canvas.drawColor(PLATE)
+                    drawable.setBounds(-over, -over, size + over, size + over)
+                    drawable.draw(canvas)
+                }
+                LegacyKind.IRREGULAR -> {
+                    canvas.drawColor(PLATE)
+                    val pad = (size * 0.18f).toInt()
+                    drawable.setBounds(pad, pad, size - pad, size - pad)
+                    drawable.draw(canvas)
+                }
+            }
         }
         val f = size.toFloat()
         val path = Path().apply {
@@ -45,8 +69,29 @@ object IconShaper {
                 else -> addRoundRect(0f, 0f, f, f, f * CORNER, f * CORNER, Path.Direction.CW)
             }
         }
-        val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+        val mask = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         canvas.drawPath(path, mask)
         return bmp
+    }
+
+    /** Samples a 48 px rendering: opaque corners → full-bleed; clear corners but opaque edge midpoints → round. */
+    private fun classify(d: Drawable): LegacyKind {
+        val n = 48
+        val probe = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        val old = d.copyBounds()
+        d.setBounds(0, 0, n, n)
+        d.draw(Canvas(probe))
+        d.bounds = old
+        fun a(x: Int, y: Int) = Color.alpha(probe.getPixel(x, y))
+        val e = 2
+        val m = n / 2
+        val corners = listOf(a(e, e), a(n - 1 - e, e), a(e, n - 1 - e), a(n - 1 - e, n - 1 - e))
+        val mids = listOf(a(m, e + 1), a(m, n - 2 - e), a(e + 1, m), a(n - 2 - e, m))
+        probe.recycle()
+        return when {
+            corners.all { it > 200 } -> LegacyKind.FULL_BLEED
+            corners.all { it < 40 } && mids.all { it > 200 } -> LegacyKind.ROUND
+            else -> LegacyKind.IRREGULAR
+        }
     }
 }

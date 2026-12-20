@@ -1,5 +1,7 @@
 package dev.absolutelr.launcher.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.graphicsLayer
 import android.app.SearchManager
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -196,6 +198,9 @@ private fun ListBody(
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val offset = if (recents.isEmpty()) 0 else 1
+    val listStyle = LocalListStyle.current
+    val motion = LocalMotion.current
+    val iconSize = (settings.iconSizeDp * 0.78f).dp
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = state,
@@ -207,9 +212,16 @@ private fun ListBody(
                 when (val r = model.rows[i]) {
                     is HeaderRow -> LrText(
                         r.letter.toString(), style = Lr.type.label, color = Lr.colors.accent,
-                        modifier = Modifier.padding(start = LrSpacing.xl, top = LrSpacing.m, bottom = 2.dp),
+                        textAlign = if (listStyle.iconRight) TextAlign.End else null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .rowEntrance(i, state, drawer, motion.reduced)
+                            .padding(start = LrSpacing.xl, end = LrSpacing.l + iconSize / 2 - 5.dp, top = LrSpacing.m, bottom = 2.dp),
                     )
-                    is AppRow -> AppListRow(r.value, repo, (settings.iconSizeDp * 0.74f).dp, { a, rect -> actions.onOpen(a, rect, false) }, actions.onMenu)
+                    is AppRow -> AppListRow(
+                        r.value, repo, iconSize, { a, rect -> actions.onOpen(a, rect, false) }, actions.onMenu, follow = true,
+                        modifier = Modifier.rowEntrance(i, state, drawer, motion.reduced),
+                    )
                 }
             }
         }
@@ -431,3 +443,16 @@ internal fun SearchHints(search: SearchModel, repo: AppRepository, actions: Draw
             modifier = Modifier.lrPressable(role = Role.Button, onClick = actions.onClearHistory).padding(8.dp))
     }
 }
+
+/**
+ * Rows cascade in as the drawer opens: each visible row trails the one above it by a few percent of
+ * the drawer's travel. Read in the draw phase only (graphicsLayer), so opening never recomposes rows.
+ */
+private fun Modifier.rowEntrance(index: Int, state: LazyListState, drawer: DrawerController, reduced: Boolean): Modifier =
+    if (reduced) this else graphicsLayer {
+        val j = (index - state.firstVisibleItemIndex).coerceIn(0, 12)
+        val t = ((drawer.progress - j * 0.03f) / 0.64f).coerceIn(0f, 1f)
+        val e = 1f - (1f - t) * (1f - t) * (1f - t)
+        alpha = 0.3f + 0.7f * e
+        translationY = (1f - e) * 26.dp.toPx()
+    }
