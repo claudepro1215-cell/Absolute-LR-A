@@ -45,8 +45,11 @@ class ShotPlannerTest {
         assertTrue(p.fromRing >= 3)
     }
 
-    @Test fun liveNeverStealsFramesFromTheClip() {
-        assertTrue(plan(ShotKind.LIVE, sun.copy(clipped = 0.2f)).fresh.isEmpty())
+    @Test fun liveTakesOneFrameFromTheClipAtMost() {
+        // Live saves the lights with a single frame, so that the movement hardly notices
+        assertEquals(1, plan(ShotKind.LIVE, sun.copy(clipped = 0.2f)).fresh.size)
+        assertTrue(plan(ShotKind.LIVE, sun.copy(clipped = 0.2f)).fresh.none { it.isNominal })
+        assertTrue(plan(ShotKind.LIVE, sun).fresh.isEmpty())
     }
 
     @Test fun ispGainIsNotForgotten() {

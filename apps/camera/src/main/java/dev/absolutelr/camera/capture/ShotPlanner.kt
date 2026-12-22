@@ -99,7 +99,7 @@ object ShotPlanner {
                     ShotKind.LIVE -> 6
                     else -> if (need > DIM) 10 else 7
                 }.coerceAtMost(cap)
-                val short = if (brackets && kind != ShotKind.LIVE) shorts(kind, scene, lim, total) else emptyList()
+                val short = if (brackets) shorts(kind, scene, lim, total) else emptyList()
                 val same = (total - short.size).coerceAtLeast(1)
                 val ring = min(ringReady, same)
                 val base = Exposure(scene.iso, scene.exposureNs, 1f)
@@ -129,6 +129,8 @@ object ShotPlanner {
     private fun shorts(kind: ShotKind, scene: SceneReading, lim: SensorLimits, total: Int): List<Exposure> {
         val evs = when {
             kind == ShotKind.HDR -> if (scene.clipped > 0.02f) listOf(-2f, -2f, -4f) else listOf(-2f, -3f)
+            // one is enough to save the lights, and the movement only misses one frame (short ones never go into the video)
+            kind == ShotKind.LIVE -> if (scene.clipped > 0.0008f) listOf(-3f) else emptyList()
             scene.clipped > 0.03f -> listOf(-2f, -3.5f)
             scene.clipped > 0.0008f -> listOf(-2f)
             else -> emptyList()
@@ -136,7 +138,6 @@ object ShotPlanner {
         return evs.take((total - 2).coerceAtLeast(0)).map { shorter(scene.iso, scene.exposureNs, it, lim) }.filter { it.ev < 0.6f }
     }
 
-    /** Lowers the exposure by [ev] stops: time first (less blur too), then ISO. */
     /**
      * In what order the new frames are asked for. The short ones go first: they are the ones that save what is burnt, so they
      * must not be the last to arrive, and the closer to the touch, the less has moved. Only a frame of normal exposure goes
@@ -148,6 +149,7 @@ object ShotPlanner {
         return normal.take(lead) + short + normal.drop(lead)
     }
 
+    /** Lowers the exposure by [ev] stops: time first (less blur too), then ISO. */
     fun shorter(iso: Int, exposureNs: Long, ev: Float, lim: SensorLimits): Exposure {
         val want = iso * (exposureNs / 1e9) * 2.0.pow(ev.toDouble())
         val t = (exposureNs * 2.0.pow(ev.toDouble())).roundToLong().coerceIn(max(lim.exposureMinNs, 60_000L), lim.exposureMaxNs)
