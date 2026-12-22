@@ -9,6 +9,9 @@ on:
       only:
         description: "Un solo trabajo: engine, emulator o build (vacío = todos)"
         default: ""
+      api:
+        description: "Versiones de Android para el emulador"
+        default: '["33", "35"]'
 
 permissions:
   contents: write # only used to publish the CI summary to the ci-status branch
@@ -62,6 +65,12 @@ jobs:
     if: github.event_name != 'pull_request' && (inputs.only == '' || inputs.only == 'emulator')
     runs-on: ubuntu-latest
     timeout-minutes: 80
+    # 33: its emulated cameras publish RAW and manual control, like the phone's.
+    # 35: the current rules of Android (background work, full-screen windows) and a camera without RAW.
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(inputs.api || '["33", "35"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -89,7 +98,7 @@ jobs:
       - name: Boot
         shell: bash
         timeout-minutes: 12
-        run: tools/emulator/boot.sh 33
+        run: tools/emulator/boot.sh ${{ matrix.api }}
       - name: Use the app
         id: smoke
         shell: bash
@@ -102,8 +111,9 @@ jobs:
         run: |
           cp emulator.log emu/ 2>/dev/null || true
           zip -qr emulator.zip emu
-          gh release delete emulator --cleanup-tag -y 2>/dev/null || true
-          gh release create emulator emulator.zip --prerelease --target "$GITHUB_SHA" --title "Prueba en emulador (#${GITHUB_RUN_NUMBER})" \
+          TAG=emulator-${{ matrix.api }}
+          gh release delete $TAG --cleanup-tag -y 2>/dev/null || true
+          gh release create $TAG emulator.zip --prerelease --target "$GITHUB_SHA" --title "Prueba en emulador, API ${{ matrix.api }} (#${GITHUB_RUN_NUMBER})" \
             --notes "La app real usada en un emulador de Android con una cámara sintética. Sirve para encontrar cierres y archivos mal escritos; no mide la calidad ni la velocidad del teléfono."
 
   build:

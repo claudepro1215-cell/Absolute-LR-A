@@ -173,6 +173,8 @@ time.sleep(0.5); screen('inicio_a'); time.sleep(0.4); screen('inicio_b'); time.s
 alive('inicio'); screen('camara')
 labels = sorted({n.get('content-desc') or n.get('text') for n in nodes()} - {''})
 note('En pantalla: ' + ', '.join(labels))
+raw = 'Procesado por el sistema' not in labels   # newer emulator images have a camera without RAW
+note('RAW: ' + ('sí' if raw else 'no, la cámara de este emulador no lo ofrece'))
 
 # ------------------------------------------------------------------------------------------------ every mode
 shoot('foto'); screen('foto_despues')
@@ -231,7 +233,7 @@ if tap('Ajustes', wait=1.5):
             shoot('muestra', 180); time.sleep(3); screen('muestra_aviso')
             zips = [l for l in sh(f'ls -1 "{SAMPLES}" 2>/dev/null').split('\n') if l.endswith('.zip')]
             note('Muestras RAW: ' + (', '.join(zips) or 'ninguna'))
-            if not zips: bad('la muestra RAW no se guardó')
+            if raw and not zips: bad('la muestra RAW no se guardó')
 
 # ------------------------------------------------------------------------------------------------ interruptions and random touches
 sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(4)

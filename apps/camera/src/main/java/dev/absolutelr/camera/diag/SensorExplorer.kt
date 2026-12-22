@@ -330,7 +330,8 @@ class SensorExplorer(private val context: Context) {
     /** One capture with [h]. Returns null if it worked, or the reason why not. [use] gets the image before it is released. */
     suspend fun capture(h: HighRes, quality: Int, rotation: Int, use: (Image, TotalCaptureResult?) -> Unit): String? {
         val chars = manager.getCameraCharacteristics(h.cameraId)
-        val reader = try { ImageReader.newInstance(h.width, h.height, h.format, 2) } catch (e: Exception) { return "sin memoria para el búfer (${e.message})" }
+        // one buffer is enough for one capture, and a RAW of 200 MP takes 400 MB
+        val reader = try { ImageReader.newInstance(h.width, h.height, h.format, if (h.megapixels > 100) 1 else 2) } catch (e: Exception) { return "sin memoria para el búfer (${e.message})" }
         val cam = open(h.cameraId) ?: run { reader.close(); return "la cámara no se pudo abrir" }
         // auto-exposure and focus need a running stream: a small one next to the big one, or the big one alone if that is refused
         val small = ImageReader.newInstance(640, 480, ImageFormat.YUV_420_888, 3)
