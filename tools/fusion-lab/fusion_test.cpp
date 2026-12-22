@@ -507,6 +507,13 @@ int main() {
         const Img a = dev(*moved, off, p), l = dev(*lamp, off, p);
         check(std::fabs(a.st.black - 1.5) < 0.35, "negro, con la mano muy movida", "corrige %.2f de 1.50", a.st.black);
         check(std::fabs(l.st.black - 1.5) < 0.6, "negro, bajo una lámpara que parpadea", "corrige %.2f de 1.50", l.st.black);
+        // a picture without anything in it, not even noise (a test pattern)
+        auto flat = burstOf(q, mix, 8);
+        for (auto& f : flat->frames) std::fill(f.px.begin(), f.px.end(), (uint16_t) std::lround(64 + 200 * f.m.ev));
+        const Img e = dev(*flat, s0, neutral());
+        int lo = 255, hi = 0;
+        for (uint8_t v : e.px) { lo = std::min(lo, (int) v); hi = std::max(hi, (int) v); }
+        check(std::fabs(e.st.black) < 0.01 && lo > 40 && hi < 250, "una imagen lisa no lo confunde", "corrección %.2f, niveles %.0f a %.0f", e.st.black, lo, hi);
         auto other = burstOf(q, mix, 8);
         other->frames[7].m.noiseS *= 4;   // the shorter frame was taken at another gain, which has another zero
         SensorMeta m = s0;

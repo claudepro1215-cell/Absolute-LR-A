@@ -166,10 +166,6 @@ struct Votes {
     }
 };
 
-}  // namespace
-
-namespace {
-
 /** The same piece of the scene in two exposures: readings above the declared zero, and how sure each one is (variance). */
 struct Pair { double r, a, vr, va, w; int band; };
 struct Zero { double d = 0, e = 1e9; };   // error of the declared zero and its σ, in units of the range of the sensor
@@ -211,6 +207,7 @@ Zero oneRatio(std::vector<Pair>& v, double k0, double* ratio, double* unit) {
                 const double w = 1 / (q.va + k * k * q.vr), u = q.r - mr, t = q.a - ma, b = q.w * w * w * (u * q.va + k * t * q.vr);
                 up += b * t; down += b * u;
             }
+            if (down <= 0) return {};   // nothing to see: every piece is exactly alike
             const double next = up / down;
             if (!(next > k0 * 0.8 && next < k0 * 1.25)) return {};   // no line fits: the two frames do not show the same thing
             const bool still = std::fabs(next - k) < 1e-5 * k0;

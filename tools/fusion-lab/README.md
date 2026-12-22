@@ -4,7 +4,7 @@ El motor de la cámara (`apps/camera/src/main/cpp/fusion`) no depende de Android
 
 | Archivo | Para qué |
 |---|---|
-| `run.sh` | Compila y corre las 72 pruebas automáticas. `SAN=1` agrega ASan+UBSan, `TSAN=1` ThreadSanitizer |
+| `run.sh` | Compila y corre las 73 pruebas automáticas. `SAN=1` agrega ASan+UBSan, `TSAN=1` ThreadSanitizer |
 | `simulate.py` | Convierte una foto en una ráfaga RAW con verdad conocida: lente, pulso, Bayer, 10 bits, ruido, exposiciones |
 | `fusion_cli.cpp` | Revela una ráfaga simulada con cualquier ajuste |
 | `replay.cpp` | Vuelve a revelar una ráfaga del teléfono (`.raw` + `.json`: el zip de *Guardar muestras RAW*, descomprimido), con los mismos parámetros o cambiándolos |
