@@ -21,6 +21,8 @@ conocida). **Todo lo que sigue es simulación, salvo donde se dice otra cosa. Na
 
 - **Segunda pasada en frecuencia (DCT + Wiener)** para el ruido: igual que bajar la fuerza, con más costo.
 - **Núcleo de fusión más angosto** (0,32 y 0,27 px): más nítido en la carta, pero hasta 0,9 dB peor en fotos.
+- **Más peso al cuadro de referencia con mucha luz**: +0,2 dB en la carta, pero entre −0,12 y +0,09 en fotos. No es una mejora segura.
+- **Doble resolución (50 MP y zoom)**: seis combinaciones de núcleo y nitidez, ninguna mejor que la actual en todas las escenas. Queda igual que en la 1.0.
 - **Motor completo en la GPU (Vulkan/OpenCL)**: no se hizo. La red ya elige entre CPU y GPU midiendo. Pasar el resto solo se
   justifica con los tiempos reales del teléfono, que todavía no hay.
 - **Reescribir el grabador con MediaCodec**: MediaRecorder ya usa el codificador por hardware; no resuelve una falta de cuadros de la cámara.
