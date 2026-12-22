@@ -82,6 +82,7 @@ class CameraActivity : ComponentActivity(), SensorEventListener {
         super.onStart()
         if (started && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED && covered.not()) controller.show()
         started = true
+        controller.welcomeBack()
         val m = getSystemService(SensorManager::class.java)
         m.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let { m.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
     }

@@ -30,6 +30,7 @@ import dev.absolutelr.camera.ai.NeuralEngine
 import dev.absolutelr.camera.capture.Lens
 import dev.absolutelr.camera.diag.Health
 import dev.absolutelr.camera.diag.Perf
+import dev.absolutelr.camera.phone.PhoneCamera
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrButton
 import dev.absolutelr.design.LrButtonStyle
@@ -118,7 +119,7 @@ fun report(groups: List<DiagGroup>, head: String): String = buildString {
 
 @Composable
 fun DiagnosticsScreen(
-    groups: List<DiagGroup>, failed: Int, sample: Boolean, onSample: (Boolean) -> Unit, onExplorer: () -> Unit, onBench: () -> Unit, onShare: () -> Unit, onRetry: () -> Unit, onDiscard: () -> Unit, onBack: () -> Unit,
+    groups: List<DiagGroup>, failed: Int, sample: Boolean, onSample: (Boolean) -> Unit, onExplorer: () -> Unit, onBench: () -> Unit, onShare: () -> Unit, onRetry: () -> Unit, onDiscard: () -> Unit, onBack: () -> Unit, onDuel: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(Hole.Void)) {
@@ -129,6 +130,7 @@ fun DiagnosticsScreen(
                 LrButton("Explorar sensor", onExplorer, Modifier.weight(1f))
                 LrButton("Medir todo", onBench, Modifier.weight(1f))
             }
+            LrButton("Comparar motores: LR y ${PhoneCamera.brand}", onDuel, Modifier.fillMaxWidth())
             LrSwitchRow("Guardar muestras RAW", sample, onSample, detail = "Cada foto deja además, en Descargas › LR Camera, el centro de todos sus cuadros del sensor (unos 20 MB). Sirve para estudiar en una PC una foto que salió mal. Se apaga al cerrar la app")
             if (failed > 0) Panel {
                 LrText("$failed ${if (failed == 1) "foto no se pudo" else "fotos no se pudieron"} revelar. Su RAW está a salvo.", style = Lr.type.label)

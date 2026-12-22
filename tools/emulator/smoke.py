@@ -156,7 +156,7 @@ def shoot(name, seconds=120, count=1):
 
 def task(button, name, tries, option=False):
     """One of the long tasks of the diagnostics screen: start it, wait for its report, share it and come back."""
-    if not tap(button, wait=1.5): return
+    if not tap(button, exact=False, wait=1.5): return
     if option:
         sw = [n for n in nodes() if n.get('checkable') == 'true']
         if sw: x, y, _b = centre(sw[0]); sh(f'input tap {x} {y}'); time.sleep(1)
@@ -223,6 +223,11 @@ shoot('foto'); screen('foto_despues')
 if not FULL:
     if mode('NOCHE'): shoot('noche', 300)
     mode('FOTO')
+    if tap('Ajustes', wait=1.5) and tap('Diagnóstico', wait=3):
+        task('Comparar motores', 'duelo', 200)
+        for _ in range(4):
+            if find('Disparar'): break
+            sh('input keyevent 4'); time.sleep(1.5)
 if FULL:
     sh('input tap 700 900'); time.sleep(1.2); screen('enfoque'); time.sleep(5); screen('enfoque_sigue')
     # light and focus are two gestures: the sun beside the ring changes the light, a vertical drag elsewhere changes nothing
@@ -276,6 +281,7 @@ if FULL:
             screen('diagnostico')
             task('Explorar sensor', 'explorador', 100)
             task('Medir todo', 'banco', 330, option=True)
+            task('Comparar motores', 'duelo', 200)
             # a piece of the RAW burst for studying a photo on a computer
             sw = [n for n in nodes() if n.get('checkable') == 'true']
             if not sw: bad('Diagnóstico: no está el interruptor de las muestras RAW'); screen('falta_muestras')

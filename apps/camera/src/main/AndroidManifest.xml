@@ -13,6 +13,11 @@
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- To open the phone's own camera app, only when the user asks for it. -->
+    <queries>
+        <package android:name="com.android.camera" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

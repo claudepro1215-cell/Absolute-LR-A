@@ -65,6 +65,8 @@ class Lens(
     val forwardMatrix: FloatArray?,
     val ultraHighResolution: Boolean,
     val physicalIds: Set<String>,
+    /** Scene modes that the phone's own processor accepts (night, HDR…). */
+    val sceneModes: Set<Int> = emptySet(),
 ) {
     val isFront: Boolean get() = facing == CameraMetadata.LENS_FACING_FRONT
     val manualSensor: Boolean get() = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR in capabilities
@@ -223,6 +225,7 @@ class Lens(
                 forwardMatrix = c[CameraCharacteristics.SENSOR_FORWARD_MATRIX1]?.rows(),
                 ultraHighResolution = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_ULTRA_HIGH_RESOLUTION_SENSOR in caps,
                 physicalIds = c.physicalCameraIds,
+                sceneModes = c[CameraCharacteristics.CONTROL_AVAILABLE_SCENE_MODES]?.toSet().orEmpty(),
             )
         }
 

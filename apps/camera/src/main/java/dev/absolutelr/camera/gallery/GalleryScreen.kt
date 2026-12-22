@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.absolutelr.camera.phone.PhoneCamera
 import dev.absolutelr.camera.process.JobView
 import dev.absolutelr.camera.store.HistoryStore
 import dev.absolutelr.camera.store.MediaWriter
@@ -74,6 +75,7 @@ import dev.absolutelr.camera.ui.Hole
 import dev.absolutelr.camera.ui.OrbButton
 import dev.absolutelr.camera.ui.PageHeader
 import dev.absolutelr.camera.ui.ProgressHole
+import dev.absolutelr.camera.ui.RingChips
 import dev.absolutelr.camera.ui.SmallTitle
 import dev.absolutelr.camera.ui.StatusPill
 import dev.absolutelr.camera.ui.mp
@@ -129,8 +131,10 @@ fun GalleryScreen(repo: MediaRepository, history: HistoryStore, jobs: List<JobVi
     var at by remember { mutableStateOf<Long?>(null) }
     var first by remember { mutableStateOf(openNewest) }
     var pendingDelete by remember { mutableStateOf<MediaItem?>(null) }
-    suspend fun reload() { items = repo.load() }
-    LaunchedEffect(saved, jobs.size) {
+    var source by remember { mutableStateOf(Source.LR) }
+    val both = remember { PhoneCamera.available(context) }
+    suspend fun reload() { items = repo.load(source) }
+    LaunchedEffect(saved, jobs.size, source) {
         reload()
         if (first) { first = false; if (jobs.isEmpty()) at = items?.firstOrNull()?.id }
     }
@@ -142,7 +146,7 @@ fun GalleryScreen(repo: MediaRepository, history: HistoryStore, jobs: List<JobVi
         }
     }
     BackHandler { if (at != null) at = null else onClose() }
-    GalleryView(items, at, { at = it }, loader, jobs, progress, repo, history, { delete(it) }, onCompare, onClose)
+    GalleryView(items, at, { at = it }, loader, if (source == Source.LR) jobs else emptyList(), progress, repo, history, { delete(it) }, onCompare, onClose, source = source.takeIf { both }, onSource = { items = null; source = it })
 }
 
 /** The gallery itself, given its photos. */
@@ -150,18 +154,19 @@ fun GalleryScreen(repo: MediaRepository, history: HistoryStore, jobs: List<JobVi
 @Composable
 fun GalleryView(
     items: List<MediaItem>?, at: Long?, onOpen: (Long?) -> Unit, loader: PhotoLoader, jobs: List<JobView>, progress: () -> Float?, repo: MediaRepository, history: HistoryStore,
-    onDelete: (MediaItem) -> Unit, onCompare: () -> Unit, onClose: () -> Unit, startInfo: Boolean = false, example: PhotoFacts? = null,
+    onDelete: (MediaItem) -> Unit, onCompare: () -> Unit, onClose: () -> Unit, startInfo: Boolean = false, example: PhotoFacts? = null, source: Source? = null, onSource: (Source) -> Unit = {},
 ) {
     val list = items.orEmpty()
     Box(Modifier.fillMaxSize().background(Hole.Void)) {
         Column(Modifier.fillMaxSize()) {
             PageHeader("Galería", onClose) { OrbButton(LrIcons.Sliders, "Comparar dos fotos", onCompare, size = 42.dp) }
+            if (source != null) RingChips(listOf(Source.LR to "LR Camera", Source.PHONE to PhoneCamera.brand), source, onSource, Modifier.padding(start = 14.dp, bottom = 10.dp))
             val state = rememberLazyGridState()
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 items(jobs, key = { "job-${it.id}" }) { j -> JobCell(j, if (j === jobs.first()) progress else ({ 0f })) }
                 items(list, key = { it.id }) { m -> Cell(m, loader) { onOpen(m.id) } }
                 if (items != null && list.isEmpty() && jobs.isEmpty()) item(span = { GridItemSpan(3) }) {
-                    Column(Modifier.fillMaxWidth().padding(top = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) { LrText("Todavía no hay fotos", style = Lr.type.headline); LrText("Las que saques aparecen acá.", style = Lr.type.label, color = Lr.colors.textTertiary) }
+                    Column(Modifier.fillMaxWidth().padding(top = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) { LrText("Todavía no hay fotos", style = Lr.type.headline); LrText(if (source == Source.PHONE) "Acá se ven las de la cámara del teléfono, si LR tiene permiso para ver tus fotos." else "Las que saques aparecen acá.", style = Lr.type.label, color = Lr.colors.textTertiary) }
                 }
             }
         }

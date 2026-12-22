@@ -88,11 +88,13 @@ import dev.absolutelr.camera.LrMode
 import dev.absolutelr.camera.capture.FlashSetting
 import dev.absolutelr.camera.capture.FocusState
 import dev.absolutelr.camera.capture.ProSettings
+import dev.absolutelr.camera.phone.PhoneCamera
 import dev.absolutelr.camera.preview.PreviewMeter
 import dev.absolutelr.camera.process.JobView
 import dev.absolutelr.camera.store.CameraSettings
 import dev.absolutelr.camera.store.Look
 import dev.absolutelr.camera.store.PhotoAspect
+import dev.absolutelr.camera.store.PhotoEngine
 import dev.absolutelr.camera.store.Profile
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrButton
@@ -129,6 +131,8 @@ class CameraActions(
     val change: ((CameraSettings) -> CameraSettings) -> Unit = {},
     val pro: ((ProSettings) -> ProSettings) -> Unit = {},
     val explore: () -> Unit = {},
+    /** Opens the camera app that came with the phone; null if there is none. */
+    val phoneCamera: (() -> Unit)? = null,
     val pauseVideo: () -> Unit = {},
     /** A choice that only applies by opening the camera again (video size and rate). */
     val reopen: () -> Unit = {},
@@ -177,7 +181,7 @@ fun CameraChrome(
             NoticePill(ui, actions, Modifier.align(Alignment.TopCenter).padding(top = if (wide) 128.dp else 48.dp))
             if (set.histogram || ui.mode == LrMode.PRO) assist?.histogram?.let { HistogramView(it, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = if (wide) 96.dp else 14.dp)) }
             ui.countdown?.let { Countdown(it, Modifier.align(Alignment.Center)) }
-            if (ui.mode == LrMode.MP200 && ui.native200 == null) NoTwoHundred(ui.explored, actions.explore, Modifier.align(Alignment.BottomCenter))
+            if (ui.mode == LrMode.MP200 && ui.native200 == null) NoTwoHundred(ui.explored, actions.explore, actions.phoneCamera, Modifier.align(Alignment.BottomCenter))
         }
         // ---------------------------------------------------------------- top
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 34.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -449,7 +453,7 @@ private fun Countdown(n: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun NoTwoHundred(explored: Boolean, onExplore: () -> Unit, modifier: Modifier) {
+private fun NoTwoHundred(explored: Boolean, onExplore: () -> Unit, onPhone: (() -> Unit)?, modifier: Modifier) {
     Column(modifier.padding(14.dp).fillMaxWidth().clip(LrShapes.large).background(Color(0xF20B0E13)).border(1.dp, Color(0x24F1F5F8), LrShapes.large).padding(18.dp)) {
         LrText("200 MP", style = Lr.type.headline)
         Spacer(Modifier.height(6.dp))
@@ -459,7 +463,9 @@ private fun NoTwoHundred(explored: Boolean, onExplore: () -> Unit, modifier: Mod
             style = Lr.type.label, color = Lr.colors.textSecondary,
         )
         Spacer(Modifier.height(14.dp))
-        LrButton(if (explored) "Ver el informe" else "Explorar el sensor", onExplore, style = LrButtonStyle.Secondary)
+        if (onPhone != null) { LrButton("Abrir ${PhoneCamera.brand} Camera", onPhone, Modifier.fillMaxWidth(), style = LrButtonStyle.Primary); Spacer(Modifier.height(8.dp)) }
+        LrButton(if (explored) "Ver el informe" else "Explorar el sensor", onExplore, Modifier.fillMaxWidth(), style = LrButtonStyle.Secondary)
+        if (onPhone != null) LrText("Ahí los 200 MP funcionan como siempre. Al volver, tus fotos se ven en la galería de LR.", Modifier.padding(top = 10.dp), style = Lr.type.caption, color = Lr.colors.textTertiary)
     }
 }
 
@@ -486,7 +492,7 @@ private fun Capsule(ui: CameraUi, set: CameraSettings, open: Boolean, onClick: (
         val left = if (ui.mode == LrMode.VIDEO) ui.video.short.ifEmpty { "${set.videoSize.label} ${set.videoFps}" } else ui.megapixels?.let { mp(it) } ?: "–"
         LrText(left, style = Lr.type.label.copy(fontFeatureSettings = "tnum"), color = Hole.Cold, maxLines = 1)
         Box(Modifier.padding(horizontal = 9.dp).size(4.dp).clip(LrShapes.pill).background(Color(0x66F1F5F8)))
-        LrText(if (ui.mode.own) set.look.label else if (ui.mode == LrMode.VIDEO) (if (ui.video.hdr) "HDR" else "SDR") else "Xiaomi", style = Lr.type.label, color = Hole.Cold, maxLines = 1)
+        LrText(if (ui.mode.own && ui.engine.plan?.raw == false) PhoneCamera.brand else if (ui.mode.own) set.look.label else if (ui.mode == LrMode.VIDEO) (if (ui.video.hdr) "HDR" else "SDR") else "Xiaomi", style = Lr.type.label, color = Hole.Cold, maxLines = 1)
         if (set.timerSeconds > 0) { Box(Modifier.padding(horizontal = 9.dp).size(4.dp).clip(LrShapes.pill).background(Color(0x66F1F5F8))); LrText("${set.timerSeconds} s", style = Lr.type.label, color = Hole.Cyan, maxLines = 1) }
     }
 }
@@ -556,6 +562,9 @@ private fun QuickPanel(open: Boolean, ui: CameraUi, set: CameraSettings, actions
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (ui.mode.own) {
+            SmallTitle("Motor")
+            RingChips(PhotoEngine.entries.map { it to it.label }, set.engine, { v -> tick(); if (v != set.engine) { actions.change { it.copy(engine = v) }; actions.reopen() } })
+            Spacer(Modifier.height(4.dp))
             SmallTitle("Color")
             RingChips(Look.entries.map { it to it.label }, set.look, { v -> tick(); actions.change { it.copy(look = v) } })
             LrText(set.look.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)

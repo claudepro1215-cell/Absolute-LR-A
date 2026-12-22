@@ -4,6 +4,7 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageFormat
+import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.DngCreator
 import android.media.MediaActionSound
 import android.net.Uri
@@ -30,6 +31,8 @@ import dev.absolutelr.camera.diag.HighRes
 import dev.absolutelr.camera.diag.Perf
 import dev.absolutelr.camera.diag.SensorExplorer
 import dev.absolutelr.camera.live.LiveEncoder
+import dev.absolutelr.camera.phone.ExtensionShot
+import dev.absolutelr.camera.phone.PhoneCamera
 import dev.absolutelr.camera.preview.PreviewMeter
 import dev.absolutelr.camera.preview.SubjectTracker
 import dev.absolutelr.camera.preview.ViewfinderView
@@ -43,6 +46,7 @@ import dev.absolutelr.camera.store.CameraSettingsStore
 import dev.absolutelr.camera.store.Look
 import dev.absolutelr.camera.store.MediaWriter
 import dev.absolutelr.camera.store.PhotoAspect
+import dev.absolutelr.camera.store.PhotoEngine
 import dev.absolutelr.camera.store.ViewfinderPriority
 import dev.absolutelr.camera.video.CameraXBackend
 import dev.absolutelr.camera.video.VideoBackend
@@ -61,12 +65,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -281,7 +287,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
                 _ui.update { it.copy(onCameraX = false) }   // the app's own viewfinder goes back on screen: its surface only exists there
                 engine.prefer16 = wants16(s.pro)
                 val lens = pick(s) ?: throw IllegalStateException("no hay cámaras disponibles")
-                engine.open(lens, wantSmooth(), allowRaw = !(s.onWide && s.wide?.id == lens.id && lens.zoom.start < 0.95f)) { viewfinder.surface(lens.viewfinder) { visible } }
+                engine.open(lens, wantSmooth(), allowRaw = ownEngine(s.mode) && !(s.onWide && s.wide?.id == lens.id && lens.zoom.start < 0.95f)) { viewfinder.surface(lens.viewfinder) { visible } }
                 if (s.onWide && s.wide?.id == lens.id) engine.setZoom(lens.zoom.start)
                 engine.setEv(s.evStops)
                 engine.setPro(s.pro.takeIf { s.mode == LrMode.PRO })
@@ -390,11 +396,66 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     // ================================================================== controls
 
+    /** Our engine develops this mode. Pro and 50 MP always: the phone's processor has nothing equivalent to give. */
+    private fun ownEngine(m: LrMode) = (engineTrial ?: settings.current.engine) == PhotoEngine.LR || m == LrMode.PRO || m == LrMode.MP50 || m == LrMode.MP200
+    /** Set only by the comparison of engines, which does not touch the user's settings. */
+    private var engineTrial: PhotoEngine? = null
+    private var nameTag = ""
+
+    /** One photo of [m] developed by [e], for the comparison. Returns it once it is saved, or null. */
+    suspend fun trial(e: PhotoEngine, m: LrMode, tag: String): Uri? {
+        engineTrial = e
+        _ui.update { it.copy(mode = m, focus = null, autoNight = false) }
+        change { open() }
+        if (!_ui.value.ready) return null
+        delay(1800)   // exposure, white balance and focus settle
+        val s = _ui.value
+        nameTag = "_$tag"
+        try {
+            if (s.engine.raw == null) { val before = lastSaved.value; system(s); return lastSaved.value.takeIf { it != before } }
+            if (e == PhotoEngine.PHONE) return null
+            return kotlinx.coroutines.coroutineScope {
+                val done = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(120_000) { queue.results.first { it.uri != null } } }
+                raw(s, SystemClock.elapsedRealtimeNanos())
+                done.await()?.uri
+            }
+        } finally { nameTag = "" }
+    }
+
+    /** The same with one of the manufacturer's extensions, which need the camera for themselves. */
+    suspend fun trialExtension(x: ExtensionShot, l: Lens, extension: Int, tag: String): Pair<Uri?, ExtensionShot.Shot> {
+        var uri: Uri? = null
+        var shot = ExtensionShot.Shot(null, 0, "la cámara está ocupada")
+        change {
+            ticker?.cancel()
+            engine.close()
+            shot = x.take(l.id, extension, upright(l), settings.current.jpegQuality)
+            shot.jpeg?.let { j ->
+                uri = withContext(Dispatchers.IO) {
+                    writer.image("LR_${stamp(System.currentTimeMillis())}_$tag.jpg", "image/jpeg", System.currentTimeMillis()) { o ->
+                        o.write(ShotHistory.embed(j, ShotHistory(linkedMapOf(ShotHistory.ENGINE to "Extensión del fabricante: ${ExtensionShot.name(extension)}", ShotHistory.RESOLUTION to "la que entrega la extensión"))))
+                    }
+                }
+            }
+        }
+        return uri to shot
+    }
+
+    suspend fun endTrial() { engineTrial = null; nameTag = ""; _ui.update { it.copy(mode = LrMode.PHOTO) }; if (visible) change { open() } else change { engine.close() } }
+
+    /** The phone's camera app was opened from here and the user is back. */
+    fun welcomeBack() {
+        scope.launch {
+            val n = withContext(Dispatchers.IO) { PhoneCamera.news(context) } ?: return@launch
+            say("${if (n.count == 1) "Una foto nueva" else "${n.count} fotos nuevas"} de ${PhoneCamera.brand} Camera (${n.megapixels.roundToInt()} MP). La ves en la galería, en «${PhoneCamera.brand}»")
+        }
+    }
+
     fun setMode(m: LrMode) {
         val s = _ui.value
         if (m == s.mode || s.shooting || s.video.recording) return
         countdown?.cancel()
-        if (s.mode.own && m.own && s.ready) {
+        if (s.mode.own && m.own && s.ready && ownEngine(s.mode) == ownEngine(m)) {
             // same session, same stream: nothing to restart
             _ui.update { it.copy(mode = m, countdown = null, autoNight = false) }
             engine.setPro(s.pro.takeIf { m == LrMode.PRO })
@@ -608,7 +669,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             val budget = queue.frameBudget(frameBytes, 16)
             val plan = ShotPlanner.plan(kind, scene, limits, if (flash) 0 else engine.ringReady, budget, set.hdrBrackets, set.nightMaxSeconds, zoom)
             _ui.update { it.copy(exposureMs = plan.fresh.sumOf { e -> max(e.exposureNs, stream.frameNs) } / 1_000_000) }
-            val name = "LR_${stamp(System.currentTimeMillis())}"
+            val name = "LR_${stamp(System.currentTimeMillis())}$nameTag"
             val dng = ((kind == ShotKind.PRO && s.pro.dng) || (set.look == Look.PRO && set.rawWithPro)) && stream.format == ImageFormat.RAW_SENSOR
             val shot = engine.shoot(plan, if (flash) SystemClock.elapsedRealtimeNanos() else pressedNs, if (!dng) null else { img, result, chars ->
                 writer.image("${name}_RAW.dng", "image/x-adobe-dng", System.currentTimeMillis()) { o ->
@@ -723,8 +784,9 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         val touch = SystemClock.elapsedRealtimeNanos()
         val rot = upright(l)
         val clip = if (s.mode != LrMode.LIVE) null else scope.async(Dispatchers.IO) { engine.live?.capture((if (l.realtimeClock) touch else System.nanoTime()) / 1000, settings.current.liveSeconds, rot, context.cacheDir) }
-        val jpeg = engine.shootSystemJpeg(settings.current.jpegQuality, rot, flash) ?: run { say("La cámara no entregó la foto.", true); return }
-        save(jpeg, "LR_${stamp(System.currentTimeMillis())}", clip?.await(), ShotHistory(linkedMapOf(ShotHistory.ENGINE to "Procesador del teléfono", ShotHistory.MODE to s.mode.label, ShotHistory.RESOLUTION to "la del modo normal del sistema")))
+        val scene = when (s.mode) { LrMode.NIGHT -> CameraMetadata.CONTROL_SCENE_MODE_NIGHT; LrMode.HDR -> CameraMetadata.CONTROL_SCENE_MODE_HDR; else -> null }
+        val jpeg = engine.shootSystemJpeg(settings.current.jpegQuality, rot, flash, scene) ?: run { say("La cámara no entregó la foto.", true); return }
+        save(jpeg, "LR_${stamp(System.currentTimeMillis())}$nameTag", clip?.await(), ShotHistory(linkedMapOf(ShotHistory.ENGINE to "Procesador del teléfono", ShotHistory.MODE to s.mode.label, ShotHistory.RESOLUTION to "la del modo normal del sistema")))
     }
 
     private suspend fun save(jpeg: ByteArray, base: String, clip: LiveEncoder.Clip?, h: ShotHistory) = withContext(Dispatchers.IO) {

@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import android.util.Size
 import androidx.compose.runtime.Immutable
 import androidx.exifinterface.media.ExifInterface
+import dev.absolutelr.camera.phone.PhoneCamera
 import dev.absolutelr.camera.store.MediaWriter
 import dev.absolutelr.media.MotionPhoto
 import java.io.File
@@ -63,11 +64,14 @@ data class PhotoDetails(
     val processing: String?,
 )
 
-/** Photos and videos LR Camera saved (DCIM/LR Camera), newest first, straight from MediaStore. */
+/** Whose photos the gallery shows. */
+enum class Source(val dir: String) { LR(MediaWriter.DIR), PHONE(PhoneCamera.DIR) }
+
+/** Photos and videos that LR Camera or the phone's own camera saved, newest first, straight from MediaStore. */
 class MediaRepository(private val context: Context) {
     private val resolver = context.contentResolver
 
-    suspend fun load(): List<MediaItem> = withContext(Dispatchers.IO) {
+    suspend fun load(from: Source = Source.LR): List<MediaItem> = withContext(Dispatchers.IO) {
         val out = ArrayList<MediaItem>()
         val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
         val projection = arrayOf(
@@ -84,7 +88,7 @@ class MediaRepository(private val context: Context) {
         )
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?, ?)"
         val args = arrayOf(
-            MediaWriter.DIR + "%",
+            from.dir + "/%",
             MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
             MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(),
         )

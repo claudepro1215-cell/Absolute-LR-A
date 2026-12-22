@@ -287,6 +287,17 @@ jobs:
           gh release create latest-build dist/*.apk --prerelease --target "$GITHUB_SHA" \
             --title "Último build (#${GITHUB_RUN_NUMBER})" --notes-file notes.md
 
+      # Experimental branches publish apart: "Último build" keeps the version that was accepted.
+      - name: Publish the experimental build
+        if: steps.build.outcome == 'success' && github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/rebirth')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete experimental --cleanup-tag -y 2>/dev/null || true
+          gh release create experimental dist/LR-Camera-ci*.apk --prerelease --target "$GITHUB_SHA" --title "Experimental (#${GITHUB_RUN_NUMBER})" \
+            --notes "Rama ${GITHUB_REF_NAME}, commit ${GITHUB_SHA::7}. Para probar; no reemplaza a «Último build»."
+
       - name: Screenshots for visual review (Paparazzi)
         id: shots
         if: steps.build.outcome == 'success'

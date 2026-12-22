@@ -44,6 +44,7 @@ import dev.absolutelr.camera.store.AiMode
 import dev.absolutelr.camera.store.CameraSettings
 import dev.absolutelr.camera.store.Look
 import dev.absolutelr.camera.store.PhotoAspect
+import dev.absolutelr.camera.store.PhotoEngine
 import dev.absolutelr.camera.store.Profile
 import dev.absolutelr.camera.store.VideoSize
 import dev.absolutelr.camera.store.ViewfinderPriority
@@ -69,7 +70,7 @@ enum class Section(val title: String, val icon: ImageVector) {
 fun summary(s: Section, set: CameraSettings, ui: CameraUi): String = when (s) {
     Section.PHOTO -> "${set.aspect.label} · JPEG ${set.jpegQuality} %" + if (set.ultraHdr) " · Ultra HDR" else ""
     Section.RESOLUTION -> (ui.engine.raw?.let { mp(it.megapixels) + " por cuadro" } ?: "Según la cámara") + if (ui.native200 != null) " · 200 MP comprobados" else if (ui.explored) " · 200 MP no disponible" else " · 200 MP sin comprobar"
-    Section.PROCESSING -> set.profile.label + if (set.profileEdited) " con cambios" else ""
+    Section.PROCESSING -> (if (set.engine == PhotoEngine.PHONE) "Del teléfono · " else "") + set.profile.label + if (set.profileEdited) " con cambios" else ""
     Section.AI -> set.ai.label
     Section.COLOR -> set.look.label
     Section.HDR -> "${(set.hdr * 100).roundToInt()} %" + if (set.hdrBrackets) " · tomas cortas" else ""
@@ -160,6 +161,8 @@ private fun Page(
             LrButton(if (ui.explored) "Explorador del sensor" else "Explorar el sensor", explore, style = LrButtonStyle.Secondary)
         }
         Section.PROCESSING -> {
+            SettingBlock("Quién revela la foto", set.engine.hint) { RingChips(PhotoEngine.entries.map { it to it.label }, set.engine, { v -> change { it.copy(engine = v) }; reopen() }) }
+            if (set.engine == PhotoEngine.PHONE) Note("Lo que sigue solo se aplica a LR Fusion. Para saber cuál de los dos conviene en tu teléfono: Diagnóstico › Comparar motores.")
             SettingBlock("Perfil", if (set.profileEdited) "${set.profile.label}, con tus cambios" else set.profile.hint) { RingChips(Profile.entries.map { it to it.label }, set.profile, { v -> change { it.withProfile(v) } }) }
             Percent("Reducción de ruido", "Sigue el ruido que el sensor declara para cada ISO", set.denoise, 0f..2f, set.profile.denoise) { v -> change { it.copy(denoise = v) } }
             Percent("Nitidez", "Recupera el desenfoque de la lente; no toca zonas lisas ni el cielo", set.sharpen, 0f..2f, set.profile.sharpen) { v -> change { it.copy(sharpen = v) } }

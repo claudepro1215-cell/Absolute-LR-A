@@ -16,6 +16,12 @@ enum class Look(val label: String, val native: Int, val hint: String) {
     CUSTOM("A medida", 3, "Tus propios valores"),
 }
 
+/** Who develops the photo. */
+enum class PhotoEngine(val label: String, val hint: String) {
+    LR("LR Fusion", "Nuestro motor: ráfaga RAW, fusión y revelado propios"),
+    PHONE("Del teléfono", "El procesamiento del fabricante, tal como lo entrega a otras apps. También en Live. 50 MP y Pro siguen con LR Fusion"),
+}
+
 enum class PhotoAspect(val label: String) { R4_3("4:3"), R16_9("16:9"), R1_1("1:1") }
 enum class VideoSize(val label: String, val width: Int, val height: Int) { HD("720p", 1280, 720), FHD("1080p", 1920, 1080), UHD("4K", 3840, 2160), UHD8K("8K", 7680, 4320) }
 
@@ -49,6 +55,8 @@ data class CameraSettings(
     val mirrorFront: Boolean = true,
     val timerSeconds: Int = 0,
     val shutterSound: Boolean = true,
+    /** The photo comes from our engine or from the phone's own processor. */
+    val engine: PhotoEngine = PhotoEngine.LR,
     // processing
     val profile: Profile = Profile.BALANCED,
     val denoise: Float = Profile.BALANCED.denoise,
@@ -117,7 +125,7 @@ class CameraSettingsStore(context: Context) {
         prefs.edit().apply {
             putString("aspect", s.aspect.name); putInt("jpeg", s.jpegQuality); putBoolean("ultra_hdr", s.ultraHdr)
             putBoolean("mirror", s.mirrorFront); putInt("timer", s.timerSeconds); putBoolean("sound", s.shutterSound)
-            putString("profile", s.profile.name); putFloat("denoise", s.denoise); putFloat("sharpen", s.sharpen)
+            putString("engine", s.engine.name); putString("profile", s.profile.name); putFloat("denoise", s.denoise); putFloat("sharpen", s.sharpen)
             putFloat("clarity", s.clarity); putFloat("hdr", s.hdr); putBoolean("brackets", s.hdrBrackets); putBoolean("regions", s.regions)
             putString("look", s.look.name); putBoolean("look_v2", true); putBoolean("raw_pro", s.rawWithPro); putFloat("sat", s.saturation); putFloat("con", s.contrast)
             putFloat("temp", s.temperature); putFloat("tint", s.tint)
@@ -138,7 +146,7 @@ class CameraSettingsStore(context: Context) {
             aspect = p.enum("aspect", d.aspect), jpegQuality = p.getInt("jpeg", d.jpegQuality).coerceIn(70, 100),
             ultraHdr = p.getBoolean("ultra_hdr", d.ultraHdr), mirrorFront = p.getBoolean("mirror", d.mirrorFront),
             timerSeconds = p.getInt("timer", d.timerSeconds).coerceIn(0, 10), shutterSound = p.getBoolean("sound", d.shutterSound),
-            profile = p.enum("profile", d.profile), denoise = p.getFloat("denoise", d.denoise).coerceIn(0f, 2f),
+            engine = p.enum("engine", d.engine), profile = p.enum("profile", d.profile), denoise = p.getFloat("denoise", d.denoise).coerceIn(0f, 2f),
             sharpen = p.getFloat("sharpen", d.sharpen).coerceIn(0f, 2f), clarity = p.getFloat("clarity", d.clarity).coerceIn(0f, 0.4f),
             hdr = p.getFloat("hdr", d.hdr).coerceIn(0f, 1f), hdrBrackets = p.getBoolean("brackets", d.hdrBrackets),
             regions = p.getBoolean("regions", d.regions), look = p.enum("look", d.look).let { if (it == Look.AUTO && !p.getBoolean("look_v2", false)) d.look else it },  // Auto used to be the default

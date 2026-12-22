@@ -54,10 +54,12 @@ import dev.absolutelr.camera.ai.NeuralEngine
 import dev.absolutelr.camera.capture.Lens
 import dev.absolutelr.camera.compare.CompareScreen
 import dev.absolutelr.camera.diag.Bench
+import dev.absolutelr.camera.diag.Duel
 import dev.absolutelr.camera.diag.Health
 import dev.absolutelr.camera.diag.UiClock
 import dev.absolutelr.camera.gallery.GalleryScreen
 import dev.absolutelr.camera.gallery.MediaRepository
+import dev.absolutelr.camera.phone.PhoneCamera
 import dev.absolutelr.camera.preview.PreviewMeter
 import dev.absolutelr.camera.store.CameraSettings
 import dev.absolutelr.design.AbsoluteMark
@@ -71,7 +73,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Page { CAMERA, GALLERY, COMPARE, SETTINGS, DIAGNOSTICS, EXPLORER, BENCH }
+private enum class Page { CAMERA, GALLERY, COMPARE, SETTINGS, DIAGNOSTICS, EXPLORER, BENCH, DUEL }
 
 @Composable
 fun CameraApp(activity: CameraActivity) {
@@ -130,6 +132,7 @@ private fun Main(activity: CameraActivity, c: CameraController) {
         CameraActions(
             shutter = c::shutter, mode = c::setMode, flash = c::cycleFlash, zoomTo = c::zoomTo, zoomBy = c::zoomBy, focus = c::focusAt, clearFocus = c::clearFocus, ev = c::setEv, flip = c::switchCamera,
             gallery = { page = Page.GALLERY }, settings = { page = Page.SETTINGS }, change = c.settings::update, pro = c::updatePro, explore = explore,
+            phoneCamera = if (PhoneCamera.available(activity)) ({ if (!PhoneCamera.open(activity)) c.say("No se pudo abrir ${PhoneCamera.brand} Camera", true) }) else null,
             pauseVideo = c::pauseVideo, reopen = c::settingsNeedReopen, clearNotice = c::clearNotice, shutterAt = { shutterAt[0] = it },
         )
     }
@@ -154,7 +157,7 @@ private fun Main(activity: CameraActivity, c: CameraController) {
                 onIntro = { page = Page.CAMERA; intro = true }, onDiagnostics = { page = Page.DIAGNOSTICS }, onExplore = explore, onBack = { page = Page.CAMERA },
             )
         }
-        Layer(page == Page.DIAGNOSTICS) { Diagnostics(activity, c, explore, { page = Page.BENCH }, { page = Page.SETTINGS }) }
+        Layer(page == Page.DIAGNOSTICS) { Diagnostics(activity, c, explore, { page = Page.BENCH }, { page = Page.DUEL }, { page = Page.SETTINGS }) }
         Layer(page == Page.EXPLORER) {
             var running by remember { mutableStateOf(false) }
             var line by remember { mutableStateOf("") }
@@ -180,6 +183,17 @@ private fun Main(activity: CameraActivity, c: CameraController) {
                 option = "Prueba de resistencia" to "Suma 20 fotos seguidas para saber cuánto tarda la última, cuánto se calienta y cuánta batería gasta. Con el cargador desconectado; unos minutos más", optionOn = long, onOption = { long = it },
             )
         }
+        Layer(page == Page.DUEL) {
+            var running by remember { mutableStateOf(false) }
+            var line by remember { mutableStateOf("") }
+            var text by remember { mutableStateOf(Duel.last(activity)) }
+            TaskScreen(
+                "Comparar motores", "Saca la misma escena con LR Fusion y con el procesamiento de ${PhoneCamera.brand}, por cada camino que el teléfono les abre a otras apps. Guarda las fotos en la galería y las mide. Apoyá el teléfono, apuntá a algo con detalle y no lo muevas: tarda cerca de un minuto.",
+                running, line, text, "Empezar",
+                onStart = { running = true; scope.launch { c.show(); delay(1200); text = runCatching { Duel(activity, c).run { l -> line = l } }.getOrElse { runCatching { c.endTrial() }; "La comparación se interrumpió: ${it.message}" }; c.cover(); running = false } },
+                onShare = { text?.let { share(activity, it) } }, onBack = { page = Page.DIAGNOSTICS },
+            )
+        }
         if (intro) Intro({ shutterAt[0] }, { intro = false; c.settings.introSeen = true })
     }
 }
@@ -193,7 +207,7 @@ private fun Layer(visible: Boolean, content: @Composable () -> Unit) = AnimatedV
 private fun <V : View> detach(v: V): V { (v.parent as? ViewGroup)?.removeView(v); return v }
 
 @Composable
-private fun Diagnostics(activity: CameraActivity, c: CameraController, onExplore: () -> Unit, onBench: () -> Unit, onBack: () -> Unit) {
+private fun Diagnostics(activity: CameraActivity, c: CameraController, onExplore: () -> Unit, onBench: () -> Unit, onDuel: () -> Unit, onBack: () -> Unit) {
     val ui by c.ui.collectAsStateWithLifecycle()
     val jobs by c.queue.jobs.collectAsStateWithLifecycle()
     val clock = remember { UiClock() }
@@ -208,8 +222,8 @@ private fun Diagnostics(activity: CameraActivity, c: CameraController, onExplore
     val set by c.settings.settings.collectAsStateWithLifecycle()
     DiagnosticsScreen(
         groups, failed, set.rawSample, { on -> c.settings.update { it.copy(rawSample = on) } }, onExplore, onBench,
-        onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + listOfNotNull(Bench.last(activity), c.explorer.lastReport).joinToString("") { "\n\n$it" }) },
-        onRetry = { c.queue.retryFailed() }, onDiscard = { c.queue.discardFailed() }, onBack = onBack,
+        onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + listOfNotNull(Bench.last(activity), Duel.last(activity), c.explorer.lastReport).joinToString("") { "\n\n$it" }) },
+        onRetry = { c.queue.retryFailed() }, onDiscard = { c.queue.discardFailed() }, onBack = onBack, onDuel = onDuel,
     )
 }
 

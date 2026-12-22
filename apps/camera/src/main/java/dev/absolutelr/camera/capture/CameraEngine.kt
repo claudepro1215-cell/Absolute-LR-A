@@ -898,13 +898,13 @@ class CameraEngine(private val context: Context) {
         ring.clear()
     }
 
-    /** Photo developed by the phone's own processor, for cameras without RAW. */
-    suspend fun shootSystemJpeg(quality: Int, rotation: Int, flash: Boolean): ByteArray? = shots.withLock {
+    /** Photo developed by the phone's own processor. [scene]: what it is asked for (night, HDR), if it knows how to. */
+    suspend fun shootSystemJpeg(quality: Int, rotation: Int, flash: Boolean, scene: Int? = null): ByteArray? = shots.withLock {
         val l = lens ?: return null
         val s = session ?: return null
         val d = device ?: return null
         val rd = jpegReader ?: return null
-        withTimeoutOrNull(8000) {
+        withTimeoutOrNull(if (scene == null) 8000 else 20_000) {
             suspendCancellableCoroutine { cont ->
                 rd.setOnImageAvailableListener({ r ->
                     val b = runCatching { r.acquireNextImage()?.use { i -> i.planes[0].buffer.let { buf -> ByteArray(buf.remaining()).also { buf.get(it) } } } }.getOrNull()
@@ -915,7 +915,14 @@ class CameraEngine(private val context: Context) {
                     common(l)
                     set(CaptureRequest.CONTROL_AE_MODE, if (flash && l.flash) CameraMetadata.CONTROL_AE_MODE_ON_ALWAYS_FLASH else CameraMetadata.CONTROL_AE_MODE_ON)
                     set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, ev.coerceIn(l.evRange))
-                    set(CaptureRequest.CONTROL_AF_MODE, continuousAf(l))
+                    // what was touched keeps its focus and its light: asking for another focus mode here would let it go
+                    val t = touch
+                    if (t != null && !following && CameraMetadata.CONTROL_AF_MODE_AUTO in l.afModes) set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_AUTO)
+                    else set(CaptureRequest.CONTROL_AF_MODE, continuousAf(l))
+                    if (t != null && l.afRegions > 0) set(CaptureRequest.CONTROL_AF_REGIONS, t)
+                    if (t != null && l.aeRegions > 0) set(CaptureRequest.CONTROL_AE_REGIONS, t)
+                    if (held) set(CaptureRequest.CONTROL_AE_LOCK, true)
+                    if (scene != null && scene in l.sceneModes) { set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_USE_SCENE_MODE); set(CaptureRequest.CONTROL_SCENE_MODE, scene) }
                     set(CaptureRequest.JPEG_QUALITY, quality.toByte())
                     set(CaptureRequest.JPEG_ORIENTATION, rotation)
                 }.build()
