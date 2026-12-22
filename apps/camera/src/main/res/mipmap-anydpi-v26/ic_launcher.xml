@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/lr_graphite" />
-    <foreground android:drawable="@drawable/lr_mark_camera" />
-    <monochrome android:drawable="@drawable/lr_mark_camera" />
+    <background android:drawable="@color/hole_void" />
+    <foreground android:drawable="@drawable/ic_camera_hole" />
+    <monochrome android:drawable="@drawable/ic_camera_hole_mono" />
 </adaptive-icon>

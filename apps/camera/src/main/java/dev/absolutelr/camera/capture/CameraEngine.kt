@@ -368,6 +368,7 @@ class CameraEngine(private val context: Context) {
     /** False when the session is gone and the camera must be opened again. */
     suspend fun resume(): Boolean = gate.withLock {
         if (session == null) return@withLock false
+        if (!paused) return@withLock true
         paused = false
         clock.reset()
         motion.start()

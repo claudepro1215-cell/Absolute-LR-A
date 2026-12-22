@@ -14,10 +14,19 @@ android {
         applicationId = "dev.absolutelr.camera"
         minSdk = 33
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "1.0.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    // the network is mapped and read whole: storing it uncompressed avoids a second copy in memory
+    androidResources { noCompress += listOf("bin", "param") }
     ndkVersion = "27.2.12479018"
     externalNativeBuild {
         cmake {
@@ -29,7 +38,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 kotlin {
@@ -39,10 +51,21 @@ kotlin {
     }
 }
 
+// Screenshot review (Paparazzi draws the real screens on the build server). Only with -Psnapshots.
+if (providers.gradleProperty("snapshots").isPresent) {
+    apply(plugin = "app.cash.paparazzi")
+    android.sourceSets.getByName("test").java.srcDir("src/snapshotTest/java")
+    tasks.withType<Test>().configureEach {
+        testLogging {
+            events("failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+    }
+}
+
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:media"))
-    implementation(project(":core:sysinfo"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -55,5 +78,6 @@ dependencies {
     implementation(libs.camerax.view)
     implementation(libs.camerax.extensions)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.profileinstaller)
     testImplementation(libs.junit)
 }

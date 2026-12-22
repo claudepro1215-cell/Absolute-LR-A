@@ -2,6 +2,7 @@ package dev.absolutelr.camera.gallery
 
 import android.app.Activity
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -115,7 +117,7 @@ fun labels(m: MediaItem, t: PhotoTraits?): List<String> = buildList {
 }
 
 /** The "before" of a photo: a single frame, developed without merging, denoising or sharpening. Kept for the last ones. */
-fun beforeFile(filesDir: File, name: String) = File(File(filesDir, "before"), name.substringBeforeLast('.') + ".jpg")
+fun beforeFile(context: Context, name: String) = File(File(context.filesDir, "before"), name.substringBeforeLast('.') + ".jpg")
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -136,18 +138,28 @@ fun GalleryScreen(repo: MediaRepository, history: HistoryStore, jobs: List<JobVi
     fun delete(m: MediaItem) = scope.launch {
         when (val r = repo.delete(m)) {
             is MediaRepository.DeleteResult.NeedsConfirmation -> { pendingDelete = m; confirm.launch(IntentSenderRequest.Builder(r.sender).build()) }
-            else -> { beforeFile(context.filesDir, m.name).delete(); reload() }
+            else -> { beforeFile(context, m.name).delete(); reload() }
         }
     }
-    val list = items.orEmpty()
     BackHandler { if (at != null) at = null else onClose() }
+    GalleryView(items, at, { at = it }, loader, jobs, progress, repo, history, { delete(it) }, onCompare, onClose)
+}
+
+/** The gallery itself, given its photos. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun GalleryView(
+    items: List<MediaItem>?, at: Long?, onOpen: (Long?) -> Unit, loader: PhotoLoader, jobs: List<JobView>, progress: () -> Float?, repo: MediaRepository, history: HistoryStore,
+    onDelete: (MediaItem) -> Unit, onCompare: () -> Unit, onClose: () -> Unit, startInfo: Boolean = false, example: PhotoFacts? = null,
+) {
+    val list = items.orEmpty()
     Box(Modifier.fillMaxSize().background(Hole.Void)) {
         Column(Modifier.fillMaxSize()) {
             PageHeader("Galería", onClose) { OrbButton(LrIcons.Sliders, "Comparar dos fotos", onCompare, size = 42.dp) }
             val state = rememberLazyGridState()
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 items(jobs, key = { "job-${it.id}" }) { j -> JobCell(j, if (j === jobs.first()) progress else ({ 0f })) }
-                items(list, key = { it.id }) { m -> Cell(m, loader) { at = m.id } }
+                items(list, key = { it.id }) { m -> Cell(m, loader) { onOpen(m.id) } }
                 if (items != null && list.isEmpty() && jobs.isEmpty()) item(span = { GridItemSpan(3) }) {
                     Column(Modifier.fillMaxWidth().padding(top = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) { LrText("Todavía no hay fotos", style = Lr.type.headline); LrText("Las que saques aparecen acá.", style = Lr.type.label, color = Lr.colors.textTertiary) }
                 }
@@ -155,7 +167,7 @@ fun GalleryScreen(repo: MediaRepository, history: HistoryStore, jobs: List<JobVi
         }
         val start = list.indexOfFirst { it.id == at }
         AnimatedVisibility(start >= 0, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
-            if (start >= 0) Viewer(list, start, loader, repo, history, { delete(it) }) { at = null }
+            if (start >= 0) Viewer(list, start, loader, repo, history, startInfo, example, onDelete) { onOpen(null) }
         }
     }
 }
@@ -182,26 +194,27 @@ private fun JobCell(j: JobView, progress: () -> Float?) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Viewer(list: List<MediaItem>, start: Int, loader: PhotoLoader, repo: MediaRepository, history: HistoryStore, onDelete: (MediaItem) -> Unit, onClose: () -> Unit) {
+private fun Viewer(list: List<MediaItem>, start: Int, loader: PhotoLoader, repo: MediaRepository, history: HistoryStore, startInfo: Boolean, example: PhotoFacts?, onDelete: (MediaItem) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(start) { list.size }
     val pose = remember { PhotoPose() }
     var chrome by remember { mutableStateOf(true) }
-    var info by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf(startInfo) }
     var playing by remember { mutableStateOf<Uri?>(null) }
     var compare by remember { mutableStateOf<Pair<Bitmap, Bitmap>?>(null) }
     var sure by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(note) { if (note != null) { kotlinx.coroutines.delay(2200); note = null } }
     val item = list.getOrNull(pager.currentPage) ?: return
-    var facts by remember { mutableStateOf<PhotoFacts?>(null) }
+    var facts by remember { mutableStateOf(example) }
     LaunchedEffect(pager.currentPage) { pose.reset(); playing = null; compare = null; sure = false }
-    LaunchedEffect(item.id) { facts = null; facts = readFacts(repo, context.contentResolver, history, item) }
+    LaunchedEffect(item.id) { if (example == null) { facts = null; facts = readFacts(repo, context.contentResolver, history, item) } }
     val window = (context as? Activity)?.window
     DisposableEffect(Unit) { onDispose { window?.colorMode = ActivityInfo.COLOR_MODE_DEFAULT } }
     BackHandler { if (info) info = false else if (compare != null) compare = null else if (playing != null) playing = null else onClose() }
-    val rise = remember { Animatable(0.94f) }
+    val still = LocalInspectionMode.current
+    val rise = remember { Animatable(if (still) 1f else 0.94f) }
     LaunchedEffect(Unit) { rise.animateTo(1f, spring(0.82f, 380f)) }
     Box(Modifier.fillMaxSize().background(Color.Black).graphicsLayer { scaleX = rise.value; scaleY = rise.value }) {
         HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !pose.zoomed && compare == null && playing == null, key = { list.getOrNull(it)?.id ?: it }, pageSpacing = 14.dp) { p ->
@@ -232,7 +245,7 @@ private fun Viewer(list: List<MediaItem>, start: Int, loader: PhotoLoader, repo:
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         OrbButton(LrIcons.Info, "Información", { info = true })
-                        val before = remember(item.id) { beforeFile(context.filesDir, item.name) }
+                        val before = remember(item.id) { beforeFile(context, item.name) }
                         if (!item.isVideo && before.exists()) OrbButton(LrIcons.Sliders, "Antes y después", {
                             scope.launch {
                                 val a = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(before.path) }

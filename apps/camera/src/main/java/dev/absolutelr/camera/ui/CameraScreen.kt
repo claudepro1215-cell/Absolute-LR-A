@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -138,13 +139,15 @@ fun mp(v: Float) = if (v >= 20f) "${v.roundToInt()} MP" else String.format(Local
  */
 @Composable
 fun CameraChrome(
-    ui: CameraUi, set: CameraSettings, jobs: List<JobView>, progress: () -> Float?, thumb: ImageBitmap?, actions: CameraActions, turn: Float, roll: () -> Float?, assist: Assist?, viewfinder: @Composable () -> Unit,
+    ui: CameraUi, set: CameraSettings, jobs: List<JobView>, progress: () -> Float?, thumb: ImageBitmap?, actions: CameraActions, turn: Float, roll: () -> Float?, assist: Assist?, startQuick: Boolean = false,
+    viewfinder: @Composable () -> Unit,
 ) {
     val view = LocalView.current
-    var quick by remember { mutableStateOf(false) }
+    var quick by remember { mutableStateOf(startQuick) }
     val lean = rememberLean(turn)
     val tick: () -> Unit = remember(set.haptics) { { if (set.haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } }
-    LaunchedEffect(ui.mode) { quick = false }
+    var mode by remember { mutableStateOf(ui.mode) }
+    LaunchedEffect(ui.mode) { if (mode != ui.mode) { mode = ui.mode; quick = false } }
     BoxWithConstraints(Modifier.fillMaxSize().background(Hole.Void)) {
         val wide = !ui.mode.own && ui.mode == LrMode.VIDEO || (set.aspect == PhotoAspect.R16_9 && ui.mode.own)
         val top = if (wide) 0.dp else 88.dp
@@ -155,7 +158,7 @@ fun CameraChrome(
             Box(Modifier.align(Alignment.TopCenter).requiredHeight(h).requiredWidth(if (ui.mode.own) h * 3f / 4f else maxWidth)) { viewfinder() }
             Freeze(ui.frozen, ui.ready)
             assist?.overlay?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.None) }
-            Guides(set.grid, set.aspect == PhotoAspect.R1_1 && ui.mode.own, if (set.level && ui.mode != LrMode.VIDEO) roll else null)
+            Guides(set.grid, set.aspect == PhotoAspect.R1_1 && ui.mode.own, if (set.level && !ui.video.recording) roll else null, turn)
             Touch(ui, set, h, wide, actions, tick)
             Blink(ui.shots, ui.exposureMs)
             Corners(if (wide) 0.dp else 22.dp)
@@ -218,18 +221,22 @@ private fun Corners(radius: Dp) {
 }
 
 @Composable
-private fun Guides(grid: Boolean, square: Boolean, roll: (() -> Float?)?) {
+private fun Guides(grid: Boolean, square: Boolean, roll: (() -> Float?)?, turn: Float) {
+    // the level follows the phone: it is read on every frame while it is on
+    val now = remember { mutableStateOf<Float?>(null) }
+    val read by rememberUpdatedState(roll)
+    LaunchedEffect(roll != null) { if (roll == null) now.value = null else while (true) withFrameNanos { now.value = read?.invoke() } }
     Canvas(Modifier.fillMaxSize()) {
         if (square) { val b = (size.height - size.width) / 2; drawRect(Color(0xD9050609), size = androidx.compose.ui.geometry.Size(size.width, b)); drawRect(Color(0xD9050609), Offset(0f, size.height - b), androidx.compose.ui.geometry.Size(size.width, b)) }
         if (grid) {
             val c = Color(0x3DFFFFFF)
             for (i in 1..2) { drawLine(c, Offset(size.width * i / 3, 0f), Offset(size.width * i / 3, size.height), 1f); drawLine(c, Offset(0f, size.height * i / 3), Offset(size.width, size.height * i / 3), 1f) }
         }
-        val r = roll?.invoke() ?: return@Canvas
+        val r = now.value ?: return@Canvas
         if (abs(r) > 12f) return@Canvas
         val flat = abs(r) < 0.6f
         val c = Offset(size.width / 2, size.height / 2)
-        val a = r / 180f * PI.toFloat()
+        val a = (r + turn) / 180f * PI.toFloat()
         val l = size.width * 0.16f
         for (s in listOf(-1f, 1f)) {
             val from = size.width * 0.07f

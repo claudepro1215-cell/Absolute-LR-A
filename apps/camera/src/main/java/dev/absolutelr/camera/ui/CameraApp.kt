@@ -100,7 +100,7 @@ private fun Main(activity: CameraActivity, c: CameraController) {
     val progress: () -> Float? = remember { { c.queue.progress() } }
 
     // the camera streams only while its screen is visible
-    LaunchedEffect(page) { if (page == Page.CAMERA) c.show() else c.cover() }
+    LaunchedEffect(page) { activity.covered = page != Page.CAMERA; if (page == Page.CAMERA) c.show() else c.cover() }
     LaunchedEffect(Unit) { activity.shutterKeys.collect { at -> if (page == Page.CAMERA) c.shutter(at) } }
 
     val thumb by produceState<ImageBitmap?>(null, saved) {
@@ -146,7 +146,7 @@ private fun Main(activity: CameraActivity, c: CameraController) {
             var measuring by remember { mutableStateOf(false) }
             var neural by remember { mutableStateOf(NeuralEngine.stored(activity)) }
             SettingsScreen(
-                set, ui, neural, measuring, c.settings::update, { }, onMeasureAi = { measuring = true; scope.launch { neural = withContext(Dispatchers.Default) { NeuralEngine.measure(activity) }; measuring = false } },
+                set, ui, neural, measuring, c.settings::update, c::settingsNeedReopen, onMeasureAi = { measuring = true; scope.launch { neural = withContext(Dispatchers.Default) { NeuralEngine.measure(activity) }; measuring = false } },
                 onIntro = { page = Page.CAMERA; intro = true }, onDiagnostics = { page = Page.DIAGNOSTICS }, onExplore = { page = Page.EXPLORER }, onBack = { page = Page.CAMERA },
             )
         }

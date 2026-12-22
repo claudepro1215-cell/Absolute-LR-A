@@ -64,6 +64,8 @@ class CameraActivity : ComponentActivity(), SensorEventListener {
         // loading the native library takes some ms: it starts together with the camera, not before
         lifecycleScope.launch(Dispatchers.Default) { runCatching { FusionNative.cores() } }
         controller = CameraController(this, this, CameraSettingsStore(applicationContext))
+        // the camera starts opening before the first frame of the interface is drawn
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) controller.show()
         setContent { HoleTheme { CameraApp(this) } }
         // photos that a crash left half way are finished now, once the viewfinder is running
         lifecycleScope.launch(Dispatchers.IO) { delay(2500); val n = DevelopQueue.get(applicationContext).recover(); if (n > 0) controller.say(if (n == 1) "Terminando de revelar una foto que quedó pendiente" else "Terminando de revelar $n fotos que quedaron pendientes") }

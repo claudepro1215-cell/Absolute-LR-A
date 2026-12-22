@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Rect as PxRect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -43,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -178,7 +178,8 @@ private fun DrawScope.place(b: Bitmap, fitted: Size, scale: Float, offset: Offse
 fun Curtain(before: Bitmap, after: Bitmap, labels: Pair<String, String>, modifier: Modifier = Modifier) {
     val pose = remember { PhotoPose() }
     var split by remember { mutableFloatStateOf(0.5f) }
-    val open = remember { Animatable(0f) }
+    val still = LocalInspectionMode.current
+    val open = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { open.animateTo(1f, spring(0.7f, 120f)) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val box = with(LocalDensity.current) { Size(maxWidth.toPx(), maxHeight.toPx()) }

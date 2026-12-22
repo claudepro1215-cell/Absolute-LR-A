@@ -79,17 +79,16 @@ jobs:
             echo "LR_SIGNING=ci-cache-key"
           } >> "$GITHUB_ENV"
 
-      - name: RAW engine regression tests (host, ASan + UBSan)
+      # Known scenes go through the whole engine; address and undefined-behaviour sanitizers watch it.
+      - name: LR Fusion 2 tests (host, ASan + UBSan)
         id: rawtests
         shell: bash
-        run: |
-          python3 -m pip install --quiet --break-system-packages numpy scipy scikit-image 2>&1 | tail -2 || python3 -m pip install --quiet numpy scipy scikit-image
-          SAN=1 tools/raw-tests/run.sh 2>&1 | tee raw-tests.log
+        run: SAN=1 tools/fusion-lab/run.sh 2>&1 | tee fusion-tests.log
 
       - name: Unit tests + assemble all apps
         id: build
         shell: bash
-        run: gradle --no-daemon --console=plain testDebugUnitTest :core:media:test assembleDebug :apps:launcher:assembleRelease 2>&1 | tee build.log
+        run: gradle --no-daemon --console=plain testDebugUnitTest :core:media:test assembleDebug :apps:launcher:assembleRelease :apps:camera:assembleRelease 2>&1 | tee build.log
 
       - name: Save CI signing key
         if: steps.build.outcome == 'success' && env.LR_CI_KEY_NEW == 'true'
@@ -105,7 +104,7 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           {
             echo "signing: $LR_SIGNING (apksigner $(basename "$BT"))"
-            for apk in apps/*/build/outputs/apk/debug/*.apk apps/launcher/build/outputs/apk/release/*.apk; do
+            for apk in apps/*/build/outputs/apk/debug/*.apk apps/*/build/outputs/apk/release/*.apk; do
               out=$("$BT/apksigner" verify --print-certs "$apk") || { echo "INVALID SIGNATURE: $apk"; exit 1; }
               echo "== $(basename "$apk")"
               echo "$out" | grep -E "certificate (DN|SHA-256 digest)" | sort -u
@@ -121,13 +120,14 @@ jobs:
           cp apps/launcher/build/outputs/apk/release/launcher-release.apk "dist/LR-Launcher-ci${GITHUB_RUN_NUMBER}.apk"
           cp apps/center/build/outputs/apk/debug/center-debug.apk "dist/LR-Center-ci${GITHUB_RUN_NUMBER}.apk"
           cp apps/cameraprobe/build/outputs/apk/debug/cameraprobe-debug.apk "dist/LR-CameraProbe-ci${GITHUB_RUN_NUMBER}.apk"
-          cp apps/camera/build/outputs/apk/debug/camera-debug.apk "dist/LR-Camera-ci${GITHUB_RUN_NUMBER}.apk"
+          # LR Camera too: R8 and no debugging, or its measurements would not mean anything
+          cp apps/camera/build/outputs/apk/release/camera-release.apk "dist/LR-Camera-ci${GITHUB_RUN_NUMBER}.apk"
           ls -l dist
 
       - uses: actions/upload-artifact@v4
         if: steps.build.outcome == 'success'
         with:
-          name: lr-camera-debug-${{ github.run_number }}
+          name: lr-camera-${{ github.run_number }}
           path: dist/LR-Camera-ci*.apk
           if-no-files-found: error
 
@@ -183,25 +183,27 @@ jobs:
           gh release create latest-build dist/*.apk --prerelease --target "$GITHUB_SHA" \
             --title "Último build (#${GITHUB_RUN_NUMBER})" --notes-file notes.md
 
-      - name: Launcher screenshots for visual review (Paparazzi)
+      - name: Screenshots for visual review (Paparazzi)
         id: shots
         if: steps.build.outcome == 'success'
         continue-on-error: true
-        run: gradle --no-daemon --console=plain -Psnapshots :apps:launcher:recordPaparazziDebug 2>&1 | tee shots.log | tail -80
+        run: gradle --no-daemon --console=plain -Psnapshots --continue :apps:camera:recordPaparazziDebug :apps:launcher:recordPaparazziDebug 2>&1 | tee shots.log | tail -80
 
       # Screens go to their own pre-release (not the APK release): readable without Actions artifacts.
-      - name: Publish launcher screenshots
-        if: steps.build.outcome == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Publish screenshots
+        if: steps.build.outcome == 'success' && github.event_name != 'pull_request'
         continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          (cd apps/launcher/src/test/snapshots 2>/dev/null && zip -qr "$GITHUB_WORKSPACE/launcher-screens.zip" images) || true
-          zip -q launcher-screens.zip shots.log
+          for app in camera launcher; do
+            (cd "apps/$app/src/test/snapshots" 2>/dev/null && zip -qr "$GITHUB_WORKSPACE/$app-screens.zip" images) || true
+          done
+          zip -q shots-log.zip shots.log
           gh release delete screens --cleanup-tag -y 2>/dev/null || true
-          gh release create screens launcher-screens.zip --prerelease --target "$GITHUB_SHA" \
-            --title "Capturas del launcher (#${GITHUB_RUN_NUMBER})" --notes "Capturas generadas por Paparazzi para revisión visual."
+          gh release create screens *-screens.zip shots-log.zip --prerelease --target "$GITHUB_SHA" \
+            --title "Capturas de pantalla (#${GITHUB_RUN_NUMBER})" --notes "Pantallas reales dibujadas en el servidor (Paparazzi) para revisión visual. Las fotos y los datos que muestran son ejemplos."
 
       # Plain-text summary on a separate branch, readable without opening Actions.
       # Contains build output only (no secrets: GitHub masks them in logs anyway).
@@ -230,8 +232,8 @@ jobs:
             echo "tests: $total, failures: $failed"
             grep -E "BUILD (SUCCESSFUL|FAILED)" "$GITHUB_WORKSPACE/build.log" || true
             echo
-            echo "## RAW engine tests (${{ steps.rawtests.outcome }})"
-            grep -E "^(OK|FAIL) |pruebas|fallas|ERROR|runtime error" "$GITHUB_WORKSPACE/raw-tests.log" 2>/dev/null | head -40 || true
+            echo "## LR Fusion 2 tests (${{ steps.rawtests.outcome }})"
+            grep -E "^(OK|FAIL) |pruebas|fallas|ERROR|runtime error" "$GITHUB_WORKSPACE/fusion-tests.log" 2>/dev/null | head -80 || true
             echo
             echo "## Signatures"
             cat "$GITHUB_WORKSPACE/signing.txt" 2>/dev/null || echo "(not verified)"

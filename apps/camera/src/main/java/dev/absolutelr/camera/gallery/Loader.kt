@@ -19,6 +19,7 @@ class PhotoLoader(private val context: Context) {
     private val thumbs = object : LruCache<Long, Bitmap>(48 shl 20) { override fun sizeOf(k: Long, v: Bitmap) = v.allocationByteCount }
 
     fun cached(id: Long): Bitmap? = thumbs[id]
+    fun keep(id: Long, b: Bitmap) { thumbs.put(id, b) }
 
     suspend fun thumb(item: MediaItem, px: Int): Bitmap? = thumbs[item.id] ?: withContext(Dispatchers.IO) {
         runCatching { context.contentResolver.loadThumbnail(item.uri, Size(px, px), null) }.getOrNull()?.also { thumbs.put(item.id, it) }

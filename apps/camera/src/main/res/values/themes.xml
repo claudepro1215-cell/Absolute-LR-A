@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.LrCamera" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/hole_void</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <!-- Android's own start screen: the same black and the same ring as the first frame of the app -->
+        <item name="android:windowSplashScreenBackground">@color/hole_void</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_camera_hole</item>
     </style>
 </resources>

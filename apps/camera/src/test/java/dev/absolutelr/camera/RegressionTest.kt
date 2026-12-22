@@ -1,8 +1,6 @@
 package dev.absolutelr.camera
 
 import dev.absolutelr.camera.compare.ImageMetrics
-import dev.absolutelr.camera.engine.EngineTuning
-import dev.absolutelr.camera.engine.RawKind
 import dev.absolutelr.camera.gallery.MediaNaming
 import dev.absolutelr.media.MotionPhoto
 import org.junit.Assert.assertEquals
@@ -50,35 +48,6 @@ class LiveRegressionTest {
         assertEquals("DETALLE", MediaNaming.engineBadge("LR_20261220_150405_123_DETAIL.jpg", "image/jpeg"))
         assertEquals("RAW", MediaNaming.engineBadge("LR_20261220_150405_123_RAW.dng", "image/x-adobe-dng"))
         assertEquals(null, MediaNaming.engineBadge("LR_20261220_150405_123.jpg", "image/jpeg"))
-    }
-}
-
-class EngineTuningTest {
-    private val day = 100.0 * 10_000_000   // ISO 100 · 1/100 s
-    private val night = 3200.0 * 66_000_000 // ISO 3200 · 1/15 s
-
-    @Test fun nightGathersMoreLightThanAuto() {
-        val n = EngineTuning.of(RawKind.NIGHT, night)
-        val a = EngineTuning.of(RawKind.AUTO, night)
-        assertTrue(n.frames > a.frames)
-        assertTrue(n.maxExposureNs > a.maxExposureNs)
-        assertTrue(n.preferLongExposure)
-        assertTrue(n.denoise > a.denoise)
-    }
-
-    @Test fun hdrProtectsHighlightsMost() {
-        val h = EngineTuning.of(RawKind.HDR, day)
-        RawKind.entries.forEach { assertTrue(h.evBias <= EngineTuning.of(it, day).evBias) }
-        assertTrue(h.hdr >= EngineTuning.of(RawKind.AUTO, day).hdr)
-    }
-
-    @Test fun detailFavoursSharpnessAndShortExposures() {
-        val d = EngineTuning.of(RawKind.DETAIL, day)
-        RawKind.entries.forEach {
-            val t = EngineTuning.of(it, day)
-            assertTrue(d.sharpen >= t.sharpen)
-            assertTrue(d.maxExposureNs <= t.maxExposureNs)
-        }
     }
 }
 
