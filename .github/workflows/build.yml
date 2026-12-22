@@ -110,6 +110,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp emulator.log emu/ 2>/dev/null || true
+          cp apps/camera/build/outputs/mapping/release/mapping.txt emu/ 2>/dev/null || true
           zip -qr emulator.zip emu
           TAG=emulator-${{ matrix.api }}
           gh release delete $TAG --cleanup-tag -y 2>/dev/null || true

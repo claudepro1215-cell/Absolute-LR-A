@@ -45,6 +45,14 @@ class MediaWriter(private val context: Context) {
         }
     }
 
+    /** There is already a finished picture of this app with that name. */
+    fun exists(name: String): Boolean = runCatching {
+        resolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID),
+            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?", arrayOf(name, "$DIR/"), null,
+        )?.use { it.count > 0 } ?: false
+    }.getOrDefault(false)
+
     fun videoValues(name: String, takenMs: Long) = values(name, "video/mp4", takenMs, false)
 
     companion object { const val DIR = "DCIM/LR Camera"; const val DOWNLOADS = "Download/LR Camera" }

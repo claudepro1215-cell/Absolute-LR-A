@@ -569,6 +569,11 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     }
 
     private suspend fun raw(s: CameraUi, pressedNs: Long) {
+        queue.expect()
+        try { burst(s, pressedNs) } finally { queue.arrived() }
+    }
+
+    private suspend fun burst(s: CameraUi, pressedNs: Long) {
         val set = settings.current
         val stream = s.engine.raw ?: return
         val kind = s.mode.kind ?: ShotKind.AUTO

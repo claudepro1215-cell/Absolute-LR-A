@@ -26,7 +26,7 @@ class DevelopService : Service() {
             Log.w("LrDevelop", "foreground", e)
             stopSelf()
         }
-        if (DevelopQueue.get(this).pending == 0) stopSelf()
+        if (!DevelopQueue.get(this).busy) stopSelf()
         return START_NOT_STICKY
     }
 

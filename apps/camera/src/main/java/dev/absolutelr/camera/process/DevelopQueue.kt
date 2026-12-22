@@ -34,6 +34,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.min
 
 enum class JobPhase { WAITING, DEVELOPING, SAVING, DONE, FAILED }
@@ -96,6 +97,10 @@ class DevelopQueue private constructor(private val context: Context) {
     /** Also leave a piece of the RAW burst in Downloads, to study the photo on a computer. */
     @Volatile var wantSample = false
     val pending: Int get() = synchronized(waiting) { waiting.size } + (if (current != null) 1 else 0)
+    /** Shots whose frames are still being exposed. */
+    private val expected = AtomicInteger()
+    /** Something is going on that has to survive leaving the app. */
+    val busy: Boolean get() = expected.get() > 0 || pending > 0
 
     init {
         scope.launch(develop) { for (job in todo) run(job) }
@@ -124,6 +129,11 @@ class DevelopQueue private constructor(private val context: Context) {
 
     val canAccept: Boolean get() = pending < if (vault.usableSpace > MIN_DISK) 12 else 3
 
+    /** A photo begins. The service that keeps the app alive can only start while the app is on screen: it cannot wait for the frames. */
+    fun expect() { expected.incrementAndGet(); DevelopService.start(context) }
+    /** Its frames arrived (and were submitted) or it failed. */
+    fun arrived() { if (expected.decrementAndGet() <= 0 && pending == 0) DevelopService.stop(context) }
+
     // ------------------------------------------------------------------ in
 
     /** Takes ownership of [handle]. Returns at once. */
@@ -140,7 +150,7 @@ class DevelopQueue private constructor(private val context: Context) {
         synchronized(waiting) { waiting.addLast(job) }
         _jobs.update { it + JobView(job.spec.id, job.spec.title, JobPhase.WAITING, ai = job.spec.ai, recovered = job.recovered) }
         todo.trySend(job)
-        DevelopService.start(context)
+        if (expected.get() == 0) DevelopService.start(context)
     }
 
     private fun raw(id: String) = File(vault, "$id.raw")
@@ -181,6 +191,8 @@ class DevelopQueue private constructor(private val context: Context) {
             val s = runCatching { ShotSpec.fromJson(f.readText()) }.getOrNull()
             if (s == null || !raw(s.id).exists()) { forget(f.nameWithoutExtension); continue }
             if (s.id in known) continue
+            // the app died between saving the photo and forgetting its copy
+            if (writer.exists("${s.name}.jpg") || writer.exists(MotionPhoto.fileName(s.name))) { forget(s.id); continue }
             val job = Job(s, 0L, raw(s.id).length(), null, true)
             job.saved = true
             job.attempts = tries(s.id).takeIf { it.exists() }?.readText()?.toIntOrNull() ?: 0
@@ -226,13 +238,13 @@ class DevelopQueue private constructor(private val context: Context) {
         val id = job.spec.id
         phase(id, JobPhase.DEVELOPING)
         val t0 = SystemClock.elapsedRealtime()
-        var result: JobResult? = null
+        var done: Done? = null
         var why = "no se pudo revelar"
         try {
             for (attempt in job.attempts until MAX_TRIES) {
                 if (job.saved) runCatching { tries(id).writeText("${attempt + 1}") }  // if the process dies here, the next start knows
                 val r = attempt(job, attempt, t0)
-                if (r.isSuccess) { result = r.getOrNull(); break }
+                if (r.isSuccess) { done = r.getOrNull(); break }
                 why = r.exceptionOrNull()?.message ?: why
                 Log.w(TAG, "attempt $attempt of ${job.spec.name}: $why")
                 if (job.handle == 0L && !job.saved) break
@@ -240,25 +252,30 @@ class DevelopQueue private constructor(private val context: Context) {
         } catch (e: Throwable) {
             Log.e(TAG, "develop", e)
             why = e.message ?: e.javaClass.simpleName
-        } finally {
-            synchronized(job) { if (job.handle != 0L) { FusionNative.destroy(job.handle); job.handle = 0L } }
-            current = null
         }
-        if (result != null) {
-            scope.launch(io) { forget(id) }
+        if (done != null) {
             phase(id, JobPhase.DONE)
-            _results.tryEmit(result)
-        } else {
+            _results.tryEmit(done.result)
+            _jobs.update { l -> l.filterNot { it.id == id } }
+            done.after()  // the photo is already in the gallery: this can wait for nobody
+        }
+        synchronized(job) { if (job.handle != 0L) { FusionNative.destroy(job.handle); job.handle = 0L } }
+        current = null
+        if (done == null) {
             phase(id, JobPhase.FAILED)
             // three failures: keep the RAW, but do not try again on every start
             if (job.saved && (tries(id).takeIf { it.exists() }?.readText()?.toIntOrNull() ?: 0) >= MAX_TRIES) meta(id).renameTo(File(vault, "$id.dead"))
             _errors.tryEmit("Una foto no se pudo revelar ($why)." + if (job.saved) " Su RAW quedó guardado (Diagnóstico)." else "")
         }
         _jobs.update { l -> l.filterNot { it.id == id } }
-        if (pending == 0) { DevelopService.stop(context); NeuralEngine.release() }
+        if (!busy) DevelopService.stop(context)
+        if (pending == 0) NeuralEngine.release()
     }
 
-    private suspend fun attempt(job: Job, attempt: Int, t0: Long): Result<JobResult?> = runCatching {
+    /** A photo in the gallery, and what is left to do with its frames before letting them go. */
+    private class Done(val result: JobResult, val after: () -> Unit)
+
+    private suspend fun attempt(job: Job, attempt: Int, t0: Long): Result<Done> = runCatching {
         val spec = job.spec
         if (job.handle == 0L) {
             job.handle = ParcelFileDescriptor.open(raw(spec.id), ParcelFileDescriptor.MODE_READ_ONLY).use { FusionNative.load(it.fd) }
@@ -294,16 +311,19 @@ class DevelopQueue private constructor(private val context: Context) {
             val uri = writer.image(name, "image/jpeg", spec.takenMs) { o ->
                 if (clip != null) MotionPhoto.write(out.readBytes(), clip.mp4, o, clip.presentationUs) else out.inputStream().use { it.copyTo(o, 1 shl 18) }
             } ?: error("no se pudo guardar el archivo")
-            keepBefore(job, name)
+            // It is saved: from here on nothing can make it be developed again, which would leave it twice in the gallery
+            scope.launch(io) { forget(spec.id) }
             val st = EngineStats(stats)
             val seconds = (SystemClock.elapsedRealtime() - t0) / 1000f
             val about = describe(spec, st, seconds, attempt)
-            history.put(name, about)
-            val sampled = sample != null && writer.download("${spec.name}_muestra.zip", "application/zip") { o -> sample.zip(o, about) } != null
-            JobResult(
-                spec.id, name, uri, st, seconds, clip != null,
-                if (spec.live && clip == null) "Se guardó sin movimiento: el clip no estuvo listo" else if (sampled) "Muestra RAW en Descargas › LR Camera" else null,
-            )
+            runCatching { history.put(name, about) }.onFailure { Log.w(TAG, "history", it) }
+            val sampled = sample != null && runCatching { writer.download("${spec.name}_muestra.zip", "application/zip") { o -> sample.zip(o, about) } }.onFailure { Log.w(TAG, "sample", it) }.getOrNull() != null
+            Done(
+                JobResult(
+                    spec.id, name, uri, st, seconds, clip != null,
+                    if (spec.live && clip == null) "Se guardó sin movimiento: el clip no estuvo listo" else if (sampled) "Muestra RAW en Descargas › LR Camera" else null,
+                ),
+            ) { keepBefore(job, name) }
         } finally {
             out.delete()
             sample?.delete()

@@ -86,6 +86,18 @@ def raw_copy(name):
     sh(f"mkdir -p {d}; echo '{loop}' > {d}.sh; nohup sh {d}.sh > /dev/null 2>&1 &")
 
 
+def stacks(name, times=9, every=0.8):
+    """What the main thread is doing, several times in a row: on SIGQUIT Android writes the stacks of every thread of the app."""
+    sh('rm -f /data/anr/*')
+    for _ in range(times): sh(f'kill -3 $(pidof {PKG})'); time.sleep(every)
+    time.sleep(2)
+    out = []
+    for f in sorted(sh('ls /data/anr').split()):
+        m = re.search(r'"main" prio.*?\n\n', sh(f'cat /data/anr/{f}'), re.S)
+        out.append(f + '\n' + (m.group(0) if m else 'sin pila\n'))
+    open(os.path.join(OUT, name + '.txt'), 'w').write('\n'.join(out))
+
+
 def alive(what):
     if not sh(f'pidof {PKG}').strip():
         bad(f'la app se cerró durante: {what}')
@@ -230,13 +242,18 @@ if tap('Ajustes', wait=1.5):
             for _ in range(4):
                 sh('input keyevent 4'); time.sleep(1.5)
                 if find('Disparar'): break
-            shoot('muestra', 180); time.sleep(3); screen('muestra_aviso')
-            zips = [l for l in sh(f'ls -1 "{SAMPLES}" 2>/dev/null').split('\n') if l.endswith('.zip')]
+            shoot('muestra', 180)
+            for _ in range(30):
+                zips = [l for l in sh(f'ls -1 "{SAMPLES}" 2>/dev/null').split('\n') if l.endswith('.zip')]
+                if zips or not raw: break
+                time.sleep(2)
+            screen('muestra_aviso')
             note('Muestras RAW: ' + (', '.join(zips) or 'ninguna'))
             if raw and not zips: bad('la muestra RAW no se guardó')
 
 # ------------------------------------------------------------------------------------------------ interruptions and random touches
-sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(4)
+time.sleep(5)
+sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'am start -n {PKG}/.CameraActivity'); stacks('pilas_arranque'); time.sleep(4)
 for _ in range(4): sh('input keyevent 3'); time.sleep(1); sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(2)
 alive('salir y volver'); screen('despues_de_volver')
 p = find('Disparar')
@@ -254,6 +271,8 @@ open(os.path.join(OUT, 'logcat.txt'), 'w').write(log)
 # native ones at the end of theirs, cut to its last 15 letters.
 lines = log.split('\n')
 fatal = [l + ' ' + ' '.join(lines[i + 1:i + 3])[-160:] for i, l in enumerate(lines) if 'FATAL EXCEPTION' in l and PKG in ' '.join(lines[i:i + 3])]
+twice = [f for f in files() if ' (1)' in f]
+if twice: bad('fotos guardadas dos veces: ' + ', '.join(twice))
 fatal += [l for l in lines if ('Fatal signal' in l and f'({PKG[-15:]})' in l) or f'ANR in {PKG}' in l]
 for l in fatal[:10]: bad(l.strip()[:220])
 mine = [l for l in log.split('\n') if re.search(r' [WE] (Lr\w+|LrFusion)\s*:', l)]
@@ -262,6 +281,7 @@ note(f'Avisos de la app en el registro: {len(mine)}. Pantallas que no se pudiero
 note('Archivos guardados:\n' + sh(f'ls -l "{DIR}"'))
 adb('pull', DIR, os.path.join(OUT, 'fotos'), timeout=300)
 adb('pull', SAMPLES, os.path.join(OUT, 'muestras'), timeout=120)
+adb('pull', '/data/anr', os.path.join(OUT, 'anr'), timeout=120)
 adb('pull', f'/data/data/{PKG}/files', os.path.join(OUT, 'interno'), timeout=120)
 adb('pull', '/data/local/tmp/raf', os.path.join(OUT, 'rafagas'), timeout=300)
 open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\nPROBLEMAS: {len(problems)}\n' + '\n'.join(problems) + '\n')

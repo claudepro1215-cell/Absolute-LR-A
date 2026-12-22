@@ -228,11 +228,12 @@ class SensorExplorer(private val context: Context) {
             }
             if (!a.ok) delay(150)
         }
-        val r0 = Report("", out)
+        val best = Report("", out).native.maxOfOrNull { it.config.megapixels }
         sb.append("\n══ Resultado\n")
         sb.append(when {
-            r0.native.any { it.config.megapixels > 150 } -> "Se obtuvo una captura auténtica de 200 MP.\n"
-            r0.native.any { it.config.megapixels > 40 } -> "Se obtuvo una captura auténtica de 50 MP. 200 MP: no se consiguió.\n"
+            best != null && best > 150 -> "Se obtuvo una captura auténtica de 200 MP.\n"
+            best != null && best > 40 -> "Se obtuvo una captura auténtica de 50 MP. 200 MP: no se consiguió.\n"
+            best != null -> String.format(Locale.ROOT, "Se obtuvo una captura auténtica de %.0f MP. 50 y 200 MP: no se consiguieron.\n", best)
             out.any { it.ok } -> "La cámara entregó archivos grandes, pero ninguno demostró ser auténtico (ver arriba).\n"
             else -> "Este sistema no entrega a una app común nada por encima de la resolución normal.\n"
         })
