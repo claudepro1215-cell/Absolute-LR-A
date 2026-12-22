@@ -10,6 +10,7 @@ desde la que lo abrís.
 | APK | App |
 |---|---|
 | `LR-Launcher-ciN.apk` | LR Launcher |
+| `LR-Camera-ciN.apk` | LR Camera |
 | `LR-Center-ciN.apk` | LR Center |
 | `LR-CameraProbe-ciN.apk` | LR Camera Probe |
 
@@ -18,12 +19,19 @@ desde la que lo abrís.
 
 ## 2. Qué hace cada compilación (GitHub Actions)
 
-1. Tests unitarios de todos los módulos.
-2. `assembleDebug` de las tres apps.
-3. Verifica la firma de cada APK con `apksigner` y anota el certificado.
-4. Publica un artefacto por app y la pre-release "Último build".
-5. Escribe un resumen en la rama `ci-status` (`last-run.md`): resultado, errores,
-   número de tests y huella del certificado.
+Tres trabajos en paralelo:
+
+| Trabajo | Qué hace | Dónde deja el resultado |
+|---|---|---|
+| `build` | Tests unitarios, APK de todas las apps, verificación de la firma con `apksigner` y dibujo de las pantallas | Pre-release «Último build» (solo desde `main`), resumen en la rama `ci-status`, pantallas en la pre-release `screens` |
+| `engine` | Pruebas del motor de fotos, optimizado y con ASan + UBSan | Rama `ci-engine` |
+| `emulator` | Instala la cámara en un emulador con cámara sintética y recorre todos los modos, la galería y los ajustes | Pre-release `emulator` |
+
+Para correr uno solo: *Actions → build → Run workflow* y elegir `engine`, `emulator` o `build`.
+
+LR Camera y LR Launcher se publican en su versión **release** (optimizada con R8), firmadas con la misma clave de siempre.
+La cámara necesita el NDK 30 y CMake 3.22 (el CI los instala solo); ncnn se descarga ya compilado desde su proyecto oficial,
+en una versión fijada por su huella SHA-256.
 
 ## 3. Firma
 

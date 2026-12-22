@@ -1,5 +1,9 @@
 package dev.absolutelr.media
 
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+
 /**
  * How a photo was made, stored inside the photo itself (XMP, namespace lr:). The gallery shows it, and it says in plain
  * words when pixels come from multi-frame super-resolution or when a neural network took part.
@@ -30,21 +34,42 @@ data class ShotHistory(private val values: Map<String, String>) {
 
         private val ATTR = Regex("""\blr:(\w+)="([^"]*)"""")
 
-        /** Adds [h] to a JPEG made by somebody else (the phone's processor). Files that already carry XMP are left alone. */
-        fun embed(jpeg: ByteArray, h: ShotHistory): ByteArray {
-            if (!MotionPhoto.isJpeg(jpeg) || h.isEmpty) return jpeg
+        private const val XMP = "http://ns.adobe.com/xap/1.0/"
+
+        /** Where a metadata segment can go in a JPEG that starts with the first [n] bytes of [head]; -1 if it cannot or already has XMP. */
+        private fun place(head: ByteArray, n: Int): Int {
+            if (n < 4 || !MotionPhoto.isJpeg(head)) return -1
             var p = 2
-            while (p + 4 <= jpeg.size && (jpeg[p].toInt() and 0xFF) == 0xFF && (jpeg[p + 1].toInt() and 0xFF) in 0xE0..0xEF) {
-                val len = ((jpeg[p + 2].toInt() and 0xFF) shl 8) or (jpeg[p + 3].toInt() and 0xFF)
-                if (len < 2 || p + 2 + len > jpeg.size) return jpeg
-                if (String(jpeg, p + 4, minOf(28, len - 2), Charsets.ISO_8859_1).startsWith("http://ns.adobe.com/xap/1.0/")) return jpeg
+            while (p + 4 <= n && (head[p].toInt() and 0xFF) == 0xFF && (head[p + 1].toInt() and 0xFF) in 0xE0..0xEF) {
+                val len = ((head[p + 2].toInt() and 0xFF) shl 8) or (head[p + 3].toInt() and 0xFF)
+                if (len < 2 || p + 2 + len > n) return -1
+                if (String(head, p + 4, minOf(XMP.length, len - 2), Charsets.ISO_8859_1) == XMP) return -1
                 p += 2 + len
             }
-            val xmp = "http://ns.adobe.com/xap/1.0/\u0000<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" ${h.attributes()}/></rdf:RDF></x:xmpmeta>".toByteArray()
-            if (xmp.size > 65_000) return jpeg
-            val seg = byteArrayOf(-1, 0xE1.toByte(), ((xmp.size + 2) shr 8).toByte(), (xmp.size + 2).toByte())
-            return jpeg.copyOfRange(0, p) + seg + xmp + jpeg.copyOfRange(p, jpeg.size)
+            return p
         }
+
+        private fun segment(h: ShotHistory): ByteArray? {
+            val xmp = "$XMP\u0000<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" ${h.attributes()}/></rdf:RDF></x:xmpmeta>".toByteArray()
+            if (xmp.size > 65_000) return null
+            return byteArrayOf(-1, 0xE1.toByte(), ((xmp.size + 2) shr 8).toByte(), (xmp.size + 2).toByte()) + xmp
+        }
+
+        /**
+         * Copies a JPEG made by somebody else (the phone's processor) adding [h] to it. Files that already carry XMP are
+         * copied as they are. From stream to stream: a picture of 200 MP can take more than 100 MB, too much for an app's memory.
+         */
+        fun embed(src: InputStream, out: OutputStream, h: ShotHistory) {
+            val head = ByteArray(1 shl 18)
+            var n = 0
+            while (n < head.size) { val r = src.read(head, n, head.size - n); if (r < 0) break; n += r }
+            val seg = if (h.isEmpty) null else segment(h)
+            val p = if (seg == null) -1 else place(head, n)
+            if (p < 0 || seg == null) out.write(head, 0, n) else { out.write(head, 0, p); out.write(seg); out.write(head, p, n - p) }
+            src.copyTo(out, 1 shl 18)
+        }
+
+        fun embed(jpeg: ByteArray, h: ShotHistory): ByteArray = ByteArrayOutputStream(jpeg.size + 4096).also { embed(jpeg.inputStream(), it, h) }.toByteArray()
 
         fun parse(xmp: String): ShotHistory = ShotHistory(if (NS !in xmp) emptyMap() else ATTR.findAll(xmp).associate { it.groupValues[1] to unescape(it.groupValues[2]) })
 

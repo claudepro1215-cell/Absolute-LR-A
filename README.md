@@ -7,19 +7,23 @@ Todo corre como apps normales: **no hace falta root ni flashear nada** para prob
 
 | Módulo | Qué es | Estado |
 |---|---|---|
-| `core/designsystem` | LR Design System: tokens, tipografía, motion, componentes Compose | v0.1 |
-| `core/sysinfo` | Lectura de métricas del sistema con su procedencia (medido / estimado / no disponible) | v0.1 |
-| `core/media` | JVM puro: formato Motion Photo y veredicto de 200 MP | v0.1, probado |
-| `apps/launcher` | LR Launcher: inicio con dock y carpetas, cajón A–Z con índice, búsqueda, íconos LR, personalización | v0.2 |
-| `apps/center` | LR Center: estado general, indicadores, tendencias, térmico, batería, CPU/GPU, memoria, pantalla | v0.2 |
-| `apps/cameraprobe` | LR Camera Probe: cámaras, modos de resolución, claves de vendor y códecs | v0.2, herramienta |
+| `apps/camera` | **LR Camera**: motor RAW propio (LR Fusion 2), Live Photos, video hasta lo que dé la cámara, galería y diagnóstico | 1.0, falta validar en el teléfono |
+| `apps/launcher` | LR Launcher: inicio, cajón, widgets, personalización, accesos a Center y Gaming | 1.2 |
+| `apps/center` | LR Center: estado general, tendencias, térmico, batería, memoria | 0.2 |
+| `apps/cameraprobe` | LR Camera Probe: inventario de lo que publican las cámaras | 0.2; reemplazado por el explorador de LR Camera |
+| `core/designsystem` | LR Design System: tokens, tipografía, movimiento, componentes Compose | en uso |
+| `core/media` | JVM puro: Motion Photo, EXIF, historial dentro del JPEG | en uso, probado |
+| `core/sysinfo` | Métricas del sistema con su procedencia (medido / estimado / no disponible) | en uso |
+| `tools/fusion-lab` | Laboratorio del motor de fotos: simulador, pruebas, entrenamiento de LRNet | en cada CI |
+| `tools/emulator` | Usa la cámara real en un emulador, como una persona | en cada CI |
 
 - Cómo compilar e instalar: [`docs/BUILD.md`](docs/BUILD.md)
 - Arquitectura y decisiones: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Sistema de diseño: [`docs/DESIGN.md`](docs/DESIGN.md)
 - Investigación técnica y fuentes: [`docs/RESEARCH.md`](docs/RESEARCH.md)
-- LR Camera (matriz de compatibilidad y arquitectura): [`docs/CAMERA.md`](docs/CAMERA.md)
+- LR Camera, arquitectura y decisiones: [`docs/CAMERA.md`](docs/CAMERA.md)
+- LR Camera, calidad: causas y mediciones: [`docs/CAMERA-QUALITY.md`](docs/CAMERA-QUALITY.md)
 - Problemas, límites y próximos pasos: [`docs/ISSUES.md`](docs/ISSUES.md)
 
-Toolchain: Gradle 8.9, AGP 8.7.3, Kotlin 2.0.21, compileSdk 35, minSdk 33, JDK 17
+Toolchain: Gradle 8.9, AGP 8.7.3, Kotlin 2.0.21, compileSdk 35, minSdk 33, JDK 17, NDK 30, CMake 3.22
 (mismas versiones base que FrameGen Lab).

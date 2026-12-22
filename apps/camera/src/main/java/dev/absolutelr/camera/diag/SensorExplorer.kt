@@ -31,6 +31,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.util.Locale
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
@@ -265,30 +267,35 @@ class SensorExplorer(private val context: Context) {
         var verdict: Authenticity.Result? = null
         var detail = ""
         val why = capture(h, 97, 0) { image, _ ->
-            val (real, luma, side) = measure(image)
+            val file = if (image.format == ImageFormat.JPEG) spill(image) else null
+            val (real, luma, side) = measure(image, file)
             detail = String.format(Locale.ROOT, "entregó %d×%d (%.1f MP), %.1f MB", real.width, real.height, mp(real) / 1e6, image.planes.sumOf { it.buffer.remaining() } / 1e6)
             if (luma != null) verdict = Authenticity.analyse(luma, side, side)
-            if (image.format == ImageFormat.JPEG && mp(real) > 30_000_000L) {
-                val b = image.planes[0].buffer.duplicate()
-                val bytes = ByteArray(b.remaining()).also { b.get(it) }
-                MediaWriter(context).image("LR_PRUEBA_${(mp(real) / 1_000_000)}MP_${System.currentTimeMillis()}.jpg", "image/jpeg", System.currentTimeMillis()) { it.write(bytes) }
-                detail += ", guardada en la galería"
+            if (file != null && mp(real) > 30_000_000L) {
+                val saved = MediaWriter(context).image("LR_PRUEBA_${(mp(real) / 1_000_000)}MP_${System.currentTimeMillis()}.jpg", "image/jpeg", System.currentTimeMillis()) { o -> file.inputStream().use { it.copyTo(o, 1 shl 18) } }
+                if (saved != null) detail += ", guardada en la galería"
             }
+            file?.delete()
         }
         return Attempt(h, why == null, why ?: detail, verdict, SystemClock.elapsedRealtime() - t0)
     }
 
+    /** The encoded picture in a temporary file, straight from the camera's buffer: 200 MP can be more than 100 MB, and an app has 256 MB of heap. */
+    fun spill(image: Image): File {
+        val f = File(context.cacheDir, "highres.jpg")
+        FileOutputStream(f).use { o -> val b = image.planes[0].buffer.duplicate(); while (b.hasRemaining()) o.channel.write(b) }
+        return f
+    }
+
     /** Real size of what arrived and the luminance of its centre at 100 %. */
-    private fun measure(image: Image): Triple<Size, FloatArray?, Int> {
+    private fun measure(image: Image, file: File?): Triple<Size, FloatArray?, Int> {
         val side = 768
-        if (image.format == ImageFormat.JPEG) {
-            val b = image.planes[0].buffer.duplicate()
-            val bytes = ByteArray(b.remaining()).also { b.get(it) }
+        if (file != null) {
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+            BitmapFactory.decodeFile(file.path, o)
             val s = Size(o.outWidth, o.outHeight)
             if (s.width < side || s.height < side) return Triple(s, null, 0)
-            val dec = BitmapRegionDecoder.newInstance(bytes, 0, bytes.size)
+            val dec = BitmapRegionDecoder.newInstance(file.path)
             val x = (s.width - side) / 2
             val y = (s.height - side) / 2
             val bmp: Bitmap = dec.decodeRegion(Rect(x, y, x + side, y + side), BitmapFactory.Options())

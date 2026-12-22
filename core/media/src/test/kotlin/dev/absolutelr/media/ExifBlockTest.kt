@@ -1,5 +1,6 @@
 package dev.absolutelr.media
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -102,5 +103,22 @@ class ExifBlockTest {
         assertTrue(hdr.ultraHdr); assertEquals("HDR", hdr.history["Mode"])
         assertTrue(PhotoTraits.read(jpeg(MotionPhoto.buildXmp(1000)))!!.motion)
         assertNull(PhotoTraits.read(ByteArray(50)))
+    }
+
+    @Test
+    fun `un archivo mas grande que el bufer se copia entero con su historial`() {
+        val body = ByteArray(900_000) { (it * 31 + it / 977).toByte() }
+        val exif = byteArrayOf(-1, 0xE1.toByte(), 0, 10, 'E'.code.toByte(), 'x'.code.toByte(), 'i'.code.toByte(), 'f'.code.toByte(), 0, 0, 1, 2)
+        val sos = byteArrayOf(-1, 0xDA.toByte(), 0, 2)
+        val src = byteArrayOf(-1, 0xD8.toByte()) + exif + sos + body
+        val out = java.io.ByteArrayOutputStream()
+        ShotHistory.embed(src.inputStream(), out, ShotHistory(mapOf(ShotHistory.RESOLUTION to "nativa 16320×12240")))
+        val r = out.toByteArray()
+        assertArrayEquals("lo de antes del historial queda igual", src.copyOfRange(0, 2 + exif.size), r.copyOfRange(0, 2 + exif.size))
+        assertArrayEquals("y todo lo de después también", src.copyOfRange(2 + exif.size, src.size), r.copyOfRange(r.size - (src.size - 2 - exif.size), r.size))
+        assertEquals("nativa 16320×12240", PhotoTraits.read(r.copyOf(1 shl 18))!!.history[ShotHistory.RESOLUTION])
+        val same = java.io.ByteArrayOutputStream()
+        ShotHistory.embed(src.inputStream(), same, ShotHistory(emptyMap()))
+        assertArrayEquals("sin historial es una copia", src, same.toByteArray())
     }
 }

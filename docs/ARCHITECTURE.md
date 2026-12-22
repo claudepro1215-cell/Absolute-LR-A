@@ -5,6 +5,7 @@
 ```
 apps/launcher ──► core/designsystem
 apps/center ────► core/designsystem, core/sysinfo
+apps/camera ────► core/designsystem, core/media, ncnn (nativo)
 apps/cameraprobe ► core/designsystem, core/media
 core/sysinfo ───► (nada: Android SDK puro)
 core/media ─────► (nada: Kotlin/JVM puro, sin Android)
@@ -73,11 +74,5 @@ FrameGen Lab se integra como módulo aparte y opcional; si falla, no arrastra al
 
 ## LR Camera
 
-Ver `CAMERA.md` (matriz de compatibilidad, caminos a 200 MP y arquitectura).
-
-## LR Camera: método
-
-1. **Camera Probe** (incluido): inventario de lo que el HAL expone a una app común.
-2. Comparar el reporte de HyperOS con el de LineageOS 24.0.
-3. Recién con eso, prototipo Camera2: captura con ZSL + buffer circular de video para
-   Motion Photo (JPEG + MP4 con metadatos XMP, formato que Google Fotos reproduce).
+Ver [`CAMERA.md`](CAMERA.md) (arquitectura, decisiones, 50 y 200 MP) y [`CAMERA-QUALITY.md`](CAMERA-QUALITY.md)
+(mediciones). `apps/camera` depende de `core/designsystem` y `core/media`.

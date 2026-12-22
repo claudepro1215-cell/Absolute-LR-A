@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -656,14 +657,18 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         change {
             engine.close()
             _ui.update { it.copy(ready = false, frozen = still) }
-            var bytes: ByteArray? = null
-            val why = withContext(Dispatchers.Default) {
-                explorer.capture(h, 98, rot) { img, _ -> bytes = img.planes[0].buffer.let { b -> ByteArray(b.remaining()).also { b.get(it) } } }
+            var file: File? = null
+            val why = withContext(Dispatchers.Default) { explorer.capture(h, 98, rot) { img, _ -> file = explorer.spill(img) } }
+            val f = file
+            if (why != null || f == null) say("La captura de ${h.megapixels.roundToInt()} MP falló: ${why ?: "sin datos"}", true)
+            else withContext(Dispatchers.IO) {
+                val history = ShotHistory(linkedMapOf(ShotHistory.ENGINE to "Procesador del teléfono", ShotHistory.MODE to "${h.megapixels.roundToInt()} MP",
+                    ShotHistory.RESOLUTION to "nativa ${h.width}×${h.height}, comprobada en este teléfono"))
+                val name = "LR_${stamp(System.currentTimeMillis())}_${h.megapixels.roundToInt()}MP.jpg"
+                val uri = writer.image(name, "image/jpeg", System.currentTimeMillis()) { o -> f.inputStream().use { ShotHistory.embed(it, o, history) } }
+                f.delete()
+                if (uri != null) lastSaved.value = uri else say("No se pudo guardar la foto.", true)
             }
-            val b = bytes
-            if (why != null || b == null) say("La captura de ${h.megapixels.roundToInt()} MP falló: ${why ?: "sin datos"}", true)
-            else save(b, "LR_${stamp(System.currentTimeMillis())}_${h.megapixels.roundToInt()}MP", null, ShotHistory(linkedMapOf(ShotHistory.ENGINE to "Procesador del teléfono", ShotHistory.MODE to "${h.megapixels.roundToInt()} MP",
-                ShotHistory.RESOLUTION to "nativa ${h.width}×${h.height}, comprobada en este teléfono")))
             open()
         }
     }
