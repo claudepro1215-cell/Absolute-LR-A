@@ -86,7 +86,7 @@ def raw_copy(name):
     sh(f"mkdir -p {d}; echo '{loop}' > {d}.sh; nohup sh {d}.sh > /dev/null 2>&1 &")
 
 
-def stacks(name, times=9, every=0.8):
+def stacks(name, times=5, every=1.5):
     """What the main thread is doing, several times in a row: on SIGQUIT Android writes the stacks of every thread of the app."""
     sh('rm -f /data/anr/*')
     for _ in range(times): sh(f'kill -3 $(pidof {PKG})'); time.sleep(every)
@@ -129,9 +129,14 @@ def shoot(name, seconds=120, count=1):
     return new
 
 
-def task(button, name, tries):
+def task(button, name, tries, option=False):
     """One of the long tasks of the diagnostics screen: start it, wait for its report, share it and come back."""
-    if not (tap(button, wait=1.5) and tap('Empezar', wait=2)): return
+    if not tap(button, wait=1.5): return
+    if option:
+        sw = [n for n in nodes() if n.get('checkable') == 'true']
+        if sw: x, y, _b = centre(sw[0]); sh(f'input tap {x} {y}'); time.sleep(1)
+        else: bad(f'{name}: no está su opción')
+    if not tap('Empezar', wait=2): return
     for _ in range(tries):
         if find('Compartir'): break
         if not sh(f'pidof {PKG}').strip(): break
@@ -185,7 +190,7 @@ time.sleep(0.5); screen('inicio_a'); time.sleep(0.4); screen('inicio_b'); time.s
 alive('inicio'); screen('camara')
 labels = sorted({n.get('content-desc') or n.get('text') for n in nodes()} - {''})
 note('En pantalla: ' + ', '.join(labels))
-raw = 'Procesado por el sistema' not in labels   # newer emulator images have a camera without RAW
+raw = 'Procesado por el sistema' not in labels   # not every emulated camera offers it
 note('RAW: ' + ('sí' if raw else 'no, la cámara de este emulador no lo ofrece'))
 
 # ------------------------------------------------------------------------------------------------ every mode
@@ -233,7 +238,7 @@ if tap('Ajustes', wait=1.5):
     if tap('Diagnóstico', wait=3):
         screen('diagnostico')
         task('Explorar sensor', 'explorador', 100)
-        task('Medir todo', 'banco', 240)
+        task('Medir todo', 'banco', 330, option=True)
         # a piece of the RAW burst for studying a photo on a computer
         sw = [n for n in nodes() if n.get('checkable') == 'true']
         if not sw: bad('Diagnóstico: no está el interruptor de las muestras RAW'); screen('falta_muestras')
@@ -252,6 +257,23 @@ if tap('Ajustes', wait=1.5):
             if raw and not zips: bad('la muestra RAW no se guardó')
 
 # ------------------------------------------------------------------------------------------------ interruptions and random touches
+# the app dies while a photo is being developed: the next start has to finish it, once
+had, p = set(files()), find('Disparar')
+if raw and p:
+    sh(f'input tap {p[0]} {p[1]}')
+    for _ in range(60):
+        if '.json' in sh(f'ls /data/data/{PKG}/files/vault'): break
+        time.sleep(0.4)
+    else: bad('rescate: la copia de resguardo no apareció')
+    sh(f'am force-stop {PKG}'); time.sleep(1)
+    if set(files()) - had: note('rescate: la foto terminó antes de cortar la app')
+    sh(f'am start -n {PKG}/.CameraActivity'); t = time.time()
+    while time.time() - t < 240 and not set(files()) - had: time.sleep(2)
+    time.sleep(12)
+    new = sorted(set(files()) - had)
+    note(f'rescate: {", ".join(new) or "nada"} ({time.time() - t:.0f} s)')
+    if len(new) != 1: bad(f'rescate: {len(new)} fotos en lugar de 1')
+    alive('rescate'); screen('rescate')
 time.sleep(5)
 sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'am start -n {PKG}/.CameraActivity'); stacks('pilas_arranque'); time.sleep(4)
 for _ in range(4): sh('input keyevent 3'); time.sleep(1); sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(2)
@@ -273,7 +295,18 @@ lines = log.split('\n')
 fatal = [l + ' ' + ' '.join(lines[i + 1:i + 3])[-160:] for i, l in enumerate(lines) if 'FATAL EXCEPTION' in l and PKG in ' '.join(lines[i:i + 3])]
 twice = [f for f in files() if ' (1)' in f]
 if twice: bad('fotos guardadas dos veces: ' + ', '.join(twice))
-fatal += [l for l in lines if ('Fatal signal' in l and f'({PKG[-15:]})' in l) or f'ANR in {PKG}' in l]
+fatal += [l for l in lines if 'Fatal signal' in l and f'({PKG[-15:]})' in l]
+# An ANR counts unless the main thread was only waiting for the drawing: the emulator's GPU is this machine's processor, and
+# the first frames can take it several seconds. The system leaves the stacks of each one.
+anrs = [l for l in lines if f'ANR in {PKG}' in l]
+mains = []
+for f in sh('ls /data/anr').split():
+    if not f.startswith('anr_'): continue
+    m = re.search(r'Cmd line: ' + re.escape(PKG) + r'\b.*?("main" prio.*?)\n\n', sh(f'cat /data/anr/{f}'), re.S)
+    if m: mains.append(m.group(1))
+open(os.path.join(OUT, 'anr_principal.txt'), 'w').write('\n\n'.join(mains))
+if anrs and len(mains) >= len(anrs) and all('nSyncAndDrawFrame' in m for m in mains): note(f'{len(anrs)} aviso(s) de «no responde» esperando a la GPU emulada: no cuentan')
+else: fatal += anrs
 for l in fatal[:10]: bad(l.strip()[:220])
 mine = [l for l in log.split('\n') if re.search(r' [WE] (Lr\w+|LrFusion)\s*:', l)]
 open(os.path.join(OUT, 'avisos_app.txt'), 'w').write('\n'.join(mine))

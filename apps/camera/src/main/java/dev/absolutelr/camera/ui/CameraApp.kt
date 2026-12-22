@@ -170,12 +170,14 @@ private fun Main(activity: CameraActivity, c: CameraController) {
         Layer(page == Page.BENCH) {
             var running by remember { mutableStateOf(false) }
             var line by remember { mutableStateOf("") }
-            var text by remember { mutableStateOf<String?>(null) }
+            var text by remember { mutableStateOf(Bench.last(activity)) }
+            var long by remember { mutableStateOf(false) }
             TaskScreen(
-                "Banco de pruebas", "Mide en este teléfono el inicio, el visor, el enfoque, el disparo, el revelado y la IA. Tarda cerca de un minuto y no guarda fotos. Apuntá a una escena con detalle.",
+                "Banco de pruebas", "Mide en este teléfono el inicio, el visor, el enfoque, el disparo, el video, el revelado y la IA. Tarda cerca de dos minutos y no guarda fotos ni videos. Apuntá a una escena con detalle.",
                 running, line, text, "Empezar",
-                onStart = { running = true; scope.launch { c.show(); delay(1500); text = runCatching { Bench(activity, c).run { l -> line = l } }.getOrElse { "La medición se interrumpió: ${it.message}" }; c.cover(); running = false } },
+                onStart = { running = true; scope.launch { c.show(); delay(1500); text = runCatching { Bench(activity, c).run(long) { l -> line = l } }.getOrElse { "La medición se interrumpió: ${it.message}" }; c.cover(); running = false } },
                 onShare = { text?.let { share(activity, it) } }, onBack = { page = Page.DIAGNOSTICS },
+                option = "Prueba de resistencia" to "Suma 20 fotos seguidas para saber cuánto tarda la última, cuánto se calienta y cuánta batería gasta. Con el cargador desconectado; unos minutos más", optionOn = long, onOption = { long = it },
             )
         }
         if (intro) Intro({ shutterAt[0] }, { intro = false; c.settings.introSeen = true })
@@ -206,7 +208,7 @@ private fun Diagnostics(activity: CameraActivity, c: CameraController, onExplore
     val set by c.settings.settings.collectAsStateWithLifecycle()
     DiagnosticsScreen(
         groups, failed, set.rawSample, { on -> c.settings.update { it.copy(rawSample = on) } }, onExplore, onBench,
-        onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + (c.explorer.lastReport?.let { "\n\n$it" } ?: "")) },
+        onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + listOfNotNull(Bench.last(activity), c.explorer.lastReport).joinToString("") { "\n\n$it" }) },
         onRetry = { c.queue.retryFailed() }, onDiscard = { c.queue.discardFailed() }, onBack = onBack,
     )
 }

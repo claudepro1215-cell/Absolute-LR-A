@@ -314,11 +314,24 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             _ui.update { it.copy(onCameraX = false, videoModes = modes) }
             val r = recorder ?: VideoEngine(context).also { e -> recorder = e; e.onSaved = { u, why -> scope.launch { videoSaved(u, why) } }; e.onLost = { why -> scope.launch { lost(why) } } }
             r.setRotation(rotation)
-            try { r.start(lens, modes, settings.current) { viewfinder.surface(it) { visible } }; return r } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: ViewfinderGone) { throw e } catch (e: Exception) {
+            try { r.start(lens, modes, videoTrial ?: settings.current) { viewfinder.surface(it) { visible } }; return r } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: ViewfinderGone) { throw e } catch (e: Exception) {
                 if (!visible) throw e
                 Log.e(TAG, "own recorder", e); r.close() }
         }
         return openCameraX(s, CameraXBackend.Use.VIDEO)
+    }
+
+    /** Set only by the test bench: how to open the recorder instead of the user's settings, which stay as they are. */
+    private var videoTrial: CameraSettings? = null
+
+    /** For the test bench: in video mode, opens the recorder as [set] says and waits for its first frame. Nothing is recorded. */
+    suspend fun tryVideo(set: CameraSettings?): Boolean {
+        val s = _ui.value
+        if (s.mode != LrMode.VIDEO || s.video.recording) return false
+        videoTrial = set
+        if (set == null) return true
+        change { open() }
+        return _ui.value.ready && !_ui.value.onCameraX
     }
 
     private suspend fun openCameraX(s: CameraUi, use: CameraXBackend.Use): VideoBackend {
@@ -362,7 +375,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             val still = freeze()
             _ui.update { before(it).copy(ready = false, frozen = still, focus = null) }
             change { open() }
-            Perf.modeMs.add((SystemClock.elapsedRealtime() - t0).toFloat())
+            Perf.switchMs.add((SystemClock.elapsedRealtime() - t0).toFloat())
         }
     }
 
@@ -379,12 +392,10 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         countdown?.cancel()
         if (s.mode.own && m.own && s.ready) {
             // same session, same stream: nothing to restart
-            val t0 = SystemClock.elapsedRealtime()
             _ui.update { it.copy(mode = m, countdown = null, autoNight = false) }
             engine.setPro(s.pro.takeIf { m == LrMode.PRO })
             if (s.mode == LrMode.LIVE) engine.setLive(false)
             if (m == LrMode.LIVE && !engine.setLive(true)) say("Esta cámara no permite grabar el movimiento: la foto sale sin él")
-            Perf.modeMs.add((SystemClock.elapsedRealtime() - t0).toFloat())
         } else {
             swap { it.copy(mode = m, countdown = null, autoNight = false) }
         }

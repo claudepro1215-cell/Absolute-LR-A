@@ -25,7 +25,7 @@ Tres trabajos en paralelo:
 |---|---|---|
 | `build` | Tests unitarios, APK de todas las apps, verificación de la firma con `apksigner` y dibujo de las pantallas | Pre-release «Último build» (solo desde `main`), resumen en la rama `ci-status`, pantallas en la pre-release `screens` |
 | `engine` | Pruebas del motor de fotos, optimizado y con ASan + UBSan | Rama `ci-engine` |
-| `emulator` | Instala la cámara en un emulador con cámara sintética y recorre todos los modos, la galería y los ajustes. Android 13 (su cámara emulada publica RAW) y Android 15 (reglas actuales del sistema, cámara sin RAW) | Pre-releases `emulator-33` y `emulator-35` |
+| `emulator` | Instala la cámara en un emulador con cámara sintética y recorre todos los modos, la galería y los ajustes. Android 13 y Android 15 (las reglas actuales del sistema); las cámaras emuladas de los dos publican RAW | Pre-releases `emulator-33` y `emulator-35` |
 
 Para correr uno solo: *Actions → build → Run workflow* y elegir `engine`, `emulator` o `build`.
 

@@ -1,0 +1,11 @@
+# Baseline profile for LR Camera: the code that runs from the touch on the icon to the first frame of the viewfinder, and
+# while the interface moves, is compiled ahead of time (profileinstaller) instead of being interpreted in the first starts.
+HSPLdev/absolutelr/camera/**->**(**)**
+Ldev/absolutelr/camera/**;
+HSPLdev/absolutelr/design/**->**(**)**
+Ldev/absolutelr/design/**;
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/**->**(**)**
+HSPLandroidx/compose/foundation/**->**(**)**
+HSPLandroidx/compose/animation/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**

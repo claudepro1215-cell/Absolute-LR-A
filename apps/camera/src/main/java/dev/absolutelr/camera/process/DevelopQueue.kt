@@ -257,7 +257,7 @@ class DevelopQueue private constructor(private val context: Context) {
             phase(id, JobPhase.DONE)
             _results.tryEmit(done.result)
             _jobs.update { l -> l.filterNot { it.id == id } }
-            done.after()  // the photo is already in the gallery: this can wait for nobody
+            runCatching { done.after() }.onFailure { Log.w(TAG, "after", it) }  // the photo is already in the gallery: whatever happens here cannot hurt it
         }
         synchronized(job) { if (job.handle != 0L) { FusionNative.destroy(job.handle); job.handle = 0L } }
         current = null

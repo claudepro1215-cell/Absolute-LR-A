@@ -65,8 +65,8 @@ jobs:
     if: github.event_name != 'pull_request' && (inputs.only == '' || inputs.only == 'emulator')
     runs-on: ubuntu-latest
     timeout-minutes: 80
-    # 33: its emulated cameras publish RAW and manual control, like the phone's.
-    # 35: the current rules of Android (background work, full-screen windows) and a camera without RAW.
+    # 33 and 35: their emulated cameras publish RAW and manual control, like the phone's. 35 adds the current rules of
+    # Android (background work, full-screen windows).
     strategy:
       fail-fast: false
       matrix:

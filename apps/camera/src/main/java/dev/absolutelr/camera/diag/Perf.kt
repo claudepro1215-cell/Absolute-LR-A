@@ -19,7 +19,8 @@ object Perf {
     @Volatile var coldStartMs: Long? = null
     /** ms from asking for the camera to its first frame. */
     val openMs = Samples()
-    val modeMs = Samples()
+    /** ms to reach a mode that needs another camera session (video, portrait, the other camera). The photo modes share one, so there is nothing to time. */
+    val switchMs = Samples()
     /** Middle of the exposure minus the touch, ms (negative: the photo is from before the touch). */
     val lagMs = Samples()
     /** Touch → camera free for the next photo. */
@@ -63,7 +64,7 @@ class Health(private val context: Context) {
     private var lastCpu = 0L
     private var lastAt = 0L
 
-    data class Now(val pssMb: Int, val nativeMb: Int, val availableMb: Long, val cpuPct: Float?, val batteryC: Float?, val thermal: Int, val headroom: Float?, val currentMa: Int?, val batteryPct: Int?) {
+    data class Now(val pssMb: Int, val nativeMb: Int, val availableMb: Long, val cpuPct: Float?, val batteryC: Float?, val thermal: Int, val headroom: Float?, val currentMa: Int?, val batteryPct: Int?, val chargeMah: Float? = null) {
         val thermalLabel: String
             get() = when (thermal) {
                 PowerManager.THERMAL_STATUS_NONE -> "normal"; PowerManager.THERMAL_STATUS_LIGHT -> "tibio"; PowerManager.THERMAL_STATUS_MODERATE -> "caliente"
@@ -88,6 +89,7 @@ class Health(private val context: Context) {
             pssMb = (mem?.totalPss ?: 0) / 1024, nativeMb = (Debug.getNativeHeapAllocatedSize() shr 20).toInt(), availableMb = info.availMem shr 20, cpuPct = pct,
             batteryC = bat?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)?.takeIf { it > 0 }?.div(10f), thermal = power.currentThermalStatus,
             headroom = power.getThermalHeadroom(10).takeIf { !it.isNaN() && it > 0f }, currentMa = ma, batteryPct = bat?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)?.takeIf { it >= 0 },
+            chargeMah = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER).takeIf { it > 0 }?.div(1000f),
         )
     }
 }

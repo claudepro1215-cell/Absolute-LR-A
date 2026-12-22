@@ -91,13 +91,13 @@ fun diagnostics(ui: CameraUi, h: Health.Now?, uiFps: Pair<Float, Float>?, lenses
             "Tiempo del motor" to n(Perf.developMs.median, " ms"),
             "Abrir la app → visor" to n(Perf.coldStartMs?.toFloat(), " ms"),
             "Abrir la cámara" to n(Perf.openMs.median, " ms"),
-            "Cambio de modo" to n(Perf.modeMs.median, " ms"),
+            "Cambiar a video u otra cámara" to n(Perf.switchMs.median, " ms"),
         )))
         add(DiagGroup("Aceleración", listOf(
             "Motor RAW" to "CPU, ${runCatching { dev.absolutelr.camera.process.FusionNative.cores() }.getOrDefault(0)} núcleos con NEON",
             "GPU" to (neural?.gpuName ?: "sin medir"),
             "IA" to (neural?.let { "${it.chosen}. ${it.note}" } ?: "sin medir"),
-            "Codificador de Live" to if (l?.liveSize != null) "H.264 por hardware ${l.liveSize.width}×${l.liveSize.height}" else "no disponible",
+            "Codificador de Live" to if (l?.liveSize != null) "H.264 ${l.liveSize.width}×${l.liveSize.height}" + (e.liveCodec?.let { " · $it" } ?: "") else "no disponible",
         )))
         if (h != null) add(DiagGroup("Memoria y temperatura", listOf(
             "Memoria de la app" to "${h.pssMb} MB",

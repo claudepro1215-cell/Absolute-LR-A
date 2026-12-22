@@ -30,7 +30,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -67,8 +69,13 @@ class CameraActivity : ComponentActivity(), SensorEventListener {
         // the camera starts opening before the first frame of the interface is drawn
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) controller.show()
         setContent { HoleTheme { CameraApp(this) } }
-        // photos that a crash left half way are finished now, once the viewfinder is running
-        lifecycleScope.launch(Dispatchers.IO) { delay(2500); val n = DevelopQueue.get(applicationContext).recover(); if (n > 0) controller.say(if (n == 1) "Terminando de revelar una foto que quedó pendiente" else "Terminando de revelar $n fotos que quedaron pendientes") }
+        // photos that a crash left half way are finished now, once the viewfinder is running: until then every core belongs to opening the camera
+        lifecycleScope.launch(Dispatchers.IO) {
+            withTimeoutOrNull(20_000) { controller.ui.first { it.ready } }
+            delay(2500)
+            val n = DevelopQueue.get(applicationContext).recover()
+            if (n > 0) controller.say(if (n == 1) "Terminando de revelar una foto que quedó pendiente" else "Terminando de revelar $n fotos que quedaron pendientes")
+        }
     }
 
     override fun onStart() {

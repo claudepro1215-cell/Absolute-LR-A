@@ -12,6 +12,7 @@ import android.media.MediaRecorder
 import android.util.Log
 import android.util.Range
 import android.util.Size
+import dev.absolutelr.camera.live.label
 import dev.absolutelr.camera.store.CameraSettings
 import dev.absolutelr.camera.store.VideoSize
 
@@ -35,7 +36,7 @@ data class VideoMode(val size: VideoSize, val width: Int, val height: Int, val f
  */
 class VideoModes private constructor(
     val cameraId: String, private val streams: Map<VideoSize, Double>, private val fpsRanges: List<Range<Int>>, private val encoders: Map<String, MediaCodecInfo.VideoCapabilities>,
-    val hdr: Boolean, private val stabModes: Set<Int>, val highSpeed: List<String>,
+    val hdr: Boolean, private val stabModes: Set<Int>, val highSpeed: List<String>, private val codecs: List<Pair<String, String>>,
 ) {
     /** Frames per second offered for a size, by what the system declares. */
     fun rates(s: VideoSize): List<Int> = RATES.filter { fps -> camera(s, fps) && (encoder(HEVC, s, fps) || encoder(AVC, s, fps)) }
@@ -50,6 +51,14 @@ class VideoModes private constructor(
     /** Fixed range: the rate of a video must not change with the light. */
     fun range(fps: Int): Range<Int>? = fpsRanges.firstOrNull { it.lower == fps && it.upper == fps } ?: fpsRanges.filter { it.upper == fps }.maxByOrNull { it.lower } ?: if (fps == 24) fpsRanges.filter { it.contains(24) }.minByOrNull { it.upper } else null
 
+    /** A camera may publish a cautious duration and still deliver 60: it is tried if the exposure control offers that rate, and then measured. */
+    private fun mightReach(s: VideoSize, fps: Int) = fps !in rates(s) && s in streams && range(fps)?.upper == fps && s != VideoSize.UHD8K && (encoder(HEVC, s, fps) || encoder(AVC, s, fps))
+
+    /** What is worth measuring on this phone: each published size at its rates, largest first, and 60 fps where it might work. */
+    fun trials(): List<Pair<VideoSize, Int>> = sizes.reversed().flatMap { s ->
+        (rates(s).filter { it >= 30 || rates(s).max() < 30 } + listOf(60).filter { mightReach(s, it) }).sortedDescending().map { s to it }
+    }.take(7)
+
     /** From what was asked for to the simplest thing that surely works. */
     fun ladder(s: CameraSettings): List<VideoMode> {
         val size = s.videoSize.takeIf { it in streams } ?: sizes.lastOrNull { it != VideoSize.UHD8K } ?: return emptyList()
@@ -61,8 +70,7 @@ class VideoModes private constructor(
         }
         val wantHdr = s.videoHdr && hdr
         val rates = rates(size)
-        // A camera may publish a cautious duration and still deliver 60: it is tried if the exposure control offers that rate, and then measured
-        val hopeful = s.videoFps.takeIf { it !in rates && range(it)?.upper == it && size != VideoSize.UHD8K && (encoder(HEVC, size, it) || encoder(AVC, size, it)) }
+        val hopeful = s.videoFps.takeIf { mightReach(size, it) }
         val fps = s.videoFps.takeIf { it in rates } ?: rates.filter { it <= s.videoFps }.maxOrNull() ?: rates.maxOrNull() ?: 30
         return buildList {
             if (hopeful != null) add(mode(size, hopeful, false, 0))
@@ -86,7 +94,7 @@ class VideoModes private constructor(
         "HDR de 10 bits" to if (hdr) "HLG, publicado por la cámara" else "no publicado",
         "Estabilización electrónica" to when { CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION in stabModes -> "video y visor"; CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON in stabModes -> "solo video"; else -> "no publicada" },
         "Alta velocidad" to highSpeed.ifEmpty { listOf("no publicada") }.joinToString(", "),
-    )
+    ) + codecs
 
     companion object {
         private const val HEVC = MediaFormat.MIMETYPE_VIDEO_HEVC
@@ -106,12 +114,14 @@ class VideoModes private constructor(
             }
             // hardware first; software only on a phone without it, where it is better than no video
             val list = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder }.sortedByDescending { it.isHardwareAccelerated }
-            val enc = listOf(HEVC, AVC).mapNotNull { mime -> list.firstOrNull { i -> i.supportedTypes.any { it.equals(mime, true) } }?.getCapabilitiesForType(mime)?.videoCapabilities?.let { mime to it } }.toMap()
+            val best = listOf(HEVC, AVC).mapNotNull { mime -> list.firstOrNull { i -> i.supportedTypes.any { it.equals(mime, true) } }?.let { mime to it } }
+            val enc = best.mapNotNull { (mime, i) -> i.getCapabilitiesForType(mime)?.videoCapabilities?.let { mime to it } }.toMap()
             val caps = c[CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES]?.toSet().orEmpty()
             val ten = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_DYNAMIC_RANGE_TEN_BIT in caps &&
                 c[CameraCharacteristics.REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES]?.supportedProfiles?.contains(DynamicRangeProfiles.HLG10) == true
             val fast = runCatching { map.highSpeedVideoSizes.orEmpty().sortedByDescending { it.width * it.height }.take(3).map { s -> "${s.height}p a ${map.getHighSpeedVideoFpsRangesFor(s).maxOf { it.upper }}" } }.getOrDefault(emptyList())
-            VideoModes(cameraId, streams, c[CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES]?.toList().orEmpty(), enc, ten, c[CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES]?.toSet().orEmpty(), fast)
+            VideoModes(cameraId, streams, c[CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES]?.toList().orEmpty(), enc, ten, c[CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES]?.toSet().orEmpty(), fast,
+                best.map { (mime, i) -> "Codificador ${if (mime == HEVC) "HEVC" else "H.264"}" to i.label() })
         }.onFailure { Log.w("LrVideo", "modes of $cameraId", it) }.getOrNull()
     }
 }

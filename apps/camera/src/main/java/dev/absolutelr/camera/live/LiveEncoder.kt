@@ -14,8 +14,11 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
+/** Name and nature of a codec, in the words of the system: Android says whether it runs on hardware, the app does not guess it. */
+fun MediaCodecInfo.label(): String = "$name (${if (isHardwareAccelerated) "por hardware, según Android" else "por software"})"
+
 /**
- * LR Live: while LIVE is on, the camera writes straight into a hardware H.264 encoder (no copies through the CPU) and
+ * LR Live: while LIVE is on, the camera writes straight into the phone's H.264 encoder (no copies through the CPU) and
  * the last seconds stay encoded in memory. On the shutter it waits for the second half and cuts a clip around the
  * moment of the photo. Same codec, container and rotation as the version WhatsApp already recognises.
  */
@@ -30,6 +33,9 @@ class LiveEncoder(val size: Size) {
     @Volatile var running = false
         private set
     val bufferedBytes: Long get() = ring.bytes
+    /** The encoder that the system gave, and what it declares about itself. */
+    @Volatile var codecName: String? = null
+        private set
 
     private fun build(): MediaCodec {
         val f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, size.width, size.height).apply {
@@ -39,6 +45,7 @@ class LiveEncoder(val size: Size) {
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
         return MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).apply {
+            codecName = runCatching { codecInfo.label() }.getOrNull()
             setCallback(callback, handler)
             configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             setInputSurface(surface)

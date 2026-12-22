@@ -85,6 +85,8 @@ data class EngineState(
     val fps: FrameClock.Report? = null,
     val fpsTarget: Range<Int>? = null,
     val faces: Int = 0,
+    /** The encoder of the Live clip, as the system describes it. */
+    val liveCodec: String? = null,
     val error: String? = null,
 ) {
     /** ISO·s the scene asks for; grows with darkness. */
@@ -642,7 +644,7 @@ class CameraEngine(private val context: Context) {
             iso = r?.get(CaptureResult.SENSOR_SENSITIVITY), exposureNs = r?.get(CaptureResult.SENSOR_EXPOSURE_TIME),
             boost = (r?.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100).coerceAtLeast(100) / 100f,
             focusDiopters = r?.get(CaptureResult.LENS_FOCUS_DISTANCE), focus = focus, afLabel = afLabel(r), fps = clock.report(), fpsTarget = fpsRange,
-            faces = r?.get(CaptureResult.STATISTICS_FACES)?.size ?: 0, error = null,
+            faces = r?.get(CaptureResult.STATISTICS_FACES)?.size ?: 0, liveCodec = live?.codecName, error = null,
         )
     }
 
