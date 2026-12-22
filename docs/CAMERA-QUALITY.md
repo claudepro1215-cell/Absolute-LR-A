@@ -19,6 +19,8 @@ Xiaomi Camera**: eso solo lo pueden decir fotos hechas con el teléfono.
 | 5 | Reducción de ruido y nitidez iguales para toda la imagen | Mapas por zona | Fuerza según el ruido que realmente queda en cada punto y según la zona: cielo, follaje, piel |
 | 6 | En zonas quemadas, el ruido hacía que un píxel sí y otro no contaran como saturados: grano gris en cielos blancos | Lo encontró el emulador; reproducido en el laboratorio | Límite gradual, y cuando todos los cuadros saturan gana el más corto |
 | 7 | La foto era de después del toque (se pedía la ráfaga al tocar) | Marcas de tiempo del sensor | Se usan los RAW que ya estaban en el anillo, los más cercanos al toque |
+| 8 | Con un solo color quemado (una pared verde al sol), los cuadros cortos se alineaban mal y las formas salían dentadas | Lo encontró el emulador; se reprodujo con esa misma ráfaga | Cada muestra se recorta donde satura el cuadro más largo antes de comparar |
+| 9 | El motor le creía al teléfono su nivel de ruido. Si está mal declarado, la foto pierde detalle o queda con grano | Simulado con declaraciones ×0,25 y ×4: hasta 5,6 dB menos de noche | El ruido se mide en la propia ráfaga y se usa el medido si no coincide |
 
 ## 2. Cuánto mejoró (simulación, nueve escenas)
 
@@ -53,15 +55,28 @@ captura nativa de 50 MP y la app lo dice.
 **Memoria del motor** para una foto de 12,5 MP: 448 MB con 8 cuadros (antes de optimizar, 678) y 656 MB para 50 MP
 con 14 cuadros (antes, 879), con el mismo resultado.
 
+**Defensas contra lo que un teléfono real hace distinto de la teoría.** Se simuló cada problema y se comparó con la
+misma escena sin él:
+
+| Problema | Sin corregir | Corregido |
+|---|---|---|
+| Ruido declarado 4 veces menor que el real, noche | 23,8 dB (calle), 21,9 dB (puerta) | 27,5 y 27,4 dB: igual que con el dato correcto |
+| Ruido declarado 4 veces mayor, noche | 26,4 dB en las dos | 27,4 dB en las dos |
+| Lámparas que parpadean: bandas de ±6 % que cambian en cada cuadro | bandas de 2,7 % (musgo) y 3,2 % (barco) en la foto | 0,3 % y 0,5 %, y +1,2 a +1,5 dB |
+| 300 píxeles defectuosos por millón | hasta −1,9 dB y puntos de color | menos de 0,1 dB de pérdida, sin falsos positivos |
+| Diferencia de 3 % entre los dos verdes del sensor | sin efecto medible después de la fusión | no hizo falta corregir |
+
 ## 3. Qué hace LR Fusion 2, en orden
 
+0. **Revisar los datos de la cámara**: repara píxeles calientes y muertos, comprueba el ruido declarado y mide la
+   exposición real de cada cuadro, banda por banda, para quitar el parpadeo de las lámparas.
 1. **Alinear**: búsqueda en una pirámide de 5 niveles, un punto cada 32 px del RAW, refinamiento Lucas-Kanade por
    debajo del píxel y un modelo del pulso de la mano. Cada punto pesa según lo que sabe: un borde recto informa en una
    sola dirección, y las zonas lisas o quemadas toman el movimiento del conjunto.
 2. **Fusionar en Bayer**: cada cuadro aporta donde coincide con la referencia dentro del ruido esperado. Lo que se
    movió queda de un solo cuadro. Los núcleos se estiran a lo largo de los bordes, así no los ablandan.
 3. **Luces**: las tomas cortas completan lo que la exposición normal quemó. Donde ningún cuadro tiene información,
-   el color se apaga hacia blanco en lugar de virar a magenta.
+   se ve blanco, como en el visor, y no gris ni magenta.
 4. **Tono por zonas** (HDR local) con base suave, sin halos, y brillo final igual al del visor.
 5. **Ruido y nitidez**: la luz la limpia LRNet (noche) o la etapa clásica (día); el color siempre la clásica. La
    nitidez deshace el desenfoque de la lente, limitada por el ruido que queda.
@@ -74,7 +89,7 @@ con 14 cuadros (antes, 879), con el mismo resultado.
 | Modo | Captura | Revelado |
 |---|---|---|
 | Foto | Decide sola: cuadros del anillo con buena luz; más y más largos si falta; tomas cortas si algo se quema | HDR según la escena |
-| Noche | Exposiciones largas según cuánto se mueve el teléfono, medido con el giroscopio | Red activada, menos nitidez |
+| Noche | Exposiciones largas según cuánto se mueve el teléfono, medido con el giroscopio, y de una cantidad entera de ondas de las lámparas (10 ms) para que no dejen bandas | Red activada, menos nitidez |
 | HDR | Tomas cortas para las luces | Más apertura de sombras |
 | Detalle | Más cuadros, exposición corta | Más nitidez, menos reducción de ruido |
 | Live | Como Foto, más el movimiento | Igual que Foto |

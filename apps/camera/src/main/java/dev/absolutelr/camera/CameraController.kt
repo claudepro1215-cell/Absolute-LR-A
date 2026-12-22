@@ -579,7 +579,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         val h = (if (rot % 180 == 0) shot.height else shot.width) * k
         val (cw, ch) = crop(w, h, set.aspect)
         val params = paramsFor(kind, set, screen, shot).copy(rotation = rot, cropW = cw, cropH = ch, mirror = shot.lens.isFront && set.mirrorFront)
-        val ai = when (set.ai) { AiMode.OFF -> false; AiMode.ALWAYS -> k == 1; AiMode.AUTO -> k == 1 && need > ShotPlanner.DARK * 0.7 && kind != ShotKind.PRO }
+        val ai = when (set.ai) { AiMode.OFF -> false; AiMode.ALWAYS -> k == 1; AiMode.AUTO -> k == 1 && need > ShotPlanner.DARK * 0.7 && kind != ShotKind.PRO && (NeuralEngine.estimate(context, cw * ch / 1e6f) ?: 0f) < AI_PATIENCE_S }
         val resolution = if (k == 2) "multicuadro x2 (${"%.1f".format(Locale.ROOT, cw * ch / 1e6)} MP a partir de ${shot.frames} cuadros de ${"%.1f".format(Locale.ROOT, shot.width * shot.height / 1e6)} MP; no es una captura nativa)"
             else "nativa del modo RAW del sensor (${shot.width}×${shot.height})"
         val history = ShotHistory(linkedMapOf(
@@ -705,5 +705,9 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     private fun stamp(ms: Long) = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date(ms))
 
-    private companion object { const val TAG = "LrController" }
+    private companion object {
+        const val TAG = "LrController"
+        /** If this phone was measured to need more than this for a photo, the automatic mode leaves the network out. */
+        const val AI_PATIENCE_S = 25f
+    }
 }
