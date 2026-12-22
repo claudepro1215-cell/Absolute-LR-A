@@ -21,6 +21,8 @@ Xiaomi Camera**: eso solo lo pueden decir fotos hechas con el teléfono.
 | 7 | La foto era de después del toque (se pedía la ráfaga al tocar) | Marcas de tiempo del sensor | Se usan los RAW que ya estaban en el anillo, los más cercanos al toque |
 | 8 | Con un solo color quemado (una pared verde al sol), los cuadros cortos se alineaban mal y las formas salían dentadas | Lo encontró el emulador; se reprodujo con esa misma ráfaga | Cada muestra se recorta donde satura el cuadro más largo antes de comparar |
 | 9 | El motor le creía al teléfono su nivel de ruido. Si está mal declarado, la foto pierde detalle o queda con grano | Simulado con declaraciones ×0,25 y ×4: hasta 5,6 dB menos de noche | El ruido se mide en la propia ráfaga y se usa el medido si no coincide |
+| 10 | Si se quemaba un solo color (un atardecer, una flor, una pared al sol), la zona entera salía blanca, aunque el visor mostrara el color | Lo encontró el emulador; medido en ocho escenas con exceso de luz contra un sensor sin límite: error de color ΔE 13,9 en esas zonas | Cada color se trata por separado: lo que el sensor vio no se toca y lo quemado se completa a partir de los otros dos. ΔE 5,5 |
+| 11 | Las tomas cortas, que rescatan las luces, se pedían al final de la ráfaga: si la captura se cortaba, eran las que faltaban | Lo encontró el emulador | Se piden primero, y además quedan más cerca del toque |
 
 ## 2. Cuánto mejoró (simulación, nueve escenas)
 
@@ -75,8 +77,9 @@ misma escena sin él:
    sola dirección, y las zonas lisas o quemadas toman el movimiento del conjunto.
 2. **Fusionar en Bayer**: cada cuadro aporta donde coincide con la referencia dentro del ruido esperado. Lo que se
    movió queda de un solo cuadro. Los núcleos se estiran a lo largo de los bordes, así no los ablandan.
-3. **Luces**: las tomas cortas completan lo que la exposición normal quemó. Donde ningún cuadro tiene información,
-   se ve blanco, como en el visor, y no gris ni magenta.
+3. **Luces**: las tomas cortas completan lo que la exposición normal quemó. Si en todos los cuadros se quemó un solo
+   color, se completa con los otros dos y la zona conserva su tono. Donde se quemaron los tres, se ve blanco, como en el
+   visor, y no gris ni magenta.
 4. **Tono por zonas** (HDR local) con base suave, sin halos, y brillo final igual al del visor.
 5. **Ruido y nitidez**: la luz la limpia LRNet (noche) o la etapa clásica (día); el color siempre la clásica. La
    nitidez deshace el desenfoque de la lente, limitada por el ruido que queda.

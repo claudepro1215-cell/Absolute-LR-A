@@ -414,6 +414,25 @@ int main() {
         }
     }
 
+    {   // ---- one burnt colour is not three: the roof stays red, the wall blue and the door purple, and only the sky goes white
+        Scene h;
+        h.blown = 2;
+        auto b = burstOf(h, kHand, 6);
+        Params p = neutral();
+        p.exposureGain = 0.5f;
+        const Img o = dev(*b, s0, p);
+        auto mean = [&](int x0, int y0, int x1, int y1, int c) {
+            double m = 0;
+            for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) m += o.px[((size_t) y * o.w + x) * 3 + (size_t) c];
+            return m / ((y1 - y0) * (x1 - x0));
+        };
+        const double red = mean(200, 125, 420, 155, 0) - mean(200, 125, 420, 155, 1), blue = mean(500, 200, 620, 320, 2) - mean(500, 200, 620, 320, 0);
+        const double purple = std::min(mean(292, 225, 328, 325, 0), mean(292, 225, 328, 325, 2)) - mean(292, 225, 328, 325, 1);
+        const double sky = std::fabs(mean(20, 20, 300, 90, 0) - mean(20, 20, 300, 90, 1)) + std::fabs(mean(20, 20, 300, 90, 2) - mean(20, 20, 300, 90, 1));
+        check(red > 40 && blue > 20 && purple > 60, "un color quemado sigue siendo color", "techo %.0f, pared %.0f, puerta %.0f niveles", red, blue, purple);
+        check(sky < 2 && mean(20, 20, 300, 90, 1) > 250, "lo quemado del todo es blanco", "diferencia entre canales %.1f", sky);
+    }
+
     {   // ---- burnt in every frame, with a viewfinder that shows it white: it stays white, not grey
         Scene h;
         h.blown = 2;

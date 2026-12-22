@@ -82,7 +82,8 @@ struct Shading {
     }
 };
 
-struct Quads { Plane r, g, b, sat; };
+/** sat: how saturated the quad is, by its most saturated sample; over: the same for its red, green and blue. */
+struct Quads { Plane r, g, b, sat, over[3]; };
 
 /**
  * Half-resolution linear RGB of rows [first, last) of a frame (black removed, exposure-normalised, WB and shading
@@ -101,11 +102,15 @@ void loadRows(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const 
             sh.row(c.chan[p], (float) (b.cropY + 2 * y + (p >> 1)), (float) (b.cropX + (p & 1)), 2.f, gw, b.srcW, b.srcH, &gain[(size_t) p * gw]);
         float* out[3] = {q->r.row(y - first), q->g.row(y - first), q->b.row(y - first)};
         std::memset(out[1], 0, sizeof(float) * (size_t) gw);
-        float* st = q->sat.row(y - first);
-        for (int x = 0; x < gw; ++x) {
-            const float m = std::max(std::max((float) row[0][2 * x], (float) row[0][2 * x + 1]), std::max((float) row[1][2 * x], (float) row[1][2 * x + 1]));
-            st[x] = level(m);
+        float *st = q->sat.row(y - first), *ov[3] = {q->over[0].row(y - first), q->over[1].row(y - first), q->over[2].row(y - first)};
+        std::memset(ov[1], 0, sizeof(float) * (size_t) gw);
+        for (int p = 0; p < 4; ++p) {
+            const uint16_t* r = row[p >> 1] + (p & 1);
+            float* o = ov[c.chan[p] == 0 ? 0 : c.chan[p] == 3 ? 2 : 1];
+            if (c.chan[p] == 0 || c.chan[p] == 3) for (int x = 0; x < gw; ++x) o[x] = level((float) r[2 * x]);
+            else for (int x = 0; x < gw; ++x) o[x] = std::max(o[x], level((float) r[2 * x]));
         }
+        for (int x = 0; x < gw; ++x) st[x] = std::max(ov[0][x], std::max(ov[1][x], ov[2][x]));
         const float expo = iev * f.gain(2 * y);
         for (int p = 0; p < 4; ++p) {
             const uint16_t* r = row[p >> 1] + (p & 1);
@@ -125,15 +130,15 @@ void loadRows(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const 
 
 void loadQuads(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Shading& sh, const Cfa& c, Quads* q) {
     const int gw = b.w / 2, gh = b.h / 2;
-    q->r.resize(gw, gh); q->g.resize(gw, gh); q->b.resize(gw, gh); q->sat.resize(gw, gh);
+    Plane* all[7] = {&q->r, &q->g, &q->b, &q->sat, &q->over[0], &q->over[1], &q->over[2]};
+    for (Plane* p : all) p->resize(gw, gh);
     Pool::get().ranges(gh, 16, [&](int y0, int y1) {
         Quads part;
         std::vector<float> scratch;
-        part.r.resize(gw, y1 - y0); part.g.resize(gw, y1 - y0); part.b.resize(gw, y1 - y0); part.sat.resize(gw, y1 - y0);
+        Plane* from[7] = {&part.r, &part.g, &part.b, &part.sat, &part.over[0], &part.over[1], &part.over[2]};
+        for (Plane* p : from) p->resize(gw, y1 - y0);
         loadRows(b, f, s, sh, c, y0, y1, &scratch, &part);
-        const size_t n = sizeof(float) * (size_t) gw * (size_t) (y1 - y0);
-        std::memcpy(q->r.row(y0), part.r.d.data(), n); std::memcpy(q->g.row(y0), part.g.d.data(), n);
-        std::memcpy(q->b.row(y0), part.b.d.data(), n); std::memcpy(q->sat.row(y0), part.sat.d.data(), n);
+        for (int i = 0; i < 7; ++i) std::memcpy(all[i]->row(y0), from[i]->d.data(), sizeof(float) * (size_t) gw * (size_t) (y1 - y0));
     });
 }
 
@@ -185,13 +190,13 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
 
     // accumulators start with the reference (its saturated quads only count when nothing better exists)
     Plane ar(gw, gh), ag(gw, gh), ab(gw, gh), aw(gw, gh);
-    Plane8 blown(gw, gh);  // 255 = no frame saw this place without saturating
+    Plane8 blown[3] = {Plane8(gw, gh), Plane8(gw, gh), Plane8(gw, gh)};  // 255 = no frame saw this colour here without saturating
     const float satRef = saturatedWeight(1.f);
     Pool::get().ranges(gh, 16, [&](int y0, int y1) {
         for (int y = y0; y < y1; ++y)
             for (int x = 0; x < gw; ++x) {
                 const float over = R.sat.row(y)[x], w = 1.f - (1.f - satRef) * over;
-                blown.row(y)[x] = (uint8_t) (255.f * over + 0.5f);
+                for (int c = 0; c < 3; ++c) blown[c].row(y)[x] = (uint8_t) (255.f * R.over[c].row(y)[x] + 0.5f);
                 ar.row(y)[x] = w * R.r.row(y)[x]; ag.row(y)[x] = w * R.g.row(y)[x]; ab.row(y)[x] = w * R.b.row(y)[x]; aw.row(y)[x] = w;
             }
     });
@@ -202,7 +207,7 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     // Each worker takes a band of rows through all the steps of a frame (load, warp, compare, accumulate). Only the band
     // exists in memory, and it stays in the cache.
     constexpr int kBand = 64;
-    struct Work { Quads A; Plane wr, wg, wb, ws, d2, d2b; std::vector<float> gain, buf, sg; };
+    struct Work { Quads A; Plane wr, wg, wb, ws, wo[3], d2, d2b; std::vector<float> gain, buf, sg; };
     std::vector<Work> work((size_t) Pool::get().size());
     double kept = 0, total = 0;
     for (int i = 0; i < n; ++i) {
@@ -226,8 +231,8 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
             for (int by = by0; by < by1; ++by)
                 for (int bx = 0; bx < nbx; ++bx) { float fx, fy; F.at((bx + 0.5f) * 2 * B, (by + 0.5f) * 2 * B, &fx, &fy); lo = std::min(lo, fy); hi = std::max(hi, fy); }
             const int a0 = clampi(w0 + (int) std::floor(lo * 0.5f), 0, gh - 1), a1 = clampi(w1 + (int) std::floor(hi * 0.5f), 0, gh - 1) + 1;
-            for (Plane* q : {&k.A.r, &k.A.g, &k.A.b, &k.A.sat}) q->resize(gw, a1 - a0);
-            for (Plane* q : {&k.wr, &k.wg, &k.wb, &k.ws, &k.d2, &k.d2b}) q->resize(gw, w1 - w0);
+            for (Plane* q : {&k.A.r, &k.A.g, &k.A.b, &k.A.sat, &k.A.over[0], &k.A.over[1], &k.A.over[2]}) q->resize(gw, a1 - a0);
+            for (Plane* q : {&k.wr, &k.wg, &k.wb, &k.ws, &k.wo[0], &k.wo[1], &k.wo[2], &k.d2, &k.d2b}) q->resize(gw, w1 - w0);
             loadRows(b, frame, s, sh, cfa, a0, a1, &k.gain, &k.A);
             // warp with bilinear interpolation
             for (int by = by0; by < by1; ++by)
@@ -239,13 +244,19 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     const float tx = fx - nx, ty = fy - ny;
                     const float w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
                     const int x0 = bx * B, x1 = std::min(x0 + B, gw);
-                    const Plane* src[4] = {&k.A.r, &k.A.g, &k.A.b, &k.A.sat};
-                    Plane* dst[4] = {&k.wr, &k.wg, &k.wb, &k.ws};
+                    const Plane* src[7] = {&k.A.r, &k.A.g, &k.A.b, &k.A.sat, &k.A.over[0], &k.A.over[1], &k.A.over[2]};
+                    Plane* dst[7] = {&k.wr, &k.wg, &k.wb, &k.ws, &k.wo[0], &k.wo[1], &k.wo[2]};
                     for (int y = std::max(by * B, w0); y < std::min((by + 1) * B, w1); ++y) {
                         const int sy = y + ny;
                         const bool in = sy >= 0 && sy + 1 < gh && x0 + nx >= 0 && x1 + nx < gw;
-                        for (int c = 0; c < 4; ++c) {
+                        for (int c = 0; c < 7; ++c) {
                             float* o = dst[c]->row(y - w0);
+                            if (c == 4) {  // by colour only where something is saturated, which is almost nowhere
+                                const float* any = k.ws.row(y - w0);
+                                float most = 0;
+                                for (int x = x0; x < x1; ++x) most = std::max(most, any[x]);
+                                if (most <= 0.f) { for (int j = 4; j < 7; ++j) std::fill(dst[j]->row(y - w0) + x0, dst[j]->row(y - w0) + x1, 0.f); break; }
+                            }
                             const float* p = src[c]->row(clampi(sy, 0, gh - 1) - a0);
                             const float* q = src[c]->row(clampi(sy + 1, 0, gh - 1) - a0);
                             if (in) {
@@ -303,7 +314,8 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                 boxRow(k.d2.row(std::max(y - 1, 0) - w0), k.d2.row(y - w0), k.d2.row(std::min(y + 1, gh - 1) - w0), gw, dd);
                 const float *xr = k.wr.row(y - w0), *xg = k.wg.row(y - w0), *xb = k.wb.row(y - w0), *sa = k.ws.row(y - w0);
                 const float *sr = R.sat.row(y), *rr = R.r.row(y), *rg = R.g.row(y), *rb = R.b.row(y), *lv = mg.row(y);
-                uint8_t *m = M.row(y), *bl = blown.row(y);
+                const float* ov[3] = {k.wo[0].row(y - w0), k.wo[1].row(y - w0), k.wo[2].row(y - w0)};
+                uint8_t *m = M.row(y), *bl[3] = {blown[0].row(y), blown[1].row(y), blown[2].row(y)};
                 for (int x = 0; x < gw; ++x) {
                     float w = clampf((t2 - dd[x]) / (t2 - t1), 0.f, 1.f);
                     // where the reference is blown out, accept a shorter exposure if it is at least as bright
@@ -314,12 +326,12 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                         // a burnt sky up to the edge of the picture: the border of the short frame goes on, with hardly any weight
                         const bool extend = sr[x] > 0.5f && open > 0.5f && fm.ev < 0.6f * rm.ev;
                         m[x] = extend ? 8 : 0;
-                        if (extend) bl[x] = std::min(bl[x], (uint8_t) (255.f * clampf(sa[x] - kOutside, 0.f, 1.f)));
+                        if (extend) for (int c = 0; c < 3; ++c) bl[c][x] = std::min(bl[c][x], (uint8_t) (255.f * clampf(ov[c][x], 0.f, 1.f)));
                         continue;
                     }
                     m[x] = (uint8_t) (w * 255.f + 0.5f);
                     keptHere += w;
-                    bl[x] = std::min(bl[x], (uint8_t) (255.f - w * 255.f * std::max(0.f, 1.f - sa[x])));
+                    for (int c = 0; c < 3; ++c) bl[c][x] = std::min(bl[c][x], (uint8_t) (255.f - w * 255.f * std::max(0.f, 1.f - ov[c][x])));
                 }
                 float *or_ = ar.row(y), *og = ag.row(y), *ob = ab.row(y), *ow = aw.row(y);
                 for (int x = 0; x < gw; ++x) {
@@ -340,17 +352,18 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     R = {}; mr = {}; mg = {}; mb = {}; vr = {}; vg = {}; vb = {};  // not needed any more: tens of MB on a full-size photo
 
     // the limit of what is known, softened: colour fades to white across it instead of flickering
-    g.clipped = Plane8(gw, gh);
+    for (Plane8& c : g.clipped) c = Plane8(gw, gh);
     Pool::get().ranges(gh, 16, [&](int y0, int y1) {
         std::vector<int> col((size_t) gw + 4);
-        for (int y = y0; y < y1; ++y) {
+        for (int c = 0; c < 3; ++c) for (int y = y0; y < y1; ++y) {
+            const Plane8& from = blown[c];
             for (int x = -2; x < gw + 2; ++x) {
                 const int u = clampi(x, 0, gw - 1);
                 int t = 0;
-                for (int k = -2; k <= 2; ++k) t += blown.row(clampi(y + k, 0, gh - 1))[u];
+                for (int k = -2; k <= 2; ++k) t += from.row(clampi(y + k, 0, gh - 1))[u];
                 col[(size_t) x + 2] = t;
             }
-            uint8_t* o = g.clipped.row(y);
+            uint8_t* o = g.clipped[c].row(y);
             for (int x = 0; x < gw; ++x) o[x] = (uint8_t) ((col[(size_t) x] + col[(size_t) x + 1] + col[(size_t) x + 2] + col[(size_t) x + 3] + col[(size_t) x + 4] + 12) / 25);
         }
     });

@@ -723,7 +723,7 @@ class CameraEngine(private val context: Context) {
             val missing = p.fromRing - taken.size
             val base = p.fresh.firstOrNull { it.isNominal } ?: latest?.let { Exposure(it[CaptureResult.SENSOR_SENSITIVITY] ?: 400, it[CaptureResult.SENSOR_EXPOSURE_TIME] ?: 20_000_000L, 1f) }
                 ?: return null
-            val fresh = List(missing) { base } + p.fresh
+            val fresh = ShotPlanner.order(List(missing) { base }, p.fresh, haveReference = taken.isNotEmpty())
             val waiting = Pending(fresh)
             pending = waiting
             var reference: TotalCaptureResult? = null
@@ -751,7 +751,7 @@ class CameraEngine(private val context: Context) {
             if (fresh.isNotEmpty()) {
                 if (fresh.size > 6) ring.clear()  // a long burst needs the buffers
                 val cb = shotCallback(waiting, reader.surface)
-                val requests = fresh.mapIndexed { i, e -> stillRequest(d, l, reader.surface, e, rs, showOnScreen = i < missing || (e.isNominal && e.exposureNs < 50_000_000L)) }
+                val requests = fresh.map { e -> stillRequest(d, l, reader.surface, e, rs, showOnScreen = (missing > 0 && e === base) || (e.isNominal && e.exposureNs < 50_000_000L)) }
                 s.captureBurst(requests, cb, handler)
             }
             for (e in taken) ingest(e, true)

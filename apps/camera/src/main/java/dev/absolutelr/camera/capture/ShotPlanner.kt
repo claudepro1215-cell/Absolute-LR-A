@@ -137,6 +137,17 @@ object ShotPlanner {
     }
 
     /** Lowers the exposure by [ev] stops: time first (less blur too), then ISO. */
+    /**
+     * In what order the new frames are asked for. The short ones go first: they are the ones that save what is burnt, so they
+     * must not be the last to arrive, and the closer to the touch, the less has moved. Only a frame of normal exposure goes
+     * before them when there is none yet, because it is the instant of the photo.
+     */
+    fun order(missing: List<Exposure>, planned: List<Exposure>, haveReference: Boolean): List<Exposure> {
+        val (normal, short) = (missing + planned).partition { it.isNominal }
+        val lead = if (haveReference) 0 else 1
+        return normal.take(lead) + short + normal.drop(lead)
+    }
+
     fun shorter(iso: Int, exposureNs: Long, ev: Float, lim: SensorLimits): Exposure {
         val want = iso * (exposureNs / 1e9) * 2.0.pow(ev.toDouble())
         val t = (exposureNs * 2.0.pow(ev.toDouble())).roundToLong().coerceIn(max(lim.exposureMinNs, 60_000L), lim.exposureMaxNs)

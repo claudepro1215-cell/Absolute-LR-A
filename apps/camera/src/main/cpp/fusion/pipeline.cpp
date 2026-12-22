@@ -146,15 +146,12 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
             std::fill(sky, sky + w, 0.f); std::fill(fol, fol + w, 0.f); std::fill(skin, skin + w, 0.f);
         }
         const float *r = t.r.row(y), *g = t.g.row(y), *b = t.b.row(y);
-        const uint8_t* cl = f.g.clipped.row(clampi((int) rawY >> 1, 0, f.g.clipped.h - 1));
+        const int qy = clampi((int) rawY >> 1, 0, f.g.rgb.g.h - 1);
+        const uint8_t *c0 = f.g.clipped[0].row(qy), *c1 = f.g.clipped[1].row(qy), *c2 = f.g.clipped[2].row(qy);
         for (int x = 0; x < w; ++x) {
             float cr = r[x], cg = g[x], cb = b[x];
-            const int qx = clampi((t.x + x / S) >> 1, 0, f.g.clipped.w - 1);
-            burnt[x] = cl[qx] * (1.f / 255.f);
-            if (cl[qx]) {  // every frame saturated: only brightness is known, so go neutral instead of magenta
-                const float mx = std::max(cr, std::max(cg, cb)), k = burnt[x];
-                cr += (mx - cr) * k; cg += (mx - cg) * k; cb += (mx - cb) * k;
-            }
+            const int qx = clampi((t.x + x / S) >> 1, 0, f.g.rgb.g.w - 1);
+            burnt[x] = c0[qx] | c1[qx] | c2[qx] ? recoverColour(c0[qx] * (1.f / 255.f), c1[qx] * (1.f / 255.f), c2[qx] * (1.f / 255.f), &cr, &cg, &cb) : 0.f;
             R[x] = std::max(0.f, m[0] * cr + m[1] * cg + m[2] * cb);
             G[x] = std::max(0.f, m[3] * cr + m[4] * cg + m[5] * cb);
             U[x] = std::max(0.f, m[6] * cr + m[7] * cg + m[8] * cb);
@@ -277,7 +274,7 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
     std::vector<std::unique_ptr<Scratch>> sc;
     for (int i = 0; i < pool.size(); ++i) sc.push_back(std::make_unique<Scratch>());
     if (gainMap) *gainMap = Plane((geo.ow + kGainStep - 1) / kGainStep, (geo.oh + kGainStep - 1) / kGainStep);
-    st->peakBytes = b.bytes() + (size_t) (g.rgb.g.d.size() * 4 * 7) + (size_t) n * g.clipped.d.size() + strip.size() * 2 + sc.size() * (size_t) 16 * (T + 2 * apron * S) * (T + 2 * apron * S) * 4;
+    st->peakBytes = b.bytes() + (size_t) (g.rgb.g.d.size() * 4 * 7) + (size_t) (n + 3) * g.clipped[0].d.size() + strip.size() * 2 + sc.size() * (size_t) 16 * (T + 2 * apron * S) * (T + 2 * apron * S) * 4;
 
     auto place = [&](int j, int row0, Tile* t) {
         const int X0 = (j % tx) * T, Y0 = (row0 + j / tx) * T, X1 = std::min(X0 + T, geo.ow), Y1 = std::min(Y0 + T, geo.oh);

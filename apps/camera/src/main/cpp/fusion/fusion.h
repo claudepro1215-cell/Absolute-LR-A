@@ -212,7 +212,7 @@ float matchExposure(Burst& b, const SensorMeta& s, const std::vector<Flow>& flow
 struct Guide {
     Rgb rgb;                    // may exceed 1 where shorter exposures recovered highlights
     Plane weight;               // effective number of merged frames per quad
-    Plane8 clipped;             // 255 = every frame was saturated here; in between, near that limit
+    Plane8 clipped[3];          // red, green, blue: 255 = every frame was saturated here; in between, near that limit
     std::vector<Plane8> mask;   // per frame: 255 = consistent with the reference, 0 = moved
     Plane kA, kB, kC;           // merge-kernel precision matrix per quad (raw-pixel units)
     float maxLevel = 1.f;       // highest representable level (short exposures raise it)
@@ -242,10 +242,29 @@ struct ToneMap {
     float hdrStops = 0.f;       // headroom stored in the gain map
 };
 /**
- * Linear P3 scene at 1/8 raw size, averaged from the guide (highlights above 1 included). burnt: share of each point
- * where no frame saw anything but saturation.
+ * Linear P3 scene at 1/8 raw size, averaged from the guide (highlights above 1 included). burnt: how much each point is
+ * beyond the limit of the sensor in its three colours, in every frame.
  */
 Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p, Plane* burnt);
+/**
+ * What can be said of a colour (balanced camera RGB) when some of its channels passed the limit of the sensor in every
+ * frame; or, og, ob: how surely each one did, 0..1. The channels that were seen are data and do not change: a red flower
+ * with its red burnt is still red, not a white hole. One that was not seen is at least its limit, and at least what a pale
+ * light would have between the other two: a bright cloud whose green burnt first does not turn magenta. With the three
+ * burnt only the brightness is known, and it goes neutral. Returns how much that is the case.
+ */
+inline float recoverColour(float or_, float og, float ob, float* r, float* g, float* b) {
+    const float R = *r, G = *g, B = *b;
+    *r = R + or_ * std::max(0.f, 0.5f * (G + B) - R);
+    *g = G + og * std::max(0.f, 0.5f * (R + B) - G);
+    *b = B + ob * std::max(0.f, 0.5f * (R + G) - B);
+    const float all = or_ * og * ob;
+    if (all > 0.f) {
+        const float m = std::max(*r, std::max(*g, *b));
+        *r += (m - *r) * all; *g += (m - *g) * all; *b += (m - *b) * all;
+    }
+    return all;
+}
 /**
  * Where every frame was saturated, all that is known is "at least this bright". The picture shows it white, as the
  * viewfinder does, and not with the grey that the exposure of the scene would give to the limit of the sensor.

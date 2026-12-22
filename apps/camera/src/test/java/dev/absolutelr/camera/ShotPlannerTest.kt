@@ -128,4 +128,12 @@ class ShotPlannerTest {
         val floor = ShotPlanner.shorter(800, 80_000, -2f, lim)
         assertTrue("sin tiempo para bajar, baja el ISO", floor.iso < 800)
     }
+
+    @Test fun `short frames are asked for first, after the instant of the photo`() {
+        val n = Exposure(100, 10_000_000L, 1f)
+        val s = Exposure(100, 1_250_000L, 0.125f)
+        assertEquals("the ring already has the instant", listOf(s, s, n, n, n), ShotPlanner.order(listOf(n), listOf(n, n, s, s), haveReference = true))
+        assertEquals(listOf(n, s, n, n), ShotPlanner.order(emptyList(), listOf(n, n, n, s), haveReference = false))
+        assertEquals(listOf(n, n), ShotPlanner.order(emptyList(), listOf(n, n), haveReference = false))
+    }
 }

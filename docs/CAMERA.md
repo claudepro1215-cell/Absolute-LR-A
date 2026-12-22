@@ -156,7 +156,7 @@ menos, la pantalla muestra los que llegan.
 
 | Dónde | Qué | Cuándo |
 |---|---|---|
-| `tools/fusion-lab/run.sh` | 63 pruebas del motor con escenas de verdad conocida; también con ASan+UBSan y TSan | en cada CI |
+| `tools/fusion-lab/run.sh` | 65 pruebas del motor con escenas de verdad conocida; también con ASan+UBSan y TSan | en cada CI |
 | `testDebugUnitTest` | Planificación de la captura, anillo, Live, EXIF, historial, autenticidad, ajustes | en cada CI |
 | `tools/emulator/` | La app real en un emulador con cámara sintética: todos los modos, galería, ajustes, interrupciones y toques al azar | en cada CI |
 | Paparazzi | Dibujo de cada pantalla para revisión visual | en cada CI |

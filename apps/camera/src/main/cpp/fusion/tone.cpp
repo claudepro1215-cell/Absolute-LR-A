@@ -166,15 +166,15 @@ Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p, Plane* burnt)
         for (int y = y0; y < y1; ++y)
             for (int x = 0; x < lw; ++x) {
                 float r = 0, gg = 0, b = 0;
-                int cl = 0;
+                int cl[3] = {0, 0, 0};
                 for (int j = 0; j < 4; ++j) {
                     const float *pr = g.rgb.r.row(4 * y + j) + 4 * x, *pg = g.rgb.g.row(4 * y + j) + 4 * x, *pb = g.rgb.b.row(4 * y + j) + 4 * x;
-                    const uint8_t* c = g.clipped.row(4 * y + j) + 4 * x;
-                    for (int i = 0; i < 4; ++i) { r += pr[i]; gg += pg[i]; b += pb[i]; cl += c[i]; }
+                    for (int i = 0; i < 4; ++i) { r += pr[i]; gg += pg[i]; b += pb[i]; }
+                    for (int k = 0; k < 3; ++k) { const uint8_t* c = g.clipped[k].row(4 * y + j) + 4 * x; cl[k] += c[0] + c[1] + c[2] + c[3]; }
                 }
                 r *= 0.0625f; gg *= 0.0625f; b *= 0.0625f;
-                burnt->row(y)[x] = cl / (16.f * 255.f);
-                if (cl) { const float mx = std::max(r, std::max(gg, b)), k = cl / (16.f * 255.f); r += (mx - r) * k; gg += (mx - gg) * k; b += (mx - b) * k; }
+                constexpr float full = 1.f / (16.f * 255.f);
+                burnt->row(y)[x] = cl[0] | cl[1] | cl[2] ? recoverColour(cl[0] * full, cl[1] * full, cl[2] * full, &r, &gg, &b) : 0.f;
                 o.r.row(y)[x] = std::max(0.f, m[0] * r + m[1] * gg + m[2] * b);
                 o.g.row(y)[x] = std::max(0.f, m[3] * r + m[4] * gg + m[5] * b);
                 o.b.row(y)[x] = std::max(0.f, m[6] * r + m[7] * gg + m[8] * b);
