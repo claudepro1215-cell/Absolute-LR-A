@@ -435,18 +435,22 @@ int main() {
     {   // ---- brightness follows the viewfinder
         Scene dim = sc;
         dim.level = 0.1f;
-        for (const float key : {0.08f, 0.16f}) {
+        for (const float key : {0.05f, 0.08f, 0.16f, 0.24f}) {
             auto b = burstOf(dim, kHand, 6);
             Params p;
             p.previewKey = key; p.hdr = 0.6f;
             const Img o = dev(*b, s0, p);
-            double l = 0;
-            for (size_t i = 0; i < o.px.size(); i += 3) {
-                auto lin = [](uint8_t v) { const double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4); };
-                l += std::log2(0.2290 * lin(o.px[i]) + 0.6917 * lin(o.px[i + 1]) + 0.0793 * lin(o.px[i + 2]) + 1.0 / 1024);
-            }
-            const double got = std::exp2(l / ((double) o.px.size() / 3));
-            check(got > key * 0.78 && got < key * 1.35, "la foto iguala el brillo del visor", "visor %.3f, foto %.3f", key, got);
+            double l = 0, ws = 0;
+            for (int y = 0; y < o.h; ++y)
+                for (int x = 0; x < o.w; ++x) {
+                    const uint8_t* c = &o.px[((size_t) y * o.w + x) * 3];
+                    const double dx = (x - 0.5 * o.w) / (0.5 * o.w), dy = (y - 0.5 * o.h) / (0.5 * o.h), w = 1 + 1.5 * std::exp(-2 * (dx * dx + dy * dy));
+                    const double y1 = 0.2290 * decodeSrgb(c[0] / 255.f) + 0.6917 * decodeSrgb(c[1] / 255.f) + 0.0793 * decodeSrgb(c[2] / 255.f);
+                    l += w * std::log(std::max(y1, 1e-4)); ws += w;
+                }
+            const double got = std::exp(l / ws);
+            check(std::fabs(got / o.st.finalKey - 1) < 0.08, "clave medida en chico = foto", "%.3f en la escena reducida, %.3f en la foto", o.st.finalKey, got);
+            check(std::fabs(got / key - 1) < 0.07, "la foto iguala el brillo del visor", "visor %.3f, foto %.3f", key, got);
         }
     }
 

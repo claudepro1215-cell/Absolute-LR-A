@@ -211,8 +211,8 @@ int run(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& 
     const Rgb low = lowScene(g, s, p);
     const Geometry geo = geometryOf(b, p);
     const Regions reg = findRegions(g, low, rm, geo.rot, faces.data(), nf, st);
-    const ToneMap tone = solveTone(g, low, rm, p, faces.data(), nf, st);
     const LookLut lut(p);
+    const ToneMap tone = solveTone(g, low, rm, p, lut, faces.data(), nf, st);
     st->noiseRaw = 1000.f * std::sqrt(rm.noiseS * 0.18f + rm.noiseO);
     st->noiseMerged = st->noiseRaw / std::sqrt(std::max(1.f, st->mergeWeight));
     for (int i = 0; i < n; ++i) st->used += i == ref || st->mergeWeight > 1.02f ? 1 : 0;

@@ -195,7 +195,6 @@ struct ToneMap {
 /** Linear P3 scene at 1/8 raw size, averaged from the guide (highlights above 1 included). */
 Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p);
 Regions findRegions(const Guide& g, const Rgb& low, const FrameMeta& ref, int rotation, const int* faces, int faceCount, Stats* st);
-ToneMap solveTone(const Guide& g, const Rgb& low, const FrameMeta& ref, const Params& p, const int* faces, int faceCount, Stats* st);
 
 /** Colour rendering baked into a 3-D table: tone-mapped linear P3 → display-encoded P3. */
 class LookLut {
@@ -206,6 +205,8 @@ private:
     static constexpr int N = 33;
     std::vector<float> t_;
 };
+
+ToneMap solveTone(const Guide& g, const Rgb& low, const FrameMeta& ref, const Params& p, const LookLut& lut, const int* faces, int faceCount, Stats* st);
 
 void denoiseTile(Tile& t, float strength, std::vector<Plane>& scratch);
 void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);
