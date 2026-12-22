@@ -50,6 +50,7 @@ def main():
     ap.add_argument('--mover', type=float, default=0.0)   # moving patch speed, sensor px / frame
     ap.add_argument('--blur', type=float, default=0.0)    # per-frame motion blur, sensor px (random dir)
     ap.add_argument('--hdr', type=float, default=0.0)
+    ap.add_argument('--soft', default='')                 # frames spoilt one by one: INDEX:LENGTH (hand, sensor px) or INDEX:dSIGMA (focus)
     ap.add_argument('--cx', type=float, default=0.5); ap.add_argument('--cy', type=float, default=0.5)
     ap.add_argument('--seed', type=int, default=1)
     a = ap.parse_args()
@@ -91,6 +92,13 @@ def main():
         w = s if i == 0 else cv2.warpAffine(s, M, (s.shape[1], s.shape[0]), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
         if a.blur > 0:
             L = max(1, int(a.blur * f)); th = rng.uniform(0, np.pi); k = np.zeros((2 * L + 1, 2 * L + 1), np.float32)
+            cv2.line(k, (int(L - L / 2 * np.cos(th)), int(L - L / 2 * np.sin(th))), (int(L + L / 2 * np.cos(th)), int(L + L / 2 * np.sin(th))), 1)
+            w = cv2.filter2D(w, -1, k / k.sum())
+        for part in filter(None, a.soft.split(',')):
+            k, v = part.split(':')
+            if int(k) != i: continue
+            if v[0] == 'd': w = cv2.GaussianBlur(w, (0, 0), float(v[1:]) * f); continue
+            L = max(1, int(float(v) * f)); th = 0.6 + i; k = np.zeros((2 * L + 1, 2 * L + 1), np.float32)
             cv2.line(k, (int(L - L / 2 * np.cos(th)), int(L - L / 2 * np.sin(th))), (int(L + L / 2 * np.cos(th)), int(L + L / 2 * np.sin(th))), 1)
             w = cv2.filter2D(w, -1, k / k.sum())
         w = cv2.GaussianBlur(w, (0, 0), a.lens * f)[m:-m, m:-m]

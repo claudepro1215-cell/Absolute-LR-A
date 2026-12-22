@@ -112,6 +112,7 @@ struct Stats {
     float noiseCheck = 1;       // measured ÷ declared sensor noise (variance)
     float flicker = 0;          // bands of artificial light that were corrected (relative σ)
     int defects = 0;            // hot or dead pixels of the sensor that were repaired
+    float soft = 0;             // frames' worth left out for being blurred (shake, focus)
     float black = 0;            // correction of the declared black level, raw units (the largest of the four)
     float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
     float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
@@ -220,6 +221,13 @@ float applyZero(const Zeros& z, const SensorMeta& declared, SensorMeta* s);
  * frames the bands of the reference are removed too. Returns the size of the flicker (relative σ over the rows).
  */
 float matchExposure(Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref);
+
+/**
+ * Worth of every frame in cells of 32 raw px, 0..1, by how much fine contrast it kept against the best one (quality.cpp).
+ * Empty with a single frame. soft: how many frames' worth was left out because it was blurred.
+ */
+std::vector<Plane> frameQuality(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float* soft);
+void qualityRow(const Plane& q, int y, int gw, float* out);
 
 /** Half-resolution merge: linear, white-balanced, shading-corrected camera RGB, one value per CFA quad. */
 struct Guide {

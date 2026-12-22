@@ -192,13 +192,20 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     Plane ar(gw, gh), ag(gw, gh), ab(gw, gh), aw(gw, gh);
     Plane8 blown[3] = {Plane8(gw, gh), Plane8(gw, gh), Plane8(gw, gh)};  // 255 = no frame saw this colour here without saturating
     const float satRef = saturatedWeight(1.f);
+    float soft = 0;
+    const std::vector<Plane> worth = frameQuality(b, s, flows, ref, &soft);
+    if (st) st->soft = soft;
+    g.mask[(size_t) ref] = Plane8(gw, gh, 255);
     Pool::get().ranges(gh, 16, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y)
+        std::vector<float> q((size_t) gw, 1.f);
+        for (int y = y0; y < y1; ++y) {
+            if (!worth.empty()) { qualityRow(worth[(size_t) ref], y, gw, q.data()); uint8_t* m = g.mask[(size_t) ref].row(y); for (int x = 0; x < gw; ++x) m[x] = (uint8_t) (255.f * q[(size_t) x] + 0.5f); }
             for (int x = 0; x < gw; ++x) {
-                const float over = R.sat.row(y)[x], w = 1.f - (1.f - satRef) * over;
+                const float over = R.sat.row(y)[x], w = (1.f - (1.f - satRef) * over) * q[(size_t) x];
                 for (int c = 0; c < 3; ++c) blown[c].row(y)[x] = (uint8_t) (255.f * R.over[c].row(y)[x] + 0.5f);
                 ar.row(y)[x] = w * R.r.row(y)[x]; ag.row(y)[x] = w * R.g.row(y)[x]; ab.row(y)[x] = w * R.b.row(y)[x]; aw.row(y)[x] = w;
             }
+        }
     });
 
     // mean shading×WB gain per channel at block level is needed to express noise in the balanced domain
@@ -211,7 +218,7 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     std::vector<Work> work((size_t) Pool::get().size());
     double kept = 0, total = 0;
     for (int i = 0; i < n; ++i) {
-        if (i == ref) { g.mask[(size_t) i] = Plane8(gw, gh, 255); continue; }
+        if (i == ref) continue;
         const Burst::Frame& frame = b.frames[(size_t) i];
         const FrameMeta& fm = frame.m;
         const Flow& F = flows[(size_t) i];
@@ -332,6 +339,11 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     m[x] = (uint8_t) (w * 255.f + 0.5f);
                     keptHere += w;
                     for (int c = 0; c < 3; ++c) bl[c][x] = std::min(bl[c][x], (uint8_t) (255.f - w * 255.f * std::max(0.f, 1.f - ov[c][x])));
+                }
+                if (!worth.empty()) {
+                    // same thing, but blurred: it counts less where there is texture to lose
+                    qualityRow(worth[(size_t) i], y, gw, k.buf.data());
+                    for (int x = 0; x < gw; ++x) if (sr[x] < 0.5f) m[x] = (uint8_t) (m[x] * k.buf[(size_t) x] + 0.5f);
                 }
                 float *or_ = ar.row(y), *og = ag.row(y), *ob = ab.row(y), *ow = aw.row(y);
                 for (int x = 0; x < gw; ++x) {
