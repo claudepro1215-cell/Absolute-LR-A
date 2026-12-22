@@ -129,10 +129,9 @@ void refine(const Plane& L, const Plane& P, Affine* t, int rounds) {
 constexpr int kCell = 48;
 
 /** Small movements that the affine map cannot follow (parallax, rolling shutter): one shift per cell, only where it is certain. */
-void localShifts(const Plane& L, const Plane& P, int nx, int ny, Plane* dx, Plane* dy) {
-    *dx = Plane(nx, ny); *dy = Plane(nx, ny);
-    Pool::get().run(nx * ny, [&](int j, int) {
-        const int cx = j % nx, cy = j / nx, x0 = clampi(cx * kCell - 8, 4, L.w - kCell - 20), y0 = clampi(cy * kCell - 8, 4, L.h - kCell - 20), n = kCell + 16;
+void localShifts(const Plane& L, const Plane& P, int nx, int r0, int r1, int top, Plane* dx, Plane* dy) {   // the planes start at row [top]
+    Pool::get().run(nx * (r1 - r0), [&](int j, int) {
+        const int cx = j % nx, cy = r0 + j / nx, x0 = clampi(cx * kCell - 8, 4, L.w - kCell - 20), y0 = clampi(cy * kCell - 8 - top, 4, std::max(4, L.h - kCell - 20)), n = std::min(kCell + 16, L.h - 4 - y0);
         double best = 0; int bx = 0, by = 0; double score[7][7];
         for (int v = -3; v <= 3; ++v) for (int u = -3; u <= 3; ++u) {
             double lp = 0, ll = 1e-6, pp = 1e-6;
@@ -148,20 +147,31 @@ void localShifts(const Plane& L, const Plane& P, int nx, int ny, Plane* dx, Plan
         dx->row(cy)[cx] = (float) (bx + (std::abs(bx) < 3 ? peak(score[by + 3][bx + 2], best, score[by + 3][bx + 4]) : 0));
         dy->row(cy)[cx] = (float) (by + (std::abs(by) < 3 ? peak(score[by + 2][bx + 3], best, score[by + 4][bx + 3]) : 0));
     });
-    // neighbours agree: a cell on its own is a mistake
-    for (Plane* q : {dx, dy}) { Plane m(nx, ny); for (int y = 0; y < ny; ++y) for (int x = 0; x < nx; ++x) { float v[9]; int k = 0; for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) v[k++] = q->row(clampi(y + j, 0, ny - 1))[clampi(x + i, 0, nx - 1)]; std::nth_element(v, v + 4, v + 9); m.row(y)[x] = v[4]; } *q = std::move(m); }
 }
+
+/** Neighbours agree: a cell on its own is a mistake. */
+void settle(Plane* q) {
+    const int nx = q->w, ny = q->h;
+    Plane m(nx, ny);
+    for (int y = 0; y < ny; ++y) for (int x = 0; x < nx; ++x) { float v[9]; int k = 0; for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) v[k++] = q->row(clampi(y + j, 0, ny - 1))[clampi(x + i, 0, nx - 1)]; std::nth_element(v, v + 4, v + 9); m.row(y)[x] = v[4]; }
+    *q = std::move(m);
+}
+
+/** Energy of a band by brightness, sampled all over the picture. */
+struct Bins {
+    std::vector<float> b[16];
+    void add(float light, float energy) { b[clampi((int) (light * 16), 0, 15)].push_back(energy); }
+};
 
 /** Energy of a band where the picture is flat, by brightness: what the engine leaves of noise. */
 struct Floor {
-    float v[17];
-    Floor(const Plane& energy, const Plane& light, const BlendNoise* known = nullptr, float part = 1.f) {
-        std::vector<std::vector<float>> bin(16);
-        for (int y = 2; y < energy.h; y += 5) for (int x = 2; x < energy.w; x += 5) bin[(size_t) clampi((int) (light.row(y)[x] * 16), 0, 15)].push_back(energy.row(y)[x]);
+    float v[17] = {};
+    Floor() = default;
+    Floor(Bins& bin, const BlendNoise* known, float part) {
         float last = -1;
         float c[16];
         for (int i = 0; i < 16; ++i) {
-            auto& b = bin[(size_t) i]; c[i] = -1;
+            auto& b = bin.b[i]; c[i] = -1;
             if (b.size() < 60) continue;
             const size_t k = b.size() / 12; std::nth_element(b.begin(), b.begin() + (long) k, b.end()); c[i] = 1.25f * b[k];   // the 8 % that is flattest reads a little low
         }
@@ -169,12 +179,30 @@ struct Floor {
         for (int i = 15; i >= 0; --i) { if (c[i] < 0) c[i] = last; last = c[i]; }
         for (int i = 0; i <= 16; ++i) v[i] = std::max(1e-9f, 0.5f * (c[clampi(i - 1, 0, 15)] + c[clampi(i, 0, 15)]));
         if (known) for (int i = 0; i <= 16; ++i) {
+            // a scene without smooth places would pass its texture for noise: what the sensor can have is the limit
             const float e = std::max(i / 16.f, 0.03f), y = std::pow(e, 2.2f), l = y / known->gain, s = 0.001f * known->sigma * std::sqrt((l + 0.004f) / 0.184f) * known->gain * e / (2.2f * y);
             v[i] = std::min(v[i], std::max(part * s * s, 1e-8f));
         }
     }
     float at(float l) const { const float u = clampf(l, 0.f, 0.9999f) * 16; const int i = (int) u; return v[i] + (v[i + 1] - v[i]) * (u - i); }
 };
+
+constexpr int kStrip = 288, kMargin = 48;   // rows worked at a time, and what the widest filter sees beyond them
+constexpr int kR[3] = {1, 2, 5}, kW[3] = {3, 6, 12};
+
+/** One band of both pictures in one strip: the detail of each, their energies and what they have in common. */
+struct Band { Plane a, b, ll, pp, lp; };
+/** Takes the band [k] out of [a] and [b], which are left without it. */
+Band split(Plane* a, Plane* b, int k) {
+    Band o; const int w = a->w, h = a->h;
+    Plane a1, b1;
+    soft(*a, &a1, kR[k]); soft(*b, &b1, kR[k]);
+    for (Plane* p : {&o.a, &o.b, &o.ll, &o.pp, &o.lp}) p->resize(w, h);
+    Pool::get().ranges(h, 32, [&](int y0, int y1) { for (size_t i = (size_t) y0 * w; i < (size_t) y1 * w; ++i) { const float x = a->d[i] - a1.d[i], y = b->d[i] - b1.d[i]; o.a.d[i] = x; o.b.d[i] = y; o.ll.d[i] = x * x; o.pp.d[i] = y * y; o.lp.d[i] = x * y; } });
+    for (Plane* p : {&o.ll, &o.pp, &o.lp}) { Plane t; soft(*p, &t, kW[k]); *p = std::move(t); }
+    *a = std::move(a1); *b = std::move(b1);
+    return o;
+}
 
 }  // namespace
 
@@ -183,13 +211,16 @@ BlendStats blendWithPhone(uint16_t* rgb, int w, int h, const PhonePicture& phone
     if (!phone.px || phone.w < 64 || phone.h < 64 || w < 256 || h < 256) return st;
     Pool& pool = Pool::get();
     constexpr float in = 1.f / 65535.f, i8 = 1.f / 255.f;
-    // luminance of both, theirs already brought to our size
+    std::vector<Plane> l, q;
+    {
+    // luminance of both
     Plane L(w, h), Q(phone.w, phone.h);
     pool.ranges(h, 32, [&](int y0, int y1) { for (int y = y0; y < y1; ++y) { const uint16_t* p = rgb + (size_t) y * w * 3; float* o = L.row(y); for (int x = 0; x < w; ++x) o[x] = in * (kY[0] * p[3 * x] + kY[1] * p[3 * x + 1] + kY[2] * p[3 * x + 2]); } });
     pool.ranges(phone.h, 32, [&](int y0, int y1) { for (int y = y0; y < y1; ++y) { const uint8_t* p = phone.px + (size_t) y * phone.stride; float* o = Q.row(y); for (int x = 0; x < phone.w; ++x) o[x] = i8 * (kY[0] * p[4 * x] + kY[1] * p[4 * x + 1] + kY[2] * p[4 * x + 2]); } });
 
     // ---- where is each of our pixels in their picture
-    std::vector<Plane> l{L}, q{Q};
+    l.push_back(std::move(L)); q.push_back(std::move(Q));
+    }
     while (std::min(l.back().w, l.back().h) > 140) l.push_back(half(l.back()));
     while ((int) q.size() < (int) l.size() || q.back().w > 1.5f * l.back().w) q.push_back(half(q.back()));
     const int top = (int) l.size() - 1, qt = (int) q.size() - 1;
@@ -211,6 +242,7 @@ BlendStats blendWithPhone(uint16_t* rgb, int w, int h, const PhonePicture& phone
             t.c -= 0.25 * (t.a + t.b); t.f -= 0.25 * (t.d + t.e);
             t.a /= 2; t.b /= 2; t.d /= 2; t.e /= 2;
             if (qi > 0 && t.a < 0.75) { --qi; finer(); }
+            if (l[(size_t) li].w > 2300 && li < top - 1) continue;   // half the size already gives a tenth of a pixel, with a quarter of the memory
             const Plane u = normal(l[(size_t) li], 6), v = normal(q[(size_t) qi], 6);
             refine(u, v, &t, li == 0 ? 3 : 6);
         }
@@ -219,14 +251,15 @@ BlendStats blendWithPhone(uint16_t* rgb, int w, int h, const PhonePicture& phone
     l.clear(); q.clear();
     const double shrink = std::sqrt(std::fabs(t.a * t.e - t.b * t.d));   // their pixels per pixel of ours
     st.shiftPx = (float) (std::hypot(t.a * w / 2 + t.b * h / 2 + t.c - phone.w / 2.0, t.d * w / 2 + t.e * h / 2 + t.f - phone.h / 2.0) / shrink);
-    // their picture on our grid; with more pixels than ours, each one is the mean of those it covers
+    // their picture on our grid, rows [y0, y0 + n); with more pixels than ours, each one is the mean of those it covers
     const int over = std::max(1, (int) std::lround(shrink));
-    Plane T[3] = {Plane(w, h), Plane(w, h), Plane(w, h)};
     Plane ddx, ddy;
     const int nx = std::max(1, w / kCell), ny = std::max(1, h / kCell);
-    auto warp = [&](bool local) {
-        pool.ranges(h, 16, [&](int y0, int y1) {
-            for (int y = y0; y < y1; ++y) {
+    auto warp = [&](int top, int n, bool local, Plane T[3], int planes) {
+        for (int c = 0; c < planes; ++c) T[c].resize(w, n);
+        pool.ranges(n, 16, [&](int y0, int y1) {
+            for (int q = y0; q < y1; ++q) {
+                const int y = top + q;
                 for (int x = 0; x < w; ++x) {
                     float ox = 0, oy = 0;
                     if (local) { const float u = (x + 0.5f) / kCell - 0.5f, v = (y + 0.5f) / kCell - 0.5f; ox = sample(ddx, u, v); oy = sample(ddy, u, v); }
@@ -240,78 +273,127 @@ BlendStats blendWithPhone(uint16_t* rgb, int w, int h, const PhonePicture& phone
                         for (int c = 0; c < 3; ++c) a[c] += (p[c] * (1 - u) + p[4 + c] * u) * (1 - v) + (r[c] * (1 - u) + r[4 + c] * u) * v;
                     }
                     const float k = i8 / (over * over), R = a[0] * k, G = a[1] * k, B = a[2] * k, Yy = kY[0] * R + kY[1] * G + kY[2] * B;
-                    T[0].row(y)[x] = Yy; T[1].row(y)[x] = R - Yy; T[2].row(y)[x] = B - Yy;
+                    T[0].row(q)[x] = Yy;
+                    if (planes > 1) { T[1].row(q)[x] = R - Yy; T[2].row(q)[x] = B - Yy; }
                 }
             }
         });
     };
-    warp(false);
-    const Plane nl = normal(L, 8);
-    { const Plane np = normal(T[0], 8); localShifts(nl, np, nx, ny, &ddx, &ddy); }
-    warp(true);
+    // ours, same rows
+    auto ours = [&](int top, int n, Plane C[3], int planes) {
+        for (int c = 0; c < planes; ++c) C[c].resize(w, n);
+        pool.ranges(n, 32, [&](int y0, int y1) { for (int q = y0; q < y1; ++q) {
+            const uint16_t* p = rgb + (size_t) (top + q) * w * 3;
+            for (int x = 0; x < w; ++x) { const float r = in * p[3 * x], g = in * p[3 * x + 1], b = in * p[3 * x + 2], Y = kY[0] * r + kY[1] * g + kY[2] * b; C[0].row(q)[x] = Y; if (planes > 1) { C[1].row(q)[x] = r - Y; C[2].row(q)[x] = b - Y; } }
+        } });
+    };
+    struct Rows { int top, n, y0, y1; };   // the strip with its margins, and which of its rows are its own
+    std::vector<Rows> strips;
+    for (int y = 0; y < h; y += kStrip) { const int e = std::min(h, y + kStrip), a = std::max(0, y - kMargin), z = std::min(h, e + kMargin); strips.push_back({a, z - a, y - a, e - a}); }
+
+    ddx = Plane(nx, ny); ddy = Plane(nx, ny);
+    for (int r0 = 0; r0 < ny; r0 += 6) {   // small movements, six rows of cells at a time
+        const int r1 = std::min(ny, r0 + 6), a = std::max(0, r0 * kCell - 40), n = std::min(h, r1 * kCell + 40) - a;
+        Plane C[1], T[1];
+        ours(a, n, C, 1); warp(a, n, false, T, 1);
+        const Plane nl = normal(C[0], 8), np = normal(T[0], 8);
+        localShifts(nl, np, nx, r0, r1, a, &ddx, &ddy);
+    }
+    settle(&ddx); settle(&ddy);
     {
-        const Plane np = normal(T[0], 8);
         double lp = 0, ll = 1e-9, pp = 1e-9;
-        for (int y = 0; y < h; y += 3) for (int x = 0; x < w; x += 3) { const double a = nl.row(y)[x], b = np.row(y)[x]; lp += a * b; ll += a * a; pp += b * b; }
+        for (size_t s = 0; s < strips.size(); s += strips.size() > 4 ? 2 : 1) {
+            const Rows& q = strips[s];
+            Plane C[1], T[1];
+            ours(q.top, q.n, C, 1); warp(q.top, q.n, true, T, 1);
+            const Plane nl = normal(C[0], 8), np = normal(T[0], 8);
+            for (int y = q.y0; y < q.y1; y += 3) for (int x = 0; x < w; x += 3) { const double a = nl.row(y)[x], b = np.row(y)[x]; lp += a * b; ll += a * a; pp += b * b; }
+        }
         st.match = (float) (lp / std::sqrt(ll * pp));
     }
     if (st.match < 0.30f) return st;   // not the same picture: ours stays, untouched
 
-    // ---- the best of both, by frequency. Colour differences have no detail to speak of in the finest band
-    Plane C[3] = {std::move(L), Plane(w, h), Plane(w, h)};
-    pool.ranges(h, 32, [&](int y0, int y1) { for (int y = y0; y < y1; ++y) { const uint16_t* p = rgb + (size_t) y * w * 3; for (int x = 0; x < w; ++x) { C[1].row(y)[x] = in * p[3 * x] - C[0].row(y)[x]; C[2].row(y)[x] = in * p[3 * x + 2] - C[0].row(y)[x]; } } });
-    Plane light; soft(C[0], &light, 6);
-    double used = 0;
-    for (int c = 0; c < 3; ++c) {
-        Plane a = C[c], b = std::move(T[c]), out(w, h);
-        static const int R[3] = {1, 2, 5}, W[3] = {3, 6, 12};
-        for (int k = 0; k < 3; ++k) {
-            Plane a1, b1;
-            soft(a, &a1, R[k]); soft(b, &b1, R[k]);
-            Plane ba(w, h), bb(w, h), ll(w, h), pp(w, h), lp(w, h);
-            pool.ranges(h, 32, [&](int y0, int y1) { for (size_t i = (size_t) y0 * w; i < (size_t) y1 * w; ++i) { const float x = a.d[i] - a1.d[i], y = b.d[i] - b1.d[i]; ba.d[i] = x; bb.d[i] = y; ll.d[i] = x * x; pp.d[i] = y * y; lp.d[i] = x * y; } });
-            { Plane t1; soft(ll, &t1, W[k]); ll = std::move(t1); soft(pp, &t1, W[k]); pp = std::move(t1); soft(lp, &t1, W[k]); lp = std::move(t1); }
-            // share of the noise in each band; colour has more than light, and what the noise reduction left of it is coarser
-            static const float part[2][3] = {{0.45f, 0.30f, 0.15f}, {0.5f, 0.6f, 0.6f}};
-            const Floor fl(ll, light, &noise, part[c > 0][k]), fp(pp, light);
-            // usual contrast of theirs against ours where there is no doubt that there is something
-            double g1 = 0, g2 = 1e-12;
-            for (int y = 1; y < h; y += 4) for (int x = 1; x < w; x += 4) { const float n = fl.at(light.row(y)[x]), s = ll.row(y)[x] - n; if (s > 6 * n && lp.row(y)[x] > 0) { g1 += lp.row(y)[x] / n; g2 += s / n; } }
-            const float g0 = clampf((float) (g1 / g2), 0.4f, 2.5f);
-            if (c == 0) st.gain[k] = g0;
-            const float clean = LRF_KNOB("BCLN", 0.8f) * i8 * LRF_KNOB("BCLN", 0.8f) * i8;   // noise that nobody sees
-            std::vector<double> took((size_t) h, 0.0);
-            pool.ranges(h, 16, [&](int y0, int y1) {
-                for (int y = y0; y < y1; ++y) {
-                    const float *A = ba.row(y), *B = bb.row(y), *vl = ll.row(y), *vp = pp.row(y), *cv = lp.row(y), *li = light.row(y);
-                    float* o = out.row(y);
-                    for (int x = 0; x < w; ++x) {
-                        const float nL = fl.at(li[x]), S = std::max(vl[x] - nL, 0.f), tau = 0.6f * nL;
-                        const float g = clampf((std::max(cv[x], 0.f) + tau * g0) / (S + tau), 0.25f * g0, 2.5f * g0);
-                        const float nP = std::max(vp[x] - 2 * g * std::max(cv[x], 0.f) + g * g * S, fp.at(li[x]) * 0.7f) * LRF_KNOB("BNP", 1.f) + LRF_KNOB("BKAP", 0.10f) * g * g * S + 1e-10f;   // all of theirs that does not follow ours
-                        const float D = 1.f / nL + g * g / nP;
-                        // where ours is already clean there is nothing to gain, and any difference between two engines is a risk
-                        const float wp = g / nP / D * (nL / (nL + clean));
-                        o[x] += (1.f - g * wp) * A[x] + wp * B[x];
-                        took[(size_t) y] += g * wp;
-                    }
-                }
-            });
-            if (c == 0) { double s = 0; for (double v : took) s += v; used += s / ((double) w * h) / 3; }
-            a = std::move(a1); b = std::move(b1);
-        }
-        for (size_t i = 0; i < out.d.size(); ++i) out.d[i] += a.d[i];   // the slow part, exposure and colour, is ours
-        C[c] = std::move(out);
-    }
-    pool.ranges(h, 32, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y) {
-            uint16_t* p = rgb + (size_t) y * w * 3;
-            for (int x = 0; x < w; ++x) {
-                const float Y = C[0].row(y)[x], r = Y + C[1].row(y)[x], b = Y + C[2].row(y)[x], g = (Y - kY[0] * r - kY[2] * b) / kY[1];
-                p[3 * x] = (uint16_t) (clampf(r, 0.f, 1.f) * 65535.f + 0.5f); p[3 * x + 1] = (uint16_t) (clampf(g, 0.f, 1.f) * 65535.f + 0.5f); p[3 * x + 2] = (uint16_t) (clampf(b, 0.f, 1.f) * 65535.f + 0.5f);
+    // ---- what each engine leaves of noise, and their usual contrast against ours, by band. On part of the strips: they are averages
+    Floor fl[3][3], fp[3][3];
+    float g0[3][3];
+    {
+        struct Pt { float light, ll, lp; };
+        std::vector<Bins> bl(9), bp(9);
+        std::vector<std::vector<Pt>> pts(9);
+        for (size_t s = 0; s < strips.size(); s += strips.size() > 6 ? 3 : 1) {
+            const Rows& q = strips[s];
+            Plane C[3], T[3], light;
+            ours(q.top, q.n, C, 3); warp(q.top, q.n, true, T, 3);
+            soft(C[0], &light, 6);
+            for (int c = 0; c < 3; ++c) for (int k = 0; k < 3; ++k) {
+                const Band b = split(&C[c], &T[c], k);
+                for (int y = q.y0 + 2; y < q.y1; y += 5) for (int x = 2; x < w; x += 5) { const float e = light.row(y)[x]; bl[(size_t) (3 * c + k)].add(e, b.ll.row(y)[x]); bp[(size_t) (3 * c + k)].add(e, b.pp.row(y)[x]); pts[(size_t) (3 * c + k)].push_back({e, b.ll.row(y)[x], b.lp.row(y)[x]}); }
             }
         }
-    });
+        // share of the noise in each band; colour has more than light, and what the noise reduction left of it is coarser
+        static const float part[2][3] = {{0.45f, 0.30f, 0.15f}, {0.5f, 0.6f, 0.6f}};
+        for (int c = 0; c < 3; ++c) for (int k = 0; k < 3; ++k) {
+            fl[c][k] = Floor(bl[(size_t) (3 * c + k)], &noise, part[c > 0][k]); fp[c][k] = Floor(bp[(size_t) (3 * c + k)], nullptr, 1.f);
+            double g1 = 0, g2 = 1e-12;
+            for (const Pt& p : pts[(size_t) (3 * c + k)]) { const float n = fl[c][k].at(p.light), s = p.ll - n; if (s > 6 * n && p.lp > 0) { g1 += p.lp / n; g2 += s / n; } }   // where there is no doubt that there is something
+            g0[c][k] = clampf((float) (g1 / g2), 0.4f, 2.5f);
+            if (c == 0) st.gain[k] = g0[c][k];
+        }
+    }
+
+    // ---- the best of both, by frequency
+    const float clean = LRF_KNOB("BCLN", 0.8f) * i8 * LRF_KNOB("BCLN", 0.8f) * i8;   // noise that nobody sees
+    double used = 0;
+    std::vector<uint16_t> held;   // the strip before: it is written once the next one has read its margin
+    int heldTop = 0;
+    auto flush = [&] { if (!held.empty()) std::memcpy(rgb + (size_t) heldTop * w * 3, held.data(), held.size() * sizeof(uint16_t)); held.clear(); };
+    for (const Rows& q : strips) {
+        Plane C[3], T[3], light;
+        ours(q.top, q.n, C, 3); warp(q.top, q.n, true, T, 3);
+        flush();
+        soft(C[0], &light, 6);
+        for (int c = 0; c < 3; ++c) {
+            Plane out(w, q.n);
+            for (int k = 0; k < 3; ++k) {
+                const Band b = split(&C[c], &T[c], k);
+                const Floor &nl = fl[c][k], &np = fp[c][k];
+                const float usual = g0[c][k];
+                std::vector<double> took((size_t) q.n, 0.0);
+                pool.ranges(q.y1 - q.y0, 16, [&](int r0, int r1) {
+                    for (int y = q.y0 + r0; y < q.y0 + r1; ++y) {
+                        const float *A = b.a.row(y), *B = b.b.row(y), *vl = b.ll.row(y), *vp = b.pp.row(y), *cv = b.lp.row(y), *li = light.row(y);
+                        float* o = out.row(y);
+                        for (int x = 0; x < w; ++x) {
+                            const float nL = nl.at(li[x]), S = std::max(vl[x] - nL, 0.f), tau = 0.6f * nL;
+                            const float g = clampf((std::max(cv[x], 0.f) + tau * usual) / (S + tau), 0.25f * usual, 2.5f * usual);
+                            // all of theirs that does not follow ours; and never better than a tenth of the detail itself
+                            const float nP = std::max(vp[x] - 2 * g * std::max(cv[x], 0.f) + g * g * S, np.at(li[x]) * 0.7f) + LRF_KNOB("BKAP", 0.10f) * g * g * S + 1e-10f;
+                            const float D = 1.f / nL + g * g / nP;
+                            // where ours is already clean there is nothing to gain, and any difference between two engines is a risk
+                            const float wp = g / nP / D * (nL / (nL + clean));
+                            o[x] += (1.f - g * wp) * A[x] + wp * B[x];
+                            took[(size_t) y] += g * wp;
+                        }
+                    }
+                });
+                if (c == 0) { double s = 0; for (double v : took) s += v; used += s / ((double) w * h) / 3; }
+            }
+            for (int y = q.y0; y < q.y1; ++y) for (int x = 0; x < w; ++x) out.row(y)[x] += C[c].row(y)[x];   // the slow part, exposure and colour, is ours
+            C[c] = std::move(out);
+        }
+        held.resize((size_t) (q.y1 - q.y0) * w * 3); heldTop = q.top + q.y0;
+        pool.ranges(q.y1 - q.y0, 32, [&](int r0, int r1) {
+            for (int r = r0; r < r1; ++r) {
+                const int y = q.y0 + r;
+                uint16_t* p = held.data() + (size_t) r * w * 3;
+                for (int x = 0; x < w; ++x) {
+                    const float Y = C[0].row(y)[x], R = Y + C[1].row(y)[x], B = Y + C[2].row(y)[x], G = (Y - kY[0] * R - kY[2] * B) / kY[1];
+                    p[3 * x] = (uint16_t) (clampf(R, 0.f, 1.f) * 65535.f + 0.5f); p[3 * x + 1] = (uint16_t) (clampf(G, 0.f, 1.f) * 65535.f + 0.5f); p[3 * x + 2] = (uint16_t) (clampf(B, 0.f, 1.f) * 65535.f + 0.5f);
+                }
+            }
+        });
+    }
+    flush();
     st.used = true;
     st.share = (float) used;
     return st;
