@@ -5,18 +5,23 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Un solo trabajo: engine, emulator o build (vacío = todos)"
+        default: ""
 
 permissions:
   contents: write # only used to publish the CI summary to the ci-status branch
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}-${{ inputs.only }}
   cancel-in-progress: true
 
 jobs:
   # Known scenes go through the whole photo engine; address and undefined-behaviour sanitizers watch it.
   # Its own job: it is slow with sanitizers and the APKs do not have to wait for it.
   engine:
+    if: inputs.only == '' || inputs.only == 'engine'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -54,7 +59,7 @@ jobs:
   # The real app on an Android emulator with a synthetic camera: catches crashes, broken files and missing pieces.
   # It is not the phone: nothing measured here says how the camera behaves on the Xiaomi 12T Pro.
   emulator:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (inputs.only == '' || inputs.only == 'emulator')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -83,6 +88,7 @@ jobs:
           df -h / | tail -1
       - name: Boot
         shell: bash
+        timeout-minutes: 12
         run: tools/emulator/boot.sh 33
       - name: Use the app
         id: smoke
@@ -101,6 +107,7 @@ jobs:
             --notes "La app real usada en un emulador de Android con una cámara sintética. Sirve para encontrar cierres y archivos mal escritos; no mide la calidad ni la velocidad del teléfono."
 
   build:
+    if: inputs.only == '' || inputs.only == 'build'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
