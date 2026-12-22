@@ -94,6 +94,9 @@ private fun Main(activity: CameraActivity, c: CameraController) {
     val saved by c.lastSaved.collectAsStateWithLifecycle()
     val repo = remember { MediaRepository(activity.applicationContext) }
     var page by remember { mutableStateOf(Page.CAMERA) }
+    /** Where the sensor explorer was opened from: it can be reached from three places, and Back returns to the same one. */
+    var before by remember { mutableStateOf(Page.CAMERA) }
+    val explore = remember { { before = page; page = Page.EXPLORER } }
     var intro by remember { mutableStateOf(!c.settings.introSeen || c.settings.current.introEveryTime) }
     val shutterAt = remember { arrayOfNulls<Offset>(1) }
     val turn by activity.lean.collectAsStateWithLifecycle()
@@ -126,13 +129,14 @@ private fun Main(activity: CameraActivity, c: CameraController) {
     val actions = remember {
         CameraActions(
             shutter = c::shutter, mode = c::setMode, flash = c::cycleFlash, zoomTo = c::zoomTo, zoomBy = c::zoomBy, focus = c::focusAt, clearFocus = c::clearFocus, ev = c::setEv, flip = c::switchCamera,
-            gallery = { page = Page.GALLERY }, settings = { page = Page.SETTINGS }, change = c.settings::update, pro = c::updatePro, explore = { page = Page.EXPLORER },
+            gallery = { page = Page.GALLERY }, settings = { page = Page.SETTINGS }, change = c.settings::update, pro = c::updatePro, explore = explore,
             pauseVideo = c::pauseVideo, reopen = c::settingsNeedReopen, clearNotice = c::clearNotice, shutterAt = { shutterAt[0] = it },
         )
     }
 
+    val subject = c.subject.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize().background(Hole.Void)) {
-        CameraChrome(ui, set, jobs, progress, thumb, actions, turn, { activity.roll }, assist) {
+        CameraChrome(ui, set, jobs, progress, thumb, actions, turn, { activity.roll }, assist, subject = { subject.value?.let { (u, v) -> Offset(u, v) } }) {
             Box(Modifier.fillMaxSize()) {
                 AndroidView({ detach(c.viewfinder) }, Modifier.fillMaxSize(), update = { it.visibility = if (!ui.onCameraX) View.VISIBLE else View.GONE })
                 if (ui.onCameraX) AndroidView({ detach(c.cameraXView) }, Modifier.fillMaxSize())
@@ -147,10 +151,10 @@ private fun Main(activity: CameraActivity, c: CameraController) {
             var neural by remember { mutableStateOf(NeuralEngine.stored(activity)) }
             SettingsScreen(
                 set, ui, neural, measuring, c.settings::update, c::settingsNeedReopen, onMeasureAi = { measuring = true; scope.launch { neural = withContext(Dispatchers.Default) { NeuralEngine.measure(activity) }; measuring = false } },
-                onIntro = { page = Page.CAMERA; intro = true }, onDiagnostics = { page = Page.DIAGNOSTICS }, onExplore = { page = Page.EXPLORER }, onBack = { page = Page.CAMERA },
+                onIntro = { page = Page.CAMERA; intro = true }, onDiagnostics = { page = Page.DIAGNOSTICS }, onExplore = explore, onBack = { page = Page.CAMERA },
             )
         }
-        Layer(page == Page.DIAGNOSTICS) { Diagnostics(activity, c, { page = it }, { page = Page.SETTINGS }) }
+        Layer(page == Page.DIAGNOSTICS) { Diagnostics(activity, c, explore, { page = Page.BENCH }, { page = Page.SETTINGS }) }
         Layer(page == Page.EXPLORER) {
             var running by remember { mutableStateOf(false) }
             var line by remember { mutableStateOf("") }
@@ -160,7 +164,7 @@ private fun Main(activity: CameraActivity, c: CameraController) {
                 "Explorador del sensor",
                 "Lee todo lo que las cámaras publican, prueba cada resolución alta con una captura real y revisa el espectro de la imagen para saber si es auténtica o una ampliación. Apuntá a una escena con detalle y buena luz, y dejá el teléfono quieto. No cambia nada del sistema.",
                 running, line, text, "Empezar", onStart = { running = true; scope.launch { text = runCatching { c.explore(deep) { l -> line = l }.text }.getOrElse { "La exploración se interrumpió: ${it.message}" }; running = false } },
-                onShare = { text?.let { share(activity, it) } }, onBack = { page = Page.CAMERA }, option = "Prueba profunda" to "También prueba los tipos de sesión del fabricante. El servicio de cámara puede reiniciarse solo durante unos segundos", optionOn = deep, onOption = { deep = it },
+                onShare = { text?.let { share(activity, it) } }, onBack = { page = before }, option = "Prueba profunda" to "También prueba los tipos de sesión del fabricante. El servicio de cámara puede reiniciarse solo durante unos segundos", optionOn = deep, onOption = { deep = it },
             )
         }
         Layer(page == Page.BENCH) {
@@ -187,7 +191,7 @@ private fun Layer(visible: Boolean, content: @Composable () -> Unit) = AnimatedV
 private fun <V : View> detach(v: V): V { (v.parent as? ViewGroup)?.removeView(v); return v }
 
 @Composable
-private fun Diagnostics(activity: CameraActivity, c: CameraController, go: (Page) -> Unit, onBack: () -> Unit) {
+private fun Diagnostics(activity: CameraActivity, c: CameraController, onExplore: () -> Unit, onBench: () -> Unit, onBack: () -> Unit) {
     val ui by c.ui.collectAsStateWithLifecycle()
     val jobs by c.queue.jobs.collectAsStateWithLifecycle()
     val clock = remember { UiClock() }
@@ -201,7 +205,7 @@ private fun Diagnostics(activity: CameraActivity, c: CameraController, go: (Page
     val groups = diagnostics(ui, health, frames, lenses, NeuralEngine.stored(activity), jobs.size, failed, c.engine.planLog, c.engine.motion.available, c.engine.focusMs.median, c.videoLog)
     val set by c.settings.settings.collectAsStateWithLifecycle()
     DiagnosticsScreen(
-        groups, failed, set.rawSample, { on -> c.settings.update { it.copy(rawSample = on) } }, { go(Page.EXPLORER) }, { go(Page.BENCH) },
+        groups, failed, set.rawSample, { on -> c.settings.update { it.copy(rawSample = on) } }, onExplore, onBench,
         onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + (c.explorer.lastReport?.let { "\n\n$it" } ?: "")) },
         onRetry = { c.queue.retryFailed() }, onDiscard = { c.queue.discardFailed() }, onBack = onBack,
     )

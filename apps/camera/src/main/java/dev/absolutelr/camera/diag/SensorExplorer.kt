@@ -52,6 +52,8 @@ data class HighRes(
     val source: String,
 ) {
     val megapixels: Float get() = width.toFloat() * height / 1e6f
+    /** The camera may accept a size and deliver its normal one instead: that is not this mode, however good the picture is. */
+    fun isDelivered(w: Int, h: Int): Boolean = w.toLong() * h >= width.toLong() * height * 9 / 10
     val label: String get() = String.format(Locale.ROOT, "%.0f MP · %d×%d %s", megapixels, width, height, formatName(format))
 
     fun toJson(): JSONObject = JSONObject().put("id", cameraId).put("w", width).put("h", height).put("f", format).put("mpm", maxPixelMode).put("type", sessionType)
@@ -79,10 +81,11 @@ class SensorExplorer(private val context: Context) {
     private val manager = context.getSystemService(CameraManager::class.java)
     private val prefs = context.getSharedPreferences("lr_highres", Context.MODE_PRIVATE)
 
-    /** A capture that worked. [verdict] decides whether the mode is offered. */
+    /** One capture. [ok]: a picture of the size that was asked for arrived; [verdict] then says whether it is real. */
     class Attempt(val config: HighRes, val ok: Boolean, val detail: String, val verdict: Authenticity.Result?, val ms: Long)
 
     class Report(val text: String, val attempts: List<Attempt>) {
+        /** The only modes that the app offers as native: right size and authentic content. */
         val native: List<Attempt> get() = attempts.filter { it.ok && it.verdict?.verdict == Authenticity.Verdict.NATIVE }
     }
 
@@ -266,18 +269,20 @@ class SensorExplorer(private val context: Context) {
         val t0 = SystemClock.elapsedRealtime()
         var verdict: Authenticity.Result? = null
         var detail = ""
+        var full = false
         val why = capture(h, 97, 0) { image, _ ->
             val file = if (image.format == ImageFormat.JPEG) spill(image) else null
             val (real, luma, side) = measure(image, file)
-            detail = String.format(Locale.ROOT, "entregó %d×%d (%.1f MP), %.1f MB", real.width, real.height, mp(real) / 1e6, image.planes.sumOf { it.buffer.remaining() } / 1e6)
-            if (luma != null) verdict = Authenticity.analyse(luma, side, side)
-            if (file != null && mp(real) > 30_000_000L) {
+            full = h.isDelivered(real.width, real.height)
+            detail = String.format(Locale.ROOT, "%sentregó %d×%d (%.1f MP), %.1f MB", if (full) "" else "aceptó el pedido, pero ", real.width, real.height, mp(real) / 1e6, image.planes.sumOf { it.buffer.remaining() } / 1e6)
+            if (luma != null && full) verdict = Authenticity.analyse(luma, side, side)
+            if (file != null && full && mp(real) > 30_000_000L) {
                 val saved = MediaWriter(context).image("LR_PRUEBA_${(mp(real) / 1_000_000)}MP_${System.currentTimeMillis()}.jpg", "image/jpeg", System.currentTimeMillis()) { o -> file.inputStream().use { it.copyTo(o, 1 shl 18) } }
                 if (saved != null) detail += ", guardada en la galería"
             }
             file?.delete()
         }
-        return Attempt(h, why == null, why ?: detail, verdict, SystemClock.elapsedRealtime() - t0)
+        return Attempt(h, why == null && full, why ?: detail, verdict, SystemClock.elapsedRealtime() - t0)
     }
 
     /** The encoded picture in a temporary file, straight from the camera's buffer: 200 MP can be more than 100 MB, and an app has 256 MB of heap. */
@@ -287,13 +292,14 @@ class SensorExplorer(private val context: Context) {
         return f
     }
 
+    /** Size of a picture according to the picture itself, not to what was asked for. */
+    fun sizeOf(file: File): Size { val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(file.path, o); return Size(o.outWidth, o.outHeight) }
+
     /** Real size of what arrived and the luminance of its centre at 100 %. */
     private fun measure(image: Image, file: File?): Triple<Size, FloatArray?, Int> {
         val side = 768
         if (file != null) {
-            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, o)
-            val s = Size(o.outWidth, o.outHeight)
+            val s = sizeOf(file)
             if (s.width < side || s.height < side) return Triple(s, null, 0)
             val dec = BitmapRegionDecoder.newInstance(file.path)
             val x = (s.width - side) / 2

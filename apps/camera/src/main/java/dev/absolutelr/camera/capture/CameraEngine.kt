@@ -19,6 +19,7 @@ import android.hardware.camera2.params.OutputConfiguration
 import android.hardware.camera2.params.SessionConfiguration
 import android.media.Image
 import android.media.ImageReader
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
@@ -26,6 +27,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.util.Range
 import android.view.Surface
+import dev.absolutelr.camera.BuildConfig
 import dev.absolutelr.camera.live.LiveEncoder
 import dev.absolutelr.camera.process.FusionNative
 import dev.absolutelr.camera.process.SensorInfo
@@ -50,6 +52,7 @@ import java.util.Locale
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -134,7 +137,12 @@ class CameraEngine(private val context: Context) {
     private val copyDispatcher = Handler(copyThread.looper).asCoroutineDispatcher("lr-copy")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val manager = context.getSystemService(CameraManager::class.java)
-    private val prefs = context.getSharedPreferences("lr_engine", Context.MODE_PRIVATE)
+    private val learned = Learned(object : Learned.Store {
+        private val prefs = context.getSharedPreferences("lr_learned", Context.MODE_PRIVATE)
+        override fun get(key: String) = prefs.getString(key, null)
+        override fun set(key: String, value: String?) = prefs.edit().putString(key, value).apply()
+        override fun clear() = prefs.edit().clear().apply()
+    }, "${Build.FINGERPRINT} ${BuildConfig.VERSION_CODE}", SystemClock::elapsedRealtime)
     val motion = MotionMeter(context, handler)
 
     private val _state = MutableStateFlow(EngineState())
@@ -166,10 +174,13 @@ class CameraEngine(private val context: Context) {
     private var zoom = 1f
     private var ev = 0
     private var pro: ProSettings? = null
-    private var touch: Array<MeteringRectangle>? = null
+    @Volatile private var touch: Array<MeteringRectangle>? = null
     private var touchAt = 0L
     private var touchTravel = 0f
     private var held = false
+    /** The touched subject moved and [follow] goes after it: continuous focus, but inside its region. */
+    private var following = false
+    private var touchId = 0L
     private var torch = false
     private var liveOn = false
     @Volatile private var ringWanted = true
@@ -215,15 +226,14 @@ class CameraEngine(private val context: Context) {
         device = d
         if (!s.isValid) { closeLocked(); throw ViewfinderGone() }
         viewSurface = s
-        val known = prefs.getString("plan_${l.id}", null)
+        // the best one first, except what this phone already showed that it cannot do; the last one always stays
         val order = StreamPlan.entries.filter { p ->
             (!p.raw || (allowRaw && l.raw(p.ten)?.bits == (if (p.ten) 10 else 16))) && (!p.live || live != null) && !(prefer16 && p.ten)
-        }.sortedBy { if (it.name == known && allowRaw) -1 else it.ordinal }
+        }.filter { !it.raw || learned.worthTrying(key(l, it)) }
         var error: Exception? = null
         for (p in order) {
             try {
                 configure(d, l, p, s, wantSmooth)
-                if (p.name != known && allowRaw && !prefer16) prefs.edit().putString("plan_${l.id}", p.name).apply()
                 publish()
                 return@withLock
             } catch (e: Exception) {
@@ -232,12 +242,18 @@ class CameraEngine(private val context: Context) {
                 planLog += "${p.label}: ${e.message ?: e.javaClass.simpleName}"
                 error = e
                 releaseSession()
-                if (device == null) break
+                if (device == null) break  // the camera was taken away: it says nothing about this combination
+                if (e is Refused) learned.refused(key(l, p)) else learned.failed(key(l, p))
             }
         }
         closeLocked()
         throw IllegalStateException("La cámara no aceptó ninguna combinación (${error?.message ?: "sin detalle"})", error)
     }
+
+    /** The system does not accept a combination of streams. Different from accepting it and then not delivering. */
+    private class Refused(why: String) : IllegalStateException(why)
+    private fun key(l: Lens, p: StreamPlan) = "${l.id}/${p.name}"
+    private fun smoothKey(l: Lens) = "${l.id}/60fps"
 
     @SuppressLint("MissingPermission")
     private suspend fun openDevice(id: String): CameraDevice = suspendCancellableCoroutine { cont ->
@@ -268,7 +284,7 @@ class CameraEngine(private val context: Context) {
         }
         // smoothness: ask for 60 when the camera lists it; whether it can keep it with RAW is measured afterwards
         val can60 = l.fpsRanges.any { it.upper == 60 }
-        smooth = can60 && (wantSmooth ?: (prefs.getInt("smooth_${l.id}", 1) == 1))
+        smooth = can60 && (wantSmooth ?: learned.worthTrying(smoothKey(l)))
         ringWanted = p.raw && wantSmooth != true
         fpsRange = pickFps(l, if (smooth) 60 else 30)
         val outputs = ArrayList<OutputConfiguration>()
@@ -280,13 +296,13 @@ class CameraEngine(private val context: Context) {
             suspendCancellableCoroutine<CameraCaptureSession> { cont ->
                 val cfg = SessionConfiguration(SessionConfiguration.SESSION_REGULAR, outputs, executor, object : CameraCaptureSession.StateCallback() {
                     override fun onConfigured(cs: CameraCaptureSession) { if (cont.isActive) cont.resume(cs) else cs.close() }
-                    override fun onConfigureFailed(cs: CameraCaptureSession) { if (cont.isActive) cont.resumeWithException(IllegalStateException("la cámara rechazó la combinación")) }
+                    override fun onConfigureFailed(cs: CameraCaptureSession) { if (cont.isActive) cont.resumeWithException(Refused("la cámara rechazó la combinación")) }
                 })
                 cfg.sessionParameters = d.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                     fpsRange?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
                 }.build()
                 if (runCatching { d.isSessionConfigurationSupported(cfg) }.getOrDefault(true)) d.createCaptureSession(cfg)
-                else if (cont.isActive) cont.resumeWithException(IllegalStateException("combinación no admitida"))
+                else if (cont.isActive) cont.resumeWithException(Refused("combinación no admitida"))
             }
         } ?: throw IllegalStateException("la cámara no respondió")
         session = s
@@ -308,11 +324,11 @@ class CameraEngine(private val context: Context) {
                 delay(1500)
                 if (session != null && plan == p && !paused && ringOn() && ring.received == received) {
                     planLog += "${p.label}: aceptada, pero no llegó ningún RAW"
-                    val next = StreamPlan.entries.getOrNull(p.ordinal + 1)
-                    prefs.edit().putString("plan_${l.id}", next?.name).apply()
+                    learned.failed(key(l, p))
                     onReopen()
                     return@launch
                 }
+                learned.worked(key(l, p))
             }
             if (wantSmooth != null || !smooth) return@launch
             delay(1800)
@@ -320,7 +336,7 @@ class CameraEngine(private val context: Context) {
             val median = clock.medianNs() ?: return@launch
             if (session == null || paused || exposure > 14_000_000L) return@launch  // too dark to judge
             val sixty = median < 20_000_000L
-            prefs.edit().putInt("smooth_${l.id}", if (sixty) 1 else 0).apply()
+            if (sixty) learned.worked(smoothKey(l)) else learned.failed(smoothKey(l))
             if (!sixty) onCamera { smooth = false; fpsRange = pickFps(l, 30); repeat() }
         }
     }
@@ -356,6 +372,7 @@ class CameraEngine(private val context: Context) {
         viewSurface = null
         plan = null
         touch = null
+        following = false
         held = false
         torch = false
         focus = FocusState.IDLE
@@ -433,6 +450,11 @@ class CameraEngine(private val context: Context) {
                 b.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
                 b.set(CaptureRequest.LENS_FOCUS_DISTANCE, manualFocus.coerceIn(0f, l.minFocusDiopters))
             }
+            touch != null && following -> {
+                b.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+                b.set(CaptureRequest.CONTROL_AF_REGIONS, touch)
+                if (l.aeRegions > 0) b.set(CaptureRequest.CONTROL_AE_REGIONS, touch)
+            }
             touch != null && CameraMetadata.CONTROL_AF_MODE_AUTO in l.afModes -> {
                 b.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_AUTO)
                 if (l.afRegions > 0) b.set(CaptureRequest.CONTROL_AF_REGIONS, touch)
@@ -482,7 +504,12 @@ class CameraEngine(private val context: Context) {
         val af = r[CaptureResult.CONTROL_AF_STATE] ?: return
         val now = SystemClock.elapsedRealtime()
         if (touch != null) {
-            if (focus == FocusState.SCANNING && now - focusStart > 60) {
+            if (following) {
+                when (af) {
+                    CameraMetadata.CONTROL_AF_STATE_PASSIVE_SCAN -> focus = FocusState.SCANNING
+                    CameraMetadata.CONTROL_AF_STATE_PASSIVE_FOCUSED, CameraMetadata.CONTROL_AF_STATE_FOCUSED_LOCKED -> focus = FocusState.LOCKED
+                }
+            } else if (focus == FocusState.SCANNING && now - focusStart > 60) {
                 when (af) {
                     CameraMetadata.CONTROL_AF_STATE_FOCUSED_LOCKED -> { focus = FocusState.LOCKED; focusMs.add((now - focusStart).toFloat()) }
                     CameraMetadata.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED -> focus = FocusState.FAILED
@@ -492,7 +519,7 @@ class CameraEngine(private val context: Context) {
             if (!held && now - touchAt > 1500) {
                 val moved = motion.travelled - touchTravel > 0.45f
                 val scene = r[CaptureResult.CONTROL_AF_SCENE_CHANGE] == CameraMetadata.CONTROL_AF_SCENE_CHANGE_DETECTED
-                if (moved || scene || now - touchAt > 12_000) onCamera { touch = null; focus = FocusState.IDLE; repeat(CameraMetadata.CONTROL_AF_TRIGGER_CANCEL) }
+                if (moved || scene || now - touchAt > 12_000) letGo()
             }
             return
         }
@@ -507,17 +534,14 @@ class CameraEngine(private val context: Context) {
 
     /**
      * Focus and meter at a point of the picture (0..1, upright, without the crop of the view).
-     * [hold]: keep focus and exposure until released.
+     * [hold]: keep focus and exposure until released. [id]: which touch it is, for [follow].
      */
-    fun focusAt(u: Float, v: Float, hold: Boolean) = onCamera {
+    fun focusAt(u: Float, v: Float, hold: Boolean, id: Long = 0) = onCamera {
         val l = lens ?: return@onCamera
         if (pro?.focusDiopters != null) return@onCamera
-        val a = l.activeArray
-        val (sx, sy) = l.toSensor(u, v)
-        val half = (min(a.width(), a.height()) * 0.055f).roundToInt()
-        val cx = (a.left + sx * a.width()).roundToInt().coerceIn(a.left + half, a.right - half)
-        val cy = (a.top + sy * a.height()).roundToInt().coerceIn(a.top + half, a.bottom - half)
-        touch = arrayOf(MeteringRectangle(cx - half, cy - half, 2 * half, 2 * half, MeteringRectangle.METERING_WEIGHT_MAX - 1))
+        touch = arrayOf(region(l, u, v))
+        touchId = id
+        following = false
         touchAt = SystemClock.elapsedRealtime()
         touchTravel = motion.travelled
         focusStart = touchAt
@@ -527,7 +551,38 @@ class CameraEngine(private val context: Context) {
         if (hold) handler.postDelayed({ if (touch != null) { held = true; repeat() } }, 700)
     }
 
-    fun releaseFocus() = onCamera { touch = null; held = false; focus = FocusState.IDLE; repeat(CameraMetadata.CONTROL_AF_TRIGGER_CANCEL) }
+    private fun region(l: Lens, u: Float, v: Float): MeteringRectangle {
+        val a = l.activeArray
+        val (sx, sy) = l.toSensor(u, v)
+        val half = (min(a.width(), a.height()) * 0.055f).roundToInt()
+        val cx = (a.left + sx * a.width()).roundToInt().coerceIn(a.left + half, a.right - half)
+        val cy = (a.top + sy * a.height()).roundToInt().coerceIn(a.top + half, a.bottom - half)
+        return MeteringRectangle(cx - half, cy - half, 2 * half, 2 * half, MeteringRectangle.METERING_WEIGHT_MAX - 1)
+    }
+
+    /**
+     * The subject of touch [id] is now here (several calls per second, see SubjectTracker). Focus and exposure go with it: moving the
+     * phone no longer lets it go. The lens only moves again if the subject did, so framing after touching does not lose the focus.
+     */
+    fun follow(u: Float, v: Float, id: Long) = onCamera {
+        val l = lens ?: return@onCamera
+        val old = touch?.firstOrNull() ?: return@onCamera
+        if (held || id != touchId || pro?.focusDiopters != null) return@onCamera
+        touchAt = SystemClock.elapsedRealtime()
+        touchTravel = motion.travelled
+        if (!following && focus == FocusState.SCANNING) return@onCamera  // first it finishes focusing where it was touched
+        val r = region(l, u, v)
+        if (max(abs(r.x - old.x), abs(r.y - old.y)) < r.width * 0.3f) return@onCamera
+        touch = arrayOf(r)
+        following = CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_PICTURE in l.afModes && l.afRegions > 0
+        repeat()
+    }
+
+    /** There is a touched subject. False once it was let go. */
+    val touching: Boolean get() = touch != null
+
+    private fun letGo() = onCamera { touch = null; following = false; held = false; focus = FocusState.IDLE; repeat(CameraMetadata.CONTROL_AF_TRIGGER_CANCEL) }
+    fun releaseFocus() = letGo()
     val focusHeld: Boolean get() = held
 
     // ================================================================== controls

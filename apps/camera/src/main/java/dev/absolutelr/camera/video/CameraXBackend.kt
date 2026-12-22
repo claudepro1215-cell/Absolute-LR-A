@@ -181,7 +181,7 @@ class CameraXBackend(private val context: Context, private val owner: LifecycleO
     override fun releaseFocus() { camera?.cameraControl?.cancelFocusAndMetering() }
 
     /** [hold]: keep focus and exposure at that point until the next touch. */
-    override fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean) {
+    override fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean, id: Long) {
         val point = view.meteringPointFactory.createPoint(x, y)
         val a = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE).apply { if (hold) disableAutoCancel() else setAutoCancelDuration(5, TimeUnit.SECONDS) }.build()
         camera?.cameraControl?.startFocusAndMetering(a)

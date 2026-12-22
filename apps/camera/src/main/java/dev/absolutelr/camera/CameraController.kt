@@ -31,6 +31,7 @@ import dev.absolutelr.camera.diag.Perf
 import dev.absolutelr.camera.diag.SensorExplorer
 import dev.absolutelr.camera.live.LiveEncoder
 import dev.absolutelr.camera.preview.PreviewMeter
+import dev.absolutelr.camera.preview.SubjectTracker
 import dev.absolutelr.camera.preview.ViewfinderView
 import dev.absolutelr.camera.process.DevelopQueue
 import dev.absolutelr.camera.process.EngineParams
@@ -433,8 +434,57 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     /** ([u], [v]): point of the picture, 0..1, upright. ([x], [y]): same point in pixels of the view, for CameraX. */
     fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean) {
-        _ui.update { it.copy(focus = FocusMark(u, v, SystemClock.elapsedRealtime(), hold)) }
-        if (_ui.value.mode.own) engine.focusAt(u, v, hold) else video?.focusAt(u, v, x, y, hold)
+        val mark = FocusMark(u, v, SystemClock.elapsedRealtime(), hold)
+        _ui.update { it.copy(focus = mark) }
+        if (_ui.value.mode.own) engine.focusAt(u, v, hold, mark.at) else video?.focusAt(u, v, x, y, hold, mark.at)
+        tracking?.cancel()
+        _subject.value = null
+        if (!hold && !_ui.value.onCameraX) tracking = scope.launch(Dispatchers.Default) { follow(mark) }
+    }
+
+    /** Where the touched subject is now, while focus follows it (0..1 of the picture). */
+    val subject: StateFlow<Pair<Float, Float>?> get() = _subject
+    private val _subject = MutableStateFlow<Pair<Float, Float>?>(null)
+    private var tracking: Job? = null
+
+    /**
+     * Keeps focus and exposure on what was touched while it, or the phone, moves. It looks at small copies of the viewfinder ten
+     * times per second. Ends when the subject is lost, when something else is touched, or after half a minute.
+     */
+    private suspend fun follow(mark: FocusMark) {
+        val photo = _ui.value.mode.own
+        val w = if (photo) 120 else 90  // 3:4 or 9:16, like the viewfinder
+        val small = Bitmap.createBitmap(w, 160, Bitmap.Config.ARGB_8888)
+        val px = IntArray(w * 160)
+        var tracker: SubjectTracker? = null
+        var zoom = 0f
+        try {
+            while (SystemClock.elapsedRealtime() - mark.at < 30_000) {
+                val s = _ui.value
+                if (s.focus !== mark || !visible || s.mode.own != photo) return
+                val z = if (photo) engine.currentZoom else s.video.zoom
+                if (!s.shooting && s.ready && viewfinder.copy(small)) {
+                    small.getPixels(px, 0, w, 0, 0, w, 160)
+                    val t = tracker
+                    if (t == null) {
+                        val first = SubjectTracker(px, w, 160, mark.u, mark.v)
+                        if (!first.textured) return  // a blank wall: there is nothing to follow
+                        tracker = first
+                    } else {
+                        if (z != zoom) t.rescale(z / zoom)
+                        if (!t.next(px)) return
+                        if (if (photo) !engine.touching else video?.touching != true) return
+                        if (photo) engine.follow(t.u, t.v, mark.at) else video?.follow(t.u, t.v, mark.at)
+                        _subject.value = t.u to t.v
+                    }
+                    zoom = z
+                }
+                delay(80)
+            }
+        } finally {
+            // it was being followed and no longer is: back to focusing on its own
+            if (_subject.value != null && _ui.value.focus === mark) { _subject.value = null; clearFocus() }
+        }
     }
 
     fun clearFocus() { _ui.update { it.copy(focus = null) }; if (_ui.value.mode.own) engine.releaseFocus() else video?.releaseFocus() }
@@ -667,9 +717,14 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             val f = file
             if (why != null || f == null) say("La captura de ${h.megapixels.roundToInt()} MP falló: ${why ?: "sin datos"}", true)
             else withContext(Dispatchers.IO) {
+                // the name and the history say what is in the file, not what was asked for
+                val real = explorer.sizeOf(f)
+                val full = h.isDelivered(real.width, real.height)
+                val mp = if (full) h.megapixels.roundToInt() else (real.width.toLong() * real.height / 1e6).roundToInt()
+                if (!full) say("La cámara entregó $mp MP en lugar de ${h.megapixels.roundToInt()}. La foto se guarda con su resolución real.", true)
                 val history = ShotHistory(linkedMapOf(ShotHistory.ENGINE to "Procesador del teléfono", ShotHistory.MODE to "${h.megapixels.roundToInt()} MP",
-                    ShotHistory.RESOLUTION to "nativa ${h.width}×${h.height}, comprobada en este teléfono"))
-                val name = "LR_${stamp(System.currentTimeMillis())}_${h.megapixels.roundToInt()}MP.jpg"
+                    ShotHistory.RESOLUTION to if (full) "nativa ${real.width}×${real.height}, comprobada en este teléfono" else "${real.width}×${real.height}: la cámara no entregó la que se pidió"))
+                val name = "LR_${stamp(System.currentTimeMillis())}_${mp}MP.jpg"
                 val uri = writer.image(name, "image/jpeg", System.currentTimeMillis()) { o -> f.inputStream().use { ShotHistory.embed(it, o, history) } }
                 f.delete()
                 if (uri != null) lastSaved.value = uri else say("No se pudo guardar la foto.", true)

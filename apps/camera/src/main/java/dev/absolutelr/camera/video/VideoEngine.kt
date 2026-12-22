@@ -58,6 +58,8 @@ import java.io.File
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -100,7 +102,11 @@ class VideoEngine(private val context: Context) : VideoBackend {
     private var ev = 0
     private var evStops = 0f
     private var torch = false
-    private var touch: Array<MeteringRectangle>? = null
+    @Volatile private var touch: Array<MeteringRectangle>? = null
+    private var touchUntil = 0L
+    private var touchId = 0L
+    /** The touched subject moved and [follow] goes after it. */
+    private var following = false
     private var held = false
     private var writing = false
 
@@ -231,6 +237,7 @@ class VideoEngine(private val context: Context) : VideoBackend {
         device = null
         viewSurface = null
         touch = null
+        following = false
         held = false
         torch = false
         _state.value = VideoState(zoom = zoom)
@@ -269,7 +276,12 @@ class VideoEngine(private val context: Context) : VideoBackend {
         if (l.stabilized && m.stabilization == 0) b.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON)
         if (torch && l.flash) b.set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
         val t = touch
-        if (t != null && CameraMetadata.CONTROL_AF_MODE_AUTO in l.afModes) {
+        if (t != null && following) {
+            // continuous, for a smooth change in the recording, but inside the region of the subject
+            b.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
+            b.set(CaptureRequest.CONTROL_AF_REGIONS, t)
+            if (l.aeRegions > 0) b.set(CaptureRequest.CONTROL_AE_REGIONS, t)
+        } else if (t != null && CameraMetadata.CONTROL_AF_MODE_AUTO in l.afModes) {
             b.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_AUTO)
             if (l.afRegions > 0) b.set(CaptureRequest.CONTROL_AF_REGIONS, t)
             if (l.aeRegions > 0) b.set(CaptureRequest.CONTROL_AE_REGIONS, t)
@@ -308,24 +320,53 @@ class VideoEngine(private val context: Context) : VideoBackend {
         repeat()
     }
 
-    override fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean) = onCamera {
+    override fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean, id: Long) = onCamera {
         val l = lens ?: return@onCamera
+        val mine = arrayOf(region(l, u, v))
+        touch = mine
+        touchId = id
+        following = false
+        held = false
+        repeat(CameraMetadata.CONTROL_AF_TRIGGER_START)
+        handler.removeCallbacks(forget)
+        if (hold) handler.postDelayed({ if (touch === mine) { held = true; repeat() } }, 700)
+        else { touchUntil = SystemClock.elapsedRealtime() + 6000; handler.postDelayed(forget, 6000) }
+    }
+
+    private fun region(l: Lens, u: Float, v: Float): MeteringRectangle {
         val a = l.activeArray
         // the 16:9 picture uses the full length of the 4:3 sensor and the middle 3/4 of its width
-        val across = 0.5f + (u - 0.5f) * 0.75f
-        val (sx, sy) = l.toSensor(across, v)
+        val (sx, sy) = l.toSensor(0.5f + (u - 0.5f) * 0.75f, v)
         val half = (min(a.width(), a.height()) * 0.06f).roundToInt()
         val cx = (a.left + sx * a.width()).roundToInt().coerceIn(a.left + half, a.right - half)
         val cy = (a.top + sy * a.height()).roundToInt().coerceIn(a.top + half, a.bottom - half)
-        val mine = arrayOf(MeteringRectangle(cx - half, cy - half, 2 * half, 2 * half, MeteringRectangle.METERING_WEIGHT_MAX - 1))
-        touch = mine
-        held = false
-        repeat(CameraMetadata.CONTROL_AF_TRIGGER_START)
-        if (hold) handler.postDelayed({ if (touch === mine) { held = true; repeat() } }, 700)
-        else handler.postDelayed({ if (touch === mine && !held) { touch = null; repeat(CameraMetadata.CONTROL_AF_TRIGGER_CANCEL) } }, 6000)
+        return MeteringRectangle(cx - half, cy - half, 2 * half, 2 * half, MeteringRectangle.METERING_WEIGHT_MAX - 1)
     }
 
-    override fun releaseFocus() = onCamera { touch = null; held = false; repeat(CameraMetadata.CONTROL_AF_TRIGGER_CANCEL) }
+    /** Back to focusing on its own, a while after the touch, or after the last news of the subject if it is being followed. */
+    private val forget = object : Runnable {
+        override fun run() {
+            if (touch == null || held) return
+            val left = touchUntil - SystemClock.elapsedRealtime()
+            if (left > 0) handler.postDelayed(this, left) else releaseFocus()
+        }
+    }
+
+    override val touching: Boolean get() = touch != null
+
+    override fun follow(u: Float, v: Float, id: Long) = onCamera {
+        val l = lens ?: return@onCamera
+        val old = touch?.firstOrNull() ?: return@onCamera
+        if (held || id != touchId) return@onCamera
+        touchUntil = SystemClock.elapsedRealtime() + 1500
+        val r = region(l, u, v)
+        if (max(abs(r.x - old.x), abs(r.y - old.y)) < r.width * 0.3f) return@onCamera
+        touch = arrayOf(r)
+        following = CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_VIDEO in l.afModes && l.afRegions > 0
+        repeat()
+    }
+
+    override fun releaseFocus() = onCamera { touch = null; following = false; held = false; repeat(CameraMetadata.CONTROL_AF_TRIGGER_CANCEL) }
 
     // ================================================================== recording
 

@@ -39,9 +39,13 @@ interface VideoBackend {
     fun setZoom(z: Float)
     fun setTorch(on: Boolean)
     fun setEv(stops: Float)
-    /** ([u], [v]): point of the picture, 0..1. ([x], [y]): the same point in pixels of the view. */
-    fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean)
+    /** ([u], [v]): point of the picture, 0..1. ([x], [y]): the same point in pixels of the view. [id]: which touch it is, for [follow]. */
+    fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean, id: Long)
     fun releaseFocus()
+    /** The subject of touch [id] is now here. Only for who can move the focus with it. */
+    fun follow(u: Float, v: Float, id: Long) = Unit
+    /** There is a touched subject that [follow] can move. */
+    val touching: Boolean get() = false
     fun toggleRecording(name: String)
     /** Ends the recording if there is one, keeping the file. */
     fun finish(why: String? = null)

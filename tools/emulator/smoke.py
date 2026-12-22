@@ -176,7 +176,7 @@ note('En pantalla: ' + ', '.join(labels))
 
 # ------------------------------------------------------------------------------------------------ every mode
 shoot('foto'); screen('foto_despues')
-sh('input tap 700 900'); time.sleep(1.2); screen('enfoque')
+sh('input tap 700 900'); time.sleep(1.2); screen('enfoque'); time.sleep(5); screen('enfoque_sigue')
 shoot('tres_seguidas', 180, 3)
 for m, n in (('NOCHE', 'noche'), ('HDR', 'hdr'), ('DETALLE', 'detalle'), ('LIVE', 'live'), ('50 MP', '50mp')):
     if mode(m): screen(n); shoot(n, 240)
@@ -248,7 +248,11 @@ note('Memoria: ' + ' | '.join(l.strip() for l in sh(f'dumpsys meminfo {PKG}').sp
 # ------------------------------------------------------------------------------------------------ results
 log = sh('logcat -d -v threadtime', timeout=120)
 open(os.path.join(OUT, 'logcat.txt'), 'w').write(log)
-fatal = [l for l in log.split('\n') if 'FATAL EXCEPTION' in l or 'Fatal signal' in l or f'ANR in {PKG}' in l]
+# only this app: the emulator's own Bluetooth, for example, crashes by itself. Java crashes name the process on the next line,
+# native ones at the end of theirs, cut to its last 15 letters.
+lines = log.split('\n')
+fatal = [l + ' ' + ' '.join(lines[i + 1:i + 3])[-160:] for i, l in enumerate(lines) if 'FATAL EXCEPTION' in l and PKG in ' '.join(lines[i:i + 3])]
+fatal += [l for l in lines if ('Fatal signal' in l and f'({PKG[-15:]})' in l) or f'ANR in {PKG}' in l]
 for l in fatal[:10]: bad(l.strip()[:220])
 mine = [l for l in log.split('\n') if re.search(r' [WE] (Lr\w+|LrFusion)\s*:', l)]
 open(os.path.join(OUT, 'avisos_app.txt'), 'w').write('\n'.join(mine))

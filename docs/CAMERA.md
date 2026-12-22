@@ -30,8 +30,8 @@ una reducción de ruido fuerte y sin fusión de cuadros cuando lo pide una app q
 
 | Carpeta (`apps/camera/…/camera/`) | Responsabilidad | No sabe nada de |
 |---|---|---|
-| `capture/` | Sesión Camera2, anillo RAW, exposición, foco, disparo (`CameraEngine`, `ShotPlanner`, `RawRing`, `Lens`) | revelado, interfaz |
-| `preview/` | Visor y mediciones sobre lo que se ve (`ViewfinderView`, `PreviewMeter`) | captura |
+| `capture/` | Sesión Camera2, anillo RAW, exposición, foco, disparo (`CameraEngine`, `ShotPlanner`, `RawRing`, `Lens`, `Learned`) | revelado, interfaz |
+| `preview/` | Visor, mediciones sobre lo que se ve y seguimiento de lo que se tocó (`ViewfinderView`, `PreviewMeter`, `SubjectTracker`) | captura |
 | `live/` | Movimiento de las Live Photos (`LiveEncoder`, `SampleRing`) | revelado |
 | `process/` | Cola, copia de resguardo y puente con el motor nativo (`DevelopQueue`, `FusionNative`) | cámara |
 | `ai/` | LRNet: medir CPU/GPU, cargar y liberar (`NeuralEngine`) | cámara, interfaz |
@@ -49,8 +49,12 @@ una reducción de ruido fuerte y sin fusión de cuadros cuando lo pide una app q
 **Una sola sesión para todas las fotos.** Foto, Noche, HDR, Detalle, Live, 50 MP y Pro comparten sesión y flujos:
 cambiar de modo no reinicia la cámara, solo cambia qué se pide y cómo se revela. Si el teléfono no acepta la
 combinación completa, se baja por una escalera (Visor+RAW10+Live → Visor+RAW16+Live → Visor+RAW16 → JPEG del
-sistema) y se recuerda la que funcionó. También se comprueba que los RAW lleguen de verdad: algunos sistemas
-aceptan una combinación y después no la entregan.
+sistema). También se comprueba que los RAW lleguen de verdad: algunos sistemas aceptan una combinación y después no
+la entregan.
+
+**Un mal momento no baja la calidad para siempre.** Una combinación que el sistema rechaza no se vuelve a probar; una
+que solo falló se evita dos minutos y se abandona recién después de fallar en tres ocasiones distintas (`Learned`).
+Una actualización del sistema o de la app empieza de cero. Lo mismo vale para el visor a 60 cuadros.
 
 **Camera2 directo en lugar de CameraX.** Hacen falta el anillo de RAW, exposiciones por cuadro y la superficie
 persistente del codificador, que CameraX no ofrece juntas. CameraX queda solo donde aporta: el Retrato de Xiaomi
@@ -62,6 +66,13 @@ lente en movimiento. La animación nunca participa del disparo.
 
 **El visor es un `SurfaceView`.** La cámara escribe en los búferes que muestra la pantalla: no hay GPU, ni copias,
 ni un cuadro extra de demora. Los controles se dibujan encima.
+
+**El foco sigue a lo que tocaste.** Diez veces por segundo se compara una copia chica del visor (120×160): primero cómo
+se movió toda la imagen, que es el movimiento del teléfono, y después dónde está el parche más parecido al tocado. Tocar
+y reencuadrar no pierde el foco, y un sujeto que se mueve lo lleva consigo. Si el sujeto se pierde, se suelta y vuelve el
+foco automático. Probado con recorridos simulados sobre 16 fotos reales: en 328 toques siguió bien 295, soltó 19 y se
+equivocó 14 (láminas abstractas y luces repetidas); con sujetos que se mueven solos, 88 casos: siguió 68, soltó 20 y no
+se equivocó en ninguno.
 
 **La foto iguala el brillo del visor.** Al tocar se mide lo que se está viendo y el motor ajusta la exposición
 hasta que el resultado final, con el perfil de color incluido, tenga ese mismo brillo. No hay un aumento fijo:
@@ -103,7 +114,8 @@ El ISOCELL HP1 agrupa 16 fotodiodos por píxel en su modo normal (12,5 MP) y nec
 - *Cámaras ocultas*: identificadores que existen y no se listan.
 
 **Lo que hace la app.** *Diagnóstico → Explorar sensor* recorre todo eso en el teléfono, intenta una captura real con
-cada combinación prometedora y analiza el archivo. Para aceptar un modo no alcanza con que mida 200 MP: se mira el
+cada combinación prometedora y analiza el archivo. Primero mira cuánto mide de verdad lo que llegó, porque una cámara puede
+aceptar un pedido de 200 MP y entregar su tamaño normal. Y no alcanza con que mida 200 MP: se mira el
 espectro de la imagen y se compara con lo que daría una ampliación de 12,5 o 50 MP. Solo si aparece detalle que una
 ampliación no puede tener, el modo queda habilitado, y solo para esa versión del sistema.
 

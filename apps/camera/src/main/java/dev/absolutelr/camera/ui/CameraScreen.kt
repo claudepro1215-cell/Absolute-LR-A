@@ -6,6 +6,7 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -41,11 +42,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,6 +100,7 @@ import dev.absolutelr.design.LrIcons
 import dev.absolutelr.design.LrShapes
 import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.PI
@@ -143,7 +147,7 @@ fun mp(v: Float) = if (v >= 20f) "${v.roundToInt()} MP" else String.format(Local
 @Composable
 fun CameraChrome(
     ui: CameraUi, set: CameraSettings, jobs: List<JobView>, progress: () -> Float?, thumb: ImageBitmap?, actions: CameraActions, turn: Float, roll: () -> Float?, assist: Assist?, startQuick: Boolean = false,
-    viewfinder: @Composable () -> Unit,
+    subject: () -> Offset? = { null }, viewfinder: @Composable () -> Unit,
 ) {
     val view = LocalView.current
     var quick by remember { mutableStateOf(startQuick) }
@@ -164,7 +168,7 @@ fun CameraChrome(
             Freeze(ui.frozen, ui.ready)
             assist?.overlay?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.None) }
             Guides(set.grid, set.aspect == PhotoAspect.R1_1 && ui.mode.own, if (set.level && !ui.video.recording) roll else null, turn)
-            Touch(ui, set, h, wide, actions, tick)
+            Touch(ui, set, h, wide, subject, actions, tick)
             Blink(ui.shots, ui.exposureMs)
             Corners(if (wide) 0.dp else 22.dp)
             Column(Modifier.align(Alignment.TopCenter).padding(top = if (wide) 92.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { Status(ui) }
@@ -253,7 +257,7 @@ private fun Guides(grid: Boolean, square: Boolean, roll: (() -> Float?)?, turn: 
 
 /** Touches on the picture: tap = focus, hold = lock, vertical drag = brightness, pinch = zoom, sideways = mode. */
 @Composable
-private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, actions: CameraActions, tick: () -> Unit) {
+private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, subject: () -> Offset?, actions: CameraActions, tick: () -> Unit) {
     val state by rememberUpdatedState(ui)
     var drag by remember { mutableStateOf(0L) }
     Box(
@@ -296,37 +300,44 @@ private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, ac
                 }
             }
         },
-    ) { FocusRing(ui, full, drag) }
+    ) { FocusRing(ui, full, drag, subject) }
 }
 
+/** The touched point. [subject]: where what was touched is now, while focus follows it; the ring goes with it, discreetly. */
 @Composable
-private fun FocusRing(ui: CameraUi, full: Dp, dragAt: Long) {
+private fun FocusRing(ui: CameraUi, full: Dp, dragAt: Long, subject: () -> Offset?) {
     val f = ui.focus ?: return
     var show by remember { mutableStateOf(true) }
+    val at = remember(f.at) { Animatable(Offset(f.u, f.v), Offset.VectorConverter) }
+    val now by rememberUpdatedState(subject)
+    LaunchedEffect(f.at) { snapshotFlow { now() }.collectLatest { p -> if (p != null) at.animateTo(p, spring(1f, 420f)) } }
+    val following by remember { derivedStateOf { now() != null } }
     LaunchedEffect(f.at, dragAt) { show = true; if (!f.held) { delay(3200); show = false } }
     val fall = remember { Animatable(1f) }
     LaunchedEffect(f.at) { fall.snapTo(1f); fall.animateTo(0f, spring(0.62f, 340f)) }
-    val a by animateFloatAsState(if (show) 1f else 0f, tween(220), label = "focus")
+    val a by animateFloatAsState(if (show) 1f else if (following) 0.6f else 0f, tween(220), label = "focus")
+    val sun by animateFloatAsState(if (show) 1f else 0f, tween(220), label = "sun")
     val locked = ui.engine.focus == FocusState.LOCKED || !ui.mode.own
     val failed = ui.engine.focus == FocusState.FAILED
     Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = a }) {
         val h = full.toPx()
         val w = if (ui.mode.own) h * 3f / 4f else size.width
-        val c = Offset(size.width / 2 + (f.u - 0.5f) * w, f.v * h)
-        val r = 32.dp.toPx() * (1f + 0.55f * fall.value)
+        val c = Offset(size.width / 2 + (at.value.x - 0.5f) * w, at.value.y * h)
+        val r = (26.dp + 6.dp * sun).toPx() * (1f + 0.55f * fall.value)
         val color = if (failed) Color(0xFFE8B65A) else if (locked) Hole.Cyan else Color.White
         drawCircle(Color(0x66050609), r, c, style = Stroke(3.5.dp.toPx()))
         drawCircle(color, r, c, style = Stroke(1.6.dp.toPx()))
         if (f.held) drawCircle(color, r + 5.dp.toPx(), c, alpha = 0.5f, style = Stroke(1.dp.toPx()))
         drawCircle(color, 2.dp.toPx(), c)
         // brightness: a small sun riding a vertical line, on the side with room
+        if (sun < 0.02f) return@Canvas
         val x = if (c.x + r + 40.dp.toPx() < size.width) c.x + r + 22.dp.toPx() else c.x - r - 22.dp.toPx()
         val span = 64.dp.toPx()
         val y = c.y - ui.evStops / 3f * span
-        drawLine(Color(0x99FFFFFF), Offset(x, c.y - span), Offset(x, y - 11.dp.toPx()), 1.2.dp.toPx())
-        drawLine(Color(0x99FFFFFF), Offset(x, y + 11.dp.toPx()), Offset(x, c.y + span), 1.2.dp.toPx())
-        drawCircle(Color.White, 3.6.dp.toPx(), Offset(x, y))
-        for (i in 0 until 8) { val t = i * PI.toFloat() / 4; drawLine(Color.White, Offset(x + 5.6.dp.toPx() * cos(t), y + 5.6.dp.toPx() * sin(t)), Offset(x + 7.6.dp.toPx() * cos(t), y + 7.6.dp.toPx() * sin(t)), 1.2.dp.toPx(), StrokeCap.Round) }
+        drawLine(Color(0x99FFFFFF), Offset(x, c.y - span), Offset(x, y - 11.dp.toPx()), 1.2.dp.toPx(), alpha = sun)
+        drawLine(Color(0x99FFFFFF), Offset(x, y + 11.dp.toPx()), Offset(x, c.y + span), 1.2.dp.toPx(), alpha = sun)
+        drawCircle(Color.White, 3.6.dp.toPx(), Offset(x, y), alpha = sun)
+        for (i in 0 until 8) { val t = i * PI.toFloat() / 4; drawLine(Color.White, Offset(x + 5.6.dp.toPx() * cos(t), y + 5.6.dp.toPx() * sin(t)), Offset(x + 7.6.dp.toPx() * cos(t), y + 7.6.dp.toPx() * sin(t)), 1.2.dp.toPx(), StrokeCap.Round, alpha = sun) }
     }
 }
 
