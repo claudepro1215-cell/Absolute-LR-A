@@ -14,12 +14,40 @@ enum class Look(val label: String, val native: Int, val hint: String) {
     PRO("Pro", 6, "La menor intervención: curva suave, sin contraste local ni reglas por zonas. Puede guardar el RAW"),
     DYNAMIC("Dinámico", 2, "Más contraste local y profundidad"),
     CUSTOM("A medida", 3, "Tus propios valores"),
+    /** Not a taste: the colour measured, for the Realistic engine. */
+    REAL("Realista", 7, "El color y la luz medidos por el sensor, sin acentos");
+
+    companion object {
+        /** What can be chosen by hand. */
+        val choices = entries.filter { it != REAL }
+    }
 }
 
-/** Who develops the photo. */
+/** Who develops the photo, and with what aim. Each one is a different pipeline, not a filter (see docs/MODOS.md). */
 enum class PhotoEngine(val label: String, val hint: String) {
-    LR("LR Fusion", "Nuestro motor: ráfaga RAW, fusión y revelado propios"),
-    PHONE("Del teléfono", "El procesamiento del fabricante, tal como lo entrega a otras apps. También en Live. 50 MP y Pro siguen con LR Fusion"),
+    ORIGINAL("Original", "El procesamiento del teléfono, sin tocarlo, tal como lo entrega a otras apps"),
+    REALIST("Realista", "Lo que había: color medido, luz de la escena, textura auténtica. Nada resaltado"),
+    MAX("Máxima", "Toda la información posible: más cuadros y más tiempo, sumando la foto del teléfono. Tarda más"),
+    FUSION("Fusión", "La foto del teléfono y la de LR, detalle por detalle: de cada zona queda lo más fiable"),
+    LR("A medida", "LR Fusion con tus perfiles de color y procesamiento");
+
+    /** Our pipeline develops it. */
+    val ours: Boolean get() = this != ORIGINAL
+    /** Wants the phone's photo next to the RAW burst. */
+    val both: Boolean get() = this == FUSION || this == MAX
+
+    /** The settings it works with. Only [LR] listens to the sliders: the others are what their name says, always. */
+    fun settle(s: CameraSettings): CameraSettings = when (this) {
+        REALIST -> s.copy(look = Look.REAL, denoise = 0.85f, sharpen = 0.85f, clarity = 0f, hdr = 0.3f, regions = false, saturation = 0f, contrast = 0f, temperature = 0f, tint = 0f, rawWithPro = false)
+        MAX, FUSION -> s.withProfile(Profile.BALANCED).copy(look = Look.NATURAL, regions = true, hdrBrackets = true, saturation = 0f, contrast = 0f, temperature = 0f, tint = 0f, rawWithPro = false)
+            .let { if (this == MAX) it.copy(nightMaxSeconds = maxOf(it.nightMaxSeconds, 6)) else it }
+        else -> s
+    }
+
+    companion object {
+        /** By the name it was stored with; the first versions called [ORIGINAL] "PHONE". */
+        fun of(name: String?): PhotoEngine? = if (name == "PHONE") ORIGINAL else entries.firstOrNull { it.name == name }
+    }
 }
 
 enum class PhotoAspect(val label: String) { R4_3("4:3"), R16_9("16:9"), R1_1("1:1") }
@@ -146,10 +174,10 @@ class CameraSettingsStore(context: Context) {
             aspect = p.enum("aspect", d.aspect), jpegQuality = p.getInt("jpeg", d.jpegQuality).coerceIn(70, 100),
             ultraHdr = p.getBoolean("ultra_hdr", d.ultraHdr), mirrorFront = p.getBoolean("mirror", d.mirrorFront),
             timerSeconds = p.getInt("timer", d.timerSeconds).coerceIn(0, 10), shutterSound = p.getBoolean("sound", d.shutterSound),
-            engine = p.enum("engine", d.engine), profile = p.enum("profile", d.profile), denoise = p.getFloat("denoise", d.denoise).coerceIn(0f, 2f),
+            engine = PhotoEngine.of(p.getString("engine", null)) ?: d.engine, profile = p.enum("profile", d.profile), denoise = p.getFloat("denoise", d.denoise).coerceIn(0f, 2f),
             sharpen = p.getFloat("sharpen", d.sharpen).coerceIn(0f, 2f), clarity = p.getFloat("clarity", d.clarity).coerceIn(0f, 0.4f),
             hdr = p.getFloat("hdr", d.hdr).coerceIn(0f, 1f), hdrBrackets = p.getBoolean("brackets", d.hdrBrackets),
-            regions = p.getBoolean("regions", d.regions), look = p.enum("look", d.look).let { if (it == Look.AUTO && !p.getBoolean("look_v2", false)) d.look else it },  // Auto used to be the default
+            regions = p.getBoolean("regions", d.regions), look = p.enum("look", d.look).let { if (it == Look.REAL || it == Look.AUTO && !p.getBoolean("look_v2", false)) d.look else it },  // Auto used to be the default
             rawWithPro = p.getBoolean("raw_pro", d.rawWithPro),
             saturation = p.getFloat("sat", 0f).coerceIn(-1f, 1f), contrast = p.getFloat("con", 0f).coerceIn(-1f, 1f),
             temperature = p.getFloat("temp", 0f).coerceIn(-1f, 1f), tint = p.getFloat("tint", 0f).coerceIn(-1f, 1f),

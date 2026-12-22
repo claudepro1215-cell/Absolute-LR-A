@@ -6,6 +6,7 @@ speed or temperature on the phone: the emulator has a synthetic camera and anoth
 
 usage: smoke.py APK OUTDIR
 PART=short: only a photo, night mode and the rescue of an unfinished photo (about 10 minutes instead of an hour).
+PART=engines: a photo with each engine, Live with both, and the bar over the camera app of the emulator.
 """
 import os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -17,7 +18,8 @@ SAMPLES = '/sdcard/Download/LR Camera'
 ADB = os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
 os.makedirs(OUT, exist_ok=True)
 notes, problems, shots, blind = [], [], [0], [0]
-FULL = os.environ.get('PART', '') != 'short'
+PART = os.environ.get('PART', '')
+FULL = PART not in ('short', 'engines')
 slow = [1.0]   # how much slower than usual this machine is: a shared one can take several times longer
 
 
@@ -220,7 +222,7 @@ note('RAW: ' + ('sí' if raw else 'no, la cámara de este emulador no lo ofrece'
 
 # ------------------------------------------------------------------------------------------------ every mode
 shoot('foto'); screen('foto_despues')
-if not FULL:
+if PART == 'short':
     if mode('NOCHE'): shoot('noche', 300)
     mode('FOTO')
     if tap('Ajustes', wait=1.5) and tap('Diagnóstico', wait=3):
@@ -228,6 +230,81 @@ if not FULL:
         for _ in range(4):
             if find('Disparar'): break
             sh('input keyevent 4'); time.sleep(1.5)
+
+
+def engine(label):
+    """Chooses who develops, in the panel of the viewfinder."""
+    if not tap(' MP', exact=False, wait=1.5): return False
+    ok = tap(label, wait=2)
+    if ok: screen('motor_' + label)
+    sh('input keyevent 4'); time.sleep(4)
+    return ok
+
+
+def story():
+    """What the app wrote about its last photo."""
+    t = sh(f'cat /data/data/{PKG}/files/history.json 2>/dev/null || cat $(ls -t /data/data/{PKG}/files/history/* | head -1)')
+    return re.findall(r'"(?:modo|foto del teléfono|detalle más allá de un cuadro|estrategia|tamaño)":"[^"]*"', t)[-5:]
+
+
+def bar():
+    """The phone's camera app of the emulator with the bar of LR over it. The bar is in a window that uiautomator does not read."""
+    cam = 'com.android.camera2'
+    if cam not in sh('pm list packages'): note('barra: este emulador no trae otra cámara'); return
+    sh(f'appops set {PKG} SYSTEM_ALERT_WINDOW allow')
+    for p in ('CAMERA', 'RECORD_AUDIO', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'READ_EXTERNAL_STORAGE', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO'): sh(f'pm grant {cam} android.permission.{p}')
+    sh('input keyevent 3'); time.sleep(2)
+    note(sh(f'am start -W -n {PKG}/.phone.EnhanceActivity').strip().replace('\n', ' | ')); time.sleep(10)
+    for _ in range(4):   # its own questions on the first start
+        q = next((n for n in nodes() if n.get('text', '').upper() in ('NEXT', 'CONFIRM', 'NO THANKS', 'DENY', 'OK', 'WHILE USING THE APP')), None)
+        if not q: break
+        x, y, _b = centre(q); sh(f'input tap {x} {y}'); time.sleep(2)
+    windows = sh('dumpsys window windows | grep -E "Window #|mHasSurface|isOnScreen"')
+    front = sh('dumpsys activity activities | grep -E "ResumedActivity"')
+    note('barra: al frente ' + (re.findall(r'(\S+/\S+)', front) or ['?'])[0] + ', servicio ' + ('sí' if 'BarService' in sh(f'dumpsys activity services {PKG}') else 'no'))
+    if cam not in front: bad('barra: la otra cámara no quedó al frente')
+    if not re.search(r'Window\{\S+ \S+ LR\}', windows): bad('barra: no hay ventana de LR sobre la otra cámara')
+    screen('barra_cerrada'); d = int(re.findall(r'\d+', sh('wm density'))[-1]) / 160
+    head = (int(60 * d), int(172 * d))
+    sh(f'input tap {head[0]} {head[1]}'); time.sleep(1.5); screen('barra_abierta')
+    sh(f'input tap {head[0]} {int((150 + 44 + 53 * 3.5) * d)}'); time.sleep(2); screen('barra_fusion')
+    chosen = sh(f'cat /data/data/{PKG}/shared_prefs/lr_bar.xml'); note('barra: motor ' + (re.findall(r'engine">(\w+)', chosen) or ['ninguno'])[0])
+    if 'FUSION' not in chosen: bad('barra: elegir Fusión no quedó')
+    theirs = lambda: set(l for l in sh('ls -1 /sdcard/DCIM/Camera 2>/dev/null').split('\n') if l.endswith('.jpg') and not l.startswith('.'))
+    had, other = set(files()), theirs()
+    s = next((n for n in nodes() if 'shutter' in (n.get('content-desc', '') + n.get('resource-id', '')).lower()), None)
+    if not s: bad('barra: no se encontró el disparador de la otra cámara'); return
+    x, y, _b = centre(s); sh(f'input tap {x} {y}'); t = time.time()
+    sums = None
+    for k in range(int(100 * slow[0])):
+        if k in (3, 6): screen('barra_disparo')
+        new = theirs() - other
+        if new and sums is None: sums = sh(f'md5sum "/sdcard/DCIM/Camera/{sorted(new)[0]}"').split(' ')[0]
+        if set(files()) - had: break
+        time.sleep(1.5)
+    ours = sorted(set(files()) - had); new = sorted(theirs() - other)
+    note(f'barra: original {new}, de LR {ours} ({time.time() - t:.0f} s)')
+    if not new: bad('barra: la otra cámara no guardó su foto')
+    if not ours: bad('barra: LR no hizo su versión')
+    if new and sums and sums != sh(f'md5sum "/sdcard/DCIM/Camera/{new[0]}"').split(' ')[0]: bad('barra: la foto original cambió')
+    time.sleep(2); screen('barra_resultado'); note('barra: ' + ' '.join(story()))
+    front = sh('dumpsys activity activities | grep -E "ResumedActivity"')
+    if cam not in front: bad('barra: no volvió a la otra cámara: ' + front.strip()[:120])
+    adb('pull', '/sdcard/DCIM/Camera', os.path.join(OUT, 'fotos_otra_camara'), timeout=120)
+    alive('barra')
+    sh('input keyevent 3'); time.sleep(6); screen('barra_sin_camara')
+    if re.search(r'Window\{\S+ \S+ LR\}', sh('dumpsys window windows')): bad('barra: sigue en pantalla sin ninguna cámara en uso')
+    sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(5)
+
+
+if PART == 'engines':
+    for label in ('Realista', 'Fusión', 'Máxima', 'Original'):
+        if engine(label): shoot('motor_' + label, 240); note(f'{label}: ' + ' '.join(story()))
+    if engine('Fusión') and mode('LIVE'):
+        time.sleep(3); shoot('live_fusion', 300); note('Live Fusión: ' + ' '.join(story()))
+    mode('FOTO')
+    bar()
+    engine('A medida')
 if FULL:
     sh('input tap 700 900'); time.sleep(1.2); screen('enfoque'); time.sleep(5); screen('enfoque_sigue')
     # light and focus are two gestures: the sun beside the ring changes the light, a vertical drag elsewhere changes nothing

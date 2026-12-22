@@ -58,12 +58,17 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Combinations of streams, best first. The first one the camera accepts and really delivers is kept. */
-enum class StreamPlan(val label: String, val raw: Boolean, val live: Boolean, val ten: Boolean) {
+enum class StreamPlan(val label: String, val raw: Boolean, val live: Boolean, val ten: Boolean, val jpeg: Boolean = false) {
+    // both engines at once: only asked for when the photo is made with both
+    BOTH_LIVE("Visor + RAW10 + JPEG del sistema + Live", true, true, true, true),
+    BOTH16_LIVE("Visor + RAW16 + JPEG del sistema + Live", true, true, false, true),
+    BOTH("Visor + RAW10 + JPEG del sistema", true, false, true, true),
+    BOTH16("Visor + RAW16 + JPEG del sistema", true, false, false, true),
     RAW_LIVE("Visor + RAW10 + Live", true, true, true),
     RAW16_LIVE("Visor + RAW16 + Live", true, true, false),
     RAW16("Visor + RAW16", true, false, false),
-    JPEG_LIVE("Visor + JPEG del sistema + Live", false, true, false),
-    JPEG("Visor + JPEG del sistema", false, false, false),
+    JPEG_LIVE("Visor + JPEG del sistema + Live", false, true, false, true),
+    JPEG("Visor + JPEG del sistema", false, false, false, true),
 }
 
 enum class FocusState { IDLE, SCANNING, LOCKED, FAILED }
@@ -208,9 +213,10 @@ class CameraEngine(private val context: Context) {
      * Opens [l] with the best combination of streams. [surface] suspends until the viewfinder surface exists: it runs
      * at the same time as the camera opens, so neither waits for the other. [wantSmooth]: true = 60 fps even if recent RAW
      * frames cannot be kept, false = always keep them, null = decide by measuring. [allowRaw] false: the phone's own
-     * processing (ultra-wide end of a combined camera, where RAW would come from another lens).
+     * processing (ultra-wide end of a combined camera, where RAW would come from another lens). [both]: the phone's photo next to
+     * the RAW frames. [needLive]: the movement comes first; if everything does not fit, the phone's photo is what stays out.
      */
-    suspend fun open(l: Lens, wantSmooth: Boolean?, allowRaw: Boolean, surface: suspend () -> Surface) = gate.withLock {
+    suspend fun open(l: Lens, wantSmooth: Boolean?, allowRaw: Boolean, both: Boolean, needLive: Boolean, surface: suspend () -> Surface) = gate.withLock {
         closeLocked()
         lens = l
         zoom = if (allowRaw) zoom.coerceIn(max(1f, l.zoom.start), max(1f, l.zoom.endInclusive)) else zoom.coerceIn(l.zoom)
@@ -230,8 +236,9 @@ class CameraEngine(private val context: Context) {
         viewSurface = s
         // the best one first, except what this phone already showed that it cannot do; the last one always stays
         val order = StreamPlan.entries.filter { p ->
-            (!p.raw || (allowRaw && l.raw(p.ten)?.bits == (if (p.ten) 10 else 16))) && (!p.live || live != null) && !(prefer16 && p.ten)
+            (!p.raw || (allowRaw && l.raw(p.ten)?.bits == (if (p.ten) 10 else 16))) && (!p.live || live != null) && !(prefer16 && p.ten) && (both || !p.raw || !p.jpeg)
         }.filter { !it.raw || learned.worthTrying(key(l, it)) }
+            .sortedByDescending { needLive && it.raw && it.live }   // stable: the rest keeps its order
         var error: Exception? = null
         for (p in order) {
             try {
@@ -280,7 +287,7 @@ class CameraEngine(private val context: Context) {
                 setOnImageAvailableListener({ onRaw(it) }, handler)
             }
         }
-        if (!p.raw) {
+        if (p.jpeg) {
             val j = l.jpegSize ?: throw IllegalStateException("sin JPEG")
             jpegReader = ImageReader.newInstance(j.width, j.height, ImageFormat.JPEG, 3)
         }
@@ -827,6 +834,19 @@ class CameraEngine(private val context: Context) {
         }
     }
 
+    /** Waits, a second and a half at most, for exposure and focus to settle after opening. */
+    suspend fun converge() {
+        withTimeoutOrNull(1500) {
+            var calm = 0
+            while (calm < 3) {
+                delay(33)
+                val r = latest ?: continue
+                val ae = r[CaptureResult.CONTROL_AE_STATE]
+                calm = if (sharp(r) && ae != CameraMetadata.CONTROL_AE_STATE_SEARCHING && ae != CameraMetadata.CONTROL_AE_STATE_INACTIVE) calm + 1 else 0
+            }
+        }
+    }
+
     private fun shotCallback(p: Pending, rawTarget: Surface) = object : CameraCaptureSession.CaptureCallback() {
         private var i = 0
         override fun onCaptureStarted(s: CameraCaptureSession, r: CaptureRequest, timestamp: Long, frame: Long) {
@@ -912,6 +932,7 @@ class CameraEngine(private val context: Context) {
                 }, handler)
                 val req = d.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
                     addTarget(rd.surface)
+                    if (liveOn && plan?.raw == true) { live?.let { addTarget(it.surface) }; viewSurface?.let { addTarget(it) } }   // the clip goes on: this photo must not leave a hole in it
                     common(l)
                     set(CaptureRequest.CONTROL_AE_MODE, if (flash && l.flash) CameraMetadata.CONTROL_AE_MODE_ON_ALWAYS_FLASH else CameraMetadata.CONTROL_AE_MODE_ON)
                     set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, ev.coerceIn(l.evRange))

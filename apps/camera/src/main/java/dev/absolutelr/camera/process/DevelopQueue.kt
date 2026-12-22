@@ -62,7 +62,7 @@ class JobResult(val id: String, val name: String, val uri: Uri, val stats: Engin
  *  - With heat it slows down (fewer cores); it never lowers the quality of the photo.
  */
 class DevelopQueue private constructor(private val context: Context) {
-    private class Job(val spec: ShotSpec, @Volatile var handle: Long, val bytes: Long, val clip: Deferred<LiveEncoder.Clip?>?, val recovered: Boolean) {
+    private class Job(val spec: ShotSpec, @Volatile var handle: Long, val bytes: Long, val clip: Deferred<LiveEncoder.Clip?>?, val recovered: Boolean, @Volatile var phone: ByteArray? = null) {
         val shared: ByteBuffer = ByteBuffer.allocateDirect(8).order(ByteOrder.nativeOrder())
         @Volatile var saved = false
         @Volatile var attempts = 0
@@ -140,8 +140,8 @@ class DevelopQueue private constructor(private val context: Context) {
     // ------------------------------------------------------------------ in
 
     /** Takes ownership of [handle]. Returns at once. */
-    fun submit(spec: ShotSpec, handle: Long, clip: Deferred<LiveEncoder.Clip?>?, keepCopy: Boolean) {
-        val job = Job(spec, handle, FusionNative.bytes(handle), clip, false)
+    fun submit(spec: ShotSpec, handle: Long, clip: Deferred<LiveEncoder.Clip?>?, keepCopy: Boolean, phone: ByteArray? = null) {
+        val job = Job(spec, handle, FusionNative.bytes(handle), clip, false, phone)
         enqueue(job)
         if (keepCopy && vault.usableSpace > MIN_DISK) {
             scope.launch(io) { store(job) }
@@ -158,6 +158,7 @@ class DevelopQueue private constructor(private val context: Context) {
 
     private fun raw(id: String) = File(vault, "$id.raw")
     private fun meta(id: String) = File(vault, "$id.json")
+    private fun phoneFile(id: String) = File(vault, "$id.phone")
     private fun movie(id: String) = File(vault, "$id.mp4")
     private fun movieTimes(id: String) = File(vault, "$id.us")
     private fun tries(id: String) = File(vault, "$id.try")
@@ -172,6 +173,7 @@ class DevelopQueue private constructor(private val context: Context) {
                 ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE)
                     .use { FusionNative.save(job.handle, it.fd) }
             }.getOrDefault(false)
+            job.phone?.let { b -> runCatching { phoneFile(id).writeBytes(b) }.onFailure { Log.w(TAG, "phone photo", it) } }
             if (ok && tmp.renameTo(raw(id))) { meta(id).writeText(job.spec.toJson()); job.saved = true } else tmp.delete()
         }
     }
@@ -183,7 +185,7 @@ class DevelopQueue private constructor(private val context: Context) {
         LiveEncoder.Clip(movie(id).readBytes(), at, long)
     }.getOrNull()
 
-    private fun forget(id: String) { for (f in listOf(raw(id), meta(id), movie(id), movieTimes(id), tries(id), File(vault, "$id.tmp"))) f.delete() }
+    private fun forget(id: String) { for (f in listOf(raw(id), meta(id), phoneFile(id), movie(id), movieTimes(id), tries(id), File(vault, "$id.tmp"))) f.delete() }
 
     /** Photos that a crash or a reboot left half way. Returns how many were put back in the queue. */
     fun recover(): Int {
@@ -203,7 +205,7 @@ class DevelopQueue private constructor(private val context: Context) {
             n++
         }
         // leftovers without description
-        vault.listFiles().orEmpty().filter { it.extension == "tmp" || (it.extension in setOf("raw", "mp4", "us", "try") && !meta(it.nameWithoutExtension).exists() && !File(vault, "${it.nameWithoutExtension}.dead").exists()) }.forEach { it.delete() }
+        vault.listFiles().orEmpty().filter { it.extension == "tmp" || (it.extension in setOf("raw", "mp4", "us", "try", "phone") && !meta(it.nameWithoutExtension).exists() && !File(vault, "${it.nameWithoutExtension}.dead").exists()) }.forEach { it.delete() }
         return n
     }
 
@@ -286,7 +288,12 @@ class DevelopQueue private constructor(private val context: Context) {
         }
         // a second chance uses less memory and no network: finishing the photo comes first
         if (attempt > 0) synchronized(job) { FusionNative.trim(job.handle, if (attempt == 1) 6 else 2) }
-        val useNet = spec.ai && attempt == 0 && spec.params.scale == 1
+        // More pixels only if the burst proves that there is something to put in them, measured on this very photo
+        val evidence = if (spec.better != null && attempt == 0 && spec.params.scale == 1) runCatching { FusionNative.superEvidence(job.handle, spec.sensor.pack(), spec.sensor.cfa) }.getOrDefault(0f) else 0f
+        val better = spec.better?.takeIf { evidence >= EVIDENCE }
+        val params = if (better == null) spec.params else spec.params.copy(scale = 2, cropW = spec.params.cropW * 2, cropH = spec.params.cropH * 2)
+        val phone = if (attempt == 0 && spec.phone.isNotEmpty() && params.cropW.toLong() * params.cropH <= FUSED_PIXELS) phonePhoto(job) else null
+        val useNet = spec.ai && attempt == 0 && params.scale == 1
         val net = if (useNet) NeuralEngine.acquire(context) else 0L
         val sample = if (wantSample && attempt == 0) runCatching { ShotSample.cut(job.handle, spec, context.cacheDir) }.onFailure { Log.w(TAG, "sample", it) }.getOrNull() else null
         val stats = FloatArray(EngineStats.SIZE)
@@ -302,10 +309,11 @@ class DevelopQueue private constructor(private val context: Context) {
             val r = ParcelFileDescriptor.open(out, flags).use { fd ->
                 FusionNative.develop(
                     job.handle, spec.sensor.pack(), spec.sensor.cfa, spec.sensor.lsc, spec.sensor.lscW, spec.sensor.lscH,
-                    spec.params.copy(threads = threads()).pack(), spec.faces.takeIf { it.isNotEmpty() }, spec.exif, spec.xmp.ifEmpty { null },
-                    fd.fd, job.shared, listener, net, stats,
+                    params.copy(threads = threads()).pack(), spec.faces.takeIf { it.isNotEmpty() }, better?.exif ?: spec.exif, (better?.xmp ?: spec.xmp).ifEmpty { null },
+                    fd.fd, job.shared, listener, net, stats, phone?.bitmap,
                 )
             }
+            phone?.bitmap?.recycle()
             if (r == -100) error("cancelada")
             if (r != 0) error("código $r")
             phase(spec.id, JobPhase.SAVING)
@@ -318,13 +326,17 @@ class DevelopQueue private constructor(private val context: Context) {
             scope.launch(io) { forget(spec.id) }
             val st = EngineStats(stats)
             val seconds = (SystemClock.elapsedRealtime() - t0) / 1000f
-            val about = describe(spec, st, seconds, attempt)
+            val about = describe(spec, st, seconds, attempt, params.scale)
+            if (spec.phone.isNotEmpty()) about.put("foto del teléfono", phoneStory(st, phone, params.cropW.toLong() * params.cropH > FUSED_PIXELS, attempt))
+            if (spec.better != null) about.put("detalle más allá de un cuadro", if (attempt > 0) "no se midió" else "${round(evidence.coerceAtLeast(0f) * 100, 0)} % de coincidencia entre dos mitades de la ráfaga: " + if (better != null) "alcanza para ×2" else "no alcanza, se guarda a tamaño nativo")
             runCatching { history.put(name, about) }.onFailure { Log.w(TAG, "history", it) }
             val sampled = sample != null && runCatching { writer.download("${spec.name}_muestra.zip", "application/zip") { o -> sample.zip(o, about) } }.onFailure { Log.w(TAG, "sample", it) }.getOrNull() != null
             Done(
                 JobResult(
                     spec.id, name, uri, st, seconds, clip != null,
-                    if (spec.live && clip == null) "Se guardó sin movimiento: el clip no estuvo listo" else if (sampled) "Muestra RAW en Descargas › LR Camera" else null,
+                    if (spec.live && clip == null) "Se guardó sin movimiento: el clip no estuvo listo" else if (sampled) "Muestra RAW en Descargas › LR Camera"
+                    else if (phone != null && !st.fused) "La foto del teléfono no coincidió con la ráfaga: quedó la de LR sola"
+                    else if (spec.better != null && (st.ghostPct > 12f || st.soft > 0.3f * st.frames)) "Hubo movimiento: donde pasó se usaron menos cuadros" else null,
                 ),
             ) { keepBefore(job, name) }
         } finally {
@@ -353,7 +365,24 @@ class DevelopQueue private constructor(private val context: Context) {
         }.onFailure { Log.w(TAG, "before", it) }
     }
 
-    private fun describe(spec: ShotSpec, s: EngineStats, seconds: Float, attempt: Int) = JSONObject().apply {
+    /** The phone's photo, ready for the engine. Null leaves ours alone: it is never a reason to fail. */
+    private suspend fun phonePhoto(job: Job): PhoneFrame.Frame? = runCatching {
+        val s = job.spec
+        val bytes = job.phone ?: if (s.phone == ShotSpec.IN_VAULT) phoneFile(s.id).takeIf { it.exists() }?.readBytes() else PhoneFrame.settled(context, Uri.parse(s.phone))
+        job.phone = null
+        bytes?.let { PhoneFrame.decode(it, s.params.cropW, s.params.cropH, s.params.mirror) }
+    }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; Log.w(TAG, "phone photo", it) }.getOrNull()
+
+    private fun phoneStory(s: EngineStats, p: PhoneFrame.Frame?, bigger: Boolean, attempt: Int) = when {
+        bigger -> "no se usó: a este tamaño no entran las dos en memoria"
+        attempt > 0 -> "no se usó en el reintento"
+        p == null -> "no se pudo leer"
+        p.bitmap == null -> "no se usó: ${p.why}"
+        !s.fused -> "no coincide con la ráfaga (parecido ${round(s.phoneMatch, 2)}): quedó LR sola"
+        else -> "alineada (corrida ${round(s.phoneShift, 0)} px, parecido ${round(s.phoneMatch, 2)}); aportó ${round(s.phoneShare, 0)} % del detalle fino. Exposición y color, de LR"
+    }
+
+    private fun describe(spec: ShotSpec, s: EngineStats, seconds: Float, attempt: Int, scale: Int) = JSONObject().apply {
         put("modo", spec.title); put("estrategia", spec.strategy)
         put("cuadros", s.frames); put("cuadros por punto", round(s.mergeWeight)); put("descartado por movimiento %", round(s.ghostPct))
         put("ruido antes → después", "${round(s.noiseBefore)} → ${round(s.noiseAfter)}")
@@ -368,7 +397,7 @@ class DevelopQueue private constructor(private val context: Context) {
         put("escena", "cielo ${s.skyPct.toInt()} %, follaje ${s.foliagePct.toInt()} %, piel ${s.skinPct.toInt()} %")
         put("color", s.look.label)
         put("IA", if (s.neural) "LRNet (${NeuralEngine.report?.chosen ?: "local"}), ${s.msNeural} ms" else "No")
-        put("tamaño", "${s.width} × ${s.height}" + if (spec.params.scale == 2) " (superresolución multicuadro ×2)" else "")
+        put("tamaño", "${s.width} × ${s.height}" + if (scale == 2) " (superresolución multicuadro ×2)" else "")
         put("tiempos ms", "alinear ${s.msAlign}, fusionar ${s.msGuide}, analizar ${s.msAnalyse}, revelar ${s.msTiles}")
         put("segundos", round(seconds)); put("memoria MB", s.peakMb.toInt())
         if (attempt > 0) put("reintento", "Se reveló al intento ${attempt + 1} con menos memoria")
@@ -380,8 +409,12 @@ class DevelopQueue private constructor(private val context: Context) {
     companion object {
         private const val TAG = "LrDevelop"
         private const val MAX_TRIES = 3
+        /** Likeness of two halves of the burst beyond one frame's resolution from which ×2 was closer to the truth than enlarging (docs/lab). */
+        private const val EVIDENCE = 0.08f
         /** What the engine needs besides the frames themselves. */
         private const val WORKING_SET = 320L shl 20
+        /** Largest photo that is fused with the phone's: both have to be in memory at once. */
+        const val FUSED_PIXELS = 16_500_000L
         private const val BEFORE_KEPT = 40
         private const val MIN_DISK = 1_500L shl 20
 

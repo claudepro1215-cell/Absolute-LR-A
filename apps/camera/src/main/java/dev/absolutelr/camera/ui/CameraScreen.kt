@@ -492,7 +492,7 @@ private fun Capsule(ui: CameraUi, set: CameraSettings, open: Boolean, onClick: (
         val left = if (ui.mode == LrMode.VIDEO) ui.video.short.ifEmpty { "${set.videoSize.label} ${set.videoFps}" } else ui.megapixels?.let { mp(it) } ?: "–"
         LrText(left, style = Lr.type.label.copy(fontFeatureSettings = "tnum"), color = Hole.Cold, maxLines = 1)
         Box(Modifier.padding(horizontal = 9.dp).size(4.dp).clip(LrShapes.pill).background(Color(0x66F1F5F8)))
-        LrText(if (ui.mode.own && ui.engine.plan?.raw == false) PhoneCamera.brand else if (ui.mode.own) set.look.label else if (ui.mode == LrMode.VIDEO) (if (ui.video.hdr) "HDR" else "SDR") else "Xiaomi", style = Lr.type.label, color = Hole.Cold, maxLines = 1)
+        LrText(if (ui.mode.own && ui.engine.plan?.raw == false) PhotoEngine.ORIGINAL.label else if (ui.mode.own) (if (set.engine == PhotoEngine.LR || ui.mode == LrMode.PRO || ui.mode == LrMode.MP50) set.look.label else set.engine.label) else if (ui.mode == LrMode.VIDEO) (if (ui.video.hdr) "HDR" else "SDR") else "Xiaomi", style = Lr.type.label, color = Hole.Cold, maxLines = 1)
         if (set.timerSeconds > 0) { Box(Modifier.padding(horizontal = 9.dp).size(4.dp).clip(LrShapes.pill).background(Color(0x66F1F5F8))); LrText("${set.timerSeconds} s", style = Lr.type.label, color = Hole.Cyan, maxLines = 1) }
     }
 }
@@ -564,15 +564,18 @@ private fun QuickPanel(open: Boolean, ui: CameraUi, set: CameraSettings, actions
         if (ui.mode.own) {
             SmallTitle("Motor")
             RingChips(PhotoEngine.entries.map { it to it.label }, set.engine, { v -> tick(); if (v != set.engine) { actions.change { it.copy(engine = v) }; actions.reopen() } })
+            LrText(set.engine.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)
             Spacer(Modifier.height(4.dp))
-            SmallTitle("Color")
-            RingChips(Look.entries.map { it to it.label }, set.look, { v -> tick(); actions.change { it.copy(look = v) } })
-            LrText(set.look.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)
-            Spacer(Modifier.height(4.dp))
-            SmallTitle("Procesamiento")
-            RingChips(Profile.entries.map { it to it.label }, set.profile, { v -> tick(); actions.change { it.withProfile(v) } })
-            LrText(if (set.profileEdited) "Con tus cambios en Ajustes" else set.profile.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)
-            Spacer(Modifier.height(4.dp))
+            if (set.engine == PhotoEngine.LR) {
+                SmallTitle("Color")
+                RingChips(Look.choices.map { it to it.label }, set.look, { v -> tick(); actions.change { it.copy(look = v) } })
+                LrText(set.look.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)
+                Spacer(Modifier.height(4.dp))
+                SmallTitle("Procesamiento")
+                RingChips(Profile.entries.map { it to it.label }, set.profile, { v -> tick(); actions.change { it.withProfile(v) } })
+                LrText(if (set.profileEdited) "Con tus cambios en Ajustes" else set.profile.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)
+                Spacer(Modifier.height(4.dp))
+            }
             SmallTitle("Formato")
             RingChips(PhotoAspect.entries.map { it to it.label }, set.aspect, { v -> tick(); actions.change { it.copy(aspect = v) } })
             Spacer(Modifier.height(4.dp))

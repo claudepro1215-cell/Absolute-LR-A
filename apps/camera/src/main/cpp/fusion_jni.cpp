@@ -7,6 +7,7 @@
 #include "neural/lrnet.h"
 
 #include <android/log.h>
+#include <android/bitmap.h>
 #include <jni.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -116,7 +117,7 @@ JNIEXPORT void JNICALL FN(trim)(JNIEnv*, jclass, jlong h, jint n) {
 /** sensor[18]: black[4], white, wb[4], ccm[9]. Order of params and stats: see FusionNative.kt. */
 JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sensorArr, jint cfa, jfloatArray lscArr, jint lscW, jint lscH,
                                    jfloatArray paramArr, jintArray facesArr, jbyteArray exifArr, jstring xmp, jint fd, jobject shared,
-                                   jobject listener, jlong neural, jfloatArray statsArr, jobject phoneBuf, jint phoneW, jint phoneH) {
+                                   jobject listener, jlong neural, jfloatArray statsArr, jobject phoneBitmap) {
     lrf::Burst* b = burst(h);
     if (!b || env->GetArrayLength(sensorArr) < 18 || env->GetArrayLength(paramArr) < 25) return -12;
     return guarded("develop", [&]() -> jint {
@@ -162,9 +163,13 @@ JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sen
             env->DeleteLocalRef(a);
         };
         lrf::PhonePicture phone;
-        phone.px = phoneBuf ? (const uint8_t*) env->GetDirectBufferAddress(phoneBuf) : nullptr;
-        phone.w = phoneW; phone.h = phoneH; phone.stride = (size_t) phoneW * 4;
-        const bool hasPhone = phone.px && phoneW > 0 && phoneH > 0 && env->GetDirectBufferCapacity(phoneBuf) >= (jlong) phoneW * phoneH * 4;
+        AndroidBitmapInfo pi{};
+        void* phonePx = nullptr;
+        // RGBA of 8 bits in the colour space of our photo; anything else is a mistake of the caller
+        if (phoneBitmap && AndroidBitmap_getInfo(env, phoneBitmap, &pi) == 0 && pi.format == ANDROID_BITMAP_FORMAT_RGBA_8888) AndroidBitmap_lockPixels(env, phoneBitmap, &phonePx);
+        struct Unlock { JNIEnv* e; jobject b; void* p; ~Unlock() { if (p) AndroidBitmap_unlockPixels(e, b); } } unlock{env, phoneBitmap, phonePx};
+        phone.px = (const uint8_t*) phonePx; phone.w = (int) pi.width; phone.h = (int) pi.height; phone.stride = pi.stride;
+        const bool hasPhone = phonePx != nullptr;
         lrf::BlendStats bl;
         lrf::Stats st;
         const int r = lrf::develop(*b, sm, q, faces, fm, [fd](const uint8_t* d, size_t n) { return writeAll(fd, d, n); }, progress, preview, net(neural), &st, hasPhone ? &phone : nullptr, &bl);

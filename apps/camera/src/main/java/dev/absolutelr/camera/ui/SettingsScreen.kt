@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,6 +45,7 @@ import dev.absolutelr.camera.store.AiMode
 import dev.absolutelr.camera.store.CameraSettings
 import dev.absolutelr.camera.store.Look
 import dev.absolutelr.camera.store.PhotoAspect
+import dev.absolutelr.camera.phone.PhoneCamera
 import dev.absolutelr.camera.store.PhotoEngine
 import dev.absolutelr.camera.store.Profile
 import dev.absolutelr.camera.store.VideoSize
@@ -70,7 +72,7 @@ enum class Section(val title: String, val icon: ImageVector) {
 fun summary(s: Section, set: CameraSettings, ui: CameraUi): String = when (s) {
     Section.PHOTO -> "${set.aspect.label} · JPEG ${set.jpegQuality} %" + if (set.ultraHdr) " · Ultra HDR" else ""
     Section.RESOLUTION -> (ui.engine.raw?.let { mp(it.megapixels) + " por cuadro" } ?: "Según la cámara") + if (ui.native200 != null) " · 200 MP comprobados" else if (ui.explored) " · 200 MP no disponible" else " · 200 MP sin comprobar"
-    Section.PROCESSING -> (if (set.engine == PhotoEngine.PHONE) "Del teléfono · " else "") + set.profile.label + if (set.profileEdited) " con cambios" else ""
+    Section.PROCESSING -> if (set.engine != PhotoEngine.LR) set.engine.label else "${set.engine.label} · ${set.profile.label}" + if (set.profileEdited) " con cambios" else ""
     Section.AI -> set.ai.label
     Section.COLOR -> set.look.label
     Section.HDR -> "${(set.hdr * 100).roundToInt()} %" + if (set.hdrBrackets) " · tomas cortas" else ""
@@ -151,6 +153,12 @@ private fun Page(
             SettingBlock("Calidad del JPEG  ${set.jpegQuality} %", "96 es indistinguible del original; más solo ocupa más") { HoleSlider(set.jpegQuality.toFloat(), 80f..100f, { v -> change { it.copy(jpegQuality = v.roundToInt()) } }, neutral = 96f) }
             Toggle("Ultra HDR", "Guarda aparte cuánto brillaban las luces: en pantallas HDR se ven más vivas, en las demás es un JPEG normal", set.ultraHdr) { v -> change { it.copy(ultraHdr = v) } }
             Toggle("Selfies como en el espejo", null, set.mirrorFront) { v -> change { it.copy(mirrorFront = v) } }
+            if (PhoneCamera.available(LocalContext.current)) {
+                val context = LocalContext.current
+                SettingBlock("LR sobre ${PhoneCamera.brand} Camera", "Abre la cámara del teléfono, entera y sin cambios, con una barra chica de LR: Original, Realista, Máxima o Fusión. La foto original siempre queda. También está como ícono: Cámara + LR") {
+                    LrButton("Abrir la cámara con LR", { context.startActivity(android.content.Intent(context, dev.absolutelr.camera.phone.EnhanceActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }, style = LrButtonStyle.Secondary)
+                }
+            }
             Toggle("Sonido del disparador", null, set.shutterSound) { v -> change { it.copy(shutterSound = v) } }
         }
         Section.RESOLUTION -> {
@@ -162,7 +170,7 @@ private fun Page(
         }
         Section.PROCESSING -> {
             SettingBlock("Quién revela la foto", set.engine.hint) { RingChips(PhotoEngine.entries.map { it to it.label }, set.engine, { v -> change { it.copy(engine = v) }; reopen() }) }
-            if (set.engine == PhotoEngine.PHONE) Note("Lo que sigue solo se aplica a LR Fusion. Para saber cuál de los dos conviene en tu teléfono: Diagnóstico › Comparar motores.")
+            if (set.engine != PhotoEngine.LR) Note("${set.engine.label} usa sus propios valores: el perfil, el ruido, la nitidez, el color y el HDR de Ajustes solo se aplican a «${PhotoEngine.LR.label}», Pro y 50 MP. Para comparar los motores en tu teléfono: Diagnóstico › Comparar motores.")
             SettingBlock("Perfil", if (set.profileEdited) "${set.profile.label}, con tus cambios" else set.profile.hint) { RingChips(Profile.entries.map { it to it.label }, set.profile, { v -> change { it.withProfile(v) } }) }
             Percent("Reducción de ruido", "Sigue el ruido que el sensor declara para cada ISO", set.denoise, 0f..2f, set.profile.denoise) { v -> change { it.copy(denoise = v) } }
             Percent("Nitidez", "Recupera el desenfoque de la lente; no toca zonas lisas ni el cielo", set.sharpen, 0f..2f, set.profile.sharpen) { v -> change { it.copy(sharpen = v) } }
@@ -182,7 +190,7 @@ private fun Page(
             LrButton(if (measuring) "Midiendo…" else "Medir CPU y GPU", measure, enabled = !measuring)
         }
         Section.COLOR -> {
-            SettingBlock("Perfil de color", set.look.hint) { RingChips(Look.entries.map { it to it.label }, set.look, { v -> change { it.copy(look = v) } }) }
+            SettingBlock("Perfil de color", set.look.hint) { RingChips(Look.choices.map { it to it.label }, set.look, { v -> change { it.copy(look = v) } }) }
             if (set.look == Look.CUSTOM) {
                 Percent("Saturación", null, set.saturation, -1f..1f, 0f) { v -> change { it.copy(saturation = v) } }
                 Percent("Contraste", null, set.contrast, -1f..1f, 0f) { v -> change { it.copy(contrast = v) } }

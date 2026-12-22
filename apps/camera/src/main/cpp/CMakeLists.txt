@@ -48,6 +48,6 @@ add_library(lrfusion SHARED
 target_compile_options(lrfusion PRIVATE -O3 -ffast-math -Wall ${LR_CPU})
 
 find_library(log-lib log)
-target_link_libraries(lrfusion PRIVATE lrneural ${log-lib})
+target_link_libraries(lrfusion PRIVATE lrneural jnigraphics ${log-lib})
 # 16 KB pages: required by newer Android versions, harmless on the others
 target_link_options(lrfusion PRIVATE "-Wl,-z,max-page-size=16384")

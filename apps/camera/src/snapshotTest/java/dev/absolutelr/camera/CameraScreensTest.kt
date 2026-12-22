@@ -131,6 +131,7 @@ class CameraScreensTest {
     @Test fun camera_night() = paparazzi.snapshot("4_noche") { Screen(base.copy(mode = LrMode.NIGHT, shooting = true, exposureMs = 2400), picture = night) }
     @Test fun camera_pro() = paparazzi.snapshot("5_pro") { val px = IntArray(day.width * day.height).also { day.getPixels(it, 0, day.width, 0, 0, day.width, day.height) }; Screen(base.copy(mode = LrMode.PRO, pro = proExample), assist = Assist(PreviewMeter.histogram(px), null)) }
     @Test fun camera_quick() = paparazzi.snapshot("6_panel_rapido") { Screen(base, quick = true) }
+    @Test fun camera_engine() = paparazzi.snapshot("6b_motor_fusion") { Screen(base.copy(engine = engine.copy(plan = StreamPlan.BOTH_LIVE)), CameraSettings(engine = dev.absolutelr.camera.store.PhotoEngine.FUSION), quick = true) }
     @Test fun camera_50() = paparazzi.snapshot("7_50mp") { Screen(base.copy(mode = LrMode.MP50)) }
     @Test fun camera_200() = paparazzi.snapshot("8_200mp") { Screen(base.copy(mode = LrMode.MP200)) }
     @Test fun camera_live() = paparazzi.snapshot("9_live") { Screen(base.copy(mode = LrMode.LIVE)) }

@@ -1,8 +1,9 @@
 package dev.absolutelr.camera.phone
 
-import android.app.Activity
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -21,14 +22,33 @@ object PhoneCamera {
     /** When it was opened from here, to know which photos are new on return. 0 = it was not. */
     @Volatile private var leftAt = 0L
 
-    fun available(context: Context): Boolean = runCatching { context.packageManager.getLaunchIntentForPackage(PACKAGE) != null }.getOrDefault(false)
+    /** The package to open: Xiaomi's, or on other phones the system app that answers when a camera is asked for. */
+    fun pack(context: Context): String? {
+        val pm = context.packageManager
+        fun opens(p: String) = runCatching { pm.getLaunchIntentForPackage(p) != null }.getOrDefault(false)
+        if (opens(PACKAGE)) return PACKAGE
+        return runCatching { pm.queryIntentActivities(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA), PackageManager.MATCH_SYSTEM_ONLY) }.getOrDefault(emptyList())
+            .map { it.activityInfo.packageName }.firstOrNull { it != context.packageName && opens(it) }
+    }
+
+    fun available(context: Context): Boolean = pack(context) != null
 
     /** False if the phone does not have it or does not allow opening it. */
-    fun open(activity: Activity): Boolean = runCatching {
-        activity.startActivity(activity.packageManager.getLaunchIntentForPackage(PACKAGE) ?: return false)
+    fun open(context: Context): Boolean = runCatching {
+        val i = context.packageManager.getLaunchIntentForPackage(pack(context) ?: return false) ?: return false
+        context.startActivity(i)
         leftAt = System.currentTimeMillis()
         true
     }.getOrDefault(false)
+
+    /** Its newest finished photo, as (id, seconds since it was added). */
+    fun newest(context: Context): Pair<Long, Long>? = runCatching {
+        context.contentResolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED),
+            "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.IS_PENDING} = 0 AND ${MediaStore.MediaColumns.SIZE} > 0", arrayOf("$DIR/%"),
+            "${MediaStore.MediaColumns._ID} DESC",
+        )?.use { c -> if (c.moveToFirst()) c.getLong(0) to System.currentTimeMillis() / 1000 - c.getLong(1) else null }
+    }.getOrNull()
 
     class News(val count: Int, val newest: Uri, val megapixels: Float)
 

@@ -47,12 +47,15 @@ class Duel(private val context: Context, private val c: CameraController) {
             val dark = need > ShotPlanner.DIM
             val lens = c.ui.value.engine.lens
             sb.append("Escena: ").append(if (need > ShotPlanner.DARK) "oscura" else if (dark) "con poca luz" else "con buena luz").append(" (ISO·s ${"%.1f".format(Locale.ROOT, need)})\n")
-            shot("${PhoneCamera.brand} (sistema) · Foto", "duelo2_sistema", PhotoEngine.PHONE, LrMode.PHOTO)
+            shot("${PhoneCamera.brand} (sistema) · Foto", "duelo2_sistema", PhotoEngine.ORIGINAL, LrMode.PHOTO)
+            shot("LR Realista · Foto", "duelo2_realista", PhotoEngine.REALIST, LrMode.PHOTO)
+            shot("LR Fusión con ${PhoneCamera.brand} · Foto", "duelo2_fusion", PhotoEngine.FUSION, LrMode.PHOTO)
+            shot("LR Máxima · Foto", "duelo2_maxima", PhotoEngine.MAX, LrMode.PHOTO)
             val special = if (dark) LrMode.NIGHT else LrMode.HDR
             shot("LR Fusion · ${special.label}", "duelo3_LR_${special.name}", PhotoEngine.LR, special)
             if (lens != null) {
                 if ((if (dark) android.hardware.camera2.CameraMetadata.CONTROL_SCENE_MODE_NIGHT else android.hardware.camera2.CameraMetadata.CONTROL_SCENE_MODE_HDR) in lens.sceneModes)
-                    shot("${PhoneCamera.brand} (sistema) · ${special.label}", "duelo4_sistema_${special.name}", PhotoEngine.PHONE, special)
+                    shot("${PhoneCamera.brand} (sistema) · ${special.label}", "duelo4_sistema_${special.name}", PhotoEngine.ORIGINAL, special)
                 val x = ExtensionShot(context)
                 val offered = x.offered(lens.id)
                 sb.append("Extensiones que ofrece el fabricante: ").append(offered.joinToString { ExtensionShot.name(it) }.ifEmpty { "ninguna" }).append('\n')

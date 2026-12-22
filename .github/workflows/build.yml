@@ -290,7 +290,7 @@ jobs:
 
       # Experimental branches publish apart: "Último build" keeps the version that was accepted.
       - name: Publish the experimental build
-        if: steps.build.outcome == 'success' && github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/rebirth')
+        if: steps.build.outcome == 'success' && github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/rebirth') || startsWith(github.ref, 'refs/heads/tweak'))
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

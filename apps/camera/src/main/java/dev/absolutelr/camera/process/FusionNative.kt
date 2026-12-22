@@ -1,5 +1,6 @@
 package dev.absolutelr.camera.process
 
+import android.graphics.Bitmap
 import androidx.annotation.Keep
 import java.nio.ByteBuffer
 
@@ -29,7 +30,12 @@ object FusionNative {
     @JvmStatic external fun develop(
         burst: Long, sensor: FloatArray, cfa: Int, lsc: FloatArray?, lscW: Int, lscH: Int, params: FloatArray, faces: IntArray?,
         exif: ByteArray?, xmp: String?, fd: Int, shared: ByteBuffer?, listener: PreviewListener?, neural: Long, stats: FloatArray,
+        /** The phone's own photo of the same scene, upright and in Display P3 (RGBA 8888), to be fused with ours. */
+        phone: Bitmap? = null,
     ): Int
+
+    /** How much real detail this burst holds beyond the resolution of one frame (likeness of two independent halves, 0..1). */
+    @JvmStatic external fun superEvidence(burst: Long, sensor: FloatArray, cfa: Int): Float
 
     @JvmStatic external fun setThreads(n: Int)
     @JvmStatic external fun cores(): Int

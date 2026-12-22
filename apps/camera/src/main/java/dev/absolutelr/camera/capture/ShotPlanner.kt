@@ -89,21 +89,25 @@ object ShotPlanner {
     fun plan(
         kind: ShotKind, scene: SceneReading, lim: SensorLimits, ringReady: Int, maxFrames: Int, brackets: Boolean = true,
         nightSeconds: Int = 4, zoom: Float = 1f,
+        /** Maximum quality: as many frames as fit, and the time they need. */
+        best: Boolean = false,
     ): ShotPlan {
         val cap = max(1, maxFrames)
         val need = max(scene.need, 1e-6)
         // zoomed pictures are enlarged from fewer pixels: use the movement between frames instead of interpolation
         val scale = if (kind == ShotKind.SUPER || (zoom >= 1.7f && kind != ShotKind.PRO)) 2 else 1
         return when (kind) {
-            ShotKind.NIGHT -> dark(kind, scene, lim, need, min(cap, 16), nightSeconds.toDouble(), 0.5, brackets, scale)
+            ShotKind.NIGHT -> dark(kind, scene, lim, need, min(cap, 16), nightSeconds.toDouble(), 0.5, brackets, scale, true)
             ShotKind.PRO -> pro(scene, lim, ringReady, cap)
             else -> {
+                if (best && kind == ShotKind.AUTO && need > DARK) return dark(kind, scene, lim, need, min(cap, 16), nightSeconds.toDouble(), 0.5, brackets, scale, true)
                 if (kind == ShotKind.AUTO && need > DARK) return dark(kind, scene, lim, need, min(cap, 13), 1.3, 1.0 / 12, brackets, scale)
-                val total = when (kind) {
-                    ShotKind.DETAIL -> 13
-                    ShotKind.SUPER -> 14
-                    ShotKind.HDR -> 7
-                    ShotKind.LIVE -> 6
+                val total = when {
+                    kind == ShotKind.LIVE -> if (best) 9 else 6
+                    best -> 16
+                    kind == ShotKind.DETAIL -> 13
+                    kind == ShotKind.SUPER -> 14
+                    kind == ShotKind.HDR -> 7
                     else -> if (need > DIM) 11 else 7
                 }.coerceAtMost(cap)
                 val short = if (brackets) shorts(kind, scene, lim, total) else emptyList()
@@ -181,12 +185,12 @@ object ShotPlanner {
     }
 
     private fun dark(
-        kind: ShotKind, scene: SceneReading, lim: SensorLimits, need: Double, maxFrames: Int, seconds: Double, longest: Double, brackets: Boolean, scale: Int,
+        kind: ShotKind, scene: SceneReading, lim: SensorLimits, need: Double, maxFrames: Int, seconds: Double, longest: Double, brackets: Boolean, scale: Int, slow: Boolean = false,
     ): ShotPlan {
-        val tripod = scene.shake < 0.0018f && kind == ShotKind.NIGHT
+        val tripod = scene.shake < 0.0018f && slow
         val hand = handLimitNs(scene, lim)
         val people = scene.faces > 0 || lim.front
-        val still = if (!people) longest else min(longest, if (kind == ShotKind.NIGHT) PEOPLE_NIGHT else PEOPLE_AUTO)
+        val still = if (!people) longest else min(longest, if (slow) PEOPLE_NIGHT else PEOPLE_AUTO)
         val top = if (tripod && !people) 1_000_000_000L else (still * 1e9).toLong()
         val t = hand.coerceAtMost(top).coerceIn(min(33_000_000L, lim.exposureMaxNs), lim.exposureMaxNs)
         // a base-ISO exposure is as clean as it gets: no need to go longer than that

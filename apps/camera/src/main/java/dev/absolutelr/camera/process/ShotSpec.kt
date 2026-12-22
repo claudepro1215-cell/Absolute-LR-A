@@ -25,7 +25,14 @@ class ShotSpec(
     val ai: Boolean,
     val strategy: String,
     val extra: Map<String, String> = emptyMap(),
+    /** The phone's own photo of the same scene: [IN_VAULT], or the address of a photo of the gallery. Empty: none. */
+    val phone: String = "",
+    /** If the burst proves to hold detail beyond one frame, develop it at ×2 with this description of the file. */
+    val better: Better? = null,
 ) {
+    /** EXIF and history of the ×2 version: the size of the file is written in both. */
+    class Better(val exif: ByteArray, val xmp: String)
+
     fun toJson(): String = JSONObject().apply {
         put("v", 2); put("id", id); put("name", name); put("title", title); put("taken", takenMs)
         put("sensor", floats(sensor.pack())); put("cfa", sensor.cfa)
@@ -33,6 +40,7 @@ class ShotSpec(
         put("params", floats(params.pack())); put("faces", JSONArray(faces.toList()))
         put("exif", Base64.encodeToString(exif, Base64.NO_WRAP)); put("xmp", xmp)
         put("live", live); put("ai", ai); put("strategy", strategy); put("extra", JSONObject(extra))
+        put("phone", phone); better?.let { put("exif2", Base64.encodeToString(it.exif, Base64.NO_WRAP)); put("xmp2", it.xmp) }
     }.toString()
 
     /** The same shot seen through a rectangle of its frames. */
@@ -40,11 +48,12 @@ class ShotSpec(
         val inside = faces.toList().chunked(4).filter { it.size == 4 && it[2] > x && it[0] < x + w && it[3] > y && it[1] < y + h }
         return ShotSpec(
             id, name, title, takenMs, sensor, params.copy(cropW = 0, cropH = 0), inside.flatMap { listOf(it[0] - x, it[1] - y, it[2] - x, it[3] - y) }.toIntArray(),
-            exif, xmp, live, ai, strategy, extra + ("ventana" to "$x,$y,$w,$h"),
+            exif, xmp, live, ai, strategy, extra + ("ventana" to "$x,$y,$w,$h"), phone,
         )
     }
 
     companion object {
+        const val IN_VAULT = "vault"
         private fun floats(a: FloatArray) = a.joinToString(" ")
         private fun String.floats() = if (isBlank()) FloatArray(0) else split(' ').map { it.toFloat() }.toFloatArray()
 
@@ -68,7 +77,8 @@ class ShotSpec(
             ShotSpec(
                 j.getString("id"), j.getString("name"), j.getString("title"), j.getLong("taken"), sensor, params, IntArray(f.length()) { f.getInt(it) },
                 Base64.decode(j.getString("exif"), Base64.NO_WRAP), j.getString("xmp"), j.getBoolean("live"), j.getBoolean("ai"), j.getString("strategy"),
-                e.keys().asSequence().associateWith { e.getString(it) },
+                e.keys().asSequence().associateWith { e.getString(it) }, j.optString("phone"),
+                if (j.has("exif2")) Better(Base64.decode(j.getString("exif2"), Base64.NO_WRAP), j.optString("xmp2")) else null,
             )
         }.getOrNull()
     }

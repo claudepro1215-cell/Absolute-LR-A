@@ -107,5 +107,14 @@ class EngineStats(private val a: FloatArray) {
     /** Light added to faces that were darker than they should, stops. */
     val faceStops get() = a[34]
 
-    companion object { const val SIZE = 35 }
+    /** The phone's photo was fused with ours; if not, it was another scene or there was none. */
+    val fused get() = a[35] > 0.5f
+    /** Likeness of both photos once aligned, 0..1. */
+    val phoneMatch get() = a[36]
+    /** Part of the fine detail that comes from the phone's photo, %. */
+    val phoneShare get() = a[37]
+    /** Distance between both framings, pixels. */
+    val phoneShift get() = a[38]
+
+    companion object { const val SIZE = 39 }
 }

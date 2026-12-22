@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <new>
 
 namespace lrf {
 
@@ -456,9 +457,11 @@ int develop(Burst& b, const SensorMeta& s, const Params& p, const std::vector<in
                       p.ultraHdr ? &gain : nullptr, progress, preview, neural, st);
     if (r != 0) { Pool::get().setLimit(0); return r; }
     if (phone) {
-        for (Burst::Frame& f : b.frames) std::vector<uint16_t>().swap(f.px);   // the raw frames are not needed any more, and their memory is
-        const BlendStats q = blendWithPhone(whole.data(), g.ow, g.oh, *phone, {st->noiseMerged, p.exposureGain * st->aeGain});
-        if (blend) *blend = q;
+        b.frames.resize(1);   // the raw frames are not needed any more, and their memory is; the first one stays for the "before"
+        try {
+            const BlendStats q = blendWithPhone(whole.data(), g.ow, g.oh, *phone, {st->noiseMerged, p.exposureGain * st->aeGain});
+            if (blend) *blend = q;
+        } catch (const std::bad_alloc&) {}   // ours is complete: it goes out as it is
         const int step = jpg.mcuHeight() * 16;
         for (int y = 0; y < g.oh; y += step) jpg.encodeRows(whole.data() + (size_t) y * g.ow * 3, (size_t) g.ow * 3, y, std::min(step, g.oh - y));
         std::vector<uint16_t>().swap(whole);
