@@ -143,7 +143,7 @@ fun DiagnosticsScreen(
                     LrText(v, Modifier.weight(0.56f).padding(start = 10.dp), style = Lr.type.label.copy(fontFeatureSettings = "tnum"), color = Hole.Cold)
                 }
             }
-            LrButton("Compartir informe", onShare, Modifier.fillMaxWidth())
+            LrButton("Compartir informe completo", onShare, Modifier.fillMaxWidth())
         }
     }
 }

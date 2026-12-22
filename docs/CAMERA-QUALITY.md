@@ -118,7 +118,8 @@ es más rápida. NNAPI no se usa: Android la marcó como obsoleta desde la versi
 
 - Fotos reales de LR Camera y de Xiaomi Camera en las mismas escenas (*Galería → Comparar*). Hasta entonces no hay
   ninguna afirmación sobre cuál es mejor.
-- Tiempos de revelado, cuadros por segundo del visor, temperatura y memoria (*Diagnóstico → Medir todo*).
+- Tiempos de revelado, cuadros por segundo del visor y de cada modo de video, temperatura, memoria y consumo
+  (*Diagnóstico → Medir todo*).
 - Si HyperOS entrega 50 o 200 MP nativos a una app común (*Diagnóstico → Explorar sensor*).
 - El ajuste fino de color y piel con la luz real de cada escena.
 

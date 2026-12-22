@@ -91,7 +91,8 @@ luz. No tiene parte generativa. CPU y GPU se cronometran en el teléfono con el 
 antes de usarlos, y si no coinciden vale lo medido. El historial de cada foto guarda la diferencia.
 
 **Ninguna foto depende de que la app siga viva.** La ráfaga se copia a disco antes de revelar. Si Android cierra
-la app, se termina en el próximo inicio. Si el revelado falla, el RAW queda y se puede reintentar.
+la app, se termina en el próximo inicio, una sola vez, y recién cuando el visor ya está andando. Si el revelado falla, el
+RAW queda y se puede reintentar.
 
 **El calor no baja la calidad.** Con el teléfono caliente se usan menos núcleos y se deja de guardar RAW recientes:
 las fotos tardan más y salen iguales. Un video en curso se cierra bien antes del corte del sistema.
@@ -138,11 +139,13 @@ porque el segundo mapa dentro del archivo podría alterar esa compatibilidad. La
 
 ## 6. Video
 
-`VideoEngine` graba con Camera2 y el codificador por hardware a través de una superficie que vive tanto como la
-sesión: empezar y terminar no reconstruye nada y la exposición no salta. `VideoModes` ofrece un tamaño solo si la cámara
+`VideoEngine` graba con Camera2 y el codificador del teléfono (el diagnóstico dice cuál es y si Android lo declara por
+hardware) a través de una superficie que vive tanto como la sesión: empezar y terminar no reconstruye nada y la
+exposición no salta. `VideoModes` ofrece un tamaño solo si la cámara
 publica ese flujo a esa velocidad **y** un codificador lo admite, así que 8K aparece únicamente si el sistema se lo da a
 la app. HEVC por defecto, HLG de 10 bits si la cámara lo publica, AAC estéreo a 48 kHz. Si pide 60 cuadros y llegan
-menos, la pantalla muestra los que llegan.
+menos, la pantalla muestra los que llegan. *Medir todo* abre cada tamaño y velocidad y anota los cuadros que la cámara
+entrega de verdad.
 
 ## 7. Memoria
 
@@ -160,7 +163,7 @@ menos, la pantalla muestra los que llegan.
 | `testDebugUnitTest` | Planificación de la captura, anillo, Live, EXIF, historial, autenticidad, ajustes | en cada CI |
 | `tools/emulator/` | La app real en un emulador con cámara sintética: todos los modos, galería, ajustes, interrupciones y toques al azar | en cada CI |
 | Paparazzi | Dibujo de cada pantalla para revisión visual | en cada CI |
-| *Diagnóstico → Medir todo* | Tiempos, cuadros por segundo, memoria y temperatura | en el teléfono |
+| *Diagnóstico → Medir todo* | Apertura, cambio de modo, cuadros por segundo del visor y de cada modo de video, enfoque, disparo, revelado, IA, memoria y temperatura. Con la prueba de resistencia, además, 20 fotos seguidas: cuánto tarda la última, cuánto se calienta y cuánta batería gasta | en el teléfono |
 
 *Diagnóstico → Guardar muestras RAW* deja en Descargas, por cada foto, un zip de unos 20 MB con el centro de todos sus
 cuadros tal como salieron del sensor, los parámetros y el historial. `tools/fusion-lab/replay.cpp` lo vuelve a revelar en

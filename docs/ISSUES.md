@@ -39,7 +39,8 @@
 
 ## Próximos pasos (en orden)
 
-1. Instalar LR Camera 1.0 en el teléfono y correr *Explorar sensor* y *Medir todo*.
+1. Instalar LR Camera 1.0 en el teléfono, correr *Explorar sensor* y *Medir todo* (con la prueba de resistencia) y
+   compartir el diagnóstico, que ya los incluye.
 2. Comparar con Xiaomi Camera las mismas escenas (*Galería → Comparar*) y, para las que salgan peor, repetir la foto
    con *Diagnóstico → Guardar muestras RAW*: con esos cuadros se ajusta el motor sobre datos reales del sensor.
 3. Decidir 50 y 200 MP según el informe del explorador.
