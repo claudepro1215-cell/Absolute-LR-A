@@ -5,6 +5,7 @@ It checks that the app works (nothing crashes, files are written and are valid).
 speed or temperature on the phone: the emulator has a synthetic camera and another processor.
 
 usage: smoke.py APK OUTDIR
+PART=short: only a photo, night mode and the rescue of an unfinished photo (about 10 minutes instead of an hour).
 """
 import os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -16,6 +17,8 @@ SAMPLES = '/sdcard/Download/LR Camera'
 ADB = os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
 os.makedirs(OUT, exist_ok=True)
 notes, problems, shots, blind = [], [], [0], [0]
+FULL = os.environ.get('PART', '') != 'short'
+slow = [1.0]   # how much slower than usual this machine is: a shared one can take several times longer
 
 
 def adb(*a, timeout=60, text=True):
@@ -29,7 +32,19 @@ def adb(*a, timeout=60, text=True):
 
 def sh(cmd, timeout=60): return adb('shell', cmd, timeout=timeout)
 def note(s): notes.append(s); print(s, flush=True)
-def bad(s): problems.append(s); note('PROBLEMA: ' + s)
+def bad(s):
+    problems.append(s); note('PROBLEMA: ' + s)
+    # the job may be cut before the end: what is known at this moment is written now
+    n = len(problems)
+    if n > 8: return
+    open(os.path.join(OUT, f'problema_{n}.txt'), 'w').write(s + '\n\n' + why() + '\n\n' + sh('logcat -d -t 2500 -v threadtime', timeout=90))
+
+
+def why():
+    """Why Android says that the app's last processes ended: crash, no answer, memory…"""
+    return sh(f'dumpsys activity exit-info {PKG}', timeout=30)[:6000]
+
+
 
 
 def screen(name):
@@ -119,6 +134,7 @@ def files():
 
 
 def shoot(name, seconds=120, count=1):
+    seconds = int(seconds * slow[0])
     before = set(files())
     p = find('Disparar')
     if not p: bad(f'{name}: no está el disparador'); return []
@@ -133,6 +149,7 @@ def shoot(name, seconds=120, count=1):
     new = [f for f in files() if f not in before]
     if len(new) < count: bad(f'{name}: {len(new)} de {count} fotos guardadas en {seconds} s')
     note(f'{name}: {", ".join(new) or "nada"} ({time.time() - t:.0f} s hasta tener el archivo)')
+    if name == 'foto': slow[0] = min(3.0, max(1.0, (time.time() - t) / 50))   # 50 s is the usual here
     alive(name)
     return new
 
@@ -203,74 +220,78 @@ note('RAW: ' + ('sí' if raw else 'no, la cámara de este emulador no lo ofrece'
 
 # ------------------------------------------------------------------------------------------------ every mode
 shoot('foto'); screen('foto_despues')
-sh('input tap 700 900'); time.sleep(1.2); screen('enfoque'); time.sleep(5); screen('enfoque_sigue')
-# light and focus are two gestures: the sun beside the ring changes the light, a vertical drag elsewhere changes nothing
-def light(): return next((n['text'] for n in nodes() if n.get('text', '').startswith('Luz ')), '')
-sh('input tap 700 900; input swipe 842 900 842 790 900'); screen('luz')
-up = light(); note('Luz después de arrastrar el sol: ' + (up or 'sin cambio'))
-if not up.startswith('Luz +'): bad('arrastrar el sol no cambió la luz')
-sh('input swipe 240 1300 240 900 600'); time.sleep(0.5)
-if light() != up: bad(f'un arrastre vertical fuera del sol cambió la luz: {up} → {light() or "0"}')
-if up and tap('Luz ', exact=False, wait=1.0) and light(): bad('tocar la luz no la devolvió a cero')
-shoot('tres_seguidas', 180, 3)
-for m, n in (('NOCHE', 'noche'), ('HDR', 'hdr'), ('DETALLE', 'detalle'), ('LIVE', 'live'), ('50 MP', '50mp')):
-    if mode(m): screen(n); shoot(n, 240)
-if mode('200 MP'): screen('200mp')
-if mode('PRO'):
-    screen('pro')
-    if tap('RAW', wait=1.0, needed=False): tap('JPEG + DNG', wait=3.5, needed=False); screen('pro_raw')
-    shoot('pro', 180)
-if mode('VIDEO'):
-    time.sleep(3); screen('video')
-    note('Video: ' + ' / '.join(sorted({n['text'] for n in nodes() if 'fps' in n.get('text', '')})))
-    before = set(files())
-    if tap('Grabar', wait=5): screen('video_grabando'); tap('Pausar', wait=1.5, needed=False); tap('Seguir', wait=2, needed=False); tap('Grabar', wait=4)
-    note('video: ' + (', '.join(f for f in files() if f not in before) or 'nada'))
-    if not [f for f in files() if f not in before]: bad('el video no se guardó')
-    alive('video')
-mode('FOTO'); time.sleep(1)
-if tap('Cambiar de cámara', wait=4, needed=False): screen('frontal'); shoot('frontal'); tap('Cambiar de cámara', wait=4)
-for z in ('2', '5'):
-    if tap(z, wait=1.2, needed=False): screen(f'zoom_{z}')
-shoot('zoom'); tap('1', wait=1, needed=False)
-if tap(' MP', exact=False, needed=False): screen('panel_rapido'); sh('input keyevent 4'); time.sleep(1); screen('panel_cerrado')
-if not sh('dumpsys activity activities | grep -E "ResumedActivity.*' + PKG + '"').strip(): bad('Atrás con el panel rápido abierto salió de la app'); sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(4)
+if not FULL:
+    if mode('NOCHE'): shoot('noche', 300)
+    mode('FOTO')
+if FULL:
+    sh('input tap 700 900'); time.sleep(1.2); screen('enfoque'); time.sleep(5); screen('enfoque_sigue')
+    # light and focus are two gestures: the sun beside the ring changes the light, a vertical drag elsewhere changes nothing
+    def light(): return next((n['text'] for n in nodes() if n.get('text', '').startswith('Luz ')), '')
+    sh('input tap 700 900; input swipe 842 900 842 790 900'); screen('luz')
+    up = light(); note('Luz después de arrastrar el sol: ' + (up or 'sin cambio'))
+    if not up.startswith('Luz +'): bad('arrastrar el sol no cambió la luz')
+    sh('input swipe 240 1300 240 900 600'); time.sleep(0.5)
+    if light() != up: bad(f'un arrastre vertical fuera del sol cambió la luz: {up} → {light() or "0"}')
+    if up and tap('Luz ', exact=False, wait=1.0) and light(): bad('tocar la luz no la devolvió a cero')
+    shoot('tres_seguidas', 180, 3)
+    for m, n in (('NOCHE', 'noche'), ('HDR', 'hdr'), ('DETALLE', 'detalle'), ('LIVE', 'live'), ('50 MP', '50mp')):
+        if mode(m): screen(n); shoot(n, 240)
+    if mode('200 MP'): screen('200mp')
+    if mode('PRO'):
+        screen('pro')
+        if tap('RAW', wait=1.0, needed=False): tap('JPEG + DNG', wait=3.5, needed=False); screen('pro_raw')
+        shoot('pro', 180)
+    if mode('VIDEO'):
+        time.sleep(3); screen('video')
+        note('Video: ' + ' / '.join(sorted({n['text'] for n in nodes() if 'fps' in n.get('text', '')})))
+        before = set(files())
+        if tap('Grabar', wait=5): screen('video_grabando'); tap('Pausar', wait=1.5, needed=False); tap('Seguir', wait=2, needed=False); tap('Grabar', wait=4)
+        note('video: ' + (', '.join(f for f in files() if f not in before) or 'nada'))
+        if not [f for f in files() if f not in before]: bad('el video no se guardó')
+        alive('video')
+    mode('FOTO'); time.sleep(1)
+    if tap('Cambiar de cámara', wait=4, needed=False): screen('frontal'); shoot('frontal'); tap('Cambiar de cámara', wait=4)
+    for z in ('2', '5'):
+        if tap(z, wait=1.2, needed=False): screen(f'zoom_{z}')
+    shoot('zoom'); tap('1', wait=1, needed=False)
+    if tap(' MP', exact=False, needed=False): screen('panel_rapido'); sh('input keyevent 4'); time.sleep(1); screen('panel_cerrado')
+    if not sh('dumpsys activity activities | grep -E "ResumedActivity.*' + PKG + '"').strip(): bad('Atrás con el panel rápido abierto salió de la app'); sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(4)
 
-# ------------------------------------------------------------------------------------------------ gallery
-if tap('Galería', wait=3):
-    screen('galeria_foto')
-    tap('Información', wait=1.5); screen('galeria_info'); sh('input keyevent 4'); time.sleep(1)
-    if tap('Antes y después', wait=2.5, needed=False): screen('galeria_cortina'); sh('input keyevent 4'); time.sleep(1)
-    sh('input tap 540 1000; input tap 540 1000'); time.sleep(1.5); screen('galeria_zoom')
-    sh('input keyevent 4'); time.sleep(1); screen('galeria')
-    sh('input keyevent 4'); time.sleep(2)
-alive('galería')
+    # ------------------------------------------------------------------------------------------------ gallery
+    if tap('Galería', wait=3):
+        screen('galeria_foto')
+        tap('Información', wait=1.5); screen('galeria_info'); sh('input keyevent 4'); time.sleep(1)
+        if tap('Antes y después', wait=2.5, needed=False): screen('galeria_cortina'); sh('input keyevent 4'); time.sleep(1)
+        sh('input tap 540 1000; input tap 540 1000'); time.sleep(1.5); screen('galeria_zoom')
+        sh('input keyevent 4'); time.sleep(1); screen('galeria')
+        sh('input keyevent 4'); time.sleep(2)
+    alive('galería')
 
-# ------------------------------------------------------------------------------------------------ settings and reports
-if tap('Ajustes', wait=1.5):
-    screen('ajustes')
-    for s in ('Resolución', 'Procesamiento', 'Inteligencia artificial', 'Video'):
-        if tap(s, wait=1.2): screen('ajustes_' + s.lower().replace(' ', '_')); sh('input keyevent 4'); time.sleep(0.9)
-    if tap('Diagnóstico', wait=3):
-        screen('diagnostico')
-        task('Explorar sensor', 'explorador', 100)
-        task('Medir todo', 'banco', 330, option=True)
-        # a piece of the RAW burst for studying a photo on a computer
-        sw = [n for n in nodes() if n.get('checkable') == 'true']
-        if not sw: bad('Diagnóstico: no está el interruptor de las muestras RAW'); screen('falta_muestras')
-        else:
-            x, y, _b = centre(sw[0]); sh(f'input tap {x} {y}'); time.sleep(1); screen('diagnostico_muestras')
-            for _ in range(4):
-                sh('input keyevent 4'); time.sleep(1.5)
-                if find('Disparar'): break
-            shoot('muestra', 180)
-            for _ in range(30):
-                zips = [l for l in sh(f'ls -1 "{SAMPLES}" 2>/dev/null').split('\n') if l.endswith('.zip')]
-                if zips or not raw: break
-                time.sleep(2)
-            screen('muestra_aviso')
-            note('Muestras RAW: ' + (', '.join(zips) or 'ninguna'))
-            if raw and not zips: bad('la muestra RAW no se guardó')
+    # ------------------------------------------------------------------------------------------------ settings and reports
+    if tap('Ajustes', wait=1.5):
+        screen('ajustes')
+        for s in ('Resolución', 'Procesamiento', 'Inteligencia artificial', 'Video'):
+            if tap(s, wait=1.2): screen('ajustes_' + s.lower().replace(' ', '_')); sh('input keyevent 4'); time.sleep(0.9)
+        if tap('Diagnóstico', wait=3):
+            screen('diagnostico')
+            task('Explorar sensor', 'explorador', 100)
+            task('Medir todo', 'banco', 330, option=True)
+            # a piece of the RAW burst for studying a photo on a computer
+            sw = [n for n in nodes() if n.get('checkable') == 'true']
+            if not sw: bad('Diagnóstico: no está el interruptor de las muestras RAW'); screen('falta_muestras')
+            else:
+                x, y, _b = centre(sw[0]); sh(f'input tap {x} {y}'); time.sleep(1); screen('diagnostico_muestras')
+                for _ in range(4):
+                    sh('input keyevent 4'); time.sleep(1.5)
+                    if find('Disparar'): break
+                shoot('muestra', 180)
+                for _ in range(30):
+                    zips = [l for l in sh(f'ls -1 "{SAMPLES}" 2>/dev/null').split('\n') if l.endswith('.zip')]
+                    if zips or not raw: break
+                    time.sleep(2)
+                screen('muestra_aviso')
+                note('Muestras RAW: ' + (', '.join(zips) or 'ninguna'))
+                if raw and not zips: bad('la muestra RAW no se guardó')
 
 # ------------------------------------------------------------------------------------------------ interruptions and random touches
 # the app dies while a photo is being developed: the next start has to finish it, once
@@ -284,7 +305,7 @@ if raw and p:
     sh(f'am force-stop {PKG}'); time.sleep(1)
     if set(files()) - had: note('rescate: la foto terminó antes de cortar la app')
     sh(f'am start -n {PKG}/.CameraActivity'); t = time.time()
-    while time.time() - t < 240 and not set(files()) - had: time.sleep(2)
+    while time.time() - t < 240 * slow[0] and not set(files()) - had: time.sleep(2)
     time.sleep(12)
     new = sorted(set(files()) - had)
     note(f'rescate: {", ".join(new) or "nada"} ({time.time() - t:.0f} s)')
@@ -298,7 +319,7 @@ p = find('Disparar')
 if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(0.6); sh('input keyevent 3'); time.sleep(25)   # leaves while a photo is being developed
 note('Archivos: ' + str(len(files())))
 sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(3)
-print(sh(f'monkey -p {PKG} --throttle 120 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions -s 7 1500', timeout=420)[-600:])
+if FULL: print(sh(f'monkey -p {PKG} --throttle 120 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions -s 7 1500', timeout=420)[-600:])
 screen('despues_del_monkey')   # it may leave the app by gestures: only a crash in the log counts
 # whatever was touched, the camera has to be there again and take a photo
 sh('input keyevent 3'); time.sleep(3); sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(8)
@@ -313,6 +334,7 @@ if mode('FOTO'):
 note('Memoria: ' + ' | '.join(l.strip() for l in sh(f'dumpsys meminfo {PKG}').split('\n') if 'TOTAL PSS' in l or 'Native Heap' in l))
 
 # ------------------------------------------------------------------------------------------------ results
+note('Finales de la app según Android:\n' + why())
 log = sh('logcat -d -v threadtime', timeout=120)
 open(os.path.join(OUT, 'logcat.txt'), 'w').write(log)
 # only this app: the emulator's own Bluetooth, for example, crashes by itself. Java crashes name the process on the next line,

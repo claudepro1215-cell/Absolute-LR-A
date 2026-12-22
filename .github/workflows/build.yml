@@ -12,6 +12,9 @@ on:
       api:
         description: "Versiones de Android para el emulador"
         default: '["33", "35"]'
+      part:
+        description: "Emulador: short = solo foto, noche y rescate"
+        default: ""
 
 permissions:
   contents: write # only used to publish the CI summary to the ci-status branch
@@ -103,6 +106,8 @@ jobs:
       - name: Use the app
         id: smoke
         shell: bash
+        env:
+          PART: ${{ inputs.part }}
         run: python3 tools/emulator/smoke.py apps/camera/build/outputs/apk/release/camera-release.apk emu
       - name: Publish what happened
         if: always()
