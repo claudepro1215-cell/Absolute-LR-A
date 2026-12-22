@@ -292,6 +292,16 @@ note('Archivos: ' + str(len(files())))
 sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(3)
 print(sh(f'monkey -p {PKG} --throttle 120 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions -s 7 1500', timeout=420)[-600:])
 screen('despues_del_monkey')   # it may leave the app by gestures: only a crash in the log counts
+# whatever was touched, the camera has to be there again and take a photo
+sh('input keyevent 3'); time.sleep(3); sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(8)
+for _ in range(6):
+    if find('Disparar') or find('Grabar'): break
+    sh('input keyevent 4'); time.sleep(1.5); sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(3)
+if mode('FOTO'):
+    for _ in range(20):   # a photo that the random touches left half way, or a mode that is still opening
+        if any(n.get('content-desc') == 'Disparar' and n.get('enabled') != 'false' for n in nodes()): break
+        time.sleep(3)
+    shoot('final', 240)
 note('Memoria: ' + ' | '.join(l.strip() for l in sh(f'dumpsys meminfo {PKG}').split('\n') if 'TOTAL PSS' in l or 'Native Heap' in l))
 
 # ------------------------------------------------------------------------------------------------ results
