@@ -29,7 +29,7 @@ enum class PhotoEngine(val label: String, val hint: String) {
     REALIST("Realista", "Lo que había: color medido, luz de la escena, textura auténtica. Nada resaltado"),
     MAX("Máxima", "Toda la información posible: más cuadros y más tiempo, sumando la foto del teléfono. Tarda más"),
     FUSION("Fusión", "La foto del teléfono y la de LR, detalle por detalle: de cada zona queda lo más fiable"),
-    LR("A medida", "LR Fusion con tus perfiles de color y procesamiento");
+    LR("Libre", "LR Fusion con tus perfiles de color y procesamiento");
 
     /** Our pipeline develops it. */
     val ours: Boolean get() = this != ORIGINAL

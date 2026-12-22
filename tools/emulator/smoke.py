@@ -304,7 +304,7 @@ if PART == 'engines':
         time.sleep(3); shoot('live_fusion', 300); note('Live Fusión: ' + ' '.join(story()))
     mode('FOTO')
     bar()
-    engine('A medida')
+    engine('Libre')
 if FULL:
     sh('input tap 700 900'); time.sleep(1.2); screen('enfoque'); time.sleep(5); screen('enfoque_sigue')
     # light and focus are two gestures: the sun beside the ring changes the light, a vertical drag elsewhere changes nothing
