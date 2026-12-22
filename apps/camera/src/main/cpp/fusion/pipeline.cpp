@@ -316,6 +316,7 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
         if (l.owns_lock() && !tell(0.28f + 0.70f * d / total)) cancelled = true;
     };
     std::vector<Tile> held;
+    std::vector<Plane> light;
     std::vector<float> nin, nsig;
     for (int row = 0; row < ty; row += band) {
         const int nr = std::min(band, ty - row), jobs = nr * tx;
@@ -331,7 +332,7 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
                 tick();
             });
         } else {
-            held.resize((size_t) jobs);
+            held.resize((size_t) jobs); light.resize((size_t) jobs);
             pool.run(jobs, [&](int j, int id) {
                 if (cancelled) return;
                 place(j, row, &held[(size_t) j]);
@@ -349,13 +350,15 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
                         nin[3 * i] = t.r.d[i] * gn; nin[3 * i + 1] = t.g.d[i] * gn; nin[3 * i + 2] = t.b.d[i] * gn; nsig[i] = t.sigma.d[i] * gn;
                     }
                 });
+                Plane& y = light[(size_t) j];
                 if (neural->run(nin.data(), nsig.data(), w, h, s.wb[0], s.wb[3])) {
                     const float ig = 1.f / gn;
+                    y.resize(w, h);
                     pool.ranges(h, 32, [&](int y0, int y1) {
-                        for (size_t i = (size_t) y0 * w; i < (size_t) y1 * w; ++i) { t.r.d[i] = nin[3 * i] * ig; t.g.d[i] = nin[3 * i + 1] * ig; t.b.d[i] = nin[3 * i + 2] * ig; }
+                        for (size_t i = (size_t) y0 * w; i < (size_t) y1 * w; ++i) y.d[i] = (0.229f * nin[3 * i] + 0.692f * nin[3 * i + 1] + 0.079f * nin[3 * i + 2]) * ig;
                     });
                 } else {
-                    detailPass(t, f, *sc[0]);  // the network failed on this tile: classic processing, never a broken picture
+                    y.resize(0, 0);  // the network failed on this tile: classic processing, never a broken picture
                 }
             }
             st->msNeural += (int) (nowMs() - nt);
@@ -363,6 +366,16 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
             pool.run(jobs, [&](int j, int id) {
                 if (cancelled) return;
                 Scratch& q = *sc[(size_t) id];
+                Tile& t = held[(size_t) j];
+                // The network decides the light (texture and noise); colour comes from the classic stage, which is more
+                // reliable where the signal is almost gone. That way it cannot paint a hue that the sensor did not see.
+                detailPass(t, f, q);
+                const Plane& y = light[(size_t) j];
+                if (!y.empty())
+                    for (size_t i = 0; i < (size_t) y.w * y.h; ++i) {
+                        const float dy = y.d[i] - (0.229f * t.r.d[i] + 0.692f * t.g.d[i] + 0.079f * t.b.d[i]);
+                        t.r.d[i] += dy; t.g.d[i] += dy; t.b.d[i] += dy;
+                    }
                 colourPass(held[(size_t) j], f, q);
                 store(j, row, held[(size_t) j], q);
                 tick();

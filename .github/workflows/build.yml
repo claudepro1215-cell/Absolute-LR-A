@@ -73,6 +73,14 @@ jobs:
           LR_KEYSTORE_PATH="$RUNNER_TEMP/emu.p12" LR_KEYSTORE_PASSWORD=emulator LR_KEY_ALIAS=emu LR_KEY_PASSWORD=emulator \
             gradle --no-daemon --console=plain -Pemulator :apps:camera:assembleRelease 2>&1 | tail -30
           mkdir -p emu
+      # The system image does not fit next to everything the runner brings installed.
+      - name: Make room
+        shell: bash
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/powershell || true
+          for d in "$ANDROID_HOME"/ndk/*; do sudo rm -rf "$d"; done
+          df -h / | tail -1
       - name: Boot
         shell: bash
         run: tools/emulator/boot.sh 33
