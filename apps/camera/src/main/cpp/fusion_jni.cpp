@@ -161,7 +161,7 @@ JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sen
         const float o[32] = {(float) st.frames, (float) st.used, (float) st.reference, st.mergeWeight, st.ghostPct, st.noiseRaw, st.noiseMerged, st.aeGain,
                              st.sceneKey, st.finalKey, st.clippedPct, st.highlightStops, st.skyPct, st.foliagePct, st.skinPct, st.detailPct, st.motionPx,
                              st.hdrBoostStops, (float) st.msAlign, (float) st.msGuide, (float) st.msAnalyse, (float) st.msTiles, (float) st.msNeural,
-                             (float) st.msTotal, (float) st.outW, (float) st.outH, (float) ((double) st.peakBytes / 1048576.0), (float) st.look, st.neural ? 1.f : 0.f, st.noiseCheck, 100.f * st.flicker, 0};
+                             (float) st.msTotal, (float) st.outW, (float) st.outH, (float) ((double) st.peakBytes / 1048576.0), (float) st.look, st.neural ? 1.f : 0.f, st.noiseCheck, 100.f * st.flicker, (float) st.defects};
         if (statsArr) env->SetFloatArrayRegion(statsArr, 0, std::min<jsize>(env->GetArrayLength(statsArr), 32), o);
         return r;
     });

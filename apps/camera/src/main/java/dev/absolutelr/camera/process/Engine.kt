@@ -95,6 +95,8 @@ class EngineStats(private val a: FloatArray) {
     val noiseCheck get() = a[29]
     /** Bands of flickering lamps that were removed, in % (0 = there were none). */
     val flickerPct get() = a[30]
+    /** Hot or dead pixels of the sensor that were repaired. */
+    val defects get() = a[31].toInt()
 
     companion object { const val SIZE = 32 }
 }

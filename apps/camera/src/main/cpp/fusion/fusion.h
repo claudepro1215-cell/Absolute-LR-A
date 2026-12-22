@@ -1,6 +1,7 @@
 // ABSOLUTE LR — LR Fusion 2, the RAW engine.
 //
 // Bayer burst (frames may have different exposures) →
+//   hot and dead pixels                      defects.cpp
 //   sub-pixel alignment                      align.cpp
 //   check of declared noise and exposure     noise.cpp
 //   half-resolution robust merge             merge.cpp   (guide, ghost masks, instant preview, scene analysis)
@@ -110,6 +111,7 @@ struct Stats {
     float noiseRaw = 0, noiseMerged = 0;  // σ at mid-grey, in 1/1000 of full scale
     float noiseCheck = 1;       // measured ÷ declared sensor noise (variance)
     float flicker = 0;          // bands of artificial light that were corrected (relative σ)
+    int defects = 0;            // hot or dead pixels of the sensor that were repaired
     float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
     float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
     int look = kVivid;          // the look really used (resolves kAuto)
@@ -180,6 +182,9 @@ struct Flow {
     bool usable = true;
     void at(float x, float y, float* fx, float* fy) const;  // bilinear
 };
+
+/** Repairs hot and dead pixels in every frame. Returns how many places of the sensor there were. */
+int fixDefects(Burst& b, const SensorMeta& s);
 
 int pickReference(const Burst& b, const SensorMeta& s);
 /** Aligns every frame to frames[ref]. flows[ref] is zero. */

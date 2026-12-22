@@ -45,9 +45,18 @@ float vnoise(float x, float y, int k) {
 struct Scene {
     float level = 0.45f, highlight = 0.f;   // highlight: radiance of a bright window (0 = none)
     float ballX = -1, ballY = -1;           // moving object
+    bool stars = false;                     // points of light on a dark sky
     int blown = 0;                          // a house in full sun under a sky no exposure can hold (2: walls with one burnt colour)
     /** Linear white-balanced RGB at a raw-pixel position. */
     void at(float x, float y, float* rgb) const {
+        if (stars) {
+            rgb[0] = rgb[1] = rgb[2] = 0.01f;
+            const int cx = (int) std::floor(x / 24.f), cy = (int) std::floor(y / 24.f);
+            const float dx = x - 24.f * ((float) cx + 0.2f + 0.6f * hash(cx, cy, 21)), dy = y - 24.f * ((float) cy + 0.2f + 0.6f * hash(cx, cy, 22));
+            const float r2 = dx * dx + dy * dy, a = 1.5f * hash(cx, cy, 23);
+            if (r2 < 1.f) for (int k = 0; k < 3; ++k) rgb[k] += a * (k == 0 ? 0.8f : 1.f);
+            return;
+        }
         if (blown) {
             auto in = [&](float x0, float y0, float x1, float y1) { return x >= x0 && x < x1 && y >= y0 && y < y1; };
             const float* c;
@@ -459,6 +468,28 @@ int main() {
         check(f.st.flicker > 0.03f && bandsOf(f) < 0.9, "bandas de lámparas", "±6 %% en cada cuadro, queda %.2f %% (medido %.1f %%), fantasmas %.1f %%", bandsOf(f), 100 * f.st.flicker, f.st.ghostPct);
         check(f.st.ghostPct < a.st.ghostPct + 4, "las bandas no cuentan como movimiento", "%.1f %% sin parpadeo, %.1f %% con", a.st.ghostPct, f.st.ghostPct);
         check(g.st.ghostPct < a.st.ghostPct + 1 && g.st.mergeWeight > a.st.mergeWeight * 0.97, "exposición mal declarada", "peso %.2f contra %.2f, fantasmas %.1f %%", g.st.mergeWeight, a.st.mergeWeight, g.st.ghostPct);
+    }
+
+    {   // ---- hot and dead pixels are repaired; stars, even on a tripod, are not
+        auto clean = burstOf(sc, kHand, 8), bad = burstOf(sc, kHand, 8);
+        std::mt19937 rng(5);
+        const int count = 90;
+        for (int k = 0; k < count; ++k) {
+            const size_t at = (size_t) (8 + rng() % (H - 16)) * W + 8 + rng() % (W - 16);
+            const bool dead = k % 6 == 0;
+            const float add = 0.12f + 0.5f * (float) (rng() % 1000) / 1000.f;
+            for (auto& f : bad->frames) f.px[at] = dead ? 66 : (uint16_t) std::min(1023.f, (float) f.px[at] + add * 959.f);
+        }
+        const Img a = dev(*clean, s0, neutral()), o = dev(*bad, s0, neutral());
+        const double p0 = psnr(a, ref), p1 = psnr(o, ref);
+        check(a.st.defects == 0, "sin defectos no se toca nada", "%.0f", a.st.defects);
+        check(o.st.defects > count * 0.7 && o.st.defects <= count && p1 > p0 - 0.35, "píxeles defectuosos", "%.0f de %.0f, pérdida %.2f dB", o.st.defects, count, p0 - p1);
+        Scene night;
+        night.stars = true;
+        Shot still[8];
+        auto sky = burstOf(night, still, 8);
+        const Img t = dev(*sky, s0, neutral());
+        check(t.st.defects == 0, "las estrellas no son defectos", "%.0f confundidas de %.0f", t.st.defects, (W / 24) * (H / 24));
     }
 
     {   // ---- short exposures bring back a window that the nominal exposure burns

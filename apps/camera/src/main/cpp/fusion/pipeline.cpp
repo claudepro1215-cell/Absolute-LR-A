@@ -197,6 +197,7 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
     auto tell = [&](float v) { return !progress || progress(v); };
     const int nf = (int) faces.size() / 4;
 
+    st->defects = fixDefects(b, s);
     const int ref = pickReference(b, s);
     if (!tell(0.03f)) return -100;
     std::vector<Flow> flows = alignBurst(b, s, ref);

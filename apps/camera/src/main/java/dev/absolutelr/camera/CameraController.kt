@@ -195,7 +195,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         engine.onReopen = { scope.launch { if (visible) change { open() } } }
         power.addThermalStatusListener(ContextCompat.getMainExecutor(context), thermalListener)
         context.registerComponentCallbacks(this)
-        scope.launch(Dispatchers.Default) { sound.load(MediaActionSound.SHUTTER_CLICK) }
+        scope.launch(Dispatchers.Default) { for (s in listOf(MediaActionSound.SHUTTER_CLICK, MediaActionSound.START_VIDEO_RECORDING, MediaActionSound.STOP_VIDEO_RECORDING)) sound.load(s) }
         scope.launch { queue.results.collect { r -> lastSaved.value = r.uri; r.stats?.let { Perf.developMs.add(it.msTotal.toFloat()) }; r.note?.let { say(it) } } }
         scope.launch { queue.errors.collect { say(it, true) } }
         _ui.update { it.copy(native50 = explorer.verified(50), native200 = explorer.verified(200), explored = explorer.explored) }
@@ -471,7 +471,11 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         val s = _ui.value
         if (s.countdown != null) { countdown?.cancel(); _ui.update { it.copy(countdown = null) }; return }
         if (!s.ready) return
-        if (s.mode == LrMode.VIDEO) { video?.toggleRecording("LR_${stamp(System.currentTimeMillis())}"); return }
+        if (s.mode == LrMode.VIDEO) {
+            if (settings.current.shutterSound && !s.video.recording) sound.play(MediaActionSound.START_VIDEO_RECORDING)
+            video?.toggleRecording("LR_${stamp(System.currentTimeMillis())}")
+            return
+        }
         if (s.shooting) {
             // fast taps: each one is a photo of its own instant, taken as soon as the previous burst is in memory
             if (s.mode.own && s.exposureMs < 900 && settings.current.timerSeconds == 0 && waiting.size < 4) waiting += pressedNs
@@ -673,7 +677,10 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         }
     }
 
-    private fun videoSaved(uri: Uri?, error: String?) { uri?.let { lastSaved.value = it }; error?.let { say(it, true) } }
+    private fun videoSaved(uri: Uri?, error: String?) {
+        if (uri != null) { lastSaved.value = uri; if (settings.current.shutterSound) sound.play(MediaActionSound.STOP_VIDEO_RECORDING) }  // after closing the file: it is not heard in the video
+        error?.let { say(it, true) }
+    }
 
     // ================================================================== sensor explorer
 

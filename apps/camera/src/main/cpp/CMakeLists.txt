@@ -34,6 +34,7 @@ add_library(lrfusion SHARED
     fusion/align.cpp
     fusion/burst.cpp
     fusion/color.cpp
+    fusion/defects.cpp
     fusion/detail.cpp
     fusion/jpeg.cpp
     fusion/merge.cpp
