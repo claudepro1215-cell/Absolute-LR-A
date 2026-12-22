@@ -97,7 +97,7 @@ def main():
         if not os.path.exists(d + '/meta.json'): subprocess.run([sys.executable, f'{HERE}/simulate.py', png, d, '--w', '768', '--h', '576', *o.split()], check=True)
         rows = {}
         for n, b in engines:
-            cost = run(b, d, f'{d}/{n}.ppm', a.set.split()); rows[n] = {**measure(score.read(f'{d}/{n}.ppm'), d, 'mover' in o), **cost}
+            cost = run(b, d, f'{d}/{n}.ppm', a.set.split() + (['ref=0'] if 'mover' in o else [])); rows[n] = {**measure(score.read(f'{d}/{n}.ppm'), d, 'mover' in o), **cost}
         res[name] = rows; keys = list(rows[engines[0][0]])
         print(f'### {name}\n\n| | ' + ' | '.join(n for n, _ in engines) + ' | |\n|---' * 1 + '|---' * len(engines) + '|---|')
         for k in keys:

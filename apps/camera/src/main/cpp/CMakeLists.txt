@@ -40,6 +40,7 @@ add_library(lrfusion SHARED
     fusion/merge.cpp
     fusion/noise.cpp
     fusion/pipeline.cpp
+    fusion/quality.cpp
     fusion/tone.cpp
     fusion_jni.cpp)
 target_compile_options(lrfusion PRIVATE -O3 -ffast-math -Wall ${LR_CPU})

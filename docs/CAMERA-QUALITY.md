@@ -1,5 +1,7 @@
 # LR Camera 1.0 — calidad fotográfica: qué se perdía, qué se cambió y qué está medido
 
+> Esto describe la versión 1.0. Lo que cambió en la 1.1 y lo que se midió está en [CAMERA-AUDIT.md](CAMERA-AUDIT.md).
+
 La arquitectura está en [CAMERA.md](CAMERA.md). Acá van las causas y los números.
 
 **Cómo leer los números.** Todo lo que está en decibeles sale de un laboratorio en PC (`tools/fusion-lab`): se
@@ -86,7 +88,7 @@ misma escena sin él:
 4. **Tono por zonas** (HDR local) con base suave, sin halos, y brillo final igual al del visor.
 5. **Ruido y nitidez**: la luz la limpia LRNet (noche) o la etapa clásica (día); el color siempre la clásica. La
    nitidez deshace el desenfoque de la lente, limitada por el ruido que queda.
-6. **Color**: matriz del propio sensor → Display P3, y perfil (Auto, Natural, Vivid, Dinámico o A medida) aplicado
+6. **Color**: matriz del propio sensor → Display P3, y perfil (Natural por defecto, Vivid, Auto, Pro, Dinámico o A medida) aplicado
    con un cubo 3D calculado en un espacio perceptual, que protege la piel y no recorta tonos.
 7. **JPEG** P3 con mapa de ganancia Ultra HDR, EXIF real e historial de lo que se hizo.
 

@@ -7,7 +7,7 @@ Todo corre como apps normales: **no hace falta root ni flashear nada** para prob
 
 | Módulo | Qué es | Estado |
 |---|---|---|
-| `apps/camera` | **LR Camera**: motor RAW propio (LR Fusion 2), Live Photos, video hasta lo que dé la cámara, galería y diagnóstico | 1.0, falta validar en el teléfono |
+| `apps/camera` | **LR Camera**: motor RAW propio (LR Fusion 2), Live Photos, video hasta lo que dé la cámara, galería y diagnóstico | 1.1, falta validar en el teléfono ([auditoría](docs/CAMERA-AUDIT.md)) |
 | `apps/launcher` | LR Launcher: inicio, cajón, widgets, personalización, accesos a Center y Gaming | 1.2 |
 | `apps/center` | LR Center: estado general, tendencias, térmico, batería, memoria | 0.2 |
 | `apps/cameraprobe` | LR Camera Probe: inventario de lo que publican las cámaras | 0.2; reemplazado por el explorador de LR Camera |

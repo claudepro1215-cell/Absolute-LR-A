@@ -2,6 +2,7 @@
 //   fusion_cli burst_dir out.(ppm|jpg) [key=value …]
 // keys: frames scale look hdr denoise sharpen rot cropw croph preview key gain regions quality c444 hdrjpg threads ev
 //       fx0 fy0 fx1 fy1: a face (raw px); facelight: how much it may be lifted
+//       ref: only this frame can be the reference (something moves in the scene and the truth is that of one frame)
 //       noise: multiplies the noise that the burst declares (a phone that publishes a wrong calibration)
 //       everr: error of the declared exposure of each frame, e.g. 0.03 = up to ±3 % (gain steps)
 //       green: how much more the greens of the odd rows read, e.g. 0.03 (measured: the merge hides it, no correction needed)
@@ -31,6 +32,7 @@ int main(int argc, char** argv) {
                     uint16_t& v = f.px[(size_t) y * l.W + x];
                     if ((float) v < l.sensor.white) v = (uint16_t) std::lround(std::min(l.sensor.white, std::max(0.f, l.sensor.black[0] + ((float) v - l.sensor.black[0]) * (1.f + opt("green", 0)))));
                 }
+    if (o.count("ref")) for (int i = 0; i < l.burst->count(); ++i) l.burst->frames[(size_t) i].m.refCandidate = i == (int) o["ref"];
     for (int i = 0; i < 4; ++i) l.sensor.black[i] += opt("black", 0);
     if (opt("hot", 0) > 0) {
         unsigned r = 12345;

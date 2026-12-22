@@ -86,6 +86,7 @@ def main():
             s[py:py + patch.shape[0], px:px + patch.shape[1]] = patch
             if i == 0:
                 np.save(os.path.join(a.out, 'truth_x1.npy'), cv2.resize(s[m:-m, m:-m], (W, H), interpolation=cv2.INTER_AREA))
+                if f % 2 == 0: np.save(os.path.join(a.out, 'truth_x2.npy'), cv2.resize(s[m:-m, m:-m], (2 * W, 2 * H), interpolation=cv2.INTER_AREA))
         c = (scene.shape[1] / 2, scene.shape[0] / 2)
         M = cv2.getRotationMatrix2D(c, ang, 1.0); M[:, 2] += pos * f
         # the scene appears moved by +pos (sensor px) in this frame
