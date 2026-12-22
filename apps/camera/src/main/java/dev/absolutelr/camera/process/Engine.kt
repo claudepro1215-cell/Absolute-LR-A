@@ -93,6 +93,8 @@ class EngineStats(private val a: FloatArray) {
     val neural get() = a[28] > 0.5f
     /** Sensor noise measured on the burst ÷ noise the camera declares. The engine works with the measured one if they disagree. */
     val noiseCheck get() = a[29]
+    /** Bands of flickering lamps that were removed, in % (0 = there were none). */
+    val flickerPct get() = a[30]
 
     companion object { const val SIZE = 32 }
 }

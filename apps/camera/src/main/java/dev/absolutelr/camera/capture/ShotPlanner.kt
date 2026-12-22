@@ -23,6 +23,8 @@ data class SceneReading(
     /** Rotation speed of the hand, rad/s (RMS of the last instants). */
     val shake: Float = 0.015f,
     val faces: Int = 0,
+    /** Period of the flicker of artificial light: 10 ms where the mains is 50 Hz, 8.3 ms where it is 60 Hz. 0 = ignore it. */
+    val flickerNs: Long = 0,
 ) {
     /** ISO·seconds that auto-exposure wanted: grows as the scene gets darker. */
     val need: Double get() = iso * (exposureNs / 1e9) * boost
@@ -111,6 +113,13 @@ object ShotPlanner {
     const val DARK = 42.0
     const val DIM = 6.0
 
+    /** A whole number of waves of the lamps: any other time leaves dark bands, because each row of the sensor sees another part of the wave. */
+    fun steady(ns: Long, period: Long): Long = if (period <= 0 || ns < period) ns else ns / period * period
+
+    /** Half a period of the mains in [country] (ISO code): lamps flicker twice per cycle. */
+    fun flickerOf(country: String): Long = if (country.uppercase() in SIXTY_HZ) 8_333_333L else 10_000_000L
+    private val SIXTY_HZ = setOf("US", "CA", "MX", "BR", "CO", "VE", "PE", "EC", "GT", "HN", "SV", "NI", "CR", "PA", "CU", "DO", "PR", "HT", "BZ", "GY", "SR", "BS", "KR", "TW", "PH", "SA")
+
     /** Longest exposure that keeps this hand's blur below [BLUR_PX]. */
     fun handLimitNs(scene: SceneReading, lim: SensorLimits): Long {
         val speed = scene.shake.coerceAtLeast(0.0006f) * lim.focalPx * (if (lim.stabilized) OIS_LEFT else 1f)
@@ -144,7 +153,7 @@ object ShotPlanner {
         val t = hand.coerceAtMost(top).coerceIn(min(33_000_000L, lim.exposureMaxNs), lim.exposureMaxNs)
         // a base-ISO exposure is as clean as it gets: no need to go longer than that
         val enough = (need / lim.isoMin * 1e9).roundToLong()
-        val exp = min(t, max(enough, lim.exposureMinNs))
+        val exp = steady(min(t, max(enough, lim.exposureMinNs)), scene.flickerNs)
         val iso = (need / (exp / 1e9)).roundToInt().coerceIn(lim.isoMin, lim.isoMax)
         val each = max(exp, lim.frameNs) / 1e9
         val n = ceil(seconds / each).toInt().coerceIn(min(4, maxFrames), maxFrames)

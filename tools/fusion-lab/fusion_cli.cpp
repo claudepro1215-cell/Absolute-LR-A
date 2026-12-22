@@ -2,9 +2,11 @@
 //   fusion_cli burst_dir out.(ppm|jpg) [key=value …]
 // keys: frames scale look hdr denoise sharpen rot cropw croph preview key gain regions quality c444 hdrjpg threads ev
 //       noise: multiplies the noise that the burst declares (a phone that publishes a wrong calibration)
-//       everr: error of the declared exposure of each frame, e.g. 0.03 = up to ±3 % (gain steps, flicker of lamps)
+//       everr: error of the declared exposure of each frame, e.g. 0.03 = up to ±3 % (gain steps)
+//       flick: lamps that flicker, e.g. 0.05 = bands of ±5 % that change place in every frame
 #include "burst_io.h"
 #include "../../apps/camera/src/main/cpp/fusion/pool.h"
+#include <cmath>
 #include <cstring>
 #include <map>
 
@@ -17,6 +19,14 @@ int main(int argc, char** argv) {
     if (!loadLab(argv[1], (int) opt("frames", 0), &l)) { std::fprintf(stderr, "cannot read burst\n"); return 1; }
     for (auto& f : l.burst->frames) { f.m.noiseS *= opt("noise", 1); f.m.noiseO *= opt("noise", 1); }
     for (int i = 1; i < l.burst->count(); ++i) l.burst->frames[(size_t) i].m.ev *= 1.f + opt("everr", 0) * (i % 3 - 1) * (0.6f + 0.4f * (i % 2));
+    if (opt("flick", 0) > 0)
+        for (int i = 0; i < l.burst->count(); ++i) {
+            auto& f = l.burst->frames[(size_t) i];
+            for (int y = 0; y < l.H; ++y) {
+                const float k = 1.f + opt("flick", 0) * std::sin(6.2831853f * ((float) y / (0.7f * (float) l.H) + 0.35f * (float) i));
+                for (int x = 0; x < l.W; ++x) { uint16_t& v = f.px[(size_t) y * l.W + x]; if (v < l.sensor.white) v = (uint16_t) std::lround(std::min(l.sensor.white, std::max(0.f, l.sensor.black[0] + ((float) v - l.sensor.black[0]) * k))); }
+            }
+        }
     lrf::Params p;
     p.scale = (int) opt("scale", 1); p.look = (int) opt("look", lrf::kNeutral); p.hdr = opt("hdr", 0.6f);
     p.denoise = opt("denoise", 1); p.sharpen = opt("sharpen", 1); p.rotation = (int) opt("rot", 0);
@@ -36,8 +46,8 @@ int main(int argc, char** argv) {
         r = lrf::developToRgb(*l.burst, l.sensor, p, {}, &rgb, &st);
         if (r == 0) writePpm(argv[2], rgb.data(), st.outW, st.outH);
     }
-    std::printf("r=%d %dx%d cuadros %d peso %.2f fantasmas %.1f%% ae %.2f key %.3f->%.3f hdr %.2f cielo %.0f%% follaje %.0f%% piel %.0f%% | ms alinear %d guia %d analisis %d bloques %d total %d | memoria %.0f MB | ruido medido/declarado %.2f\n",
+    std::printf("r=%d %dx%d cuadros %d peso %.2f fantasmas %.1f%% ae %.2f key %.3f->%.3f hdr %.2f cielo %.0f%% follaje %.0f%% piel %.0f%% | ms alinear %d guia %d analisis %d bloques %d total %d | memoria %.0f MB | ruido medido/declarado %.2f | parpadeo %.2f%%\n",
                 r, st.outW, st.outH, st.frames, st.mergeWeight, st.ghostPct, st.aeGain, st.sceneKey, st.finalKey, st.hdrBoostStops, st.skyPct, st.foliagePct, st.skinPct,
-                st.msAlign, st.msGuide, st.msAnalyse, st.msTiles, st.msTotal, st.peakBytes / 1048576.0, st.noiseCheck);
+                st.msAlign, st.msGuide, st.msAnalyse, st.msTiles, st.msTotal, st.peakBytes / 1048576.0, st.noiseCheck, 100 * st.flicker);
     return r;
 }

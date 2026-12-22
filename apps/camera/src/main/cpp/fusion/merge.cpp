@@ -33,6 +33,7 @@ struct Saturation {
  * frame is saturated the shortest exposure wins: its limit is the highest, and the closest to the truth.
  */
 inline float saturatedWeight(float ev) { const float q = 1.f / (ev * ev); return std::min(0.3f, 1e-4f * q * q); }
+constexpr float kOutside = 1e4f;    // added to the saturation of positions beyond the edge of a frame
 
 struct Cfa {
     int rx, ry, bx, by;              // position of R and B inside the quad
@@ -105,10 +106,11 @@ void loadRows(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const 
             const float m = std::max(std::max((float) row[0][2 * x], (float) row[0][2 * x + 1]), std::max((float) row[1][2 * x], (float) row[1][2 * x + 1]));
             st[x] = level(m);
         }
+        const float expo = iev * f.gain(2 * y);
         for (int p = 0; p < 4; ++p) {
             const uint16_t* r = row[p >> 1] + (p & 1);
             const float* gn = &gain[(size_t) p * gw];
-            const float bl = s.black[p], k = inv[p] * iev;
+            const float bl = s.black[p], k = inv[p] * expo;
             const int ch = c.chan[p];
             if (ch == 0 || ch == 3) {
                 float* o = ch == 0 ? out[0] : out[2];
@@ -254,8 +256,8 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                                 for (int x = x0; x < x1; ++x) {
                                     const int a = clampi(x + nx, 0, gw - 1), a1x = clampi(x + nx + 1, 0, gw - 1);
                                     o[x] = w00 * p[a] + w10 * p[a1x] + w01 * q[a] + w11 * q[a1x];
-                                    // outside the frame there is no data: mark as unusable
-                                    if (c == 3 && (outY || x + nx < -1 || x + nx > gw)) o[x] = 1e6f;
+                                    // outside the frame there is no data, only its border repeated: marked by adding kOutside
+                                    if (c == 3 && (outY || x + nx < -1 || x + nx > gw)) o[x] += kOutside;
                                 }
                             }
                         }
@@ -308,7 +310,13 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     const float ref3 = rr[x] + rg[x] + rb[x], alt3 = xr[x] + xg[x] + xb[x];
                     const float open = clampf((alt3 / std::max(ref3, 1e-6f) - 0.70f) / 0.15f, 0.f, 1.f);
                     w += (open - w) * sr[x];
-                    if (sa[x] > 1e5f) w = 0;  // outside the frame
+                    if (sa[x] >= kOutside) {
+                        // a burnt sky up to the edge of the picture: the border of the short frame goes on, with hardly any weight
+                        const bool extend = sr[x] > 0.5f && open > 0.5f && fm.ev < 0.6f * rm.ev;
+                        m[x] = extend ? 8 : 0;
+                        if (extend) bl[x] = std::min(bl[x], (uint8_t) (255.f * clampf(sa[x] - kOutside, 0.f, 1.f)));
+                        continue;
+                    }
                     m[x] = (uint8_t) (w * 255.f + 0.5f);
                     keptHere += w;
                     bl[x] = std::min(bl[x], (uint8_t) (255.f - w * 255.f * std::max(0.f, 1.f - sa[x])));
@@ -317,7 +325,8 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                 for (int x = 0; x < gw; ++x) {
                     const float l = std::max(lv[x], 0.f);
                     const float c = (rm.noiseS * l + rm.noiseO) / ((fm.noiseS * l * fm.ev + fm.noiseO) * iev * iev);
-                    const float w = m[x] * (1.f / 255.f) * c * (1.f - (1.f - satW) * std::min(sa[x], 1.f));
+                    const float over = clampf(sa[x] >= kOutside ? sa[x] - kOutside : sa[x], 0.f, 1.f);
+                    const float w = m[x] * (1.f / 255.f) * c * (1.f - (1.f - satW) * over);
                     or_[x] += w * xr[x]; og[x] += w * xg[x]; ob[x] += w * xb[x]; ow[x] += w;
                 }
             }
@@ -451,7 +460,7 @@ void loadPatch(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const
         const int p0 = (ry << 1) | (px & 1), p1 = (ry << 1) | ((px + 1) & 1);
         sh.row(c.chan[p0], (float) (b.cropY + sy), (float) (b.cropX + px), 1.f, pw, b.srcW, b.srcH, g0);
         sh.row(c.chan[p1], (float) (b.cropY + sy), (float) (b.cropX + px), 1.f, pw, b.srcW, b.srcH, g1);
-        const float k0 = iev / (s.white - s.black[p0]), k1 = iev / (s.white - s.black[p1]);
+        const float expo = iev * f.gain(sy), k0 = expo / (s.white - s.black[p0]), k1 = expo / (s.white - s.black[p1]);
         const float b0 = s.black[p0], b1 = s.black[p1];
         float* o = &m.raw[(size_t) y * pw];
         float* k = &m.K[(size_t) y * pw];

@@ -126,10 +126,10 @@ void detailPass(Tile& t, const Finish& f, Scratch& sc) {
 /** Colour, exposure, tone and look. Result: display-encoded RGB in sc.rgb and HDR headroom (stops) in the sigma plane. */
 void colourPass(Tile& t, const Finish& f, Scratch& sc) {
     const int w = t.w * t.scale, h = t.h * t.scale, S = t.scale;
-    sc.rgb.resize((size_t) w * h * 3); sc.line.resize((size_t) w * 12);
+    sc.rgb.resize((size_t) w * h * 3); sc.line.resize((size_t) w * 13);
     columnsOf(t, f.tone.a.w, sc);
     float* L = sc.line.data();
-    float *A = L, *B = L + w, *C = L + 2 * w, *sky = L + 3 * w, *fol = L + 4 * w, *skin = L + 5 * w, *R = L + 6 * w, *G = L + 7 * w, *U = L + 8 * w, *sat = L + 9 * w, *yl = L + 10 * w, *gn = L + 11 * w;
+    float *A = L, *B = L + w, *C = L + 2 * w, *sky = L + 3 * w, *fol = L + 4 * w, *skin = L + 5 * w, *R = L + 6 * w, *G = L + 7 * w, *U = L + 8 * w, *sat = L + 9 * w, *yl = L + 10 * w, *gn = L + 11 * w, *burnt = L + 12 * w;
     const float* m = f.m;
     const float gl = fastLog2(f.tone.gain), stops = f.tone.hdrStops;
     const bool vividSky = f.p.look == kVivid || f.p.look == kDynamic;
@@ -150,8 +150,9 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
         for (int x = 0; x < w; ++x) {
             float cr = r[x], cg = g[x], cb = b[x];
             const int qx = clampi((t.x + x / S) >> 1, 0, f.g.clipped.w - 1);
+            burnt[x] = cl[qx] * (1.f / 255.f);
             if (cl[qx]) {  // every frame saturated: only brightness is known, so go neutral instead of magenta
-                const float mx = std::max(cr, std::max(cg, cb)), k = cl[qx] * (1.f / 255.f);
+                const float mx = std::max(cr, std::max(cg, cb)), k = burnt[x];
                 cr += (mx - cr) * k; cg += (mx - cg) * k; cb += (mx - cb) * k;
             }
             R[x] = std::max(0.f, m[0] * cr + m[1] * cg + m[2] * cb);
@@ -169,6 +170,7 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
         for (int x = 0; x < w; ++x) {
             const float k = fastExp2(gn[x]);
             R[x] *= k; G[x] *= k; U[x] *= k;
+            burntToWhite(burnt[x], &R[x], &G[x], &U[x]);
             // how much brighter than its SDR rendering this highlight really was
             const float lum = kP3Lum[0] * R[x] + kP3Lum[1] * G[x] + kP3Lum[2] * U[x];
             const float w1 = clampf((lum - 0.22f) * 2.5f, 0.f, 1.f);
@@ -204,6 +206,7 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
         for (Burst::Frame& f : b.frames) { f.m.noiseS *= nc.shot; f.m.noiseO *= nc.read; }
         if (nc.shot > 3.f || nc.shot < 0.34f) flows = alignBurst(b, s, ref);  // the search itself weighs differences by noise
     }
+    st->flicker = matchExposure(b, s, flows, ref);
     const FrameMeta rm = b.frames[(size_t) ref].m;
     long long t1 = nowMs();
     st->msAlign = (int) (t1 - t0);
@@ -218,13 +221,14 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
     st->msGuide = (int) (t2 - t1);
     if (!tell(0.24f)) return -100;
 
-    const Rgb low = lowScene(g, s, p);
+    Plane burnt;
+    const Rgb low = lowScene(g, s, p, &burnt);
     const Geometry geo = geometryOf(b, p);
     const Regions reg = findRegions(g, low, rm, geo.rot, faces.data(), nf, st);
     if (p.look == kAuto) p.look = st->skinPct > 1.5f ? kNatural : kVivid;
     st->look = p.look;
     const LookLut lut(p);
-    const ToneMap tone = solveTone(g, low, rm, p, lut, faces.data(), nf, st);
+    const ToneMap tone = solveTone(g, low, burnt, rm, p, lut, faces.data(), nf, st);
     st->noiseRaw = 1000.f * std::sqrt(rm.noiseS * 0.18f + rm.noiseO);
     st->noiseMerged = st->noiseRaw / std::sqrt(std::max(1.f, st->mergeWeight));
     for (int i = 0; i < n; ++i) st->used += i == ref || st->mergeWeight > 1.02f ? 1 : 0;
@@ -246,6 +250,7 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
                 const float yy = fastLog2(toneNorm(low.r.row(y)[x], low.g.row(y)[x], low.b.row(y)[x]) + 1.f / 4096.f);
                 const float k = fastExp2(tone.a.row(y)[x] * yy + tone.b.row(y)[x]);
                 r[(size_t) x] = low.r.row(y)[x] * k; gg[(size_t) x] = low.g.row(y)[x] * k; bb[(size_t) x] = low.b.row(y)[x] * k;
+                burntToWhite(burnt.row(y)[x], &r[(size_t) x], &gg[(size_t) x], &bb[(size_t) x]);
             }
             lut.apply(r.data(), gg.data(), bb.data(), nullptr, &rgb[(size_t) y * lw * 3], lw);
         }

@@ -156,8 +156,9 @@ Plane meterWeights(int w, int h, const int* faces, int nf) {
 
 }  // namespace
 
-Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p) {
+Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p, Plane* burnt) {
     const int lw = std::max(1, g.rgb.g.w / 4), lh = std::max(1, g.rgb.g.h / 4);
+    *burnt = Plane(lw, lh);
     Rgb o{Plane(lw, lh), Plane(lw, lh), Plane(lw, lh)};
     float m[9];
     renderMatrix(s, p, m);
@@ -172,6 +173,7 @@ Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p) {
                     for (int i = 0; i < 4; ++i) { r += pr[i]; gg += pg[i]; b += pb[i]; cl += c[i]; }
                 }
                 r *= 0.0625f; gg *= 0.0625f; b *= 0.0625f;
+                burnt->row(y)[x] = cl / (16.f * 255.f);
                 if (cl) { const float mx = std::max(r, std::max(gg, b)), k = cl / (16.f * 255.f); r += (mx - r) * k; gg += (mx - gg) * k; b += (mx - b) * k; }
                 o.r.row(y)[x] = std::max(0.f, m[0] * r + m[1] * gg + m[2] * b);
                 o.g.row(y)[x] = std::max(0.f, m[3] * r + m[4] * gg + m[5] * b);
@@ -259,7 +261,7 @@ Regions findRegions(const Guide& g, const Rgb& low, const FrameMeta& ref, int ro
 }
 
 /** Brightness (centre-weighted log-average luminance) of the finished picture, looked up on the small scene. */
-float renderedKey(const Rgb& low, const ToneMap& t, const LookLut& lut, const Plane& mw) {
+float renderedKey(const Rgb& low, const Plane& burnt, const ToneMap& t, const LookLut& lut, const Plane& mw) {
     const int w = low.g.w, h = low.g.h;
     std::vector<double> num((size_t) h, 0.0), den((size_t) h, 0.0);
     Pool::get().ranges(h, 8, [&](int y0, int y1) {
@@ -269,6 +271,7 @@ float renderedKey(const Rgb& low, const ToneMap& t, const LookLut& lut, const Pl
                 const float R = low.r.row(y)[x], G = low.g.row(y)[x], B = low.b.row(y)[x];
                 const float k = fastExp2(t.a.row(y)[x] * fastLog2(toneNorm(R, G, B) + kEps) + t.b.row(y)[x]);
                 r[(size_t) x] = R * k; g[(size_t) x] = G * k; b[(size_t) x] = B * k;
+                burntToWhite(burnt.row(y)[x], &r[(size_t) x], &g[(size_t) x], &b[(size_t) x]);
             }
             lut.apply(r.data(), g.data(), b.data(), nullptr, o.data(), w);
             for (int x = 0; x < w; ++x) {
@@ -283,7 +286,7 @@ float renderedKey(const Rgb& low, const ToneMap& t, const LookLut& lut, const Pl
     return (float) std::exp(a / b);
 }
 
-ToneMap solveTone(const Guide& g, const Rgb& low, const FrameMeta& ref, const Params& p, const LookLut& lut, const int* faces, int nf, Stats* st) {
+ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const FrameMeta& ref, const Params& p, const LookLut& lut, const int* faces, int nf, Stats* st) {
     const int w = low.g.w, h = low.g.h;
     const size_t n = (size_t) w * h;
     Plane Y(w, h), I(w, h);
@@ -328,11 +331,11 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const FrameMeta& ref, const Pa
     if (p.previewKey > 0.f) {
         // Match the viewfinder: find the exposure whose finished picture (tone and look included) is as bright as
         // what was on screen when the shutter was pressed.
-        const float target = clampf(p.previewKey, 0.004f, 0.6f), lim0 = p.exposureGain * 0.35f, lim1 = p.exposureGain * 4.f;
+        const float target = clampf(p.previewKey, 0.004f, 0.85f), lim0 = p.exposureGain * 0.35f, lim1 = p.exposureGain * 4.f;
         float power = 1.25f;
         for (int it = 0; it < 6; ++it) {
             t = solve(gain);
-            const float k = renderedKey(low, t, lut, mw), f = target / std::max(k, 1e-5f);
+            const float k = renderedKey(low, burnt, t, lut, mw), f = target / std::max(k, 1e-5f);
             if (std::fabs(f - 1.f) < 0.03f) break;
             const float next = clampf(gain * clampf(std::pow(f, power), 0.4f, 2.5f), lim0, lim1);
             if (next == gain) break;
@@ -358,7 +361,7 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const FrameMeta& ref, const Pa
     if (st) {
         st->aeGain = gain / p.exposureGain;
         st->sceneKey = key;
-        st->finalKey = renderedKey(low, t, lut, mw);
+        st->finalKey = renderedKey(low, burnt, t, lut, mw);
         st->clippedPct = (float) (100.0 * clip / (double) n);
         st->highlightStops = std::log2(std::max(g.maxLevel, 1.f));
         st->hdrBoostStops = t.hdrStops;

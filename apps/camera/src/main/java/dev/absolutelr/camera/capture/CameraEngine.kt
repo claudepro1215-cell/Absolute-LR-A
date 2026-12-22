@@ -46,6 +46,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -559,8 +560,26 @@ class CameraEngine(private val context: Context) {
         return true
     }
 
+    // when the last RAW frame arrived, to notice a stream that stops
+    private var rawCount = -1L
+    private var rawAt = 0L
+    private var rescuedAt = 0L
+
+    /** The viewfinder goes on but RAW frames stopped coming: open the camera again instead of failing the next photos. */
+    private fun guardRaw() {
+        val now = SystemClock.elapsedRealtime()
+        if (session == null || paused || !ringOn() || shots.isLocked || ring.received != rawCount) { rawCount = ring.received; rawAt = now; return }
+        if (now - rawAt < 4000 || now - rescuedAt < 30_000) return
+        rescuedAt = now
+        rawAt = now
+        Log.w(TAG, "RAW stream stopped (${ring.held} held): reopening")
+        planLog += "${plan?.label}: los RAW dejaron de llegar; se abrió la cámara de nuevo"
+        onReopen()
+    }
+
     /** Copies the last measurements into [state]. Called a few times per second, not on every frame. */
     fun publish() {
+        guardRaw()
         val r = latest
         val l = lens
         _state.value = _state.value.copy(
@@ -584,7 +603,9 @@ class CameraEngine(private val context: Context) {
     private val shotSignal = Channel<Unit>(Channel.CONFLATED)
     private class Pending(val exposures: List<Exposure>) {
         val expected = LinkedHashMap<Long, Exposure>()
-        var failed = 0
+        @Volatile var failed = 0
+        /** The shot is over: frames that arrive from now on are ordinary ones. */
+        var closed = false
     }
 
     fun scene(): SceneReading {
@@ -596,6 +617,11 @@ class CameraEngine(private val context: Context) {
             exposureNs = r?.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: 20_000_000L,
             boost = (r?.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100).coerceAtLeast(100) / 100f,
             clipped = clip, shake = motion.shake(), faces = r?.get(CaptureResult.STATISTICS_FACES)?.size ?: 0,
+            flickerNs = when (r?.get(CaptureResult.STATISTICS_SCENE_FLICKER)) {
+                CameraMetadata.STATISTICS_SCENE_FLICKER_50HZ -> 10_000_000L
+                CameraMetadata.STATISTICS_SCENE_FLICKER_60HZ -> 8_333_333L
+                else -> ShotPlanner.flickerOf(Locale.getDefault().country)  // many phones never report it
+            },
         )
     }
 
@@ -627,17 +653,24 @@ class CameraEngine(private val context: Context) {
         // the whole picture at 1×, not a rounded one
         val cw = if (z <= 1f) W and 1.inv() else ((W / z).toInt() and 15.inv()).coerceIn(256, W)
         val ch = if (z <= 1f) H and 1.inv() else ((H / z).toInt() and 15.inv()).coerceIn(256, H)
-        val handle = FusionNative.create(W, H, ((W - cw) / 2) and 1.inv(), ((H - ch) / 2) and 1.inv(), cw, ch)
+        // with zoom there is more sensor around the picture: a margin gives every frame something to put at the edges
+        val bw = (cw + 2 * MARGIN).coerceAtMost(W and 1.inv())
+        val bh = (ch + 2 * MARGIN).coerceAtMost(H and 1.inv())
+        val handle = FusionNative.create(W, H, ((W - bw) / 2) and 1.inv(), ((H - bh) / 2) and 1.inv(), bw, bh)
         if (handle == 0L) return null
         var done = false
+        val owned = ArrayList<Image>()     // images out of the ring: whatever happens, they are closed at the end
+        var pending: Pending? = null
         try {
             val oldest = press - 700_000_000L
             val taken = if (p.fromRing > 0) ring.takeNear(press, p.fromRing) { t, m -> t > oldest && sharp(m) } else emptyList()
+            taken.forEach { owned += it.image }
             val missing = p.fromRing - taken.size
             val base = p.fresh.firstOrNull { it.isNominal } ?: latest?.let { Exposure(it[CaptureResult.SENSOR_SENSITIVITY] ?: 400, it[CaptureResult.SENSOR_EXPOSURE_TIME] ?: 20_000_000L, 1f) }
                 ?: return null
             val fresh = List(missing) { base } + p.fresh
-            val pending = Pending(fresh)
+            val waiting = Pending(fresh)
+            pending = waiting
             var reference: TotalCaptureResult? = null
             var clip = 0f
             var added = 0
@@ -662,7 +695,7 @@ class CameraEngine(private val context: Context) {
             }
             if (fresh.isNotEmpty()) {
                 if (fresh.size > 6) ring.clear()  // a long burst needs the buffers
-                val cb = shotCallback(pending)
+                val cb = shotCallback(waiting, reader.surface)
                 val requests = fresh.mapIndexed { i, e -> stillRequest(d, l, reader.surface, e, rs, showOnScreen = i < missing || (e.isNominal && e.exposureNs < 50_000_000L)) }
                 s.captureBurst(requests, cb, handler)
             }
@@ -671,15 +704,16 @@ class CameraEngine(private val context: Context) {
                 val limit = fresh.sumOf { max(it.exposureNs, rs.frameNs) } / 1_000_000 + 160L * fresh.size + 2500
                 var got = 0
                 withTimeoutOrNull(limit) {
-                    while (got + pending.failed < fresh.size) {
-                        val next = synchronized(pending) { pending.expected.keys.toList() }.firstNotNullOfOrNull { t -> ring.takeReserved(t) }
+                    while (got + waiting.failed < fresh.size) {
+                        val next = synchronized(waiting) { waiting.expected.keys.toList() }.firstNotNullOfOrNull { t -> ring.takeReserved(t) }
                         if (next == null) { withTimeoutOrNull(60) { shotSignal.receive() }; continue }
-                        val e = synchronized(pending) { pending.expected.remove(next.timestamp) }
+                        owned += next.image
+                        val e = synchronized(waiting) { waiting.expected.remove(next.timestamp) }
                         ingest(next, e?.isNominal == true)
                         got++
                     }
                 }
-                synchronized(pending) { pending.expected.keys.toList() }.forEach { ring.cancel(it) }
+                if (got < fresh.size) Log.w(TAG, "burst: $got of ${fresh.size} new frames (${waiting.failed} failed)")
             }
             val ref = reference ?: latest
             if (added < 1 || ref == null) return null
@@ -689,7 +723,7 @@ class CameraEngine(private val context: Context) {
             done = true
             return CapturedShot(
                 handle = handle, lens = l, plan = p, sensor = l.sensorInfo(ref, rs.bits), frames = added, width = cw, height = ch,
-                faces = faces(ref, l, cw, ch), iso = ref[CaptureResult.SENSOR_SENSITIVITY] ?: base.iso, exposureNs = t,
+                faces = faces(ref, l, cw, ch, (bw - cw) / 2, (bh - ch) / 2), iso = ref[CaptureResult.SENSOR_SENSITIVITY] ?: base.iso, exposureNs = t,
                 aperture = ref[CaptureResult.LENS_APERTURE] ?: l.aperture, focalMm = ref[CaptureResult.LENS_FOCAL_LENGTH] ?: l.focalMm,
                 focusDiopters = ref[CaptureResult.LENS_FOCUS_DISTANCE], flash = torch, zoom = z, gain = p.gain,
                 lagMs = (ts + t / 2 - press) / 1e6f, captureMs = (now - press) / 1e6f, sensorTimestampNs = ts, clipped = clip, bits = rs.bits,
@@ -698,6 +732,10 @@ class CameraEngine(private val context: Context) {
             Log.e(TAG, "shot failed", e)
             return null
         } finally {
+            // Frames that nobody will collect go back to the camera, those that have not even started included. One that
+            // stays reserved takes a buffer for ever, and without buffers the camera stops delivering RAW.
+            pending?.let { w -> synchronized(w) { w.closed = true; w.expected.keys.toList() }.forEach { ring.cancel(it) } }
+            owned.forEach { runCatching { it.close() } }   // no effect on those already closed
             if (!done) FusionNative.destroy(handle)
         }
     }
@@ -720,18 +758,23 @@ class CameraEngine(private val context: Context) {
         }
     }
 
-    private fun shotCallback(p: Pending) = object : CameraCaptureSession.CaptureCallback() {
+    private fun shotCallback(p: Pending, rawTarget: Surface) = object : CameraCaptureSession.CaptureCallback() {
         private var i = 0
         override fun onCaptureStarted(s: CameraCaptureSession, r: CaptureRequest, timestamp: Long, frame: Long) {
-            ring.reserve(timestamp)
-            synchronized(p) { p.expected[timestamp] = p.exposures.getOrElse(i++) { p.exposures.last() } }
+            synchronized(p) {
+                if (p.closed) return
+                ring.reserve(timestamp)
+                p.expected[timestamp] = p.exposures.getOrElse(i++) { p.exposures.last() }
+            }
         }
         override fun onCaptureCompleted(s: CameraCaptureSession, r: CaptureRequest, result: TotalCaptureResult) {
             result[CaptureResult.SENSOR_TIMESTAMP]?.let { ring.onMeta(it, result) }
             shotSignal.trySend(Unit)
         }
         override fun onCaptureFailed(s: CameraCaptureSession, r: CaptureRequest, f: CaptureFailure) { p.failed++; shotSignal.trySend(Unit) }
-        override fun onCaptureBufferLost(s: CameraCaptureSession, r: CaptureRequest, target: Surface, frame: Long) { p.failed++; shotSignal.trySend(Unit) }
+        override fun onCaptureBufferLost(s: CameraCaptureSession, r: CaptureRequest, target: Surface, frame: Long) {
+            if (target == rawTarget) { p.failed++; shotSignal.trySend(Unit) }   // the same frame can also go to the viewfinder: losing that one is nothing
+        }
     }
 
     private fun stillRequest(d: CameraDevice, l: Lens, target: Surface, e: Exposure, rs: RawStream, showOnScreen: Boolean): CaptureRequest =
@@ -759,11 +802,14 @@ class CameraEngine(private val context: Context) {
             if (torch && l.flash) set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
         }.build()
 
-    private fun faces(r: TotalCaptureResult, l: Lens, w: Int, h: Int): IntArray {
+    /** Faces in pixels of the burst. The camera gives them relative to the zoomed view ([w]×[h]), which starts at [dx], [dy]. */
+    private fun faces(r: TotalCaptureResult, l: Lens, w: Int, h: Int, dx: Int, dy: Int): IntArray {
         val a = l.activeArray
         return r[CaptureResult.STATISTICS_FACES].orEmpty().take(8).flatMap { f ->
             val b: Rect = f.bounds ?: return@flatMap emptyList()
-            listOf((b.left - a.left).toFloat() / a.width() * w, (b.top - a.top).toFloat() / a.height() * h, (b.right - a.left).toFloat() / a.width() * w, (b.bottom - a.top).toFloat() / a.height() * h)
+            fun x(v: Int) = dx + (v - a.left).toFloat() / a.width() * w
+            fun y(v: Int) = dy + (v - a.top).toFloat() / a.height() * h
+            listOf(x(b.left), y(b.top), x(b.right), y(b.bottom))
                 .map { it.roundToInt() }
         }.toIntArray()
     }
@@ -815,6 +861,8 @@ class CameraEngine(private val context: Context) {
         const val TAG = "LrCamera"
         /** RAW frames kept from before the touch. At 30 per second, the last 0.2 s. */
         const val RING = 6
+        /** Raw pixels kept around a zoomed picture. */
+        const val MARGIN = 48
         /** Buffers for frames being copied or exposed. */
         const val SPARE = 5
     }

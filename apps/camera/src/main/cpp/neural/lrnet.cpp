@@ -37,8 +37,9 @@ LrNet::~LrNet() = default;
 
 bool LrNet::gpuAvailable() {
 #if NCNN_VULKAN
-    static const int count = ncnn::get_gpu_count();
-    return count > 0;
+    // a Vulkan "device" can be the processor itself (emulators): it is not a GPU and takes minutes to say so
+    static const bool real = ncnn::get_gpu_count() > 0 && ncnn::get_gpu_info(ncnn::get_default_gpu_index()).type() != 3;
+    return real;
 #else
     return false;
 #endif

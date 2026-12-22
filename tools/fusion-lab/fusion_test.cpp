@@ -45,7 +45,7 @@ float vnoise(float x, float y, int k) {
 struct Scene {
     float level = 0.45f, highlight = 0.f;   // highlight: radiance of a bright window (0 = none)
     float ballX = -1, ballY = -1;           // moving object
-    bool blown = false;                     // a house in full sun under a sky no exposure can hold
+    int blown = 0;                          // a house in full sun under a sky no exposure can hold (2: walls with one burnt colour)
     /** Linear white-balanced RGB at a raw-pixel position. */
     void at(float x, float y, float* rgb) const {
         if (blown) {
@@ -55,6 +55,8 @@ struct Scene {
                                window[3] = {.05f, .03f, .03f}, post[3] = {.55f, .5f, .7f};
             c = in(150, 200, 230, 290) || in(400, 200, 480, 290) ? window : in(280, 210, 340, 340) ? door : in(430, 60, 480, 130) ? post
                 : in(120, 170, 640, 340) ? wall : in(90, 110, 640, 170) ? roof : in(90, 340, 640, 448) ? door : sky;
+            static const float roof2[3] = {1.8f, .64f, .64f}, wall2[3] = {1.f, 2.2f, 2.9f}, door2[3] = {3.8f, .37f, 2.6f}, lawn2[3] = {1.f, 1.4f, .7f};
+            if (blown == 2) c = c == roof ? roof2 : c == wall ? wall2 : c == door ? (y >= 340 ? lawn2 : door2) : c;
             rgb[0] = c[0]; rgb[1] = c[1]; rgb[2] = c[2];
             return;
         }
@@ -374,10 +376,11 @@ int main() {
     }
 
     {   // ---- a sky that burns in every frame stays clean, and what only the short frames see keeps its shape
+        for (const int kind : {1, 2}) {
         Scene h;
-        h.blown = true;
+        h.blown = kind;
         Shot mix[7], still[7];
-        for (int i = 0; i < 7; ++i) { mix[i] = kHand[i]; mix[i].ev = still[i].ev = i < 5 ? 1.f : 0.134f; }
+        for (int i = 0; i < 7; ++i) { mix[i] = kHand[i]; mix[i].ev = still[i].ev = i < 5 ? 1.f : 0.134f; if (kind == 2) { mix[i].dx *= 4; mix[i].dy *= 4; } }
         SensorMeta q = s0;
         q.white = 994;
         for (const float hdr : {0.f, 1.f}) {
@@ -391,8 +394,23 @@ int main() {
             m /= n; v = std::sqrt(std::max(0.0, v / n - m * m));
             check(m > 235 && v < 2.5 && lo > m - 14, "cielo quemado sin grano", "media %.0f, desvío %.2f, mínimo %.0f", m, v, lo);
             const double g = psnr(o, t, 80, 100, 600, 420);
-            check(g > (hdr > 0 ? 29 : 33), "formas en lo quemado", "%.2f dB entre pulso y trípode", g);
+            check(g > (hdr > 0 ? 29 : 33), kind == 1 ? "formas en lo quemado" : "formas con un solo color quemado", "%.2f dB entre pulso y trípode", g);
         }
+        }
+    }
+
+    {   // ---- burnt in every frame, with a viewfinder that shows it white: it stays white, not grey
+        Scene h;
+        h.blown = 2;
+        auto b = burstOf(h, kHand, 5, 0, false, 0.017f);
+        SensorMeta q = s0;
+        q.white = 994;
+        Params p;
+        p.previewKey = 0.8f;
+        const Img o = dev(*b, q, p);
+        int lo = 255;
+        for (int y = 12; y < 90; ++y) for (int x = 12; x < 380; ++x) for (int c = 0; c < 3; ++c) lo = std::min(lo, (int) o.px[((size_t) y * o.w + x) * 3 + (size_t) c]);
+        check(lo > 245, "lo quemado en todos es blanco", "mínimo %.0f, ganancia %.2f", lo, o.st.aeGain);
     }
 
     {   // ---- the phone declares four times more or less noise than there is: the engine measures it and nothing changes
@@ -409,6 +427,38 @@ int main() {
             const double p1 = psnr(o, t);
             check(std::fabs(p1 - p0) < 0.4 && std::fabs(o.st.noiseCheck * k - 1) < 0.35, "ruido mal declarado: se corrige", "declarado ×%.2f, medido ×%.2f; diferencia %.2f dB", k, o.st.noiseCheck, p1 - p0);
         }
+    }
+
+    {   // ---- lamps that flicker while the rows are read, and exposures that are not exactly the declared ones
+        Shot mix[8];
+        std::memcpy(mix, kHand, sizeof mix);
+        mix[7].ev = 0.25f;
+        auto clean = burstOf(sc, mix, 8), lamp = burstOf(sc, mix, 8), step = burstOf(sc, mix, 8);
+        for (int i = 0; i < 8; ++i) {
+            for (int y = 0; y < H; ++y) {
+                const float k = 1.f + 0.06f * std::sin(6.2831853f * ((float) y / 330.f + 0.35f * (float) i));
+                for (int x = 0; x < W; ++x) {
+                    uint16_t& v = lamp->frames[(size_t) i].px[(size_t) y * W + x];
+                    if (v < 1023) v = (uint16_t) clampf(std::lround(64 + ((float) v - 64) * k), 0.f, 1023.f);
+                }
+            }
+            if (i) step->frames[(size_t) i].m.ev *= 1.f + 0.05f * (float) (i % 3 - 1);
+        }
+        const Img a = dev(*clean, s0, neutral()), f = dev(*lamp, s0, neutral()), g = dev(*step, s0, neutral());
+        // brightness of each strip of 16 rows against the same strip without flicker
+        auto bandsOf = [&](const Img& i) {
+            double m = 0, q = 0; int n = 0;
+            for (int y = 16; y + 16 <= H - 16; y += 16) {
+                double u = 0, w = 0;
+                for (int r = y; r < y + 16; ++r) for (int x = 16; x < W - 16; ++x) { u += decodeSrgb(i.px[((size_t) r * W + x) * 3 + 1] / 255.f); w += decodeSrgb(a.px[((size_t) r * W + x) * 3 + 1] / 255.f); }
+                const double k = u / w; m += k; q += k * k; ++n;
+            }
+            m /= n; return 100 * std::sqrt(std::max(0.0, q / n - m * m)) / m;
+        };
+        check(a.st.flicker == 0.f, "sin parpadeo no se toca nada", "medido %.2f %%", 100 * a.st.flicker);
+        check(f.st.flicker > 0.03f && bandsOf(f) < 0.9, "bandas de lámparas", "±6 %% en cada cuadro, queda %.2f %% (medido %.1f %%), fantasmas %.1f %%", bandsOf(f), 100 * f.st.flicker, f.st.ghostPct);
+        check(f.st.ghostPct < a.st.ghostPct + 4, "las bandas no cuentan como movimiento", "%.1f %% sin parpadeo, %.1f %% con", a.st.ghostPct, f.st.ghostPct);
+        check(g.st.ghostPct < a.st.ghostPct + 1 && g.st.mergeWeight > a.st.mergeWeight * 0.97, "exposición mal declarada", "peso %.2f contra %.2f, fantasmas %.1f %%", g.st.mergeWeight, a.st.mergeWeight, g.st.ghostPct);
     }
 
     {   // ---- short exposures bring back a window that the nominal exposure burns

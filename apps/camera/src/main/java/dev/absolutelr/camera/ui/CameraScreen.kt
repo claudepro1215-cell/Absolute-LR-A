@@ -407,7 +407,7 @@ private fun NoTwoHundred(explored: Boolean, onExplore: () -> Unit, modifier: Mod
 
 @Composable
 fun HistogramView(h: PreviewMeter.Histogram, modifier: Modifier = Modifier) {
-    Column(modifier.width(92.dp).clip(LrShapes.small).background(Color(0xBF050609))) {
+    Column(modifier.width(92.dp).clip(LrShapes.small).background(Color(0xE0050609))) {
         Canvas(Modifier.size(92.dp, 44.dp)) {
             val w = size.width / h.bins.size
             val p = Path().apply { moveTo(0f, size.height); h.bins.forEachIndexed { i, v -> lineTo((i + 0.5f) * w, size.height * (1f - 0.92f * v)) }; lineTo(size.width, size.height); close() }

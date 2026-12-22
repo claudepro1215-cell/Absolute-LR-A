@@ -2,7 +2,7 @@
 //
 // Bayer burst (frames may have different exposures) →
 //   sub-pixel alignment                      align.cpp
-//   check of the declared sensor noise       noise.cpp
+//   check of declared noise and exposure     noise.cpp
 //   half-resolution robust merge             merge.cpp   (guide, ghost masks, instant preview, scene analysis)
 //   full-resolution kernel merge             merge.cpp   (every raw sample lands where the scene really was)
 //   noise-aware denoise, deconvolution       detail.cpp
@@ -19,6 +19,7 @@
 // Platform independent (no JNI): the same code is measured on the host (tools/fusion-lab).
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -108,6 +109,7 @@ struct Stats {
     float ghostPct = 0;         // % of the picture where alternates were rejected
     float noiseRaw = 0, noiseMerged = 0;  // σ at mid-grey, in 1/1000 of full scale
     float noiseCheck = 1;       // measured ÷ declared sensor noise (variance)
+    float flicker = 0;          // bands of artificial light that were corrected (relative σ)
     float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
     float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
     int look = kVivid;          // the look really used (resolves kAuto)
@@ -148,7 +150,18 @@ public:
     size_t bytes() const { return frames.size() * (size_t) w * h * 2; }
 
     int srcW, srcH, cropX, cropY, w, h;
-    struct Frame { std::vector<uint16_t> px; FrameMeta m; };
+    struct Frame {
+        std::vector<uint16_t> px;
+        FrameMeta m;
+        std::vector<float> rows;    // correction of the exposure every rowStep rows, see matchExposure (empty = none)
+        float rowStep = 128;
+        float gain(int y) const {
+            if (rows.empty()) return 1.f;
+            const float u = std::min(std::max(((float) y + 0.5f) / rowStep - 0.5f, 0.f), (float) (rows.size() - 1));
+            const size_t i = std::min((size_t) u, rows.size() - 1), j = std::min(i + 1, rows.size() - 1);
+            return rows[i] + (rows[j] - rows[i]) * (u - (float) i);
+        }
+    };
     std::vector<Frame> frames;
 
     /** Crash-safe copy: 10 bits per sample when the data fits, with a checksum per frame. Returns false on I/O error. */
@@ -179,6 +192,13 @@ struct NoiseCheck {
     int blocks = 0;
 };
 NoiseCheck checkNoise(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref);
+
+/**
+ * Brings every frame to the same exposure, measured on the frames themselves: gain steps are not exactly what the metadata
+ * says, and lamps flicker while the rows of the sensor are read (dark bands, different in each frame). With several
+ * frames the bands of the reference are removed too. Returns the size of the flicker (relative σ over the rows).
+ */
+float matchExposure(Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref);
 
 /** Half-resolution merge: linear, white-balanced, shading-corrected camera RGB, one value per CFA quad. */
 struct Guide {
@@ -213,8 +233,21 @@ struct ToneMap {
     float white = 1.f;          // scene level that maps to SDR white before the shoulder
     float hdrStops = 0.f;       // headroom stored in the gain map
 };
-/** Linear P3 scene at 1/8 raw size, averaged from the guide (highlights above 1 included). */
-Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p);
+/**
+ * Linear P3 scene at 1/8 raw size, averaged from the guide (highlights above 1 included). burnt: share of each point
+ * where no frame saw anything but saturation.
+ */
+Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p, Plane* burnt);
+/**
+ * Where every frame was saturated, all that is known is "at least this bright". The picture shows it white, as the
+ * viewfinder does, and not with the grey that the exposure of the scene would give to the limit of the sensor.
+ */
+inline void burntToWhite(float burnt, float* r, float* g, float* b) {
+    const float m = std::max(*r, std::max(*g, *b));
+    if (burnt <= 0.f || m >= 1.f) return;
+    const float f = 1.f + (1.f / std::max(m, 1e-3f) - 1.f) * burnt;
+    *r *= f; *g *= f; *b *= f;
+}
 Regions findRegions(const Guide& g, const Rgb& low, const FrameMeta& ref, int rotation, const int* faces, int faceCount, Stats* st);
 
 /** Colour rendering baked into a 3-D table: tone-mapped linear P3 → display-encoded P3. */
@@ -227,7 +260,7 @@ private:
     std::vector<float> t_;
 };
 
-ToneMap solveTone(const Guide& g, const Rgb& low, const FrameMeta& ref, const Params& p, const LookLut& lut, const int* faces, int faceCount, Stats* st);
+ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const FrameMeta& ref, const Params& p, const LookLut& lut, const int* faces, int faceCount, Stats* st);
 
 void denoiseTile(Tile& t, float strength, std::vector<Plane>& scratch);
 void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);

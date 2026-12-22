@@ -72,6 +72,20 @@ class ShotPlannerTest {
         assertTrue("borroneo $blur px", blur <= 1.35)
     }
 
+    @Test fun longExposuresLastWholeWavesOfTheLamps() {
+        for (period in listOf(10_000_000L, 8_333_333L)) for (shake in listOf(0.004f, 0.012f, 0.02f, 0.05f)) for (kind in listOf(ShotKind.AUTO, ShotKind.NIGHT)) {
+            val s = street.copy(shake = shake, flickerNs = period)
+            val p = plan(kind, s)
+            val e = p.fresh.first()
+            assertEquals("$kind, pulso $shake", 0L, e.exposureNs % period)
+            assertTrue("no se acorta más de una onda", plan(kind, s.copy(flickerNs = 0)).fresh.first().exposureNs - e.exposureNs in 0 until period)
+            assertEquals("el brillo se compensa", s.need, e.iso * (e.exposureNs / 1e9) * p.gain, s.need * 0.02)
+        }
+        assertEquals("una exposición más corta que la onda no se toca", 4_000_000L, ShotPlanner.steady(4_000_000L, 10_000_000L))
+        assertEquals(10_000_000L, ShotPlanner.flickerOf("AR"))
+        assertEquals(8_333_333L, ShotPlanner.flickerOf("us"))
+    }
+
     @Test fun tripodNightUsesLongFramesAtLowIso() {
         val p = plan(ShotKind.NIGHT, street.copy(shake = 0.0008f), seconds = 6)
         assertTrue(p.fresh.first().exposureNs >= 500_000_000)

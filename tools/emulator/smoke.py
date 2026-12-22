@@ -116,6 +116,24 @@ def shoot(name, seconds=120, count=1):
     return new
 
 
+def task(button, name, tries):
+    """One of the long tasks of the diagnostics screen: start it, wait for its report, share it and come back."""
+    if not (tap(button, wait=1.5) and tap('Empezar', wait=2)): return
+    for _ in range(tries):
+        if find('Compartir'): break
+        if not sh(f'pidof {PKG}').strip(): break
+        time.sleep(3)
+    else: bad(f'{name}: no terminó')
+    screen(name); tap('Compartir', wait=4)   # sharing also leaves the text in a file that can be read from here
+    report = sh(f'cat /data/data/{PKG}/cache/reports/LR_Camera_informe.txt')
+    open(os.path.join(OUT, name + '.txt'), 'w').write(report)
+    if len(report) < 200: bad(f'{name}: sin informe')
+    for _ in range(4):
+        sh('input keyevent 4'); time.sleep(1.5)
+        if find('Explorar sensor'): break
+    alive(name)
+
+
 ORDER = ['NOCHE', 'HDR', 'DETALLE', 'FOTO', 'LIVE', '50 MP', '200 MP', 'PRO', 'VIDEO']
 at = [3]   # the app starts in FOTO
 
@@ -199,21 +217,8 @@ if tap('Ajustes', wait=1.5):
         if tap(s, wait=1.2): screen('ajustes_' + s.lower().replace(' ', '_')); sh('input keyevent 4'); time.sleep(0.9)
     if tap('Diagnóstico', wait=3):
         screen('diagnostico')
-        if tap('Medir todo', wait=1.5) and tap('Empezar', wait=2):
-            for _ in range(100):
-                if find('Compartir'): break
-                time.sleep(3)
-            screen('banco'); tap('Compartir', wait=3)
-            open(os.path.join(OUT, 'banco.txt'), 'w').write(sh(f'cat /data/data/{PKG}/cache/reports/LR_Camera_informe.txt'))
-            sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1)
-        alive('banco')
-        if tap('Explorar sensor', wait=1.5) and tap('Empezar', wait=2):
-            for _ in range(100):
-                if find('Compartir'): break
-                time.sleep(3)
-            screen('explorador'); tap('Compartir', wait=3)
-            open(os.path.join(OUT, 'explorador.txt'), 'w').write(sh(f'cat /data/data/{PKG}/cache/reports/LR_Camera_informe.txt'))
-        alive('explorador')
+        task('Explorar sensor', 'explorador', 100)
+        task('Medir todo', 'banco', 240)
 
 # ------------------------------------------------------------------------------------------------ interruptions and random touches
 sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(4)

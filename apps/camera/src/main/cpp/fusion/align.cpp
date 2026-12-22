@@ -41,13 +41,18 @@ struct GreyModel { float S, O, clip; };
 /**
  * Half-res grey in units of its own noise σ. Each value averages 4×4 raw pixels with weights [1 3 3 1]/8 per axis (every
  * CFA colour counts the same): fine stripes that a plain 2×2 mean would alias into false motion are filtered out first.
+ *
+ * With different exposures every sample is cut where the longest frame saturates. Cutting the average is not enough: a
+ * wall whose green is burnt in one frame and not in the other would have another brightness, and with it other edges.
  */
 Plane greyOf(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const GreyModel& gm) {
     const int w = b.w, gw = b.w / 2, gh = b.h / 2;
-    float k[4], o[4];
+    float k[4], o[4], cut[4];
     for (int i = 0; i < 4; ++i) {
-        k[i] = 0.25f / std::max(1.f, s.white - s.black[i]) / f.m.ev;
+        const float range = std::max(1.f, s.white - s.black[i]);
+        k[i] = 0.25f / range / f.m.ev;
         o[i] = s.black[i] * k[i];
+        cut[i] = s.black[i] + gm.clip * f.m.ev * range;
     }
     const float c = gm.O / gm.S, scale = 6.4f / std::sqrt(gm.S);  // σ of the mean = 0.3125·σ of a raw pixel
     Plane g(gw, gh);
@@ -56,9 +61,10 @@ Plane greyOf(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const G
         auto line = [&](int y, float* t) {
             const int r = y & 1;
             const uint16_t* p = f.px.data() + (size_t) y * w;
-            const float k0 = k[2 * r], k1 = k[2 * r + 1], off = o[2 * r] + o[2 * r + 1];
-            for (int x = 1; x < gw - 1; ++x) t[x] = k0 * 0.25f * (3.f * (float) p[2 * x] + (float) p[2 * x + 2]) + k1 * 0.25f * ((float) p[2 * x - 1] + 3.f * (float) p[2 * x + 1]) - off;
-            for (int x : {0, gw - 1}) t[x] = k0 * (float) p[2 * x] + k1 * (float) p[2 * x + 1] - off;
+            const float k0 = k[2 * r], k1 = k[2 * r + 1], off = o[2 * r] + o[2 * r + 1], c0 = cut[2 * r], c1 = cut[2 * r + 1];
+            for (int x = 1; x < gw - 1; ++x)
+                t[x] = k0 * 0.25f * (3.f * std::min((float) p[2 * x], c0) + std::min((float) p[2 * x + 2], c0)) + k1 * 0.25f * (std::min((float) p[2 * x - 1], c1) + 3.f * std::min((float) p[2 * x + 1], c1)) - off;
+            for (int x : {0, gw - 1}) t[x] = k0 * std::min((float) p[2 * x], c0) + k1 * std::min((float) p[2 * x + 1], c1) - off;
         };
         const int first = 2 * y0 - 1, last = 2 * y1 + 1;  // raw rows of this band (reflected at the borders, parity kept)
         std::vector<float> t((size_t) (last - first) * gw);
@@ -67,9 +73,8 @@ Plane greyOf(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const G
             const float* q = &t[(size_t) (2 * y - 1 - first) * gw];
             float* d = g.row(y);
             for (int x = 0; x < gw; ++x) {
-                float v = 0.25f * (q[x] + q[x + 3 * gw]) + 0.75f * (q[x + gw] + q[x + 2 * gw]);
-                v = std::min(std::max(v, 0.f), gm.clip);
-                d[x] = scale * std::sqrt(v + c);
+                const float v = 0.25f * (q[x] + q[x + 3 * gw]) + 0.75f * (q[x + gw] + q[x + 2 * gw]);
+                d[x] = scale * std::sqrt(std::max(v, 0.f) + c);
             }
         }
     });
@@ -450,7 +455,7 @@ std::vector<Flow> alignBurst(const Burst& b, const SensorMeta& s, int ref) {
     float maxEv = 1.f;
     for (const auto& f : b.frames) maxEv = std::max(maxEv, f.m.ev);
     const auto& rf = b.frames[(size_t) ref];
-    const GreyModel gm{std::max(rf.m.noiseS, 1e-7f), std::max(rf.m.noiseO, 1e-10f), 0.95f / maxEv};
+    const GreyModel gm{std::max(rf.m.noiseS, 1e-7f), std::max(rf.m.noiseO, 1e-10f), 0.93f / maxEv};
     std::vector<Plane> R = pyramid(greyOf(b, rf, s, gm));
     // in the dark noise is the enemy: a small low-pass halves the error there, but costs accuracy in good light
     double snr = 0;
@@ -490,7 +495,9 @@ std::vector<Flow> alignBurst(const Burst& b, const SensorMeta& s, int ref) {
                     const float gx = (float) (px[0] + px[1] * X + px[2] * Y), gy = (float) (py[0] + py[1] * X + py[2] * Y);
                     led[id] = refine(R[0], A[0], tx * 16 + 8, ty * 16 + 8, gx, gy, LRF_KNOB("KAPB", 1500.f));
                     // repeated texture also matches one period away: the shake wins unless it leaves real structure unexplained
-                    q.own = !(led[id].err < q.err * 1.25f + 0.15f + LRF_KNOB("VTOL", 0.30f) * q.var);
+                    // (a flat tile fits anywhere, and a match that leaves half of the structure unexplained is not a match)
+                    const Info know = informationOf(q);
+                    q.own = know.xx + know.yy > 0 && q.err < 4.f + 0.5f * q.var && !(led[id].err < q.err * 1.25f + 0.15f + LRF_KNOB("VTOL", 0.30f) * q.var);
                 }
             });
             // something that moves covers more than one tile, and they move together: a lone one is a false match

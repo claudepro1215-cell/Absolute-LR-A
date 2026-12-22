@@ -326,6 +326,7 @@ class DevelopQueue private constructor(private val context: Context) {
         put("cuadros", s.frames); put("cuadros por punto", round(s.mergeWeight)); put("descartado por movimiento %", round(s.ghostPct))
         put("ruido antes → después", "${round(s.noiseBefore)} → ${round(s.noiseAfter)}")
         put("ruido medido / declarado", "×${round(s.noiseCheck)}")
+        if (s.flickerPct > 0f) put("parpadeo de lámparas corregido %", round(s.flickerPct))
         put("exposición", "ganancia ×${round(s.aeGain * spec.params.exposureGain)}, luces recuperadas ${round(s.highlightStops)} pasos")
         put("brillo visor / foto", "${round(spec.params.previewKey, 3)} / ${round(s.finalKey, 3)}")
         put("escena", "cielo ${s.skyPct.toInt()} %, follaje ${s.foliagePct.toInt()} %, piel ${s.skinPct.toInt()} %")
