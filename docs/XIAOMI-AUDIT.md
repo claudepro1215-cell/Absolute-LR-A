@@ -60,12 +60,12 @@ Qué motor gana en cada modo **no está decidido**: lo decide *Comparar motores*
 
 | Función | Investigada | Implementada | Compilada | Emulador | Hardware real |
 |---|---|---|---|---|---|
-| Motor «Del teléfono» en Foto, HDR, Noche, Detalle y Live | sí | sí | EST_C | EST_E | no |
-| Live con la foto procesada por el teléfono | sí | sí | EST_C | EST_L | no |
-| *Comparar motores* (LR, sistema, extensiones; fotos + medidas) | sí | sí | EST_C | EST_D | no |
-| Mapa de parámetros del fabricante que el teléfono muestra a LR | sí | sí | EST_C | EST_D | no |
-| Abrir Xiaomi Camera desde 200 MP y ver sus fotos al volver | sí | sí | EST_C | no se puede: el emulador no la tiene | no |
-| Galería con las fotos de Xiaomi | sí | sí | EST_C | no se puede | no |
+| Motor «Del teléfono» en Foto, HDR, Noche, Detalle y Live | sí | sí | sí | Foto sí; HDR, Noche, Detalle y Live no | no |
+| Live con la foto procesada por el teléfono | sí | sí | sí | no | no |
+| *Comparar motores* (LR, sistema, extensiones; fotos + medidas) | sí | sí | sí | sí (ese equipo no ofrece extensiones ni claves de fabricante) | no |
+| Mapa de parámetros del fabricante que el teléfono muestra a LR | sí | sí | sí | sí (ese equipo no ofrece extensiones ni claves de fabricante) | no |
+| Abrir Xiaomi Camera desde 200 MP y ver sus fotos al volver | sí | sí | sí | no se puede: el emulador no la tiene | no |
+| Galería con las fotos de Xiaomi | sí | sí | sí | no se puede | no |
 | `tools/apk-audit` | sí | sí | probada con este APK | – | – |
 
 ## Qué se conserva
@@ -85,4 +85,4 @@ su galería y sus metadatos siguen como están.
 - El APK experimental se instala encima de la 1.1, con la misma firma.
 - Para volver al comportamiento anterior sin desinstalar: Motor → LR Fusion.
 - Para volver a la 1.1: desinstalar e instalar `LR-Camera-ci56.apk`. Las fotos quedan; los ajustes no.
-- Código: rama `rebirth-1`. `main` sigue en la 1.1 (`b5869b3`).
+- Código: rama `rebirth-1`. `main` sigue en la 1.1 (`b5869b3`). El APK experimental sale en la publicación «Experimental» de GitHub.

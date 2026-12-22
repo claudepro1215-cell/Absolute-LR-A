@@ -55,3 +55,5 @@
 | Fecha | ROM | App | Métrica | Valor |
 |---|---|---|---|---|
 | — | — | — | — | (pendiente: informe de *Medir todo* en el teléfono) |
+
+- **Emulador, arranque en frío:** en equipos lentos Android cierra la app a los 5 s por «no responde» mientras el hilo principal espera a la GPU emulada (`HardwareRenderer.nSetStopped`; 0,2 s de procesador propio). No hay código de LR en la espera. La foto pendiente se recupera en el inicio siguiente.
