@@ -140,7 +140,7 @@ object ShotPlanner {
             kind == ShotKind.LIVE && scene.clipped > BURNT -> listOf(-3f)
             scene.clipped > 0.03f -> listOf(-2f, -3.5f)
             scene.clipped > BURNT -> listOf(-2f)
-            scene.need > DIM -> listOf(BLACK_EV)
+            scene.need > DIM -> return if (total > 2) listOfNotNull(forBlack(scene.iso, scene.exposureNs, scene.flickerNs, lim)) else emptyList()
             else -> emptyList()
         }
         return evs.take((total - 2).coerceAtLeast(0)).map { shorter(scene.iso, scene.exposureNs, it, lim) }.filter { it.ev < 0.6f }
@@ -155,6 +155,16 @@ object ShotPlanner {
         val (normal, short) = (missing + planned).partition { it.isNominal }
         val lead = if (haveReference) 0 else 1
         return normal.take(lead) + short + normal.drop(lead)
+    }
+
+    /**
+     * The frame that tells the black of the sensor: same gain, about a quarter of the light. Under lamps that flicker it
+     * lasts a whole number of waves if there is room for them, so that all its rows receive the same light.
+     */
+    fun forBlack(iso: Int, exposureNs: Long, flickerNs: Long, lim: SensorLimits): Exposure? {
+        val waves = if (flickerNs > 0 && exposureNs >= 2 * flickerNs) ((exposureNs / 4.0) / flickerNs).roundToLong().coerceAtLeast(1) else 0
+        val e = if (waves > 0) Exposure(iso, waves * flickerNs, (waves * flickerNs / exposureNs.toDouble()).toFloat()) else shorter(iso, exposureNs, BLACK_EV, lim)
+        return e.takeIf { it.ev < 0.6f && it.iso == iso }
     }
 
     /** Lowers the exposure by [ev] stops: time first (less blur too), then ISO. */
@@ -179,7 +189,11 @@ object ShotPlanner {
         val each = max(exp, lim.frameNs) / 1e9
         val n = ceil(seconds / each).toInt().coerceIn(min(4, maxFrames), maxFrames)
         val lights = scene.clipped > 0.0004f
-        val short = (if (!brackets || maxFrames <= 4) emptyList() else if (lights) listOf(-3f, -3f) else listOf(BLACK_EV)).map { shorter(iso, exp, it, lim) }.filter { it.ev < 0.6f }
+        val short = when {
+            !brackets || maxFrames <= 4 -> emptyList()
+            lights -> List(2) { shorter(iso, exp, -3f, lim) }.filter { it.ev < 0.6f }
+            else -> listOfNotNull(forBlack(iso, exp, scene.flickerNs, lim))
+        }
         val same = min(n, maxFrames - short.size)
         val fresh = List(same) { Exposure(iso, exp, 1f) } + short
         val nominal = iso * (exp / 1e9)

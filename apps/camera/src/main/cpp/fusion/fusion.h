@@ -202,13 +202,17 @@ struct NoiseCheck {
 };
 NoiseCheck checkNoise(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref);
 
+/** Error of the declared black level at each place of the colour filter and its σ, in raw units. e = 1e9: no way to tell. */
+struct Zeros {
+    double d[4] = {0, 0, 0, 0}, e[4] = {1e9, 1e9, 1e9, 1e9};
+};
 /**
- * Corrects the black level with the burst itself, if it has a frame of the same gain and clearly shorter. First a guess
- * that needs no alignment (in the dark, a wrong zero also misleads the alignment); then the fine one, over aligned blocks.
- * Returns the largest correction of the four places of the colour filter, in raw units (0 = as declared, or no way to tell).
+ * Measures the zero of the sensor on the burst itself, if it has a frame of the same gain and clearly shorter. It needs no
+ * alignment; with [flows] it compares each piece in its place, which helps when the hand moved a lot.
  */
-void guessBlack(const Burst& b, SensorMeta* s, int ref);
-float matchBlack(const Burst& b, SensorMeta* s, const SensorMeta& declared, const std::vector<Flow>& flows, int ref);
+Zeros findZero(const Burst& b, const SensorMeta& s, int ref, const std::vector<Flow>* flows);
+/** Leaves in [s] the declared black level corrected by [z], as far as it is sure. Returns the largest correction of the four. */
+float applyZero(const Zeros& z, const SensorMeta& declared, SensorMeta* s);
 
 /**
  * Brings every frame to the same exposure, measured on the frames themselves: gain steps are not exactly what the metadata

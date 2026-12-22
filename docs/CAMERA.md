@@ -159,9 +159,9 @@ entrega de verdad.
 
 | Dónde | Qué | Cuándo |
 |---|---|---|
-| `tools/fusion-lab/run.sh` | 70 pruebas del motor con escenas de verdad conocida; también con ASan+UBSan y TSan | en cada CI |
+| `tools/fusion-lab/run.sh` | 72 pruebas del motor con escenas de verdad conocida; también con ASan+UBSan y TSan | en cada CI |
 | `testDebugUnitTest` | Planificación de la captura, anillo, Live, EXIF, historial, autenticidad, ajustes | en cada CI |
-| `tools/emulator/` | La app real en un emulador con cámara sintética: todos los modos, galería, ajustes, interrupciones y toques al azar | en cada CI |
+| `tools/emulator/` | La app real en un emulador con cámara sintética: todos los modos, galería, ajustes, diagnóstico, cierre en medio de un revelado, interrupciones y toques al azar | a pedido, antes de cada versión |
 | Paparazzi | Dibujo de cada pantalla para revisión visual | en cada CI |
 | *Diagnóstico → Medir todo* | Apertura, cambio de modo, cuadros por segundo del visor y de cada modo de video, enfoque, disparo, revelado, IA, memoria y temperatura. Con la prueba de resistencia, además, 20 fotos seguidas: cuánto tarda la última, cuánto se calienta y cuánta batería gasta | en el teléfono |
 

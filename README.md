@@ -15,7 +15,7 @@ Todo corre como apps normales: **no hace falta root ni flashear nada** para prob
 | `core/media` | JVM puro: Motion Photo, EXIF, historial dentro del JPEG | en uso, probado |
 | `core/sysinfo` | Métricas del sistema con su procedencia (medido / estimado / no disponible) | en uso |
 | `tools/fusion-lab` | Laboratorio del motor de fotos: simulador, pruebas, entrenamiento de LRNet | en cada CI |
-| `tools/emulator` | Usa la cámara real en un emulador, como una persona | en cada CI |
+| `tools/emulator` | Usa la cámara real en un emulador, como una persona | a pedido |
 
 - Cómo compilar e instalar: [`docs/BUILD.md`](docs/BUILD.md)
 - Arquitectura y decisiones: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)

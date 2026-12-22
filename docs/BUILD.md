@@ -19,7 +19,8 @@ desde la que lo abrís.
 
 ## 2. Qué hace cada compilación (GitHub Actions)
 
-Tres trabajos en paralelo:
+Cada push a `main` corre `build` y `engine`. El emulador se corre a pedido, porque tarda cerca de una hora por versión de
+Android y los minutos de un repositorio privado tienen un tope mensual.
 
 | Trabajo | Qué hace | Dónde deja el resultado |
 |---|---|---|
@@ -27,7 +28,8 @@ Tres trabajos en paralelo:
 | `engine` | Pruebas del motor de fotos, optimizado y con ASan + UBSan | Rama `ci-engine` |
 | `emulator` | Instala la cámara en un emulador con cámara sintética y recorre todos los modos, la galería y los ajustes. Android 13 y Android 15 (las reglas actuales del sistema); las cámaras emuladas de los dos publican RAW | Pre-releases `emulator-33` y `emulator-35` |
 
-Para correr uno solo: *Actions → build → Run workflow* y elegir `engine`, `emulator` o `build`.
+Para correr uno solo: *Actions → build → Run workflow* y elegir `engine`, `emulator` o `build`. Con `emulator` se puede elegir
+también la versión de Android, por ejemplo `["35"]`.
 
 LR Camera y LR Launcher se publican en su versión **release** (optimizada con R8), firmadas con la misma clave de siempre.
 La cámara necesita el NDK 30 y CMake 3.22 (el CI los instala solo); ncnn se descarga ya compilado desde su proyecto oficial,

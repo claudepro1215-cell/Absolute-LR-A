@@ -7,6 +7,7 @@
 //       hot: hot pixels per million of the sensor (same places in every frame)
 //       black: error of the declared black level, in raw units (a sensor that warmed up)
 //       flick: lamps that flicker, e.g. 0.05 = bands of ±5 % that change place in every frame
+//       flickshort: the same only in the shorter frames, which see a fraction of the wave of the lamps: 0.5 = ±50 %
 #include "burst_io.h"
 #include "../../apps/camera/src/main/cpp/fusion/pool.h"
 #include <cmath>
@@ -39,11 +40,12 @@ int main(int argc, char** argv) {
             for (auto& f : l.burst->frames) f.px[at] = (uint16_t) std::min(l.sensor.white, (float) f.px[at] + a * std::min(1.f, f.m.ev) * (l.sensor.white - l.sensor.black[0]));
         }
     }
-    if (opt("flick", 0) > 0)
+    if (opt("flick", 0) > 0 || opt("flickshort", 0) > 0)
         for (int i = 0; i < l.burst->count(); ++i) {
             auto& f = l.burst->frames[(size_t) i];
+            const float depth = f.m.ev < 0.6f && opt("flickshort", 0) > 0 ? opt("flickshort", 0) : opt("flick", 0);
             for (int y = 0; y < l.H; ++y) {
-                const float k = 1.f + opt("flick", 0) * std::sin(6.2831853f * ((float) y / (0.7f * (float) l.H) + 0.35f * (float) i));
+                const float k = 1.f + depth * std::sin(6.2831853f * ((float) y / (0.7f * (float) l.H) + 0.35f * (float) i));
                 for (int x = 0; x < l.W; ++x) { uint16_t& v = f.px[(size_t) y * l.W + x]; if (v < l.sensor.white) v = (uint16_t) std::lround(std::min(l.sensor.white, std::max(0.f, l.sensor.black[0] + ((float) v - l.sensor.black[0]) * k))); }
             }
         }

@@ -488,20 +488,32 @@ int main() {
             SensorMeta m = bad;
             auto raw = burstOf(q, mix, 8);
             const int r = pickReference(*raw, m);
-            guessBlack(*raw, &m, r);
-            matchBlack(*raw, &m, bad, alignBurst(*raw, m, r), r);
+            applyZero(findZero(*raw, bad, r, nullptr), bad, &m);
             float left = 0;
             for (int i = 0; i < 4; ++i) left = std::max(left, std::fabs(m.black[i] - s0.black[i]));
             check(left < 0.25f && shift(o, exact) < 2 && shift(u, exact) > 4 * shift(o, exact), "negro mal declarado: se mide", "queda un error de %.2f unidades; color corrido %.1f niveles, sin medirlo %.1f", left, shift(o, exact), shift(u, exact));
         }
+        // the short frame far from the others, and under a lamp whose wave it sees in part
+        SensorMeta off = s0;
+        for (float& v : off.black) v -= 1.5f;
+        Shot far[8];
+        std::memcpy(far, mix, sizeof far);
+        far[7].dx += 26; far[7].dy -= 17;
+        auto moved = burstOf(q, far, 8), lamp = burstOf(q, mix, 8);
+        for (int y = 0; y < H; ++y) {
+            const float k = 1.f + 0.5f * std::sin(6.2831853f * (float) y / 300.f);
+            for (int x = 0; x < W; ++x) { uint16_t& v = lamp->frames[7].px[(size_t) y * W + x]; v = (uint16_t) std::lround(64 + ((float) v - 64) * k); }
+        }
+        const Img a = dev(*moved, off, p), l = dev(*lamp, off, p);
+        check(std::fabs(a.st.black - 1.5) < 0.35, "negro, con la mano muy movida", "corrige %.2f de 1.50", a.st.black);
+        check(std::fabs(l.st.black - 1.5) < 0.6, "negro, bajo una lámpara que parpadea", "corrige %.2f de 1.50", l.st.black);
         auto other = burstOf(q, mix, 8);
         other->frames[7].m.noiseS *= 4;   // the shorter frame was taken at another gain, which has another zero
         SensorMeta m = s0;
         for (float& v : m.black) v += 1.5f;
         const SensorMeta told = m;
         const int r = pickReference(*other, m);
-        guessBlack(*other, &m, r);
-        const float fix = matchBlack(*other, &m, told, alignBurst(*other, m, r), r);
+        const float fix = applyZero(findZero(*other, told, r, nullptr), told, &m);
         check(fix == 0.f && m.black[0] == s0.black[0] + 1.5f, "otra ganancia no sirve para medirlo", "corrección %.2f", fix);
     }
 

@@ -61,8 +61,9 @@ jobs:
 
   # The real app on an Android emulator with a synthetic camera: catches crashes, broken files and missing pieces.
   # It is not the phone: nothing measured here says how the camera behaves on the Xiaomi 12T Pro.
+  # Only on request: each Android version takes about an hour, and a private repository has a monthly allowance of minutes.
   emulator:
-    if: github.event_name != 'pull_request' && (inputs.only == '' || inputs.only == 'emulator')
+    if: github.event_name == 'workflow_dispatch' && (inputs.only == '' || inputs.only == 'emulator')
     runs-on: ubuntu-latest
     timeout-minutes: 80
     # 33 and 35: their emulated cameras publish RAW and manual control, like the phone's. 35 adds the current rules of

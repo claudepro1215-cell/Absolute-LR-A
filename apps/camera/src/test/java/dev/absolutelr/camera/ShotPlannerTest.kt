@@ -82,6 +82,19 @@ class ShotPlannerTest {
         assertTrue("de día no hace falta", plan(ShotKind.AUTO, sun).fresh.all { it.isNominal })
     }
 
+    @Test fun theFrameForTheBlackLastsWholeWavesOfTheLamps() {
+        val wave = 10_000_000L
+        for (ms in listOf(20L, 30L, 40L, 80L, 200L)) {
+            val e = ShotPlanner.forBlack(1600, ms * 1_000_000, wave, lim)!!
+            assertEquals("$ms ms", 0L, e.exposureNs % wave)
+            assertTrue("$ms ms: más corto que los demás", e.ev in 0.1f..0.51f)
+            assertEquals(1600, e.iso)
+        }
+        assertEquals("sin lugar para una onda, un cuarto del tiempo", 2_500_000L, ShotPlanner.forBlack(1600, wave, wave, lim)!!.exposureNs)
+        assertEquals("sin lámparas, un cuarto del tiempo", 10_000_000L, ShotPlanner.forBlack(1600, 40_000_000, 0, lim)!!.exposureNs)
+        assertEquals("si no puede bajar el tiempo, no sirve: otra ganancia tiene otro negro", null, ShotPlanner.forBlack(1600, 60_000, 0, lim))
+    }
+
     @Test fun exposureFollowsTheHand() {
         val steady = plan(ShotKind.NIGHT, street.copy(shake = 0.008f)).fresh.first().exposureNs
         val shaky = plan(ShotKind.NIGHT, street.copy(shake = 0.06f)).fresh.first().exposureNs

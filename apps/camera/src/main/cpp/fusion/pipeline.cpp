@@ -198,7 +198,8 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
     st->defects = fixDefects(b, s);
     const int ref = pickReference(b, s);
     if (!tell(0.03f)) return -100;
-    guessBlack(b, &s, ref);
+    Zeros zero = findZero(b, declared, ref, nullptr);
+    st->black = applyZero(zero, declared, &s);
     std::vector<Flow> flows = alignBurst(b, s, ref);
     const NoiseCheck nc = checkNoise(b, s, flows, ref);
     st->noiseCheck = nc.measured;
@@ -206,7 +207,13 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
         for (Burst::Frame& f : b.frames) { f.m.noiseS *= nc.shot; f.m.noiseO *= nc.read; }
         if (nc.shot > 3.f || nc.shot < 0.34f) flows = alignBurst(b, s, ref);  // the search itself weighs differences by noise
     }
-    st->black = matchBlack(b, &s, declared, flows, ref);
+    float far = 0;
+    for (const Flow& f : flows) far = std::max(far, std::hypot(f.medianX, f.medianY));
+    if (far > 6) {   // the hand moved: now that it is known by how much, the zero can be told better
+        const Zeros again = findZero(b, declared, ref, &flows);
+        for (int i = 0; i < 4; ++i) if (again.e[i] < 1.5 * zero.e[i]) { zero.d[i] = again.d[i]; zero.e[i] = again.e[i]; }
+        st->black = applyZero(zero, declared, &s);
+    }
     st->flicker = matchExposure(b, s, flows, ref);
     const FrameMeta rm = b.frames[(size_t) ref].m;
     long long t1 = nowMs();
