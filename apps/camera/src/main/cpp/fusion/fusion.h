@@ -166,6 +166,9 @@ public:
     };
     std::vector<Frame> frames;
 
+    /** The same rectangle of every frame as a burst of its own (it remembers its place on the sensor). nullptr if it does not fit. */
+    std::unique_ptr<Burst> window(int x, int y, int cw, int ch) const;
+
     /** Crash-safe copy: 10 bits per sample when the data fits, with a checksum per frame. Returns false on I/O error. */
     bool save(int fd) const;
     /** Reads what save() wrote; frames that arrive incomplete are dropped. nullptr if nothing usable. */

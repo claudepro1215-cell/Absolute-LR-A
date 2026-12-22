@@ -350,6 +350,12 @@ int main() {
         bool same = ok && q && q->count() == 3 && q->frames[2].m.ev == 0.25f && !q->frames[2].m.refCandidate;
         for (int i = 0; i < 3 && same; ++i) same = q->frames[(size_t) i].px == b->frames[(size_t) i].px;
         check(same, "copia de resguardo exacta", "%.1f MB para 3 cuadros", (double) size / 1048576.0);
+        {   // a piece of the burst for studying it elsewhere: same pixels, and it knows where on the sensor it was
+            auto c = b->window(68, 132, 256, 192);
+            bool eq = c && c->count() == 3 && c->w == 256 && c->h == 192 && c->cropX == b->cropX + 68 && c->cropY == b->cropY + 132 && c->srcW == b->srcW && c->frames[2].m.ev == 0.25f;
+            for (int y = 0; eq && y < 192; ++y) eq = std::memcmp(&c->frames[1].px[(size_t) y * 256], &b->frames[1].px[(size_t) (y + 132) * b->w + 68], 512) == 0;
+            check(eq && !b->window(b->w - 100, 0, 256, 192) && !b->window(0, 0, 64, 64), "muestra de la ráfaga", "%.0f cuadros", c ? c->count() : 0);
+        }
         check(ftruncate(fd, size * 5 / 6) == 0 && lseek(fd, 0, SEEK_SET) == 0, "corte simulado", "%.0f bytes", (double) size * 5 / 6);
         auto cut = Burst::load(fd);
         check(cut && cut->count() == 2 && cut->frames[1].px == b->frames[1].px, "copia cortada: se recupera lo sano", "%.0f cuadros", cut ? cut->count() : 0);

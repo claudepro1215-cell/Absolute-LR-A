@@ -97,6 +97,11 @@ JNIEXPORT jboolean JNICALL FN(save)(JNIEnv*, jclass, jlong h, jint fd) {
     const lrf::Burst* b = burst(h);
     return b && guarded("save", [&] { return b->save(fd) ? 1 : 0; }) == 1;
 }
+/** Writes a rectangle of every frame, in the same format as save. */
+JNIEXPORT jboolean JNICALL FN(saveWindow)(JNIEnv*, jclass, jlong h, jint x, jint y, jint w, jint hh, jint fd) {
+    const lrf::Burst* b = burst(h);
+    return b && guarded("window", [&] { const auto c = b->window(x, y, w, hh); return c && c->save(fd) ? 1 : 0; }) == 1;
+}
 JNIEXPORT jlong JNICALL FN(load)(JNIEnv*, jclass, jint fd) {
     lrf::Burst* out = nullptr;
     guarded("load", [&] { out = lrf::Burst::load(fd).release(); return 0; });

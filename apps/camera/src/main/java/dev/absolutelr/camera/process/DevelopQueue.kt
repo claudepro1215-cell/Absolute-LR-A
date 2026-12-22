@@ -93,6 +93,8 @@ class DevelopQueue private constructor(private val context: Context) {
         set(v) { field = v; if (current != null) FusionNative.setThreads(threads()) }
     /** Also keep the "before" of each photo, for the comparison in the gallery. */
     @Volatile var wantBefore = true
+    /** Also leave a piece of the RAW burst in Downloads, to study the photo on a computer. */
+    @Volatile var wantSample = false
     val pending: Int get() = synchronized(waiting) { waiting.size } + (if (current != null) 1 else 0)
 
     init {
@@ -266,6 +268,7 @@ class DevelopQueue private constructor(private val context: Context) {
         if (attempt > 0) synchronized(job) { FusionNative.trim(job.handle, if (attempt == 1) 6 else 2) }
         val useNet = spec.ai && attempt == 0 && spec.params.scale == 1
         val net = if (useNet) NeuralEngine.acquire(context) else 0L
+        val sample = if (wantSample && attempt == 0) runCatching { ShotSample.cut(job.handle, spec, context.cacheDir) }.onFailure { Log.w(TAG, "sample", it) }.getOrNull() else null
         val stats = FloatArray(EngineStats.SIZE)
         val out = File(context.cacheDir, "${spec.id}.jpg")
         job.shared.putFloat(0, 0f)
@@ -294,10 +297,16 @@ class DevelopQueue private constructor(private val context: Context) {
             keepBefore(job, name)
             val st = EngineStats(stats)
             val seconds = (SystemClock.elapsedRealtime() - t0) / 1000f
-            history.put(name, describe(spec, st, seconds, attempt))
-            JobResult(spec.id, name, uri, st, seconds, clip != null, if (spec.live && clip == null) "Se guardó sin movimiento: el clip no estuvo listo" else null)
+            val about = describe(spec, st, seconds, attempt)
+            history.put(name, about)
+            val sampled = sample != null && writer.download("${spec.name}_muestra.zip", "application/zip") { o -> sample.zip(o, about) } != null
+            JobResult(
+                spec.id, name, uri, st, seconds, clip != null,
+                if (spec.live && clip == null) "Se guardó sin movimiento: el clip no estuvo listo" else if (sampled) "Muestra RAW en Descargas › LR Camera" else null,
+            )
         } finally {
             out.delete()
+            sample?.delete()
         }
     }
 

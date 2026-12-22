@@ -35,6 +35,15 @@ class ShotSpec(
         put("live", live); put("ai", ai); put("strategy", strategy); put("extra", JSONObject(extra))
     }.toString()
 
+    /** The same shot seen through a rectangle of its frames. */
+    fun window(x: Int, y: Int, w: Int, h: Int): ShotSpec {
+        val inside = faces.toList().chunked(4).filter { it.size == 4 && it[2] > x && it[0] < x + w && it[3] > y && it[1] < y + h }
+        return ShotSpec(
+            id, name, title, takenMs, sensor, params.copy(cropW = 0, cropH = 0), inside.flatMap { listOf(it[0] - x, it[1] - y, it[2] - x, it[3] - y) }.toIntArray(),
+            exif, xmp, live, ai, strategy, extra + ("ventana" to "$x,$y,$w,$h"),
+        )
+    }
+
     companion object {
         private fun floats(a: FloatArray) = a.joinToString(" ")
         private fun String.floats() = if (isBlank()) FloatArray(0) else split(' ').map { it.toFloat() }.toFloatArray()

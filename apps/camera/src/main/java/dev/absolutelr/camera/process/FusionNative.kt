@@ -22,6 +22,8 @@ object FusionNative {
     @JvmStatic external fun trim(burst: Long, frames: Int)
     @JvmStatic external fun destroy(burst: Long)
     @JvmStatic external fun save(burst: Long, fd: Int): Boolean
+    /** Writes a rectangle of every frame, in the same format as [save]. */
+    @JvmStatic external fun saveWindow(burst: Long, x: Int, y: Int, w: Int, h: Int, fd: Int): Boolean
     @JvmStatic external fun load(fd: Int): Long
 
     @JvmStatic external fun develop(

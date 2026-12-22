@@ -144,14 +144,15 @@ menos, la pantalla muestra los que llegan.
 
 | Dónde | Qué | Cuándo |
 |---|---|---|
-| `tools/fusion-lab/run.sh` | 62 pruebas del motor con escenas de verdad conocida; también con ASan+UBSan y TSan | en cada CI |
+| `tools/fusion-lab/run.sh` | 63 pruebas del motor con escenas de verdad conocida; también con ASan+UBSan y TSan | en cada CI |
 | `testDebugUnitTest` | Planificación de la captura, anillo, Live, EXIF, historial, autenticidad, ajustes | en cada CI |
 | `tools/emulator/` | La app real en un emulador con cámara sintética: todos los modos, galería, ajustes, interrupciones y toques al azar | en cada CI |
 | Paparazzi | Dibujo de cada pantalla para revisión visual | en cada CI |
 | *Diagnóstico → Medir todo* | Tiempos, cuadros por segundo, memoria y temperatura | en el teléfono |
 
-`tools/fusion-lab/replay.cpp` vuelve a revelar en una PC una ráfaga guardada por la app, con los mismos parámetros. Sirve
-para estudiar una foto que salió mal con los datos reales del sensor.
+*Diagnóstico → Guardar muestras RAW* deja en Descargas, por cada foto, un zip de unos 20 MB con el centro de todos sus
+cuadros tal como salieron del sensor, los parámetros y el historial. `tools/fusion-lab/replay.cpp` lo vuelve a revelar en
+una PC. Sirve para estudiar con datos reales una foto que salió mal. No incluye la ubicación: la app no la pide.
 
 Las tres primeras no dicen nada sobre la calidad ni la velocidad en el 12T Pro: para eso están el banco de pruebas
 del teléfono y las fotos reales.

@@ -50,6 +50,20 @@ int Burst::add10(const uint8_t* data, int rowStride, size_t capacity, const Fram
     return (int) frames.size();
 }
 
+std::unique_ptr<Burst> Burst::window(int x, int y, int cw, int ch) const {
+    x &= ~1; y &= ~1; cw &= ~3; ch &= ~3;
+    if (x < 0 || y < 0 || cw < 128 || ch < 128 || x + cw > w || y + ch > h) return nullptr;
+    auto b = std::make_unique<Burst>(srcW, srcH, cropX + x, cropY + y, cw, ch);
+    for (const Frame& f : frames) {
+        Frame g;
+        g.m = f.m;
+        g.px.resize((size_t) cw * ch);
+        for (int r = 0; r < ch; ++r) std::memcpy(g.px.data() + (size_t) r * cw, f.px.data() + (size_t) (y + r) * w + x, (size_t) cw * 2);
+        b->frames.push_back(std::move(g));
+    }
+    return b;
+}
+
 // ---------------------------------------------------------------- crash-safe copy
 
 namespace {

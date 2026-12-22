@@ -547,6 +547,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             Perf.shotMs.add(shot.captureMs)
             val clip: Deferred<LiveEncoder.Clip?>? = if (kind != ShotKind.LIVE) null else scope.async(Dispatchers.IO) { engine.live?.capture(shot.sensorTimestampNs / 1000, set.liveSeconds, upright(shot.lens), context.cacheDir) }
             queue.wantBefore = set.keepBefore
+            queue.wantSample = set.rawSample
             queue.submit(spec(name, s, kind, shot, screen, set, scene.need), shot.handle, clip, set.keepRawCopy)
         } finally {
             if (flash) engine.setTorch(false)

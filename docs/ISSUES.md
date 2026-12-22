@@ -2,55 +2,55 @@
 
 ## Estado de verificación
 
-- **Todo compila en CI** desde la compilación #2; la #5 en adelante firma con la clave
-  de CI estable. 77 tests unitarios aprobados.
-- **Sin mediciones en el dispositivo todavía.** Nada está declarado optimizado. Los
-  comandos de medición están en `BUILD.md §6`.
-- Historial de compilaciones: #1 falló solo la verificación de firma (patrón de
-  `apksigner`); #3 falló por un import (`animateColorAsState`); #2, #4 y #5 verdes.
-  #2 y #4 usaron claves descartables: sus APK no actualizan a los nuevos.
+- **Todo compila en CI** y se firma con la misma clave desde la compilación #5.
+- **LR Camera 1.0:** probada en el laboratorio del motor (escenas simuladas) y en un emulador con cámara sintética.
+  **Sin pruebas en el 12T Pro**: calidad real, velocidad, temperatura, 50 y 200 MP nativos y video a 60 están por
+  comprobar. Qué se midió y qué no: [`CAMERA-QUALITY.md`](CAMERA-QUALITY.md).
+- **LR Launcher 1.2:** pruebas unitarias y capturas de cada pantalla en CI. Sin mediciones de fluidez en el teléfono.
+- **LR Center y LR Camera Probe 0.2:** compilan y pasan sus pruebas unitarias. Sin mediciones.
 
 ## Límites conocidos por componente
 
-**LR Launcher v0.2**
-- Hecho: dock (4), carpetas (crear, renombrar, sacar, desarmar), cajón A–Z con índice
-  lateral y vibración por letra, búsqueda sin acentos, forma de ícono LR o del sistema,
-  columnas 4/5, nombres on/off, próxima alarma, deslizar hacia abajo para buscar,
-  menú de inicio (personalizar, fondo, LR Center, ajustes).
-- Falta: reordenar arrastrando, widgets, varias páginas, desenfoque del fondo.
-- Gesto hacia abajo no abre notificaciones (requiere API oculta): por eso abre la búsqueda.
-- Recientes y la animación de volver al inicio dependen del launcher del sistema
-  (`RESEARCH.md §4`). En HyperOS, ponerlo como inicio predeterminado desactiva los
-  gestos de navegación.
+**LR Camera 1.0**
+- 200 MP no está habilitado: hace falta una captura auténtica en el teléfono (*Diagnóstico → Explorar sensor*).
+  «50 MP» combina 14 cuadros y no es una captura nativa.
+- 4K a 60, 8K y HDR de video dependen de lo que HyperOS le ofrezca a una app común. La estabilización es la del sistema.
+- El Retrato usa la extensión de Xiaomi mediante CameraX y no pasa por LR Fusion 2.
+- Las Live Photos no llevan Ultra HDR, para no alterar la compatibilidad con WhatsApp.
+- LRNet solo limpia ruido y desenfoque; en automático trabaja con poca luz.
+- El ajuste de color y de piel se hizo sin fotos del HP1 real.
 
-**LR Center v0.2**
-- Sin uso de CPU, frecuencia/carga de GPU ni, probablemente, zonas térmicas: Android
-  los bloquea a apps sin root. Se muestran como "No disponible" con el motivo.
-- El signo y la unidad de la corriente de batería dependen del driver: hay que
-  validarlos en diting (cargando debería dar positivo).
+**LR Launcher 1.2**
+- Recientes y la animación de volver al inicio dependen del launcher del sistema (`RESEARCH.md §4`). En HyperOS,
+  elegirlo como inicio predeterminado desactiva los gestos de navegación.
+
+**LR Center 0.2**
+- Sin uso de CPU, frecuencia ni carga de GPU ni, probablemente, zonas térmicas: Android los bloquea a apps sin root.
+  Se muestran como «No disponible» con el motivo.
+- El signo y la unidad de la corriente de batería dependen del controlador: falta validarlos en diting.
 - Historial solo en memoria (5 min).
-- Sin lista de apps activas (requiere permiso de estadísticas de uso; viene en v0.2).
 
-**LR Camera Probe v0.2**
-- Lee capacidades, claves de vendor y códecs; no hace capturas ni compara calidad.
-- `getprop` de `vendor.camera.aux.packagelist` puede salir "no legible" por SELinux.
+**LR Camera Probe 0.2**
+- Reemplazado por el explorador de LR Camera, que además prueba capturas reales.
+
+**Firma**
+- La clave de CI vive en la caché privada de GitHub Actions. Si el repo pasa 7 días sin compilar, se pierde y hay que
+  desinstalar las apps una vez. Cómo pasar a una clave propia en GitHub Secrets: [`BUILD.md §3`](BUILD.md).
 
 ## Próximos pasos (en orden)
 
-1. Primera corrida de CI y corrección de errores de compilación.
-2. Probar las tres apps en HyperOS, anotar mediciones base y mandarme el JSON del
-   Camera Probe.
-3. LR Launcher v0.2: carpetas, widgets (`AppWidgetHost`), ajustes de gestos y grilla.
-4. LR Center v0.2: apps activas por consumo (`UsageStatsManager`), tiles de Ajustes
-   rápidos (inicio de LR Control).
-5. Decidir el **helper con root opcional** para LR Center/Gaming (lectura de GPU,
-   zonas térmicas, frame times de SurfaceFlinger), con permisos mínimos y apagable.
-6. LR Gaming v0.1 sobre `core/sysinfo` + helper.
-7. Fase 1 del plan (flashear LineageOS 24.0) **solo con tu autorización explícita**.
-8. LR Camera v0.1 según el JSON del Probe (ver `CAMERA.md §6`).
+1. Instalar LR Camera 1.0 en el teléfono y correr *Explorar sensor* y *Medir todo*.
+2. Comparar con Xiaomi Camera las mismas escenas (*Galería → Comparar*) y, para las que salgan peor, repetir la foto
+   con *Diagnóstico → Guardar muestras RAW*: con esos cuadros se ajusta el motor sobre datos reales del sensor.
+3. Decidir 50 y 200 MP según el informe del explorador.
+4. LR Center: apps activas por consumo (`UsageStatsManager`) y tiles de Ajustes rápidos.
+5. Decidir el **helper con root opcional** para LR Center y LR Gaming (GPU, zonas térmicas, tiempos de cuadro de otras
+   apps), con permisos mínimos y apagable.
+6. LR Gaming 0.1 sobre `core/sysinfo` y ese helper.
+7. Fase 1 del plan (flashear LineageOS 24.0) **solo con autorización explícita**.
 
 ## Mediciones
 
 | Fecha | ROM | App | Métrica | Valor |
 |---|---|---|---|---|
-| — | — | — | — | (pendiente) |
+| — | — | — | — | (pendiente: informe de *Medir todo* en el teléfono) |

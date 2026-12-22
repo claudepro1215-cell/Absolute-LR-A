@@ -79,6 +79,8 @@ data class CameraSettings(
     val keepRawCopy: Boolean = true,
     /** Keep a one-frame version of the last photos to compare in the gallery. */
     val keepBefore: Boolean = true,
+    /** Leave a piece of the RAW burst of every photo in Downloads. Not stored: it takes 20 MB per photo, so it ends with the app. */
+    val rawSample: Boolean = false,
     // interface
     val grid: Boolean = false,
     val level: Boolean = true,

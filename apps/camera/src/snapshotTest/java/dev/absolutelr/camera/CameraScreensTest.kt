@@ -156,7 +156,7 @@ class CameraScreensTest {
     }
 
     @Test fun diagnostics_screen() = paparazzi.snapshot("40_diagnostico") {
-        Frame { DiagnosticsScreen(diagnostics(base, null, null, listOf(main), null as NeuralEngine.Report?, 0, 0, emptyList(), true, null), 0, {}, {}, {}, {}, {}, {}) }
+        Frame { DiagnosticsScreen(diagnostics(base, null, null, listOf(main), null as NeuralEngine.Report?, 0, 0, emptyList(), true, null), 0, false, {}, {}, {}, {}, {}, {}, {}) }
     }
     @Test fun explorer() = paparazzi.snapshot("41_explorador") { Frame { TaskScreen("Explorador del sensor", "Lee todo lo que las cámaras publican y prueba cada resolución alta con una captura real.", false, "", null, "Empezar", {}, {}, {}, "Prueba profunda" to "También prueba los tipos de sesión del fabricante", false) } }
 

@@ -199,8 +199,9 @@ private fun Diagnostics(activity: CameraActivity, c: CameraController, go: (Page
     DisposableEffect(Unit) { clock.start(); onDispose { clock.stop() } }
     LaunchedEffect(Unit) { while (isActive) { health = withContext(Dispatchers.Default) { meter.read(true) }; failed = withContext(Dispatchers.IO) { c.queue.failed() }; frames = clock.report(); delay(1200) } }
     val groups = diagnostics(ui, health, frames, lenses, NeuralEngine.stored(activity), jobs.size, failed, c.engine.planLog, c.engine.motion.available, c.engine.focusMs.median, c.videoLog)
+    val set by c.settings.settings.collectAsStateWithLifecycle()
     DiagnosticsScreen(
-        groups, failed, { go(Page.EXPLORER) }, { go(Page.BENCH) },
+        groups, failed, set.rawSample, { on -> c.settings.update { it.copy(rawSample = on) } }, { go(Page.EXPLORER) }, { go(Page.BENCH) },
         onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + (c.explorer.lastReport?.let { "\n\n$it" } ?: "")) },
         onRetry = { c.queue.retryFailed() }, onDiscard = { c.queue.discardFailed() }, onBack = onBack,
     )

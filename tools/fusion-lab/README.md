@@ -4,10 +4,10 @@ El motor de la cámara (`apps/camera/src/main/cpp/fusion`) no depende de Android
 
 | Archivo | Para qué |
 |---|---|
-| `run.sh` | Compila y corre las 62 pruebas automáticas. `SAN=1` agrega ASan+UBSan, `TSAN=1` ThreadSanitizer |
+| `run.sh` | Compila y corre las 63 pruebas automáticas. `SAN=1` agrega ASan+UBSan, `TSAN=1` ThreadSanitizer |
 | `simulate.py` | Convierte una foto en una ráfaga RAW con verdad conocida: lente, pulso, Bayer, 10 bits, ruido, exposiciones |
 | `fusion_cli.cpp` | Revela una ráfaga simulada con cualquier ajuste |
-| `replay.cpp` | Vuelve a revelar una ráfaga guardada por la app en el teléfono (`.raw` + `.json`), con los mismos parámetros o cambiándolos |
+| `replay.cpp` | Vuelve a revelar una ráfaga del teléfono (`.raw` + `.json`: el zip de *Guardar muestras RAW*, descomprimido), con los mismos parámetros o cambiándolos |
 | `score.py` | PSNR, SSIM, GMSD y detalle contra la verdad (alineando primero: el motor elige su cuadro de referencia) |
 | `merge_dump.cpp` | Vuelca la foto fusionada, antes del detalle: la entrada de la red |
 | `lrnet/make_pairs.py` | Pares de entrenamiento: lo que entrega este motor → la escena limpia |

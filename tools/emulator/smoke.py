@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 APK, OUT = sys.argv[1], sys.argv[2]
 PKG = 'dev.absolutelr.camera'
 DIR = '/sdcard/DCIM/LR Camera'
+SAMPLES = '/sdcard/Download/LR Camera'
 ADB = os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
 os.makedirs(OUT, exist_ok=True)
 notes, problems, shots, blind = [], [], [0], [0]
@@ -219,6 +220,18 @@ if tap('Ajustes', wait=1.5):
         screen('diagnostico')
         task('Explorar sensor', 'explorador', 100)
         task('Medir todo', 'banco', 240)
+        # a piece of the RAW burst for studying a photo on a computer
+        sw = [n for n in nodes() if n.get('checkable') == 'true']
+        if not sw: bad('Diagnóstico: no está el interruptor de las muestras RAW'); screen('falta_muestras')
+        else:
+            x, y, _b = centre(sw[0]); sh(f'input tap {x} {y}'); time.sleep(1); screen('diagnostico_muestras')
+            for _ in range(4):
+                sh('input keyevent 4'); time.sleep(1.5)
+                if find('Disparar'): break
+            shoot('muestra', 180); time.sleep(3); screen('muestra_aviso')
+            zips = [l for l in sh(f'ls -1 "{SAMPLES}" 2>/dev/null').split('\n') if l.endswith('.zip')]
+            note('Muestras RAW: ' + (', '.join(zips) or 'ninguna'))
+            if not zips: bad('la muestra RAW no se guardó')
 
 # ------------------------------------------------------------------------------------------------ interruptions and random touches
 sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(4)
@@ -242,6 +255,7 @@ open(os.path.join(OUT, 'avisos_app.txt'), 'w').write('\n'.join(mine))
 note(f'Avisos de la app en el registro: {len(mine)}. Pantallas que no se pudieron leer: {blind[0]}')
 note('Archivos guardados:\n' + sh(f'ls -l "{DIR}"'))
 adb('pull', DIR, os.path.join(OUT, 'fotos'), timeout=300)
+adb('pull', SAMPLES, os.path.join(OUT, 'muestras'), timeout=120)
 adb('pull', f'/data/data/{PKG}/files', os.path.join(OUT, 'interno'), timeout=120)
 adb('pull', '/data/local/tmp/raf', os.path.join(OUT, 'rafagas'), timeout=300)
 open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\nPROBLEMAS: {len(problems)}\n' + '\n'.join(problems) + '\n')

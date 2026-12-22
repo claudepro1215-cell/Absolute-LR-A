@@ -118,3 +118,6 @@ es más rápida. NNAPI no se usa: Android la marcó como obsoleta desde la versi
 - Tiempos de revelado, cuadros por segundo del visor, temperatura y memoria (*Diagnóstico → Medir todo*).
 - Si HyperOS entrega 50 o 200 MP nativos a una app común (*Diagnóstico → Explorar sensor*).
 - El ajuste fino de color y piel con la luz real de cada escena.
+
+Para las fotos que salgan peor que las de Xiaomi: *Diagnóstico → Guardar muestras RAW*, repetir la foto y mandar el zip
+que queda en Descargas › LR Camera. Trae los cuadros reales del sensor, y con ellos se ajusta el motor en la PC.

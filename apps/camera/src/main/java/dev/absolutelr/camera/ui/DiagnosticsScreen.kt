@@ -33,9 +33,8 @@ import dev.absolutelr.camera.diag.Perf
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrButton
 import dev.absolutelr.design.LrButtonStyle
-import dev.absolutelr.design.LrSettingRow
 import dev.absolutelr.design.LrShapes
-import dev.absolutelr.design.LrSwitch
+import dev.absolutelr.design.LrSwitchRow
 import dev.absolutelr.design.LrText
 import java.util.Locale
 
@@ -118,7 +117,9 @@ fun report(groups: List<DiagGroup>, head: String): String = buildString {
 }
 
 @Composable
-fun DiagnosticsScreen(groups: List<DiagGroup>, failed: Int, onExplorer: () -> Unit, onBench: () -> Unit, onShare: () -> Unit, onRetry: () -> Unit, onDiscard: () -> Unit, onBack: () -> Unit) {
+fun DiagnosticsScreen(
+    groups: List<DiagGroup>, failed: Int, sample: Boolean, onSample: (Boolean) -> Unit, onExplorer: () -> Unit, onBench: () -> Unit, onShare: () -> Unit, onRetry: () -> Unit, onDiscard: () -> Unit, onBack: () -> Unit,
+) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(Hole.Void)) {
         PageHeader("Diagnóstico", onBack)
@@ -128,6 +129,7 @@ fun DiagnosticsScreen(groups: List<DiagGroup>, failed: Int, onExplorer: () -> Un
                 LrButton("Explorar sensor", onExplorer, Modifier.weight(1f))
                 LrButton("Medir todo", onBench, Modifier.weight(1f))
             }
+            LrSwitchRow("Guardar muestras RAW", sample, onSample, detail = "Cada foto deja además, en Descargas › LR Camera, el centro de todos sus cuadros del sensor (unos 20 MB). Sirve para estudiar en una PC una foto que salió mal. Se apaga al cerrar la app")
             if (failed > 0) Panel {
                 LrText("$failed ${if (failed == 1) "foto no se pudo" else "fotos no se pudieron"} revelar. Su RAW está a salvo.", style = Lr.type.label)
                 Spacer(Modifier.height(8.dp))
@@ -160,7 +162,7 @@ fun TaskScreen(
         PageHeader(title, { if (!running) onBack() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             LrText(intro, style = Lr.type.label, color = Lr.colors.textSecondary)
-            if (option != null && !running) LrSettingRow(option.first, detail = option.second) { LrSwitch(optionOn, onOption) }
+            if (option != null && !running) LrSwitchRow(option.first, optionOn, onOption, detail = option.second)
             if (running) Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 ProgressHole({ null }, size = 120.dp)
                 Spacer(Modifier.height(10.dp))

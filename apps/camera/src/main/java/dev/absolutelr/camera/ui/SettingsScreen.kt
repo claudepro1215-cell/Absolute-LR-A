@@ -52,9 +52,8 @@ import dev.absolutelr.design.LrButton
 import dev.absolutelr.design.LrButtonStyle
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
-import dev.absolutelr.design.LrSettingRow
 import dev.absolutelr.design.LrShapes
-import dev.absolutelr.design.LrSwitch
+import dev.absolutelr.design.LrSwitchRow
 import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
 import java.util.Locale
@@ -131,7 +130,7 @@ private fun SectionRow(s: Section, detail: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Toggle(title: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) = LrSettingRow(title, detail = detail) { LrSwitch(on, onChange) }
+private fun Toggle(title: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) = LrSwitchRow(title, on, onChange, detail = detail)
 
 @Composable
 private fun Percent(title: String, detail: String?, v: Float, range: ClosedFloatingPointRange<Float>, neutral: Float, onChange: (Float) -> Unit) = SettingBlock("$title  ${(v * 100).roundToInt()} %", detail) {

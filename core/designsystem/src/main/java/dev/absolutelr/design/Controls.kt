@@ -48,6 +48,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,7 +58,17 @@ import androidx.compose.ui.unit.dp
 // ---------------------------------------------------------------- toggles
 
 @Composable
-fun LrSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun LrSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) =
+    SwitchFace(checked, modifier.semantics { toggleableState = ToggleableState(checked) }.lrPressable(role = Role.Switch) { onCheckedChange(!checked) })
+
+/** A setting that is on or off. The whole row responds: the switch alone is a small target for a thumb. */
+@Composable
+fun LrSwitchRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, detail: String? = null) = LrSettingRow(
+    title, modifier.semantics(mergeDescendants = true) { toggleableState = ToggleableState(checked) }.lrPressable(role = Role.Switch) { onCheckedChange(!checked) }, detail,
+) { SwitchFace(checked) }
+
+@Composable
+private fun SwitchFace(checked: Boolean, modifier: Modifier = Modifier) {
     val c = Lr.colors
     val track by animateColorAsState(if (checked) c.accent else c.surfaceRaised, LrMotion.quick(), label = "track")
     val knobX by animateDpAsState(if (checked) 20.dp else 2.dp, LrMotion.quick(), label = "knob")
@@ -64,8 +77,7 @@ fun LrSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mod
             .size(width = 44.dp, height = 26.dp)
             .clip(LrShapes.pill)
             .background(track)
-            .border(1.dp, if (checked) Color.Transparent else c.outline, LrShapes.pill)
-            .lrPressable(role = Role.Switch) { onCheckedChange(!checked) },
+            .border(1.dp, if (checked) Color.Transparent else c.outline, LrShapes.pill),
     ) {
         Box(
             Modifier
