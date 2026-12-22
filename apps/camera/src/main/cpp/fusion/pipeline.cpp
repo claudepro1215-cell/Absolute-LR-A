@@ -16,9 +16,10 @@ constexpr int kGainStep = 4;        // the gain map is 1/4 of the picture
 struct Geometry {
     int S, W, H;                    // scale and unrotated scaled size
     int rot, ow, oh, ox, oy;        // output size and crop offset
+    bool mirror;
     /** output pixel → scaled sensor pixel */
     void map(int X, int Y, int* sx, int* sy) const {
-        const int rx = X + ox, ry = Y + oy;
+        const int rx = (mirror ? ow - 1 - X : X) + ox, ry = Y + oy;
         switch (rot) {
             case 90: *sx = ry; *sy = H - 1 - rx; break;
             case 180: *sx = W - 1 - rx; *sy = H - 1 - ry; break;
@@ -38,6 +39,7 @@ Geometry geometryOf(const Burst& b, const Params& p) {
     g.ow = p.cropW > 0 ? std::min(p.cropW, RW) : RW;
     g.oh = p.cropH > 0 ? std::min(p.cropH, RH) : RH;
     g.ox = (RW - g.ow) / 2; g.oy = (RH - g.oh) / 2;
+    g.mirror = p.mirror;
     return g;
 }
 
@@ -179,11 +181,12 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
 
 using RowSink = std::function<void(const uint16_t* rgb, int y0, int rows)>;
 
-int run(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, const RowSink& rows, Plane* gainMap,
+int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<int>& faces, const RowSink& rows, Plane* gainMap,
         const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st) {
     const int n = b.count();
     if (n < 1) return -1;
     if (b.w < 128 || b.h < 128) return -2;
+    Params p = asked;
     Stats local;
     if (!st) st = &local;
     Pool& pool = Pool::get();
@@ -203,7 +206,8 @@ int run(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& 
     for (const Flow& f : flows) mv = std::max(mv, std::hypot(f.medianX, f.medianY));
     st->motionPx = mv;
     if (!tell(0.12f)) return -100;
-    const Guide g = buildGuide(b, s, flows, ref, p.ghost, st);
+    if (p.scale != 1) neural = nullptr;  // the network was trained on normal-size merges only
+    const Guide g = buildGuide(b, s, flows, ref, p.ghost, st, neural ? 0.60f : 0.90f);
     long long t2 = nowMs();
     st->msGuide = (int) (t2 - t1);
     if (!tell(0.24f)) return -100;
@@ -211,6 +215,8 @@ int run(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& 
     const Rgb low = lowScene(g, s, p);
     const Geometry geo = geometryOf(b, p);
     const Regions reg = findRegions(g, low, rm, geo.rot, faces.data(), nf, st);
+    if (p.look == kAuto) p.look = st->skinPct > 1.5f ? kNatural : kVivid;
+    st->look = p.look;
     const LookLut lut(p);
     const ToneMap tone = solveTone(g, low, rm, p, lut, faces.data(), nf, st);
     st->noiseRaw = 1000.f * std::sqrt(rm.noiseS * 0.18f + rm.noiseO);
@@ -240,7 +246,8 @@ int run(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& 
         for (int Y = 0; Y < pv.h; ++Y)
             for (int X = 0; X < pv.w; ++X) {
                 int sx, sy;
-                switch (geo.rot) { case 90: sx = Y; sy = lh - 1 - X; break; case 180: sx = lw - 1 - X; sy = lh - 1 - Y; break; case 270: sx = lw - 1 - Y; sy = X; break; default: sx = X; sy = Y; }
+                const int U = geo.mirror ? pv.w - 1 - X : X;
+                switch (geo.rot) { case 90: sx = Y; sy = lh - 1 - U; break; case 180: sx = lw - 1 - U; sy = lh - 1 - Y; break; case 270: sx = lw - 1 - Y; sy = U; break; default: sx = U; sy = Y; }
                 const float* c = &rgb[((size_t) sy * lw + sx) * 3];
                 uint8_t* o = &pv.rgba[((size_t) Y * pv.w + X) * 4];
                 for (int i = 0; i < 3; ++i) o[i] = (uint8_t) (clampf(c[i], 0.f, 1.f) * 255.f + 0.5f);
@@ -342,7 +349,7 @@ int run(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& 
                         nin[3 * i] = t.r.d[i] * gn; nin[3 * i + 1] = t.g.d[i] * gn; nin[3 * i + 2] = t.b.d[i] * gn; nsig[i] = t.sigma.d[i] * gn;
                     }
                 });
-                if (neural->run(nin.data(), nsig.data(), w, h)) {
+                if (neural->run(nin.data(), nsig.data(), w, h, s.wb[0], s.wb[3])) {
                     const float ig = 1.f / gn;
                     pool.ranges(h, 32, [&](int y0, int y1) {
                         for (size_t i = (size_t) y0 * w; i < (size_t) y1 * w; ++i) { t.r.d[i] = nin[3 * i] * ig; t.g.d[i] = nin[3 * i + 1] * ig; t.b.d[i] = nin[3 * i + 2] * ig; }
@@ -352,6 +359,7 @@ int run(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& 
                 }
             }
             st->msNeural += (int) (nowMs() - nt);
+            st->neural = true;
             pool.run(jobs, [&](int j, int id) {
                 if (cancelled) return;
                 Scratch& q = *sc[(size_t) id];
@@ -388,8 +396,6 @@ int develop(Burst& b, const SensorMeta& s, const Params& p, const std::vector<in
     const int r = run(b, s, p, faces, [&](const uint16_t* rgb, int y0, int rows) { jpg.encodeRows(rgb, (size_t) g.ow * 3, y0, rows); },
                       p.ultraHdr ? &gain : nullptr, progress, preview, neural, st);
     if (r != 0) { Pool::get().setLimit(0); return r; }
-    b.frames.clear();
-    b.frames.shrink_to_fit();
     // ---- Ultra HDR: only when the scene really had highlights above SDR white
     std::unique_ptr<JpegWriter> gj;
     GainMapMeta gm;

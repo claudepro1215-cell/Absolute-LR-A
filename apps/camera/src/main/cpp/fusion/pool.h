@@ -7,6 +7,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdlib>
+#include <exception>
 #include <functional>
 #include <mutex>
 #include <thread>
@@ -34,13 +35,14 @@ public:
         }
         {
             std::lock_guard<std::mutex> l(m_);
-            fn_ = &f; total_ = n; next_.store(0); active_ = std::min(lim, size()) - 1; pending_ = active_; ++gen_;
+            fn_ = &f; total_ = n; error_ = nullptr; next_.store(0); active_ = std::min(lim, size()) - 1; pending_ = active_; ++gen_;
         }
         cv_.notify_all();
         work(0);
         std::unique_lock<std::mutex> l(m_);
         done_.wait(l, [&] { return pending_ == 0; });
         fn_ = nullptr;
+        if (error_) { const std::exception_ptr e = error_; error_ = nullptr; std::rethrow_exception(e); }  // e.g. out of memory
     }
 
     /** Splits [0, n) into chunks and runs f(begin, end). */
@@ -66,7 +68,13 @@ private:
         for (;;) {
             const int i = next_.fetch_add(1);
             if (i >= total_) return;
-            (*fn_)(i, id);
+            try {
+                (*fn_)(i, id);
+            } catch (...) {
+                std::lock_guard<std::mutex> l(m_);
+                if (!error_) error_ = std::current_exception();
+                next_.store(total_);  // nobody starts another job
+            }
         }
     }
     void loop(int id) {
@@ -91,6 +99,7 @@ private:
     std::mutex m_, runMutex_;
     std::condition_variable cv_, done_;
     const std::function<void(int, int)>* fn_ = nullptr;
+    std::exception_ptr error_;
     std::atomic<int> next_{0}, limit_{1};
     int total_ = 0, active_ = 0, pending_ = 0;
     uint64_t gen_ = 0;

@@ -1,0 +1,178 @@
+package dev.absolutelr.camera.capture
+
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
+/** What the user asked for. Each kind has its own capture strategy and its own development. */
+enum class ShotKind(val label: String) {
+    AUTO("Auto"), NIGHT("Noche"), HDR("HDR"), DETAIL("Detalle"), SUPER("50 MP multicuadro"), PRO("Pro"), LIVE("Live")
+}
+
+/** What the camera and the phone's sensors say at the moment of the shot. */
+data class SceneReading(
+    val iso: Int,
+    val exposureNs: Long,
+    /** Gain that the camera adds after RAW (1 = none). The brightness on screen includes it. */
+    val boost: Float = 1f,
+    /** Fraction of saturated samples in the last RAW frame. */
+    val clipped: Float = 0f,
+    /** Rotation speed of the hand, rad/s (RMS of the last instants). */
+    val shake: Float = 0.015f,
+    val faces: Int = 0,
+) {
+    /** ISO·seconds that auto-exposure wanted: grows as the scene gets darker. */
+    val need: Double get() = iso * (exposureNs / 1e9) * boost
+}
+
+data class SensorLimits(
+    val isoMin: Int,
+    val isoMax: Int,
+    val exposureMinNs: Long,
+    val exposureMaxNs: Long,
+    /** Shortest time between RAW frames. */
+    val frameNs: Long,
+    /** Focal length in RAW pixels: turns rotation into blur. */
+    val focalPx: Float,
+    val stabilized: Boolean,
+)
+
+/** One exposure to request. [ev] is relative to the nominal exposure of the shot. */
+data class Exposure(val iso: Int, val exposureNs: Long, val ev: Float) {
+    val isNominal: Boolean get() = ev in 0.95f..1.05f
+}
+
+data class ShotPlan(
+    val kind: ShotKind,
+    /** Frames taken from the ring of recent RAW, i.e. exposed before the finger touched the screen. */
+    val fromRing: Int,
+    /** Frames to capture now. */
+    val fresh: List<Exposure>,
+    /** Nominal exposure of the shot (ISO·s) and gain that brings it to the brightness on screen. */
+    val nominal: Double,
+    val gain: Float,
+    /** Output scale of the engine: 2 = multi-frame super-resolution. */
+    val scale: Int = 1,
+    /** Short explanation shown in the history: why these frames. */
+    val strategy: String,
+) {
+    val frames: Int get() = fromRing + fresh.size
+    val captureNs: Long get() = fresh.sumOf { it.exposureNs }
+}
+
+/**
+ * Decides which frames make up a photo. Pure arithmetic, no Android: every rule here is covered by ShotPlannerTest.
+ *
+ * Principles:
+ *  - in good light the photo is the moment of the touch: frames come from the ring;
+ *  - highlights are protected with shorter frames only when something is really burnt;
+ *  - in the dark the exposure is as long as the hand allows, never longer: blur cannot be fixed later.
+ */
+object ShotPlanner {
+    /** Movement tolerated inside one exposure, in RAW pixels. */
+    private const val BLUR_PX = 1.3f
+    /** Share of the shake that an optical stabiliser leaves. Conservative: published figures are better. */
+    private const val OIS_LEFT = 0.35f
+
+    fun plan(
+        kind: ShotKind, scene: SceneReading, lim: SensorLimits, ringReady: Int, maxFrames: Int, brackets: Boolean = true,
+        nightSeconds: Int = 4, zoom: Float = 1f,
+    ): ShotPlan {
+        val cap = max(1, maxFrames)
+        val need = max(scene.need, 1e-6)
+        // zoomed pictures are enlarged from fewer pixels: use the movement between frames instead of interpolation
+        val scale = if (kind == ShotKind.SUPER || (zoom >= 1.7f && kind != ShotKind.PRO)) 2 else 1
+        return when (kind) {
+            ShotKind.NIGHT -> dark(kind, scene, lim, need, min(cap, 15), nightSeconds.toDouble(), 0.5, brackets, scale)
+            ShotKind.PRO -> pro(scene, lim, ringReady, cap)
+            else -> {
+                if (kind == ShotKind.AUTO && need > DARK) return dark(kind, scene, lim, need, min(cap, 12), 1.3, 1.0 / 12, brackets, scale)
+                val total = when (kind) {
+                    ShotKind.DETAIL -> 13
+                    ShotKind.SUPER -> 14
+                    ShotKind.HDR -> 7
+                    ShotKind.LIVE -> 6
+                    else -> if (need > DIM) 10 else 7
+                }.coerceAtMost(cap)
+                val short = if (brackets && kind != ShotKind.LIVE) shorts(kind, scene, lim, total) else emptyList()
+                val same = (total - short.size).coerceAtLeast(1)
+                val ring = min(ringReady, same)
+                val base = Exposure(scene.iso, scene.exposureNs, 1f)
+                val fresh = List(same - ring) { base } + short
+                ShotPlan(kind, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, scale, describe(kind, ring, fresh, scale))
+            }
+        }
+    }
+
+    /** ISO·s above which a normal photo behaves like a night photo / uses more frames. */
+    const val DARK = 42.0
+    const val DIM = 6.0
+
+    /** Longest exposure that keeps this hand's blur below [BLUR_PX]. */
+    fun handLimitNs(scene: SceneReading, lim: SensorLimits): Long {
+        val speed = scene.shake.coerceAtLeast(0.0006f) * lim.focalPx * (if (lim.stabilized) OIS_LEFT else 1f)
+        return (BLUR_PX / speed * 1e9).toLong()
+    }
+
+    private fun shorts(kind: ShotKind, scene: SceneReading, lim: SensorLimits, total: Int): List<Exposure> {
+        val evs = when {
+            kind == ShotKind.HDR -> if (scene.clipped > 0.02f) listOf(-2f, -2f, -4f) else listOf(-2f, -3f)
+            scene.clipped > 0.03f -> listOf(-2f, -3.5f)
+            scene.clipped > 0.0008f -> listOf(-2f)
+            else -> emptyList()
+        }
+        return evs.take((total - 2).coerceAtLeast(0)).map { shorter(scene.iso, scene.exposureNs, it, lim) }.filter { it.ev < 0.6f }
+    }
+
+    /** Lowers the exposure by [ev] stops: time first (less blur too), then ISO. */
+    fun shorter(iso: Int, exposureNs: Long, ev: Float, lim: SensorLimits): Exposure {
+        val want = iso * (exposureNs / 1e9) * 2.0.pow(ev.toDouble())
+        val t = (exposureNs * 2.0.pow(ev.toDouble())).roundToLong().coerceIn(max(lim.exposureMinNs, 60_000L), lim.exposureMaxNs)
+        val i = (want / (t / 1e9)).roundToInt().coerceIn(lim.isoMin, lim.isoMax)
+        return Exposure(i, t, (i * (t / 1e9) / (iso * (exposureNs / 1e9))).toFloat())
+    }
+
+    private fun dark(
+        kind: ShotKind, scene: SceneReading, lim: SensorLimits, need: Double, maxFrames: Int, seconds: Double, longest: Double, brackets: Boolean, scale: Int,
+    ): ShotPlan {
+        val tripod = scene.shake < 0.0018f && kind == ShotKind.NIGHT
+        val hand = handLimitNs(scene, lim)
+        val top = if (tripod) 1_000_000_000L else (longest * 1e9).toLong()
+        val t = hand.coerceAtMost(top).coerceIn(min(33_000_000L, lim.exposureMaxNs), lim.exposureMaxNs)
+        // a base-ISO exposure is as clean as it gets: no need to go longer than that
+        val enough = (need / lim.isoMin * 1e9).roundToLong()
+        val exp = min(t, max(enough, lim.exposureMinNs))
+        val iso = (need / (exp / 1e9)).roundToInt().coerceIn(lim.isoMin, lim.isoMax)
+        val each = max(exp, lim.frameNs) / 1e9
+        val n = ceil(seconds / each).toInt().coerceIn(min(4, maxFrames), maxFrames)
+        val short = if (brackets && scene.clipped > 0.0004f && n > 4) listOf(shorter(iso, exp, -3f, lim), shorter(iso, exp, -3f, lim)).filter { it.ev < 0.6f } else emptyList()
+        val fresh = List(n - short.size) { Exposure(iso, exp, 1f) } + short
+        val nominal = iso * (exp / 1e9)
+        val note = "${fresh.size} cuadros de ${label(exp)} a ISO $iso" + (if (tripod) ", teléfono apoyado" else ", según el pulso") + (if (short.isNotEmpty()) ", ${short.size} cortos para las luces" else "")
+        return ShotPlan(kind, 0, fresh, nominal, (need / nominal).toFloat().coerceIn(0.25f, 32f), scale, note + if (scale == 2) ", superresolución multicuadro" else "")
+    }
+
+    /** Manual exposure is respected to the letter; more than one frame only when it costs no time. */
+    private fun pro(scene: SceneReading, lim: SensorLimits, ringReady: Int, cap: Int): ShotPlan {
+        val n = if (scene.exposureNs <= 40_000_000L) min(5, cap) else if (scene.exposureNs <= 130_000_000L) min(3, cap) else 1
+        val ring = min(ringReady, n)
+        val fresh = List(n - ring) { Exposure(scene.iso, scene.exposureNs, 1f) }
+        return ShotPlan(ShotKind.PRO, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, 1, if (n > 1) "$n cuadros con la misma exposición" else "Una sola toma")
+    }
+
+    private fun describe(kind: ShotKind, ring: Int, fresh: List<Exposure>, scale: Int): String {
+        val same = fresh.count { it.isNominal }
+        val short = fresh.size - same
+        return buildList {
+            if (ring > 0) add("$ring cuadros del instante del toque")
+            if (same > 0) add("$same cuadros más")
+            if (short > 0) add("$short más cortos para recuperar las luces")
+            if (scale == 2) add("superresolución multicuadro")
+        }.joinToString(", ").ifEmpty { kind.label }
+    }
+
+    fun label(ns: Long): String = if (ns >= 300_000_000L) String.format(java.util.Locale.ROOT, "%.1f s", ns / 1e9) else "1/${(1e9 / ns).roundToInt()} s"
+}

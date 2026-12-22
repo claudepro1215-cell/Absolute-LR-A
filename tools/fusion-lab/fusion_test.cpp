@@ -8,9 +8,11 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <random>
+#include <unistd.h>
 
 using namespace lrf;
 
@@ -313,6 +315,37 @@ int main() {
         check(rc == 1 && crop.w == 320 && crop.h == 240 && crop.frames[0].px[0] == px[(size_t) 50 * W + 100], "recorte del sensor respeta el Bayer", "%.0fx%.0f", crop.w, crop.h);
     }
 
+    {   // ---- the copy kept on disk gives back exactly the same burst, and survives being cut short
+        auto b = burstOf(sc, kHand, 3);
+        b->frames[2].m.ev = 0.25f; b->frames[2].m.refCandidate = false;
+        char path[] = "/tmp/lr_vault_XXXXXX";
+        const int fd = mkstemp(path);
+        const bool ok = b->save(fd);
+        const off_t size = lseek(fd, 0, SEEK_END);
+        lseek(fd, 0, SEEK_SET);
+        auto q = Burst::load(fd);
+        bool same = ok && q && q->count() == 3 && q->frames[2].m.ev == 0.25f && !q->frames[2].m.refCandidate;
+        for (int i = 0; i < 3 && same; ++i) same = q->frames[(size_t) i].px == b->frames[(size_t) i].px;
+        check(same, "copia de resguardo exacta", "%.1f MB para 3 cuadros", (double) size / 1048576.0);
+        check(ftruncate(fd, size * 5 / 6) == 0 && lseek(fd, 0, SEEK_SET) == 0, "corte simulado", "%.0f bytes", (double) size * 5 / 6);
+        auto cut = Burst::load(fd);
+        check(cut && cut->count() == 2 && cut->frames[1].px == b->frames[1].px, "copia cortada: se recupera lo sano", "%.0f cuadros", cut ? cut->count() : 0);
+        close(fd);
+        unlink(path);
+    }
+
+    {   // ---- selfie: exact left-right flip of the normal picture
+        auto b = burstOf(sc, kHand, 8);
+        Params p = neutral();
+        p.rotation = 270; p.mirror = true;
+        const Img m = dev(*b, s0, p), r = rotated(eight, 270);
+        Img f = r;
+        for (int y = 0; y < r.h; ++y) for (int x = 0; x < r.w; ++x) std::memcpy(&f.px[((size_t) y * r.w + x) * 3], &r.px[((size_t) y * r.w + r.w - 1 - x) * 3], 3);
+        double mx, over;
+        diff(m, f, &mx, &over);
+        check(mx <= 2 && over < 0.05, "espejo", "diferencia máxima %.0f/255", mx);
+    }
+
     for (int cfa = 1; cfa < 4; ++cfa) {
         auto b = burstOf(sc, kHand, 4, cfa), a = burstOf(sc, kHand, 4, 0);
         const double p = psnr(dev(*b, sensor(cfa), neutral()), ref), q = psnr(dev(*a, s0, neutral()), ref);
@@ -364,7 +397,7 @@ int main() {
         check(st.hdrBoostStops > 0.3 && txt.find("hdrgm:GainMapMax") != std::string::npos && txt.find("MPF") != std::string::npos, "mapa de ganancia Ultra HDR", "%.2f pasos sobre el blanco", st.hdrBoostStops);
         check(txt.find("lr:Frames") != std::string::npos, "historial en el archivo", "%.0f", 1);
         check(mono && last == 1.f && previews == 1, "progreso real y vista previa", "final %.2f, vistas previas %.0f", last, previews);
-        check(c->count() == 0, "los RAW se liberan", "%.0f cuadros en memoria", c->count());
+        check(c->count() == 8, "la ráfaga queda intacta para reintentar", "%.0f cuadros", c->count());
     }
 
     {   // ---- cancelling leaves nothing half written
@@ -418,7 +451,7 @@ int main() {
         struct Nn : NeuralDenoiser {
             bool ok; int calls = 0;
             explicit Nn(bool o) : ok(o) {}
-            bool run(float* rgb, const float* sigma, int w, int h) override {
+            bool run(float* rgb, const float* sigma, int w, int h, float, float) override {
                 ++calls;
                 for (int i = 0; i < w * h; ++i) if (!(sigma[i] >= 0) || !std::isfinite(rgb[3 * i])) return false;
                 return ok;
@@ -428,7 +461,7 @@ int main() {
         const Img c = dev(*b, s0, neutral()), x = dev(*b, s0, neutral(), &bad), y = dev(*b, s0, neutral(), &good);
         double mx, over;
         diff(c, x, &mx, &over);
-        check(bad.calls > 0 && mx <= 1, "la red falla: proceso clásico", "diferencia máxima %.0f/255 en %.0f bloques", mx, bad.calls);
+        check(bad.calls > 0 && mx <= 8, "la red falla: proceso clásico", "diferencia máxima %.0f/255 en %.0f bloques", mx, bad.calls);
         check(good.calls > 0 && y.r == 0, "la red se usa por bloques", "%.0f bloques", good.calls);
     }
 

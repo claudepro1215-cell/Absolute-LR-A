@@ -70,12 +70,14 @@ struct SensorMeta {
     std::vector<float> lsc;                  // lscW·lscH·4 gains, interleaved R, Ge, Go, B, over the full array
 };
 
-enum Look : int { kNatural = 0, kVivid = 1, kDynamic = 2, kCustom = 3, kNeutral = 4 /* fidelity tests */ };
+enum Look : int { kNatural = 0, kVivid = 1, kDynamic = 2, kCustom = 3, kNeutral = 4 /* fidelity tests */,
+                  kAuto = 5 /* chosen after looking at the scene: people → Natural, landscape and vegetation → Vivid */ };
 
 struct Params {
     int scale = 1;              // 1, or 2 = multi-frame super-resolution
     int rotation = 0;           // clockwise degrees applied to the picture
     int cropW = 0, cropH = 0;   // centred crop of the rotated output (0 = none)
+    bool mirror = false;        // flip left-right (selfies)
     // exposure
     float exposureGain = 1.f;   // brings the nominal exposure to the brightness auto-exposure wanted
     float keyTarget = 0.18f;    // fallback target for the scene key (log-average); 0 = no automatic exposure
@@ -106,6 +108,8 @@ struct Stats {
     float noiseRaw = 0, noiseMerged = 0;  // σ at mid-grey, in 1/1000 of full scale
     float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
     float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
+    int look = kVivid;          // the look really used (resolves kAuto)
+    bool neural = false;        // the learned denoiser processed the picture
     float hdrBoostStops = 0;
     int msAlign = 0, msGuide = 0, msAnalyse = 0, msTiles = 0, msNeural = 0, msTotal = 0;
     int outW = 0, outH = 0;
@@ -118,11 +122,12 @@ using Progress = std::function<bool(float)>;
 /** Receives the compressed file. Return false on error. */
 using Sink = std::function<bool(const uint8_t*, size_t)>;
 
-/** Optional learned denoiser for the merged picture (see neural/). Works on tiles of linear RGB. */
+/** Optional learned denoiser for the merged picture (see neural/). Replaces the classic detail stage on 1× output. */
 struct NeuralDenoiser {
     virtual ~NeuralDenoiser() = default;
-    /** rgb: interleaved linear RGB tile, sigma: per-pixel noise σ of the green channel. In place. */
-    virtual bool run(float* rgb, const float* sigma, int w, int h) = 0;
+    /** rgb: interleaved linear RGB tile, sigma: per-pixel noise σ of the green channel, wbR/wbB: white-balance gains
+     *  (they tell how much noisier red and blue are). In place. */
+    virtual bool run(float* rgb, const float* sigma, int w, int h, float wbR, float wbB) = 0;
 };
 
 // ------------------------------------------------------------------ burst
@@ -143,6 +148,11 @@ public:
     int srcW, srcH, cropX, cropY, w, h;
     struct Frame { std::vector<uint16_t> px; FrameMeta m; };
     std::vector<Frame> frames;
+
+    /** Crash-safe copy: 10 bits per sample when the data fits, with a checksum per frame. Returns false on I/O error. */
+    bool save(int fd) const;
+    /** Reads what save() wrote; frames that arrive incomplete are dropped. nullptr if nothing usable. */
+    static std::unique_ptr<Burst> load(int fd);
 };
 
 // ------------------------------------------------------------------ stages (exposed for tests)
@@ -169,7 +179,8 @@ struct Guide {
     Plane kA, kB, kC;           // merge-kernel precision matrix per quad (raw-pixel units)
     float maxLevel = 1.f;       // highest representable level (short exposures raise it)
 };
-Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float ghost, Stats* st);
+/** flat: σ (raw px) of the merge kernel where there is no texture. The learned denoiser prefers a tighter one. */
+Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float ghost, Stats* st, float flat = 0.90f);
 
 /** Merged tile in linear white-balanced camera RGB plus the noise σ of its green channel. */
 struct Tile {
@@ -222,7 +233,7 @@ struct Preview { int w = 0, h = 0; std::vector<uint8_t> rgba; };
  * Develops the burst into a JPEG (Display P3, optional Ultra HDR gain map).
  * faces: x0,y0,x1,y1 per face in raw pixels of the (cropped) frame.
  * preview (optional) receives a small rendering as soon as the scene is analysed.
- * Raw frames are released when done. Returns 0, or a negative error (−100 = cancelled).
+ * The burst is only read, so a failed attempt can be repeated. Returns 0, or a negative error (−100 = cancelled).
  */
 struct FileMeta {
     std::vector<uint8_t> exif;  // TIFF block built by the app

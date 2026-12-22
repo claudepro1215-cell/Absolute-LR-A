@@ -1,0 +1,66 @@
+package dev.absolutelr.camera.process
+
+import android.util.Base64
+import dev.absolutelr.camera.store.Look
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Everything needed to develop a shot apart from its pixels. It can be written to disk next to the RAW copy, so a photo
+ * survives a crash, a full memory or the phone running out of battery.
+ */
+class ShotSpec(
+    val id: String,
+    /** File name without extension. */
+    val name: String,
+    val title: String,
+    val takenMs: Long,
+    val sensor: SensorInfo,
+    val params: EngineParams,
+    val faces: IntArray,
+    val exif: ByteArray,
+    /** History attributes to embed; empty for Live photos, whose metadata must stay exactly as WhatsApp expects. */
+    val xmp: String,
+    val live: Boolean,
+    val ai: Boolean,
+    val strategy: String,
+    val extra: Map<String, String> = emptyMap(),
+) {
+    fun toJson(): String = JSONObject().apply {
+        put("v", 2); put("id", id); put("name", name); put("title", title); put("taken", takenMs)
+        put("sensor", floats(sensor.pack())); put("cfa", sensor.cfa)
+        sensor.lsc?.let { put("lsc", floats(it)); put("lscW", sensor.lscW); put("lscH", sensor.lscH) }
+        put("params", floats(params.pack())); put("faces", JSONArray(faces.toList()))
+        put("exif", Base64.encodeToString(exif, Base64.NO_WRAP)); put("xmp", xmp)
+        put("live", live); put("ai", ai); put("strategy", strategy); put("extra", JSONObject(extra))
+    }.toString()
+
+    companion object {
+        private fun floats(a: FloatArray) = a.joinToString(" ")
+        private fun String.floats() = if (isBlank()) FloatArray(0) else split(' ').map { it.toFloat() }.toFloatArray()
+
+        fun fromJson(text: String): ShotSpec? = runCatching {
+            val j = JSONObject(text)
+            if (j.getInt("v") != 2) return null
+            val s = j.getString("sensor").floats()
+            val p = j.getString("params").floats()
+            val sensor = SensorInfo(
+                cfa = j.getInt("cfa"), black = s.copyOfRange(0, 4), white = s[4], wb = s.copyOfRange(5, 9), ccm = s.copyOfRange(9, 18),
+                lsc = if (j.has("lsc")) j.getString("lsc").floats() else null, lscW = j.optInt("lscW"), lscH = j.optInt("lscH"),
+            )
+            val params = EngineParams(
+                scale = p[0].toInt(), rotation = p[1].toInt(), cropW = p[2].toInt(), cropH = p[3].toInt(), mirror = p[4] > 0.5f, exposureGain = p[5],
+                keyTarget = p[6], previewKey = p[7], evComp = p[8], hdr = p[9], denoise = p[10], sharpen = p[11], clarity = p[12], ghost = p[13],
+                look = Look.entries.firstOrNull { it.native == p[14].toInt() } ?: Look.VIVID, saturation = p[15], contrast = p[16], temperature = p[17], tint = p[18],
+                regions = p[19] > 0.5f, jpegQuality = p[20].toInt(), chroma444 = p[21] > 0.5f, ultraHdr = p[22] > 0.5f, threads = p[23].toInt(),
+            )
+            val f = j.getJSONArray("faces")
+            val e = j.getJSONObject("extra")
+            ShotSpec(
+                j.getString("id"), j.getString("name"), j.getString("title"), j.getLong("taken"), sensor, params, IntArray(f.length()) { f.getInt(it) },
+                Base64.decode(j.getString("exif"), Base64.NO_WRAP), j.getString("xmp"), j.getBoolean("live"), j.getBoolean("ai"), j.getString("strategy"),
+                e.keys().asSequence().associateWith { e.getString(it) },
+            )
+        }.getOrNull()
+    }
+}

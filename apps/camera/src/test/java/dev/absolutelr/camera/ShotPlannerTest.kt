@@ -1,0 +1,117 @@
+package dev.absolutelr.camera
+
+import dev.absolutelr.camera.capture.Exposure
+import dev.absolutelr.camera.capture.SceneReading
+import dev.absolutelr.camera.capture.SensorLimits
+import dev.absolutelr.camera.capture.ShotKind
+import dev.absolutelr.camera.capture.ShotPlanner
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ShotPlannerTest {
+    private val lim = SensorLimits(isoMin = 50, isoMax = 12800, exposureMinNs = 20_000, exposureMaxNs = 16_000_000_000, frameNs = 33_333_333, focalPx = 2900f, stabilized = true)
+    private val sun = SceneReading(iso = 50, exposureNs = 800_000)
+    private val room = SceneReading(iso = 400, exposureNs = 20_000_000)
+    private val street = SceneReading(iso = 6400, exposureNs = 33_000_000, shake = 0.02f)
+
+    private fun plan(kind: ShotKind, s: SceneReading, ring: Int = 6, max: Int = 15, zoom: Float = 1f, seconds: Int = 4) =
+        ShotPlanner.plan(kind, s, lim, ring, max, true, seconds, zoom)
+
+    @Test fun daylightUsesTheInstantOfTheTouch() {
+        val p = plan(ShotKind.AUTO, sun)
+        assertEquals(6, p.fromRing)
+        assertTrue("casi todo sale del anillo", p.fresh.size <= 1)
+        assertEquals(1f, p.gain, 1e-4f)
+    }
+
+    @Test fun withoutRingTheSameFramesAreCaptured() {
+        val p = plan(ShotKind.AUTO, sun, ring = 0)
+        assertEquals(0, p.fromRing)
+        assertEquals(7, p.fresh.size)
+        assertTrue(p.fresh.all { it.isNominal && it.iso == sun.iso && it.exposureNs == sun.exposureNs })
+    }
+
+    @Test fun shortFramesOnlyWhenSomethingIsBurnt() {
+        assertTrue(plan(ShotKind.AUTO, sun).fresh.all { it.isNominal })
+        val burnt = plan(ShotKind.AUTO, sun.copy(clipped = 0.05f))
+        assertEquals(2, burnt.fresh.count { it.ev < 0.5f })
+        assertEquals("el total no crece", 7, burnt.frames)
+    }
+
+    @Test fun hdrAlwaysBrackets() {
+        val p = plan(ShotKind.HDR, room)
+        assertTrue(p.fresh.count { it.ev < 0.5f } >= 2)
+        assertTrue(p.fromRing >= 3)
+    }
+
+    @Test fun liveNeverStealsFramesFromTheClip() {
+        assertTrue(plan(ShotKind.LIVE, sun.copy(clipped = 0.2f)).fresh.isEmpty())
+    }
+
+    @Test fun ispGainIsNotForgotten() {
+        // The camera under-exposes RAW and adds ×4 later: ignoring it is what made photos dark.
+        val p = plan(ShotKind.AUTO, room.copy(iso = 100, boost = 4f))
+        assertEquals(4f, p.gain, 1e-3f)
+    }
+
+    @Test fun darkSceneBecomesNightAndKeepsBrightness() {
+        val p = plan(ShotKind.AUTO, street)
+        assertEquals(0, p.fromRing)
+        val e = p.fresh.first()
+        assertEquals("ISO·s × ganancia = lo que pidió la exposición automática", street.need, e.iso * (e.exposureNs / 1e9) * p.gain, street.need * 0.02)
+        assertTrue("nunca más de 1/12 s en Auto", e.exposureNs <= 84_000_000)
+        assertTrue(p.frames <= 12)
+    }
+
+    @Test fun exposureFollowsTheHand() {
+        val steady = plan(ShotKind.NIGHT, street.copy(shake = 0.008f)).fresh.first().exposureNs
+        val shaky = plan(ShotKind.NIGHT, street.copy(shake = 0.06f)).fresh.first().exposureNs
+        assertTrue("pulso firme → más tiempo", steady > shaky)
+        val blur = 0.008f * lim.focalPx * 0.35f * steady / 1e9
+        assertTrue("borroneo $blur px", blur <= 1.35)
+    }
+
+    @Test fun tripodNightUsesLongFramesAtLowIso() {
+        val p = plan(ShotKind.NIGHT, street.copy(shake = 0.0008f), seconds = 6)
+        assertTrue(p.fresh.first().exposureNs >= 500_000_000)
+        assertTrue(p.fresh.first().iso < street.iso / 8)
+        assertTrue(p.captureNs <= 7_500_000_000)
+    }
+
+    @Test fun nightInDaylightDoesNotOverexpose() {
+        val p = plan(ShotKind.NIGHT, sun)
+        val e = p.fresh.first()
+        assertTrue(e.iso * (e.exposureNs / 1e9) <= sun.need * 1.05)
+    }
+
+    @Test fun framesRespectTheMemoryLimit() {
+        for (k in ShotKind.entries) for (m in listOf(1, 2, 3, 5)) for (s in listOf(sun, room, street)) {
+            val p = plan(k, s.copy(clipped = 0.1f), max = m)
+            assertTrue("$k con tope $m pidió ${p.frames}", p.frames in 1..maxOf(m, 1))
+            assertTrue("siempre hay un cuadro nominal", p.fromRing > 0 || p.fresh.any { it.isNominal })
+        }
+    }
+
+    @Test fun superResolutionAndZoom() {
+        assertEquals(2, plan(ShotKind.SUPER, sun).scale)
+        assertEquals(2, plan(ShotKind.AUTO, sun, zoom = 2f).scale)
+        assertEquals(1, plan(ShotKind.AUTO, sun, zoom = 1f).scale)
+        assertEquals("Pro no agranda", 1, plan(ShotKind.PRO, sun, zoom = 3f).scale)
+    }
+
+    @Test fun proKeepsTheExactExposure() {
+        val manual = SceneReading(iso = 800, exposureNs = 500_000_000)
+        val p = plan(ShotKind.PRO, manual, ring = 0)
+        assertEquals(listOf(Exposure(800, 500_000_000, 1f)), p.fresh)
+    }
+
+    @Test fun shorterReducesTimeFirst() {
+        val e = ShotPlanner.shorter(800, 20_000_000, -2f, lim)
+        assertEquals(5_000_000, e.exposureNs)
+        assertEquals(800, e.iso)
+        assertEquals(0.25f, e.ev, 0.01f)
+        val floor = ShotPlanner.shorter(800, 80_000, -2f, lim)
+        assertTrue("sin tiempo para bajar, baja el ISO", floor.iso < 800)
+    }
+}

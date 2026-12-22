@@ -129,7 +129,7 @@ void box3(const Plane& s, Plane* o) {
 
 // ======================================================================= half-resolution guide
 
-Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float ghost, Stats* st) {
+Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float ghost, Stats* st, float flat) {
     const int gw = b.w / 2, gh = b.h / 2, n = b.count();
     const Cfa cfa(s.cfa);
     const FrameMeta& rm = b.frames[(size_t) ref].m;
@@ -342,7 +342,7 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
         }
     });
     Plane bxx, bxy, byy;
-    const float kFlat = LRF_KNOB("KFLAT", 0.90f), kDetail = LRF_KNOB("KDET", 0.38f), kAlong = LRF_KNOB("KALONG", 0.72f);
+    const float kFlat = flat, kDetail = LRF_KNOB("KDET", 0.38f), kAlong = LRF_KNOB("KALONG", 0.72f);
     const float dLo = LRF_KNOB("DLO", 0.7f), dHi = LRF_KNOB("DHI", 5.7f);
     box3(jxx, &bxx); box3(jxy, &bxy); box3(jyy, &byy);
     g.kA = Plane(gw, gh); g.kB = Plane(gw, gh); g.kC = Plane(gw, gh);
