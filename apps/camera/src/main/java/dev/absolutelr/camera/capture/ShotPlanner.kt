@@ -71,6 +71,8 @@ data class ShotPlan(
  * Principles:
  *  - in good light the photo is the moment of the touch: frames come from the ring;
  *  - highlights are protected with shorter frames only when something is really burnt;
+ *  - with little light there is always one shorter frame: comparing it with the others tells the real black of the sensor,
+ *    and an error of one unit there turns the shadows of a night photo purple or green;
  *  - in the dark the exposure is as long as the hand allows, never longer: blur cannot be fixed later.
  */
 object ShotPlanner {
@@ -88,26 +90,31 @@ object ShotPlanner {
         // zoomed pictures are enlarged from fewer pixels: use the movement between frames instead of interpolation
         val scale = if (kind == ShotKind.SUPER || (zoom >= 1.7f && kind != ShotKind.PRO)) 2 else 1
         return when (kind) {
-            ShotKind.NIGHT -> dark(kind, scene, lim, need, min(cap, 15), nightSeconds.toDouble(), 0.5, brackets, scale)
+            ShotKind.NIGHT -> dark(kind, scene, lim, need, min(cap, 16), nightSeconds.toDouble(), 0.5, brackets, scale)
             ShotKind.PRO -> pro(scene, lim, ringReady, cap)
             else -> {
-                if (kind == ShotKind.AUTO && need > DARK) return dark(kind, scene, lim, need, min(cap, 12), 1.3, 1.0 / 12, brackets, scale)
+                if (kind == ShotKind.AUTO && need > DARK) return dark(kind, scene, lim, need, min(cap, 13), 1.3, 1.0 / 12, brackets, scale)
                 val total = when (kind) {
                     ShotKind.DETAIL -> 13
                     ShotKind.SUPER -> 14
                     ShotKind.HDR -> 7
                     ShotKind.LIVE -> 6
-                    else -> if (need > DIM) 10 else 7
+                    else -> if (need > DIM) 11 else 7
                 }.coerceAtMost(cap)
                 val short = if (brackets) shorts(kind, scene, lim, total) else emptyList()
                 val same = (total - short.size).coerceAtLeast(1)
                 val ring = min(ringReady, same)
                 val base = Exposure(scene.iso, scene.exposureNs, 1f)
                 val fresh = List(same - ring) { base } + short
-                ShotPlan(kind, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, scale, describe(kind, ring, fresh, scale))
+                ShotPlan(kind, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, scale, describe(kind, ring, fresh, scale, kind == ShotKind.HDR || scene.clipped > BURNT))
             }
         }
     }
+
+    /** Share of the picture beyond the limit of the sensor that is worth a shorter frame. */
+    private const val BURNT = 0.0008f
+    /** Exposure of the frame that measures the black of the sensor: short enough to tell, long enough to add to the photo. */
+    private const val BLACK_EV = -2f
 
     /** ISO·s above which a normal photo behaves like a night photo / uses more frames. */
     const val DARK = 42.0
@@ -130,9 +137,10 @@ object ShotPlanner {
         val evs = when {
             kind == ShotKind.HDR -> if (scene.clipped > 0.02f) listOf(-2f, -2f, -4f) else listOf(-2f, -3f)
             // one is enough to save the lights, and the movement only misses one frame (short ones never go into the video)
-            kind == ShotKind.LIVE -> if (scene.clipped > 0.0008f) listOf(-3f) else emptyList()
+            kind == ShotKind.LIVE && scene.clipped > BURNT -> listOf(-3f)
             scene.clipped > 0.03f -> listOf(-2f, -3.5f)
-            scene.clipped > 0.0008f -> listOf(-2f)
+            scene.clipped > BURNT -> listOf(-2f)
+            scene.need > DIM -> listOf(BLACK_EV)
             else -> emptyList()
         }
         return evs.take((total - 2).coerceAtLeast(0)).map { shorter(scene.iso, scene.exposureNs, it, lim) }.filter { it.ev < 0.6f }
@@ -170,10 +178,13 @@ object ShotPlanner {
         val iso = (need / (exp / 1e9)).roundToInt().coerceIn(lim.isoMin, lim.isoMax)
         val each = max(exp, lim.frameNs) / 1e9
         val n = ceil(seconds / each).toInt().coerceIn(min(4, maxFrames), maxFrames)
-        val short = if (brackets && scene.clipped > 0.0004f && n > 4) listOf(shorter(iso, exp, -3f, lim), shorter(iso, exp, -3f, lim)).filter { it.ev < 0.6f } else emptyList()
-        val fresh = List(n - short.size) { Exposure(iso, exp, 1f) } + short
+        val lights = scene.clipped > 0.0004f
+        val short = (if (!brackets || maxFrames <= 4) emptyList() else if (lights) listOf(-3f, -3f) else listOf(BLACK_EV)).map { shorter(iso, exp, it, lim) }.filter { it.ev < 0.6f }
+        val same = min(n, maxFrames - short.size)
+        val fresh = List(same) { Exposure(iso, exp, 1f) } + short
         val nominal = iso * (exp / 1e9)
-        val note = "${fresh.size} cuadros de ${label(exp)} a ISO $iso" + (if (tripod) ", teléfono apoyado" else ", según el pulso") + (if (short.isNotEmpty()) ", ${short.size} cortos para las luces" else "")
+        val note = "$same cuadros de ${label(exp)} a ISO $iso" + (if (tripod) ", teléfono apoyado" else ", según el pulso") +
+            (if (short.isEmpty()) "" else if (lights) ", ${short.size} cortos para las luces" else ", uno corto para medir el negro del sensor")
         return ShotPlan(kind, 0, fresh, nominal, (need / nominal).toFloat().coerceIn(0.25f, 32f), scale, note + if (scale == 2) ", superresolución multicuadro" else "")
     }
 
@@ -185,13 +196,13 @@ object ShotPlanner {
         return ShotPlan(ShotKind.PRO, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, 1, if (n > 1) "$n cuadros con la misma exposición" else "Una sola toma")
     }
 
-    private fun describe(kind: ShotKind, ring: Int, fresh: List<Exposure>, scale: Int): String {
+    private fun describe(kind: ShotKind, ring: Int, fresh: List<Exposure>, scale: Int, lights: Boolean): String {
         val same = fresh.count { it.isNominal }
         val short = fresh.size - same
         return buildList {
             if (ring > 0) add("$ring cuadros del instante del toque")
             if (same > 0) add("$same cuadros más")
-            if (short > 0) add("$short más cortos para recuperar las luces")
+            if (short > 0) add(if (lights) "$short más cortos para recuperar las luces" else "uno más corto para medir el negro del sensor")
             if (scale == 2) add("superresolución multicuadro")
         }.joinToString(", ").ifEmpty { kind.label }
     }

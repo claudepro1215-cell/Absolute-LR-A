@@ -23,6 +23,7 @@ Xiaomi Camera**: eso solo lo pueden decir fotos hechas con el teléfono.
 | 9 | El motor le creía al teléfono su nivel de ruido. Si está mal declarado, la foto pierde detalle o queda con grano | Simulado con declaraciones ×0,25 y ×4: hasta 5,6 dB menos de noche | El ruido se mide en la propia ráfaga y se usa el medido si no coincide |
 | 10 | Si se quemaba un solo color (un atardecer, una flor, una pared al sol), la zona entera salía blanca, aunque el visor mostrara el color | Lo encontró el emulador; medido en ocho escenas con exceso de luz contra un sensor sin límite: error de color ΔE 13,9 en esas zonas | Cada color se trata por separado: lo que el sensor vio no se toca y lo quemado se completa a partir de los otros dos. ΔE 5,5 |
 | 11 | Las tomas cortas, que rescatan las luces, se pedían al final de la ráfaga: si la captura se cortaba, eran las que faltaban | Lo encontró el emulador | Se piden primero, y además quedan más cerca del toque |
+| 12 | El motor le creía al teléfono el negro del sensor, lo que lee sin luz. De noche toda la escena está unas pocas unidades por encima: un error de 1 en 1023 tiñe las sombras de violeta o de verde | Simulado con errores de −4 a +3 unidades: 1 unidad cuesta entre 1,7 y 4,7 dB | Con poca luz se suma un cuadro más corto. La luz se divide por la diferencia de exposición y el error del negro no, así que comparándolos se lo mide y se lo quita |
 
 ## 2. Cuánto mejoró (simulación, nueve escenas)
 
@@ -65,13 +66,15 @@ misma escena sin él:
 | Ruido declarado 4 veces menor que el real, noche | 23,8 dB (calle), 21,9 dB (puerta) | 27,5 y 27,4 dB: igual que con el dato correcto |
 | Ruido declarado 4 veces mayor, noche | 26,4 dB en las dos | 27,4 dB en las dos |
 | Lámparas que parpadean: bandas de ±6 % que cambian en cada cuadro | bandas de 2,7 % (musgo) y 3,2 % (barco) en la foto | 0,3 % y 0,5 %, y +1,2 a +1,5 dB |
+| Negro del sensor mal declarado en 1 unidad de 1023, noche (dB con color incluido) | 22,6 a 24,2 dB (calle), 25,3 a 25,5 dB (puerta) | 27,3 y 27,2 dB: igual que con el dato correcto. Queda un error mediano de 0,06 unidades, 0,19 en el peor de 84 casos |
 | 300 píxeles defectuosos por millón | hasta −1,9 dB y puntos de color | menos de 0,1 dB de pérdida, sin falsos positivos |
 | Diferencia de 3 % entre los dos verdes del sensor | sin efecto medible después de la fusión | no hizo falta corregir |
 
 ## 3. Qué hace LR Fusion 2, en orden
 
-0. **Revisar los datos de la cámara**: repara píxeles calientes y muertos, comprueba el ruido declarado y mide la
-   exposición real de cada cuadro, banda por banda, para quitar el parpadeo de las lámparas.
+0. **Revisar los datos de la cámara**: repara píxeles calientes y muertos, comprueba el ruido declarado, mide el negro
+   real del sensor con un cuadro más corto y la exposición real de cada cuadro, banda por banda, para quitar el parpadeo de
+   las lámparas.
 1. **Alinear**: búsqueda en una pirámide de 5 niveles, un punto cada 32 px del RAW, refinamiento Lucas-Kanade por
    debajo del píxel y un modelo del pulso de la mano. Cada punto pesa según lo que sabe: un borde recto informa en una
    sola dirección, y las zonas lisas o quemadas toman el movimiento del conjunto.
@@ -91,7 +94,7 @@ misma escena sin él:
 
 | Modo | Captura | Revelado |
 |---|---|---|
-| Foto | Decide sola: cuadros del anillo con buena luz; más y más largos si falta; tomas cortas si algo se quema | HDR según la escena |
+| Foto | Decide sola: cuadros del anillo con buena luz; más y más largos si falta, con uno corto para medir el negro; tomas cortas si algo se quema | HDR según la escena |
 | Noche | Exposiciones largas según cuánto se mueve el teléfono, medido con el giroscopio, y de una cantidad entera de ondas de las lámparas (10 ms) para que no dejen bandas | Red activada, menos nitidez |
 | HDR | Tomas cortas para las luces | Más apertura de sombras |
 | Detalle | Más cuadros, exposición corta | Más nitidez, menos reducción de ruido |

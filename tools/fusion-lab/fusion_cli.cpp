@@ -5,6 +5,7 @@
 //       everr: error of the declared exposure of each frame, e.g. 0.03 = up to ±3 % (gain steps)
 //       green: how much more the greens of the odd rows read, e.g. 0.03 (measured: the merge hides it, no correction needed)
 //       hot: hot pixels per million of the sensor (same places in every frame)
+//       black: error of the declared black level, in raw units (a sensor that warmed up)
 //       flick: lamps that flicker, e.g. 0.05 = bands of ±5 % that change place in every frame
 #include "burst_io.h"
 #include "../../apps/camera/src/main/cpp/fusion/pool.h"
@@ -28,6 +29,7 @@ int main(int argc, char** argv) {
                     uint16_t& v = f.px[(size_t) y * l.W + x];
                     if ((float) v < l.sensor.white) v = (uint16_t) std::lround(std::min(l.sensor.white, std::max(0.f, l.sensor.black[0] + ((float) v - l.sensor.black[0]) * (1.f + opt("green", 0)))));
                 }
+    for (int i = 0; i < 4; ++i) l.sensor.black[i] += opt("black", 0);
     if (opt("hot", 0) > 0) {
         unsigned r = 12345;
         auto next = [&] { r = r * 1664525u + 1013904223u; return r >> 8; };
@@ -64,8 +66,8 @@ int main(int argc, char** argv) {
         r = lrf::developToRgb(*l.burst, l.sensor, p, {}, &rgb, &st);
         if (r == 0) writePpm(argv[2], rgb.data(), st.outW, st.outH);
     }
-    std::printf("r=%d %dx%d cuadros %d peso %.2f fantasmas %.1f%% ae %.2f key %.3f->%.3f hdr %.2f cielo %.0f%% follaje %.0f%% piel %.0f%% | ms alinear %d guia %d analisis %d bloques %d total %d | memoria %.0f MB | ruido medido/declarado %.2f | parpadeo %.2f%% | defectos %d\n",
+    std::printf("r=%d %dx%d cuadros %d peso %.2f fantasmas %.1f%% ae %.2f key %.3f->%.3f hdr %.2f cielo %.0f%% follaje %.0f%% piel %.0f%% | ms alinear %d guia %d analisis %d bloques %d total %d | memoria %.0f MB | ruido medido/declarado %.2f | parpadeo %.2f%% | defectos %d | negro %+.2f\n",
                 r, st.outW, st.outH, st.frames, st.mergeWeight, st.ghostPct, st.aeGain, st.sceneKey, st.finalKey, st.hdrBoostStops, st.skyPct, st.foliagePct, st.skinPct,
-                st.msAlign, st.msGuide, st.msAnalyse, st.msTiles, st.msTotal, st.peakBytes / 1048576.0, st.noiseCheck, 100 * st.flicker, st.defects);
+                st.msAlign, st.msGuide, st.msAnalyse, st.msTiles, st.msTotal, st.peakBytes / 1048576.0, st.noiseCheck, 100 * st.flicker, st.defects, st.black);
     return r;
 }

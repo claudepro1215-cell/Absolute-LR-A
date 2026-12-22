@@ -598,7 +598,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             val limits = engine.limits ?: return
             val zoom = engine.currentZoom.coerceAtLeast(1f)
             val frameBytes = (stream.size.width * 2L * stream.size.height / (zoom * zoom)).toLong()
-            val budget = queue.frameBudget(frameBytes, 15)
+            val budget = queue.frameBudget(frameBytes, 16)
             val plan = ShotPlanner.plan(kind, scene, limits, if (flash) 0 else engine.ringReady, budget, set.hdrBrackets, set.nightMaxSeconds, zoom)
             _ui.update { it.copy(exposureMs = plan.fresh.sumOf { e -> max(e.exposureNs, stream.frameNs) } / 1_000_000) }
             val name = "LR_${stamp(System.currentTimeMillis())}"

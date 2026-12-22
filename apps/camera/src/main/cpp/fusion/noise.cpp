@@ -8,6 +8,10 @@
 //
 // EXPOSURE. Frames are compared and averaged after dividing by their declared exposure. The real one is a little
 // different, and under many lamps it also changes from row to row, because they flicker 100 times per second.
+//
+// ZERO. What the sensor reads without any light is subtracted from everything. The declared value can miss by a unit when
+// the gain is high or the sensor is warm. By day nobody would notice; at night a whole street is a few units above zero,
+// and one unit turns its shadows purple or green. Two exposures of the same scene tell the real zero.
 #include "fusion.h"
 #include "pool.h"
 
@@ -41,11 +45,15 @@ struct Block {
     float expect;      // what the declared noise explains of it
 };
 
-/** Compares about [target] blocks spread over the picture. Skips saturated ones and those too close to black. */
-std::vector<Block> compare(const Burst& b, const SensorMeta& s, const Flow& fl, const Burst::Frame& R, const Burst::Frame& A, int target) {
+/**
+ * Compares about [target] blocks spread over the picture. Skips saturated ones and those too close to black. With [pos], it
+ * looks at that place of the colour filter (0..3) instead of the greens of the even rows, and keeps the dark blocks.
+ */
+std::vector<Block> compare(const Burst& b, const SensorMeta& s, const Flow& fl, const Burst::Frame& R, const Burst::Frame& A, int target, int pos = -1) {
     std::vector<Block> all;
-    const int gx = (s.cfa == 0 || s.cfa == 3) ? 1 : 0;  // green of the even rows
-    const float bl = s.black[gx], ib = 1.f / (s.white - bl), k = R.m.ev / A.m.ev;
+    const bool dark = pos >= 0;
+    const int at = dark ? pos : (s.cfa == 0 || s.cfa == 3) ? 1 : 0, gx = at & 1, gy = at >> 1;
+    const float bl = s.black[at], ib = 1.f / (s.white - bl), k = R.m.ev / A.m.ev;
     const int W = b.w / 2, H = b.h / 2, M = 8;
     const int nx = (W - 2 * M) / B, ny = (H - 2 * M) / B;
     if (nx < 4 || ny < 4) return all;
@@ -67,7 +75,7 @@ std::vector<Block> compare(const Burst& b, const SensorMeta& s, const Flow& fl, 
                 for (int i = 0; i < 6; ++i) { gxn += wx[i] * wx[i]; gyn += wy[i] * wy[i]; }
                 float line[B + 5][B], top = 0;
                 for (int y = 0; y < B + 5; ++y) {
-                    const uint16_t* p = A.px.data() + (size_t) (2 * (J + iy + y - 2)) * b.w + 2 * (I + ix - 2) + gx;
+                    const uint16_t* p = A.px.data() + (size_t) (2 * (J + iy + y - 2) + gy) * b.w + 2 * (I + ix - 2) + gx;
                     for (int x = 0; x < B; ++x) {
                         float a = 0;
                         for (int i = 0; i < 6; ++i) { const float v = (float) p[2 * (x + i)]; a += wx[i] * v; top = std::max(top, v); }
@@ -76,7 +84,7 @@ std::vector<Block> compare(const Burst& b, const SensorMeta& s, const Flow& fl, 
                 }
                 float mr = 0, ma = 0, d1 = 0, d2 = 0;
                 for (int y = 0; y < B; ++y) {
-                    const uint16_t* p = R.px.data() + (size_t) (2 * (J + y)) * b.w + 2 * I + gx;
+                    const uint16_t* p = R.px.data() + (size_t) (2 * (J + y) + gy) * b.w + 2 * I + gx;
                     for (int x = 0; x < B; ++x) {
                         float a = 0;
                         for (int i = 0; i < 6; ++i) a += wy[i] * line[y + i][x];
@@ -86,7 +94,7 @@ std::vector<Block> compare(const Burst& b, const SensorMeta& s, const Flow& fl, 
                 }
                 constexpr float N = B * B;
                 mr /= N; ma /= N;
-                if ((top - bl) * ib > 0.85f || mr < 2e-4f || ma < 1e-4f) continue;   // saturated, or cut at zero
+                if ((top - bl) * ib > 0.85f || (!dark && (mr < 2e-4f || ma < 1e-4f))) continue;   // saturated, or cut at zero
                 part[(size_t) q].push_back({2 * I + B, 2 * J + B, mr, ma, (d2 - d1 * d1 / N) / (N - 1),
                                             (R.m.noiseS * mr + R.m.noiseO) + (A.m.noiseS * ma + A.m.noiseO) * gxn * gyn * k * k});
             }
@@ -163,6 +171,142 @@ struct Votes {
 };
 
 }  // namespace
+
+namespace {
+
+/** The same piece of the scene in two exposures: readings above the declared zero, and how sure each one is (variance). */
+struct Pair { double r, a, vr, va, w; };
+struct Zero { double d = 0, e = 1e9; };   // error of the declared zero and its σ, in units of the range of the sensor
+
+/**
+ * Light is divided by the ratio of the exposures (k), the error of the zero (d) is not: a = k·r + d·(1 − k). Both readings
+ * have noise, so it is the line that passes closest to all the points, each weighted by its precision (York, 1968). Pieces
+ * that fall far from it, compared with the typical one, are movement and lose their vote.
+ */
+Zero zeroOf(std::vector<Pair>& v, double k0) {
+    if (v.size() < 40) return {};
+    std::vector<double> far(v.size()), near;
+    double k = k0, c = 0, sigma = 1;
+    for (int turn = 0; turn < 5; ++turn) {
+        double W = 0, mr = 0, ma = 0;
+        for (int it = 0; it < 20; ++it) {
+            W = mr = ma = 0;
+            for (const Pair& q : v) { const double w = q.w / (q.va + k * k * q.vr); W += w; mr += w * q.r; ma += w * q.a; }
+            mr /= W; ma /= W;
+            double up = 0, down = 0;
+            for (const Pair& q : v) {
+                const double w = 1 / (q.va + k * k * q.vr), u = q.r - mr, t = q.a - ma, b = q.w * w * w * (u * q.va + k * t * q.vr);
+                up += b * t; down += b * u;
+            }
+            const double next = up / down;
+            if (!(next > k0 * 0.8 && next < k0 * 1.25)) return {};   // no line fits: the two frames do not show the same thing
+            const bool still = std::fabs(next - k) < 1e-5 * k0;
+            k = next;
+            if (still) break;
+        }
+        c = ma - k * mr;
+        double e = 0, srr = 0;
+        for (size_t j = 0; j < v.size(); ++j) {
+            const Pair& q = v[j];
+            const double i = 1 / (q.va + k * k * q.vr), d = q.a - k * q.r - c;
+            far[j] = std::fabs(d) * std::sqrt(i);
+            e += q.w * i * d * d; srr += q.w * i * (q.r - mr) * (q.r - mr);
+        }
+        sigma = std::sqrt((1.0 / W + mr * mr / std::max(srr, 1e-12)) * std::max(1.0, e / (double) v.size()));
+        near = far;
+        std::nth_element(near.begin(), near.begin() + (ptrdiff_t) (near.size() / 2), near.end());
+        const double unit = std::max(1.0, 1.4826 * near[near.size() / 2]);
+        for (size_t j = 0; j < v.size(); ++j) { const double z = far[j] / unit; v[j].w = z < 2 ? 1 : z < 6 ? 2 / z : 0; }
+    }
+    return {c / (1 - k), sigma / (1 - k)};
+}
+
+/** Whether frame [i] can tell the zero of frame [ref]: clearly shorter, and at the same gain (another gain has another zero). */
+bool tellsZero(const Burst& b, int i, int ref) {
+    const FrameMeta &A = b.frames[(size_t) i].m, &R = b.frames[(size_t) ref].m;
+    return i != ref && A.ev < 0.6f * R.ev && A.ev > 0.01f * R.ev && std::fabs(A.noiseS / R.noiseS - 1.f) < 0.15f;
+}
+
+/** Average of several answers, by precision. */
+struct Verdict {
+    double sum = 0, sure = 0;
+    void add(const Zero& z) { if (z.e < 1) { sum += z.d / (z.e * z.e); sure += 1 / (z.e * z.e); } }
+    double d() const { return sure > 0 ? sum / sure : 0; }
+    double e() const { return sure > 0 ? 1 / std::sqrt(sure) : 1e9; }
+};
+
+}  // namespace
+
+void guessBlack(const Burst& b, SensorMeta* s, int ref) {
+    constexpr int C = 64;   // large pieces: a few pixels of hand shake change them little, so the frames need not be aligned yet
+    const int nx = b.w / C, ny = b.h / C;
+    if (nx * ny < 40) return;
+    const Burst::Frame& R = b.frames[(size_t) ref];
+    for (int p = 0; p < 4; ++p) {
+        const float bl = s->black[p], ib = 1.f / (s->white - bl);
+        auto means = [&](const Burst::Frame& f) {
+            std::vector<float> m((size_t) nx * ny);
+            Pool::get().ranges(ny, 4, [&](int y0, int y1) {
+                for (int cy = y0; cy < y1; ++cy)
+                    for (int cx = 0; cx < nx; ++cx) {
+                        uint64_t sum = 0;
+                        int top = 0;
+                        for (int y = cy * C + (p >> 1); y < (cy + 1) * C; y += 2) {
+                            const uint16_t* q = f.px.data() + (size_t) y * b.w + cx * C + (p & 1);
+                            for (int x = 0; x < C; x += 2) { sum += q[x]; top = std::max(top, (int) q[x]); }
+                        }
+                        m[(size_t) cy * nx + cx] = ((float) top - bl) * ib > 0.85f ? 1e9f : ((float) sum / (float) (C * C / 4) - bl) * ib;
+                    }
+            });
+            return m;
+        };
+        std::vector<float> r;
+        Verdict all;
+        for (int i = 0; i < b.count(); ++i) {
+            if (!tellsZero(b, i, ref)) continue;
+            if (r.empty()) r = means(R);
+            const Burst::Frame& A = b.frames[(size_t) i];
+            const std::vector<float> a = means(A);
+            const double k = A.m.ev / R.m.ev;
+            std::vector<Pair> v;
+            for (size_t j = 0; j < r.size(); ++j) {
+                if (r[j] > 1e8f || a[j] > 1e8f) continue;
+                const double l = std::max(r[j], 0.f);
+                v.push_back({r[j], a[j], (R.m.noiseS * l + R.m.noiseO) / (C * C / 4), (A.m.noiseS * l * k + A.m.noiseO) / (C * C / 4) + 4e-4 * l * l * k * k, 1.0});
+            }
+            all.add(zeroOf(v, k));
+        }
+        const double range = s->white - bl, d = all.d() * range, e = all.e() * range, unit = range / 959.0;
+        if (std::fabs(d) > 0.3 * unit && std::fabs(d) < 5 * unit && std::fabs(d) > 3 * e) s->black[p] += (float) d;
+    }
+}
+
+float matchBlack(const Burst& b, SensorMeta* s, const SensorMeta& declared, const std::vector<Flow>& flows, int ref) {
+    const Burst::Frame& R = b.frames[(size_t) ref];
+    float most = 0;
+    for (int p = 0; p < 4; ++p) {
+        Verdict all;
+        for (int i = 0; i < b.count(); ++i) {
+            if (!tellsZero(b, i, ref) || !flows[(size_t) i].usable) continue;
+            const Burst::Frame& A = b.frames[(size_t) i];
+            const double k = A.m.ev / R.m.ev;
+            std::vector<Pair> v;
+            for (const Block& q : compare(b, *s, flows[(size_t) i], R, A, 12000, p)) {
+                if (q.var > 6.f * q.expect) continue;   // it moved, or it has more texture than the alignment can follow
+                const double l = std::max(q.ref, 0.f);  // never the reading of alt: low ones would weigh more and pull the line down
+                const double texture = k * k * std::max(q.var - 1.6f * q.expect, 0.f) / 8;   // what the alignment did not match, not the chance of the noise
+                v.push_back({q.ref, q.alt, (R.m.noiseS * l + R.m.noiseO) / (B * B), (A.m.noiseS * l * k + A.m.noiseO) / (B * B) + 1e-4 * l * l * k * k + texture, 1.0});
+            }
+            if (v.size() >= 200) all.add(zeroOf(v, k));
+        }
+        const double range = s->white - s->black[p], unit = range / 959.0, e = all.e() * range, d = all.d() * range + s->black[p] - declared.black[p];
+        // too noisy to tell, or something else is going on: the declared one. What is within the doubt stays as declared too
+        const float fix = e > 0.5 * unit || std::fabs(d) > 5 * unit ? 0.f : (float) (d * d * d / (d * d + 2.25 * e * e));
+        s->black[p] = declared.black[p] + fix;
+        if (std::fabs(fix) > std::fabs(most)) most = fix;
+    }
+    return most;
+}
 
 float matchExposure(Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref) {
     const int n = b.count();

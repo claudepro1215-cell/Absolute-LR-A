@@ -41,12 +41,20 @@ def screen(name):
 
 def nodes():
     """What is on screen, by accessibility. uiautomator waits for a still screen, and a camera never is: it may give up."""
-    for _ in range(2):
+    for _ in range(4):
         sh('rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml', timeout=30)
         x = sh('cat /sdcard/w.xml 2>/dev/null')
         if '<hierarchy' in x:
-            try: return [n.attrib for n in ET.fromstring(x[x.index('<?xml') if '<?xml' in x else x.index('<hierarchy'):]).iter('node')]
-            except ET.ParseError: pass
+            try: seen = [n.attrib for n in ET.fromstring(x[x.index('<?xml') if '<?xml' in x else x.index('<hierarchy'):]).iter('node')]
+            except ET.ParseError: seen = None
+            if seen is not None:
+                # "X isn't responding" of another app of the emulator, over everything: out of the way
+                talk = next((n.get('text', '') for n in seen if re.search(r"isn't responding|keeps stopping|has stopped", n.get('text', ''))), '')
+                close = next((n for n in seen if n.get('text') in ('Close app', 'Wait', 'OK')), None)
+                if not talk or not close: return seen
+                note('cartel del emulador: ' + talk)
+                p = centre(close); sh(f'input tap {p[0]} {p[1]}'); time.sleep(1.5)
+                continue
         time.sleep(0.5)
     blind[0] += 1
     return []
@@ -305,7 +313,7 @@ for f in sh('ls /data/anr').split():
     m = re.search(r'Cmd line: ' + re.escape(PKG) + r'\b.*?("main" prio.*?)\n\n', sh(f'cat /data/anr/{f}'), re.S)
     if m: mains.append(m.group(1))
 open(os.path.join(OUT, 'anr_principal.txt'), 'w').write('\n\n'.join(mains))
-if anrs and len(mains) >= len(anrs) and all('nSyncAndDrawFrame' in m for m in mains): note(f'{len(anrs)} aviso(s) de «no responde» esperando a la GPU emulada: no cuentan')
+if anrs and len(mains) >= len(anrs) and all('HardwareRenderer.n' in m and 'at dev.absolutelr' not in m for m in mains): note(f'{len(anrs)} aviso(s) de «no responde» esperando a la GPU emulada: no cuentan')
 else: fatal += anrs
 for l in fatal[:10]: bad(l.strip()[:220])
 mine = [l for l in log.split('\n') if re.search(r' [WE] (Lr\w+|LrFusion)\s*:', l)]

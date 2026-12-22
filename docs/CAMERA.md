@@ -87,8 +87,8 @@ de la etapa clásica. En la simulación gana de noche y pierde de día, así que
 luz. No tiene parte generativa. CPU y GPU se cronometran en el teléfono con el mismo bloque: la GPU se usa
 únicamente si da el mismo resultado y es más rápida, y si su controlador se cuelga queda descartada.
 
-**Los datos de la cámara se comprueban.** El ruido y la exposición que declara el sistema se miden en la propia ráfaga
-antes de usarlos, y si no coinciden vale lo medido. El historial de cada foto guarda la diferencia.
+**Los datos de la cámara se comprueban.** El ruido, la exposición y el negro que declara el sistema se miden en la propia
+ráfaga antes de usarlos, y si no coinciden vale lo medido. El historial de cada foto guarda la diferencia.
 
 **Ninguna foto depende de que la app siga viva.** La ráfaga se copia a disco antes de revelar. Si Android cierra
 la app, se termina en el próximo inicio, una sola vez, y recién cuando el visor ya está andando. Si el revelado falla, el
@@ -159,7 +159,7 @@ entrega de verdad.
 
 | Dónde | Qué | Cuándo |
 |---|---|---|
-| `tools/fusion-lab/run.sh` | 65 pruebas del motor con escenas de verdad conocida; también con ASan+UBSan y TSan | en cada CI |
+| `tools/fusion-lab/run.sh` | 70 pruebas del motor con escenas de verdad conocida; también con ASan+UBSan y TSan | en cada CI |
 | `testDebugUnitTest` | Planificación de la captura, anillo, Live, EXIF, historial, autenticidad, ajustes | en cada CI |
 | `tools/emulator/` | La app real en un emulador con cámara sintética: todos los modos, galería, ajustes, interrupciones y toques al azar | en cada CI |
 | Paparazzi | Dibujo de cada pantalla para revisión visual | en cada CI |

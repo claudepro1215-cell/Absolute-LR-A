@@ -15,7 +15,7 @@ class ShotPlannerTest {
     private val room = SceneReading(iso = 400, exposureNs = 20_000_000)
     private val street = SceneReading(iso = 6400, exposureNs = 33_000_000, shake = 0.02f)
 
-    private fun plan(kind: ShotKind, s: SceneReading, ring: Int = 6, max: Int = 15, zoom: Float = 1f, seconds: Int = 4) =
+    private fun plan(kind: ShotKind, s: SceneReading, ring: Int = 6, max: Int = 16, zoom: Float = 1f, seconds: Int = 4) =
         ShotPlanner.plan(kind, s, lim, ring, max, true, seconds, zoom)
 
     @Test fun daylightUsesTheInstantOfTheTouch() {
@@ -64,7 +64,22 @@ class ShotPlannerTest {
         val e = p.fresh.first()
         assertEquals("ISO·s × ganancia = lo que pidió la exposición automática", street.need, e.iso * (e.exposureNs / 1e9) * p.gain, street.need * 0.02)
         assertTrue("nunca más de 1/12 s en Auto", e.exposureNs <= 84_000_000)
-        assertTrue(p.frames <= 12)
+        assertTrue(p.frames <= 13)
+    }
+
+    @Test fun littleLightAlwaysHasOneShorterFrame() {
+        // it is compared with the others to find the real black of the sensor, so it has to be at the same gain
+        for (k in listOf(ShotKind.AUTO, ShotKind.NIGHT, ShotKind.DETAIL, ShotKind.SUPER, ShotKind.LIVE)) for (s in listOf(room.copy(iso = 1600), street)) {
+            val p = plan(k, s)
+            val normal = p.fresh.firstOrNull { it.isNominal }
+            val short = p.fresh.single { !it.isNominal }
+            assertEquals("$k", 0.25f, short.ev, 0.02f)
+            assertEquals("$k: misma ganancia", (normal?.iso ?: s.iso).toFloat(), short.iso.toFloat(), 1f)
+            assertTrue("$k: ${p.strategy}", "negro" in p.strategy)
+        }
+        val night = plan(ShotKind.NIGHT, street)
+        assertEquals("se suma a los demás, no les quita lugar", 15, night.fresh.count { it.isNominal })
+        assertTrue("de día no hace falta", plan(ShotKind.AUTO, sun).fresh.all { it.isNominal })
     }
 
     @Test fun exposureFollowsTheHand() {

@@ -4,7 +4,7 @@ El motor de la cámara (`apps/camera/src/main/cpp/fusion`) no depende de Android
 
 | Archivo | Para qué |
 |---|---|
-| `run.sh` | Compila y corre las 65 pruebas automáticas. `SAN=1` agrega ASan+UBSan, `TSAN=1` ThreadSanitizer |
+| `run.sh` | Compila y corre las 70 pruebas automáticas. `SAN=1` agrega ASan+UBSan, `TSAN=1` ThreadSanitizer |
 | `simulate.py` | Convierte una foto en una ráfaga RAW con verdad conocida: lente, pulso, Bayer, 10 bits, ruido, exposiciones |
 | `fusion_cli.cpp` | Revela una ráfaga simulada con cualquier ajuste |
 | `replay.cpp` | Vuelve a revelar una ráfaga del teléfono (`.raw` + `.json`: el zip de *Guardar muestras RAW*, descomprimido), con los mismos parámetros o cambiándolos |
@@ -22,7 +22,8 @@ python3 score.py rafaga salida.ppm
 ```
 
 `fusion_cli` también puede arruinar la ráfaga a propósito para ver cómo se defiende el motor: `noise=4` (ruido mal
-declarado), `everr=0.05` (exposiciones inexactas), `flick=0.06` (lámparas que parpadean), `hot=300` (píxeles calientes).
+declarado), `everr=0.05` (exposiciones inexactas), `flick=0.06` (lámparas que parpadean), `hot=300` (píxeles calientes), `black=1` (negro del sensor corrido; se puede medir si la
+ráfaga tiene un cuadro corto: `--frames 11x1,1x0.25`).
 
 Las fotos de entrenamiento son CC0 y no se incluyen. Las escenas con las que se mide no se usaron para entrenar.
 Los resultados dicen cuánto se acerca el motor a una verdad simulada; no reemplazan a las fotos del teléfono.

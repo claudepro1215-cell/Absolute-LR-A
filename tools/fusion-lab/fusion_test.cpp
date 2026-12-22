@@ -463,6 +463,48 @@ int main() {
         }
     }
 
+    {   // ---- the zero of the sensor is not the declared one: at night it colours the shadows, and one shorter frame tells
+        Scene q = sc;
+        q.level = 0.025f;
+        Shot mix[8];
+        std::memcpy(mix, kHand, sizeof mix);
+        mix[7].ev = 0.25f;
+        Params p = neutral();
+        p.exposureGain = 14.f;
+        auto shift = [](const Img& a, const Img& b) {   // largest difference of the mean colour of the dark half, in levels
+            double m[3] = {}; int n = 0;
+            for (int y = 270; y < 430; ++y) for (int x = 20; x < 620; ++x, ++n) for (int c = 0; c < 3; ++c) m[c] += (double) a.px[((size_t) y * a.w + x) * 3 + (size_t) c] - b.px[((size_t) y * b.w + x) * 3 + (size_t) c];
+            return std::max(std::fabs(m[0]), std::max(std::fabs(m[1]), std::fabs(m[2]))) / n;
+        };
+        auto good = burstOf(q, mix, 8);
+        const Img exact = dev(*good, s0, p);
+        check(std::fabs(exact.st.black) < 0.2, "negro bien declarado: no se toca", "corrección %.2f unidades", exact.st.black);
+        const float wrong[3][4] = {{1.5f, 1.5f, 1.5f, 1.5f}, {-1.5f, -1.5f, -1.5f, -1.5f}, {1.f, -0.5f, -0.5f, 2.f}};
+        for (const auto& w : wrong) {
+            SensorMeta bad = s0;
+            for (int i = 0; i < 4; ++i) bad.black[i] += w[i];
+            auto with = burstOf(q, mix, 8), without = burstOf(q, kHand, 8);
+            const Img o = dev(*with, bad, p), u = dev(*without, bad, p);
+            SensorMeta m = bad;
+            auto raw = burstOf(q, mix, 8);
+            const int r = pickReference(*raw, m);
+            guessBlack(*raw, &m, r);
+            matchBlack(*raw, &m, bad, alignBurst(*raw, m, r), r);
+            float left = 0;
+            for (int i = 0; i < 4; ++i) left = std::max(left, std::fabs(m.black[i] - s0.black[i]));
+            check(left < 0.25f && shift(o, exact) < 2 && shift(u, exact) > 4 * shift(o, exact), "negro mal declarado: se mide", "queda un error de %.2f unidades; color corrido %.1f niveles, sin medirlo %.1f", left, shift(o, exact), shift(u, exact));
+        }
+        auto other = burstOf(q, mix, 8);
+        other->frames[7].m.noiseS *= 4;   // the shorter frame was taken at another gain, which has another zero
+        SensorMeta m = s0;
+        for (float& v : m.black) v += 1.5f;
+        const SensorMeta told = m;
+        const int r = pickReference(*other, m);
+        guessBlack(*other, &m, r);
+        const float fix = matchBlack(*other, &m, told, alignBurst(*other, m, r), r);
+        check(fix == 0.f && m.black[0] == s0.black[0] + 1.5f, "otra ganancia no sirve para medirlo", "corrección %.2f", fix);
+    }
+
     {   // ---- lamps that flicker while the rows are read, and exposures that are not exactly the declared ones
         Shot mix[8];
         std::memcpy(mix, kHand, sizeof mix);

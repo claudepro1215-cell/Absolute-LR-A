@@ -97,6 +97,8 @@ class EngineStats(private val a: FloatArray) {
     val flickerPct get() = a[30]
     /** Hot or dead pixels of the sensor that were repaired. */
     val defects get() = a[31].toInt()
+    /** Correction of the black level that the camera declares, measured on the burst, in units of the sensor (0 = as declared or not measured). */
+    val blackFix get() = a[32]
 
-    companion object { const val SIZE = 32 }
+    companion object { const val SIZE = 33 }
 }

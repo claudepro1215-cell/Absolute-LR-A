@@ -180,12 +180,13 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
 
 using RowSink = std::function<void(const uint16_t* rgb, int y0, int rows)>;
 
-int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<int>& faces, const RowSink& rows, Plane* gainMap,
+int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::vector<int>& faces, const RowSink& rows, Plane* gainMap,
         const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st) {
     const int n = b.count();
     if (n < 1) return -1;
     if (b.w < 128 || b.h < 128) return -2;
     Params p = asked;
+    SensorMeta s = declared;
     Stats local;
     if (!st) st = &local;
     Pool& pool = Pool::get();
@@ -197,6 +198,7 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
     st->defects = fixDefects(b, s);
     const int ref = pickReference(b, s);
     if (!tell(0.03f)) return -100;
+    guessBlack(b, &s, ref);
     std::vector<Flow> flows = alignBurst(b, s, ref);
     const NoiseCheck nc = checkNoise(b, s, flows, ref);
     st->noiseCheck = nc.measured;
@@ -204,6 +206,7 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
         for (Burst::Frame& f : b.frames) { f.m.noiseS *= nc.shot; f.m.noiseO *= nc.read; }
         if (nc.shot > 3.f || nc.shot < 0.34f) flows = alignBurst(b, s, ref);  // the search itself weighs differences by noise
     }
+    st->black = matchBlack(b, &s, declared, flows, ref);
     st->flicker = matchExposure(b, s, flows, ref);
     const FrameMeta rm = b.frames[(size_t) ref].m;
     long long t1 = nowMs();

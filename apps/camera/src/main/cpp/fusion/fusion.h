@@ -112,6 +112,7 @@ struct Stats {
     float noiseCheck = 1;       // measured ÷ declared sensor noise (variance)
     float flicker = 0;          // bands of artificial light that were corrected (relative σ)
     int defects = 0;            // hot or dead pixels of the sensor that were repaired
+    float black = 0;            // correction of the declared black level, raw units (the largest of the four)
     float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
     float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
     int look = kVivid;          // the look really used (resolves kAuto)
@@ -200,6 +201,14 @@ struct NoiseCheck {
     int blocks = 0;
 };
 NoiseCheck checkNoise(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref);
+
+/**
+ * Corrects the black level with the burst itself, if it has a frame of the same gain and clearly shorter. First a guess
+ * that needs no alignment (in the dark, a wrong zero also misleads the alignment); then the fine one, over aligned blocks.
+ * Returns the largest correction of the four places of the colour filter, in raw units (0 = as declared, or no way to tell).
+ */
+void guessBlack(const Burst& b, SensorMeta* s, int ref);
+float matchBlack(const Burst& b, SensorMeta* s, const SensorMeta& declared, const std::vector<Flow>& flows, int ref);
 
 /**
  * Brings every frame to the same exposure, measured on the frames themselves: gain steps are not exactly what the metadata
