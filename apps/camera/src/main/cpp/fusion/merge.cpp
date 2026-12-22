@@ -1,0 +1,697 @@
+// Robust merge.
+//
+// buildGuide: a fast merge at half resolution (one linear RGB value per CFA quad). It decides, for every
+// frame and place, whether the frame shows the same thing as the reference (ghost mask), recovers
+// highlights from the shorter exposures, and measures local structure to shape the full-resolution kernels.
+//
+// mergeTile: kernel regression at full (or double) resolution. Each frame contributes its own samples at
+// the sub-pixel position where they really fell; nothing is rounded to whole pixels, so averaging frames
+// adds detail instead of blurring it.
+#include "fusion.h"
+#include "pool.h"
+
+#include <cmath>
+#include <cstring>
+
+namespace lrf {
+
+namespace {
+
+constexpr int kCfaColor[4][4] = {{0, 1, 1, 2}, {1, 0, 2, 1}, {1, 2, 0, 1}, {2, 1, 1, 0}};
+constexpr float kSat = 0.93f;        // raw level treated as saturated
+
+struct Cfa {
+    int rx, ry, bx, by;              // position of R and B inside the quad
+    int chan[4];                     // R 0, Ge 1, Go 2, B 3 for each position
+    explicit Cfa(int cfa) {
+        rx = ry = bx = by = 0;
+        for (int p = 0; p < 4; ++p) {
+            const int c = kCfaColor[cfa & 3][p];
+            if (c == 0) { rx = p & 1; ry = p >> 1; chan[p] = 0; }
+            else if (c == 2) { bx = p & 1; by = p >> 1; chan[p] = 3; }
+            else chan[p] = (p >> 1) == 0 ? 1 : 2;
+        }
+    }
+};
+
+/** White balance × lens shading of one CFA channel along a sensor row, evaluated as straight segments. */
+struct Shading {
+    const SensorMeta& s;
+    bool on;
+    explicit Shading(const SensorMeta& m) : s(m) {
+        on = m.lscW >= 2 && m.lscH >= 2 && (int) m.lsc.size() >= m.lscW * m.lscH * 4;
+    }
+    /** gain[i] for sensor x = x0 + i·stepX, i < n */
+    void row(int chan, float sensorY, float sensorX0, float stepX, int n, int srcW, int srcH, float* gain) const {
+        const float wb = s.wb[chan];
+        if (!on) { for (int i = 0; i < n; ++i) gain[i] = wb; return; }
+        const float fy = clampf(sensorY / std::max(1, srcH - 1) * (s.lscH - 1), 0.f, (float) (s.lscH - 1));
+        const int y0 = std::min((int) fy, s.lscH - 1), y1 = std::min(y0 + 1, s.lscH - 1);
+        const float ty = fy - y0, k = (float) (s.lscW - 1) / std::max(1, srcW - 1);
+        auto node = [&](int j) {
+            const float a = s.lsc[((size_t) y0 * s.lscW + j) * 4 + chan], b = s.lsc[((size_t) y1 * s.lscW + j) * 4 + chan];
+            return (a + (b - a) * ty) * wb;
+        };
+        int i = 0;
+        while (i < n) {
+            const float u = clampf((sensorX0 + i * stepX) * k, 0.f, (float) (s.lscW - 1));
+            const int j = std::min((int) u, s.lscW - 2);
+            const float a = node(j), b = node(j + 1), slope = (b - a) * k * stepX;
+            int end = n;
+            if (j < s.lscW - 2) end = std::min(n, (int) std::ceil(((j + 1) / k - sensorX0) / stepX));
+            end = std::max(end, i + 1);
+            const float g0 = a + (b - a) * (u - j);
+            for (int q = i; q < end; ++q) gain[q] = g0 + slope * (q - i);
+            i = end;
+        }
+    }
+};
+
+struct Quads { Plane r, g, b, sat; };
+
+/** Half-resolution linear RGB of a frame (black removed, exposure-normalised, WB and shading applied). */
+void loadQuads(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Cfa& c, Quads* q) {
+    const int gw = b.w / 2, gh = b.h / 2, w = b.w;
+    q->r.resize(gw, gh); q->g.resize(gw, gh); q->b.resize(gw, gh); q->sat.resize(gw, gh);
+    const Shading sh(s);
+    const float inv[4] = {1.f / (s.white - s.black[0]), 1.f / (s.white - s.black[1]), 1.f / (s.white - s.black[2]), 1.f / (s.white - s.black[3])};
+    const float satRaw = s.black[1] + kSat * (s.white - s.black[1]);
+    const float iev = 1.f / f.m.ev;
+    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+        std::vector<float> gain((size_t) gw * 4);
+        for (int y = y0; y < y1; ++y) {
+            const uint16_t* row[2] = {f.px.data() + (size_t) (2 * y) * w, f.px.data() + (size_t) (2 * y + 1) * w};
+            for (int p = 0; p < 4; ++p)
+                sh.row(c.chan[p], (float) (b.cropY + 2 * y + (p >> 1)), (float) (b.cropX + (p & 1)), 2.f, gw, b.srcW, b.srcH, &gain[(size_t) p * gw]);
+            float* out[3] = {q->r.row(y), q->g.row(y), q->b.row(y)};
+            std::memset(out[1], 0, sizeof(float) * (size_t) gw);
+            float* st = q->sat.row(y);
+            for (int x = 0; x < gw; ++x) {
+                const float m = std::max(std::max((float) row[0][2 * x], (float) row[0][2 * x + 1]), std::max((float) row[1][2 * x], (float) row[1][2 * x + 1]));
+                st[x] = m >= satRaw ? 1.f : 0.f;
+            }
+            for (int p = 0; p < 4; ++p) {
+                const uint16_t* r = row[p >> 1] + (p & 1);
+                const float* gn = &gain[(size_t) p * gw];
+                const float bl = s.black[p], k = inv[p] * iev;
+                const int ch = c.chan[p];
+                if (ch == 0 || ch == 3) {
+                    float* o = ch == 0 ? out[0] : out[2];
+                    for (int x = 0; x < gw; ++x) o[x] = ((float) r[2 * x] - bl) * k * gn[x];
+                } else {
+                    float* o = out[1];
+                    for (int x = 0; x < gw; ++x) o[x] += 0.5f * ((float) r[2 * x] - bl) * k * gn[x];
+                }
+            }
+        }
+    });
+}
+
+/** 3×3 mean of a plane. */
+void box3(const Plane& s, Plane* o) {
+    const int w = s.w, h = s.h;
+    o->resize(w, h);
+    Pool::get().ranges(h, 16, [&](int y0, int y1) {
+        for (int y = y0; y < y1; ++y) {
+            const float* a = s.row(std::max(y - 1, 0));
+            const float* b = s.row(y);
+            const float* c = s.row(std::min(y + 1, h - 1));
+            float* d = o->row(y);
+            auto col = [&](int x) { return a[x] + b[x] + c[x]; };
+            d[0] = (2 * col(0) + col(std::min(1, w - 1))) * (1.f / 9.f);
+            for (int x = 1; x < w - 1; ++x) d[x] = (a[x - 1] + b[x - 1] + c[x - 1] + a[x] + b[x] + c[x] + a[x + 1] + b[x + 1] + c[x + 1]) * (1.f / 9.f);
+            if (w > 1) d[w - 1] = (2 * col(w - 1) + col(w - 2)) * (1.f / 9.f);
+        }
+    });
+}
+
+}  // namespace
+
+// ======================================================================= half-resolution guide
+
+Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float ghost, Stats* st) {
+    const int gw = b.w / 2, gh = b.h / 2, n = b.count();
+    const Cfa cfa(s.cfa);
+    const FrameMeta& rm = b.frames[(size_t) ref].m;
+    Guide g;
+    g.mask.resize((size_t) n);
+    Quads R;
+    loadQuads(b, b.frames[(size_t) ref], s, cfa, &R);
+
+    Plane mr, mg, mb;
+    box3(R.r, &mr); box3(R.g, &mg); box3(R.b, &mb);
+    // variance inside each 3×3 window: fine texture cannot be interpolated exactly on this grid, which is not movement
+    Plane vr(gw, gh), vg(gw, gh), vb(gw, gh);
+    {
+        Plane q(gw, gh);
+        const Plane *in[3] = {&R.r, &R.g, &R.b}, *me[3] = {&mr, &mg, &mb};
+        Plane* out[3] = {&vr, &vg, &vb};
+        for (int c = 0; c < 3; ++c) {
+            Pool::get().ranges(gh, 16, [&](int y0, int y1) { for (size_t i = (size_t) y0 * gw; i < (size_t) y1 * gw; ++i) q.d[i] = in[c]->d[i] * in[c]->d[i]; });
+            box3(q, out[c]);
+            Pool::get().ranges(gh, 16, [&](int y0, int y1) { for (size_t i = (size_t) y0 * gw; i < (size_t) y1 * gw; ++i) out[c]->d[i] = std::max(0.f, out[c]->d[i] - me[c]->d[i] * me[c]->d[i]); });
+        }
+    }
+
+    // accumulators start with the reference (its saturated quads only count when nothing better exists)
+    Plane ar(gw, gh), ag(gw, gh), ab(gw, gh), aw(gw, gh);
+    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+        for (int y = y0; y < y1; ++y)
+            for (int x = 0; x < gw; ++x) {
+                const float w = R.sat.row(y)[x] > 0 ? 1e-3f : 1.f;
+                ar.row(y)[x] = w * R.r.row(y)[x]; ag.row(y)[x] = w * R.g.row(y)[x]; ab.row(y)[x] = w * R.b.row(y)[x]; aw.row(y)[x] = w;
+            }
+    });
+
+    // mean shading×WB gain per channel at block level is needed to express noise in the balanced domain
+    const float wbR = s.wb[0], wbG = 0.5f * (s.wb[1] + s.wb[2]), wbB = s.wb[3];
+    const Shading sh(s);
+    constexpr int B = 8;  // half-res block with one motion vector (16 raw px)
+    Quads A;
+    Plane wr, wg, wbp, ws, d2, d2b;
+    double kept = 0, total = 0;
+    for (int i = 0; i < n; ++i) {
+        if (i == ref) { g.mask[(size_t) i] = Plane8(gw, gh, 255); continue; }
+        const FrameMeta& fm = b.frames[(size_t) i].m;
+        const Flow& F = flows[(size_t) i];
+        loadQuads(b, b.frames[(size_t) i], s, cfa, &A);
+        wr.resize(gw, gh); wg.resize(gw, gh); wbp.resize(gw, gh); ws.resize(gw, gh); d2.resize(gw, gh);
+        // warp with bilinear interpolation
+        Pool::get().run((gh + B - 1) / B, [&](int by, int) {
+            for (int bx = 0; bx * B < gw; ++bx) {
+                float fx, fy;
+                F.at((bx + 0.5f) * 2 * B, (by + 0.5f) * 2 * B, &fx, &fy);
+                fx *= 0.5f; fy *= 0.5f;
+                const int nx = (int) std::floor(fx), ny = (int) std::floor(fy);
+                const float tx = fx - nx, ty = fy - ny;
+                const float w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+                const int x0 = bx * B, x1 = std::min(x0 + B, gw);
+                const Plane* src[4] = {&A.r, &A.g, &A.b, &A.sat};
+                Plane* dst[4] = {&wr, &wg, &wbp, &ws};
+                for (int y = by * B; y < std::min((by + 1) * B, gh); ++y) {
+                    const int sy = y + ny;
+                    const bool in = sy >= 0 && sy + 1 < gh && x0 + nx >= 0 && x1 + nx < gw;
+                    for (int c = 0; c < 4; ++c) {
+                        float* o = dst[c]->row(y);
+                        if (in) {
+                            const float* p = src[c]->row(sy) + nx;
+                            const float* q = src[c]->row(sy + 1) + nx;
+                            for (int x = x0; x < x1; ++x) o[x] = w00 * p[x] + w10 * p[x + 1] + w01 * q[x] + w11 * q[x + 1];
+                        } else {
+                            const float* p = src[c]->row(clampi(sy, 0, gh - 1));
+                            const float* q = src[c]->row(clampi(sy + 1, 0, gh - 1));
+                            const bool outY = sy < -1 || sy > gh;
+                            for (int x = x0; x < x1; ++x) {
+                                const int a = clampi(x + nx, 0, gw - 1), a1 = clampi(x + nx + 1, 0, gw - 1);
+                                o[x] = w00 * p[a] + w10 * p[a1] + w01 * q[a] + w11 * q[a1];
+                                // outside the frame there is no data: mark as unusable
+                                if (c == 3 && (outY || x + nx < -1 || x + nx > gw)) o[x] = 1e6f;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        // normalised squared difference of 3×3 means
+        const float iev = 1.f / fm.ev;
+        const float tol2 = 0.22f * 0.22f, tolV = LRF_KNOB("TOLV", 0.02f);
+        Pool::get().ranges(gh, 8, [&](int y0, int y1) {
+            std::vector<float> buf((size_t) gw * 3), sg((size_t) gw);
+            for (int y = y0; y < y1; ++y) {
+                const int ya = std::max(y - 1, 0), yc = std::min(y + 1, gh - 1);
+                const Plane* src[3] = {&wr, &wg, &wbp};
+                const Plane* mean[3] = {&mr, &mg, &mb};
+                const Plane* var[3] = {&vr, &vg, &vb};
+                sh.row(1, (float) (b.cropY + 2 * y), (float) b.cropX, 2.f, gw, b.srcW, b.srcH, sg.data());
+                float* out = d2.row(y);
+                std::fill(out, out + gw, 0.f);
+                for (int c = 0; c < 3; ++c) {
+                    const float *p0 = src[c]->row(ya), *p1 = src[c]->row(y), *p2 = src[c]->row(yc);
+                    float* bx = &buf[(size_t) c * gw];
+                    bx[0] = (2 * (p0[0] + p1[0] + p2[0]) + p0[1] + p1[1] + p2[1]) * (1.f / 9.f);
+                    for (int x = 1; x < gw - 1; ++x) bx[x] = (p0[x - 1] + p1[x - 1] + p2[x - 1] + p0[x] + p1[x] + p2[x] + p0[x + 1] + p1[x + 1] + p2[x + 1]) * (1.f / 9.f);
+                    bx[gw - 1] = (2 * (p0[gw - 1] + p1[gw - 1] + p2[gw - 1]) + p0[gw - 2] + p1[gw - 2] + p2[gw - 2]) * (1.f / 9.f);
+                    const float *m0 = mean[c]->row(ya), *m1 = mean[c]->row(y), *m2 = mean[c]->row(yc), *lv = var[c]->row(y);
+                    const float samples = c == 1 ? 18.f : 9.f;
+                    const float wbc = c == 0 ? wbR : c == 1 ? wbG : wbB, rel = wbc / s.wb[1];
+                    for (int x = 0; x < gw; ++x) {
+                        const float gn = sg[x] * rel;                       // total gain of this channel here
+                        const float lvl = std::max(m1[x], 0.f) / gn;        // back to raw units
+                        const float vRef = (rm.noiseS * lvl + rm.noiseO) * gn * gn;
+                        const float vAlt = (fm.noiseS * lvl * fm.ev + fm.noiseO) * gn * gn * iev * iev;
+                        const float gx = 0.5f * (m1[std::min(x + 1, gw - 1)] - m1[std::max(x - 1, 0)]), gy = 0.5f * (m2[x] - m0[x]);
+                        const float tex = std::max(0.f, lv[x] - vRef * (c == 1 ? 0.45f : 0.9f));
+                        const float v = (vRef + 0.6f * vAlt) / samples + tol2 * (gx * gx + gy * gy) + tolV * tex + 1e-9f;
+                        const float d = bx[x] - m1[x];
+                        out[x] += d * d / v * (1.f / 3.f);
+                    }
+                }
+            }
+        });
+        box3(d2, &d2b);
+        Plane8 M(gw, gh);
+        const float t1 = 2.2f / ghost, t2 = 5.5f / ghost;
+        std::vector<double> rowKept((size_t) gh, 0.0);
+        Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+            for (int y = y0; y < y1; ++y) {
+                const float *dd = d2b.row(y), *sa = ws.row(y), *sr = R.sat.row(y);
+                const float *rr = R.r.row(y), *rg = R.g.row(y), *rb = R.b.row(y);
+                const float *xr = wr.row(y), *xg = wg.row(y), *xb = wbp.row(y);
+                uint8_t* m = M.row(y);
+                double k = 0;
+                for (int x = 0; x < gw; ++x) {
+                    float w = clampf((t2 - dd[x]) / (t2 - t1), 0.f, 1.f);
+                    if (sr[x] > 0) {
+                        // the reference is blown out: accept a shorter exposure if it is at least as bright
+                        const float ref3 = rr[x] + rg[x] + rb[x], alt3 = xr[x] + xg[x] + xb[x];
+                        w = clampf((alt3 / std::max(ref3, 1e-6f) - 0.70f) / 0.15f, 0.f, 1.f);
+                    }
+                    if (sa[x] > 1e5f) w = 0;  // outside the frame
+                    m[x] = (uint8_t) (w * 255.f + 0.5f);
+                    k += w;
+                }
+                rowKept[(size_t) y] = k;
+            }
+        });
+        for (double v : rowKept) kept += v;
+        total += (double) gw * gh;
+        // accumulate with inverse-variance weights
+        Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+            for (int y = y0; y < y1; ++y) {
+                const float *xr = wr.row(y), *xg = wg.row(y), *xb = wbp.row(y), *sa = ws.row(y), *lv = mg.row(y);
+                const uint8_t* m = M.row(y);
+                float *or_ = ar.row(y), *og = ag.row(y), *ob = ab.row(y), *ow = aw.row(y);
+                for (int x = 0; x < gw; ++x) {
+                    const float l = std::max(lv[x], 0.f);
+                    const float c = (rm.noiseS * l + rm.noiseO) / ((fm.noiseS * l * fm.ev + fm.noiseO) * iev * iev);
+                    const float w = m[x] * (1.f / 255.f) * c * (sa[x] > 0.f ? 1e-3f : 1.f);
+                    or_[x] += w * xr[x]; og[x] += w * xg[x]; ob[x] += w * xb[x]; ow[x] += w;
+                }
+            }
+        });
+        g.mask[(size_t) i] = std::move(M);
+    }
+
+    g.clipped = Plane8(gw, gh);
+    double wsum = 0;
+    std::vector<double> rw((size_t) gh, 0.0);
+    std::vector<float> rmax((size_t) gh, 0.f);
+    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+        for (int y = y0; y < y1; ++y) {
+            float *r = ar.row(y), *gg = ag.row(y), *bb = ab.row(y), *w = aw.row(y);
+            uint8_t* cl = g.clipped.row(y);
+            double t = 0;
+            float mx = 0;
+            for (int x = 0; x < gw; ++x) {
+                const float iw = 1.f / w[x];
+                r[x] *= iw; gg[x] *= iw; bb[x] *= iw;
+                cl[x] = w[x] < 0.02f ? 255 : 0;
+                w[x] = std::max(w[x], 1e-3f);
+                t += w[x];
+                mx = std::max(mx, gg[x]);
+            }
+            rw[(size_t) y] = t; rmax[(size_t) y] = mx;
+        }
+    });
+    for (double v : rw) wsum += v;
+    for (float v : rmax) g.maxLevel = std::max(g.maxLevel, v);
+    g.rgb.r = std::move(ar); g.rgb.g = std::move(ag); g.rgb.b = std::move(ab); g.weight = std::move(aw);
+    if (st) {
+        st->mergeWeight = (float) (wsum / ((double) gw * gh));
+        st->ghostPct = total > 0 ? (float) (100.0 * (1.0 - kept / total)) : 0.f;
+    }
+
+    // ---- local structure → kernel shape for the full-resolution merge
+    Plane L(gw, gh), jxx(gw, gh), jxy(gw, gh), jyy(gw, gh);
+    const float c0 = rm.noiseO / std::max(rm.noiseS, 1e-9f), sc = 4.f / std::sqrt(std::max(rm.noiseS, 1e-9f));
+    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+        for (int y = y0; y < y1; ++y)
+            for (int x = 0; x < gw; ++x) {
+                const float v = (g.rgb.r.row(y)[x] / wbR + 2 * g.rgb.g.row(y)[x] / wbG + g.rgb.b.row(y)[x] / wbB) * 0.25f;
+                L.row(y)[x] = sc * std::sqrt(std::max(v, 0.f) + c0);  // σ = 1 for a single frame
+            }
+    });
+    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+        for (int y = y0; y < y1; ++y) {
+            const float *u = L.row(std::max(y - 1, 0)), *c = L.row(y), *d = L.row(std::min(y + 1, gh - 1));
+            for (int x = 0; x < gw; ++x) {
+                const int xa = std::max(x - 1, 0), xb = std::min(x + 1, gw - 1);
+                const float gx = 0.5f * (c[xb] - c[xa]), gy = 0.5f * (d[x] - u[x]);
+                jxx.row(y)[x] = gx * gx; jxy.row(y)[x] = gx * gy; jyy.row(y)[x] = gy * gy;
+            }
+        }
+    });
+    Plane bxx, bxy, byy;
+    const float kFlat = LRF_KNOB("KFLAT", 0.90f), kDetail = LRF_KNOB("KDET", 0.38f), kAlong = LRF_KNOB("KALONG", 0.72f);
+    const float dLo = LRF_KNOB("DLO", 0.7f), dHi = LRF_KNOB("DHI", 5.7f);
+    box3(jxx, &bxx); box3(jxy, &bxy); box3(jyy, &byy);
+    g.kA = Plane(gw, gh); g.kB = Plane(gw, gh); g.kC = Plane(gw, gh);
+    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+        for (int y = y0; y < y1; ++y)
+            for (int x = 0; x < gw; ++x) {
+                const float nv = 0.5f / g.weight.row(y)[x];  // gradient variance caused by noise after merging
+                const float a = std::max(bxx.row(y)[x] - nv, 0.f), c = std::max(byy.row(y)[x] - nv, 0.f), bb = bxy.row(y)[x];
+                const float tr = a + c, df = a - c, rt = std::sqrt(df * df + 4 * bb * bb);
+                const float l1 = 0.5f * (tr + rt), l2 = std::max(0.5f * (tr - rt), 0.f);
+                const float detail = clampf((l1 / nv - dLo) / (dHi - dLo), 0.f, 1.f);
+                const float coh = l1 > 0 ? (l1 - l2) / (l1 + l2 + 1e-9f) : 0.f;
+                // cos/sin of twice the gradient angle, without trigonometry
+                const float c2 = rt > 1e-12f ? df / rt : 1.f, s2 = rt > 1e-12f ? 2 * bb / rt : 0.f;
+                const float s1 = kFlat + (kDetail - kFlat) * detail;                // across the edge
+                const float s2k = s1 + (kAlong - s1) * coh * coh * detail;          // along the edge
+                const float p1 = 1.f / (s1 * s1), p2 = 1.f / (s2k * s2k);
+                g.kA.row(y)[x] = 0.5f * (p1 + p2) + 0.5f * (p1 - p2) * c2;
+                g.kC.row(y)[x] = 0.5f * (p1 + p2) - 0.5f * (p1 - p2) * c2;
+                g.kB.row(y)[x] = 0.5f * (p1 - p2) * s2;
+            }
+    });
+    return g;
+}
+
+// ======================================================================= full-resolution tile merge
+
+class TileMerger {
+public:
+    std::vector<float> raw, G, K, dh, dv, eh, ev, gain, tmp;
+    std::vector<float> cr, cb, cw;              // colour differences on their half-res lattice
+    std::vector<float> kA, kB, kC, wq;          // per raw pixel of the tile
+    std::vector<float> num[4], den[4], den2[4]; // green, one set per output phase
+    std::vector<float> cn[2], cd[2];            // chroma accumulators at raw resolution
+    std::vector<float> wh;                      // frame weight at half resolution
+};
+std::unique_ptr<TileMerger, void (*)(TileMerger*)> makeMerger() {
+    return {new TileMerger(), [](TileMerger* m) { delete m; }};
+}
+
+namespace {
+
+/** Loads a patch of one frame as balanced linear mosaic (reflecting at borders) and marks saturation. */
+void loadPatch(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Cfa& c, const Shading& sh, int px, int py, int pw, int ph,
+               TileMerger& m) {
+    m.raw.resize((size_t) pw * ph); m.K.resize((size_t) pw * ph); m.gain.resize((size_t) pw * 2);
+    const float iev = 1.f / f.m.ev;
+    const float satRaw = s.black[1] + kSat * (s.white - s.black[1]);
+    for (int y = 0; y < ph; ++y) {
+        const int sy = reflect(py + y, b.h);
+        const uint16_t* src = f.px.data() + (size_t) sy * b.w;
+        const int ry = sy & 1;
+        float* g0 = m.gain.data();
+        float* g1 = g0 + pw;
+        // gains at patch columns for the two channels of this row
+        const int p0 = (ry << 1) | (px & 1), p1 = (ry << 1) | ((px + 1) & 1);
+        sh.row(c.chan[p0], (float) (b.cropY + sy), (float) (b.cropX + px), 1.f, pw, b.srcW, b.srcH, g0);
+        sh.row(c.chan[p1], (float) (b.cropY + sy), (float) (b.cropX + px), 1.f, pw, b.srcW, b.srcH, g1);
+        const float k0 = iev / (s.white - s.black[p0]), k1 = iev / (s.white - s.black[p1]);
+        const float b0 = s.black[p0], b1 = s.black[p1];
+        float* o = &m.raw[(size_t) y * pw];
+        float* k = &m.K[(size_t) y * pw];
+        const bool in = px >= 0 && px + pw <= b.w;
+        if (in) {
+            const uint16_t* r = src + px;
+            for (int x = 0; x + 1 < pw; x += 2) {
+                o[x] = ((float) r[x] - b0) * k0 * g0[x];
+                o[x + 1] = ((float) r[x + 1] - b1) * k1 * g1[x + 1];
+            }
+            if (pw & 1) o[pw - 1] = ((float) r[pw - 1] - b0) * k0 * g0[pw - 1];
+            for (int x = 0; x < pw; ++x) k[x] = (float) r[x] >= satRaw ? 1.f : 0.f;
+        } else {
+            for (int x = 0; x < pw; ++x) {
+                const float v = (float) src[reflect(px + x, b.w)];
+                o[x] = (x & 1) ? (v - b1) * k1 * g1[x] : (v - b0) * k0 * g0[x];
+                k[x] = v >= satRaw ? 1.f : 0.f;
+            }
+        }
+    }
+}
+
+/**
+ * Green at every pixel (directional interpolation with smoothed direction decisions) and colour
+ * differences at the red and blue sites. K becomes the confidence of each green sample.
+ */
+void demosaicPatch(const Cfa& c, int px, int py, int pw, int ph, TileMerger& m) {
+    const size_t n = (size_t) pw * ph;
+    m.G.resize(n); m.dh.resize(n); m.dv.resize(n); m.eh.resize(n); m.ev.resize(n); m.tmp.resize(n);
+    const float* R = m.raw.data();
+    for (int y = 2; y < ph - 2; ++y) {
+        const float* r = R + (size_t) y * pw;
+        const float *u = r - pw, *d = r + pw, *u2 = u - pw, *d2 = d + pw;
+        float *dh = &m.dh[(size_t) y * pw], *dv = &m.dv[(size_t) y * pw], *eh = &m.eh[(size_t) y * pw], *ev = &m.ev[(size_t) y * pw];
+        for (int x = 2; x < pw - 2; ++x) {
+            const float lh = 2 * r[x] - r[x - 2] - r[x + 2], lv = 2 * r[x] - u2[x] - d2[x];
+            eh[x] = 0.5f * (r[x - 1] + r[x + 1]) + 0.25f * lh;
+            ev[x] = 0.5f * (u[x] + d[x]) + 0.25f * lv;
+            dh[x] = std::fabs(r[x - 1] - r[x + 1]) + std::fabs(lh);
+            dv[x] = std::fabs(u[x] - d[x]) + std::fabs(lv);
+        }
+    }
+    const int gpar = ((c.rx ^ 1) + c.ry) & 1;  // a site is green when (x + y) & 1 == gpar
+    const float eps = 1e-4f;
+    for (int y = 3; y < ph - 3; ++y) {
+        const float* r = R + (size_t) y * pw;
+        const float *u = r - pw, *d = r + pw;
+        float* g = &m.G[(size_t) y * pw];
+        const float *h0 = &m.dh[(size_t) (y - 1) * pw], *h1 = h0 + pw, *h2 = h1 + pw;
+        const float *v0 = &m.dv[(size_t) (y - 1) * pw], *v1 = v0 + pw, *v2 = v1 + pw;
+        const float *eh = &m.eh[(size_t) y * pw], *ev = &m.ev[(size_t) y * pw];
+        float* t = &m.tmp[(size_t) y * pw];
+        for (int x = 3; x < pw - 3; ++x) {
+            const float dh = 2 * h1[x] + h0[x - 1] + h0[x] + h0[x + 1] + h1[x - 1] + h1[x + 1] + h2[x - 1] + h2[x] + h2[x + 1] + eps;
+            const float dv = 2 * v1[x] + v0[x - 1] + v0[x] + v0[x + 1] + v1[x - 1] + v1[x + 1] + v2[x - 1] + v2[x] + v2[x + 1] + eps;
+            const float a = dv * dv, bq = dh * dh;      // weight of each direction ∝ 1/d⁴ of the other
+            const float wh = a * a, wv = bq * bq;
+            const float v = (wh * eh[x] + wv * ev[x]) / (wh + wv);
+            const float lo = std::min(std::min(r[x - 1], r[x + 1]), std::min(u[x], d[x]));
+            const float hi = std::max(std::max(r[x - 1], r[x + 1]), std::max(u[x], d[x]));
+            const float mg = 0.5f * (hi - lo);
+            t[x] = std::min(std::max(v, lo - mg), hi + mg);
+        }
+        // keep the real green samples
+        const int first = (px + py + y + gpar) & 1;  // first patch column that is green in this row
+        std::memcpy(g, t, sizeof(float) * (size_t) pw);
+        for (int x = first; x < pw; x += 2) g[x] = r[x];
+    }
+}
+
+}  // namespace
+
+void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, const Guide& gd, int ref, Tile* t) {
+    const Cfa c(s.cfa);
+    const Shading sh(s);
+    const int tw = t->w, th = t->h, x0 = t->x, y0 = t->y;     // raw-pixel tile; x0, y0 even; tw, th even
+    const int hw = tw / 2, hh = th / 2, gw = gd.rgb.g.w, gh = gd.rgb.g.h;
+    const size_t n = (size_t) tw * th, hn = (size_t) hw * hh;
+    const int phases = t->scale == 2 ? 4 : 1;
+    m.kA.resize(n); m.kB.resize(n); m.kC.resize(n); m.wq.resize(n); m.wh.resize(hn);
+    for (int p = 0; p < phases; ++p) { m.num[p].assign(n, 0.f); m.den[p].assign(n, 0.f); m.den2[p].assign(n, 0.f); }
+    for (int q = 0; q < 2; ++q) { m.cn[q].assign(n, 0.f); m.cd[q].assign(n, 0.f); }
+
+    // kernel shape per raw pixel (replicated from quads); super-resolution needs tighter kernels
+    const float kscale = t->scale == 2 ? LRF_KNOB("KS2", 2.2f) : 1.f;
+    for (int y = 0; y < th; ++y) {
+        const int qy = clampi((y0 + y) >> 1, 0, gh - 1);
+        const float *A = gd.kA.row(qy), *B = gd.kB.row(qy), *C = gd.kC.row(qy);
+        float *a = &m.kA[(size_t) y * tw], *bb = &m.kB[(size_t) y * tw], *cc = &m.kC[(size_t) y * tw];
+        for (int x = 0; x < hw; ++x) {
+            const int qx = clampi((x0 >> 1) + x, 0, gw - 1);
+            a[2 * x] = a[2 * x + 1] = A[qx] * kscale * 0.125f;  // the kernel is (1 − d²P/8)⁴ ≈ exp(−d²P/2)
+            bb[2 * x] = bb[2 * x + 1] = B[qx] * kscale * 0.25f;
+            cc[2 * x] = cc[2 * x + 1] = C[qx] * kscale * 0.125f;
+        }
+    }
+
+    const FrameMeta& rm = b.frames[(size_t) ref].m;
+    constexpr int BL = 16;
+    const float kChroma = LRF_KNOB("KCHR", 0.48f);
+    for (int i = 0; i < b.count(); ++i) {
+        const Burst::Frame& f = b.frames[(size_t) i];
+        const bool isRef = i == ref;
+        // frame weight at half resolution: ghost mask × inverse variance
+        const float iev = 1.f / f.m.ev;
+        float wmax = 0;
+        for (int y = 0; y < hh; ++y) {
+            const int qy = clampi((y0 >> 1) + y, 0, gh - 1);
+            const uint8_t* mk = gd.mask[(size_t) i].row(qy);
+            const float* lv = gd.rgb.g.row(qy);
+            float* w = &m.wh[(size_t) y * hw];
+            for (int x = 0; x < hw; ++x) {
+                const int qx = clampi((x0 >> 1) + x, 0, gw - 1);
+                float v = mk[qx] * (1.f / 255.f);
+                if (!isRef && (f.m.ev != 1.f || f.m.noiseS != rm.noiseS)) {
+                    const float l = std::max(lv[qx], 0.f);
+                    v *= (rm.noiseS * l + rm.noiseO) / ((f.m.noiseS * l * f.m.ev + f.m.noiseO) * iev * iev);
+                }
+                w[x] = v;
+                wmax = std::max(wmax, v);
+            }
+        }
+        if (!isRef && wmax < 1e-3f) continue;
+        for (int y = 0; y < th; ++y) {
+            const float* w = &m.wh[(size_t) (y >> 1) * hw];
+            float* q = &m.wq[(size_t) y * tw];
+            for (int x = 0; x < hw; ++x) q[2 * x] = q[2 * x + 1] = w[x];
+        }
+        // motion of every block of the tile and the patch it needs
+        const int nbx = (tw + BL - 1) / BL, nby = (th + BL - 1) / BL;
+        std::vector<float> fx((size_t) nbx * nby, 0.f), fy((size_t) nbx * nby, 0.f);
+        float mnx = 0, mxx = 0, mny = 0, mxy = 0;
+        if (!isRef) {
+            const Flow& F = flows[(size_t) i];
+            mnx = mny = 1e9f; mxx = mxy = -1e9f;
+            for (int by = 0; by < nby; ++by)
+                for (int bx = 0; bx < nbx; ++bx) {
+                    float u, v;
+                    F.at((float) (x0 + bx * BL + BL / 2), (float) (y0 + by * BL + BL / 2), &u, &v);
+                    u = clampf(u, F.medianX - 96, F.medianX + 96); v = clampf(v, F.medianY - 96, F.medianY + 96);
+                    fx[(size_t) by * nbx + bx] = u; fy[(size_t) by * nbx + bx] = v;
+                    mnx = std::min(mnx, u); mxx = std::max(mxx, u); mny = std::min(mny, v); mxy = std::max(mxy, v);
+                }
+        }
+        const int px = (x0 + (int) std::floor(mnx) - 8) & ~1, py = (y0 + (int) std::floor(mny) - 8) & ~1;
+        const int pw = ((x0 + tw + (int) std::ceil(mxx) + 9) - px + 1) & ~1, ph = ((y0 + th + (int) std::ceil(mxy) + 9) - py + 1) & ~1;
+        loadPatch(b, f, s, c, sh, px, py, pw, ph, m);
+        demosaicPatch(c, px, py, pw, ph, m);
+
+        // sample confidence: interpolated greens count less, saturated neighbourhoods almost nothing
+        m.tmp.resize((size_t) pw * ph);
+        std::memcpy(m.tmp.data(), m.K.data(), sizeof(float) * (size_t) pw * ph);
+        const int gpar = ((c.rx ^ 1) + c.ry) & 1;
+        for (int y = 1; y < ph - 1; ++y) {
+            const float* k = &m.tmp[(size_t) y * pw];
+            float* o = &m.K[(size_t) y * pw];
+            const int first = (px + py + y + gpar) & 1;
+            const float ce = LRF_KNOB("CEST", 0.55f), c0 = first == 0 ? 1.f : ce, c1 = first == 0 ? ce : 1.f;
+            for (int x = 1; x < pw - 1; ++x) {
+                const float sat = k[x] + k[x - 1] + k[x + 1] + k[x - pw] + k[x + pw];
+                o[x] = (sat > 0 ? 1e-4f : 1.f) * ((x & 1) ? c1 : c0);
+            }
+        }
+        // colour differences
+        const int cwN = pw / 2, chN = ph / 2;
+        m.cr.resize((size_t) cwN * chN); m.cb.resize((size_t) cwN * chN); m.cw.resize((size_t) cwN * chN * 2);
+        for (int y = 2; y < chN - 2; ++y) {
+            const float *r1 = &m.raw[(size_t) (2 * y + c.ry) * pw + c.rx], *g1 = &m.G[(size_t) (2 * y + c.ry) * pw + c.rx], *k1 = &m.K[(size_t) (2 * y + c.ry) * pw + c.rx];
+            const float *r2 = &m.raw[(size_t) (2 * y + c.by) * pw + c.bx], *g2 = &m.G[(size_t) (2 * y + c.by) * pw + c.bx], *k2 = &m.K[(size_t) (2 * y + c.by) * pw + c.bx];
+            float *o1 = &m.cr[(size_t) y * cwN], *o2 = &m.cb[(size_t) y * cwN], *w1 = &m.cw[(size_t) y * cwN], *w2 = &m.cw[(size_t) (chN + y) * cwN];
+            for (int x = 0; x < cwN; ++x) {
+                o1[x] = r1[2 * x] - g1[2 * x]; o2[x] = r2[2 * x] - g2[2 * x];
+                w1[x] = k1[2 * x]; w2[x] = k2[2 * x];
+            }
+        }
+
+        for (int by = 0; by < nby; ++by)
+            for (int bx = 0; bx < nbx; ++bx) {
+                const float u = fx[(size_t) by * nbx + bx], v = fy[(size_t) by * nbx + bx];
+                const int X0 = bx * BL, X1 = std::min(X0 + BL, tw), Y0 = by * BL, Y1 = std::min(Y0 + BL, th);
+                const int len = X1 - X0;
+                // ---- green
+                for (int p = 0; p < phases; ++p) {
+                    const float ox = phases == 1 ? 0.f : (p & 1 ? 0.25f : -0.25f), oy = phases == 1 ? 0.f : (p & 2 ? 0.25f : -0.25f);
+                    const float tx = u + ox, ty = v + oy;
+                    const int nx = (int) std::lround(tx), ny = (int) std::lround(ty);
+                    const float ex = nx - tx, ey = ny - ty;
+                    for (int y = Y0; y < Y1; ++y) {
+                        const float *A = &m.kA[(size_t) y * tw + X0], *B = &m.kB[(size_t) y * tw + X0], *C = &m.kC[(size_t) y * tw + X0];
+                        const float* W = &m.wq[(size_t) y * tw + X0];
+                        float *N = &m.num[p][(size_t) y * tw + X0], *D = &m.den[p][(size_t) y * tw + X0], *D2 = &m.den2[p][(size_t) y * tw + X0];
+                        const size_t base = (size_t) (y0 + y + ny - py) * pw + (size_t) (x0 + X0 + nx - px);
+                        for (int ky = -1; ky <= 1; ++ky) {
+                            const float dy = ey + ky, dyy = dy * dy;
+                            for (int kx = -1; kx <= 1; ++kx) {
+                                const float dx = ex + kx, dxx = dx * dx, dxy = dx * dy;
+                                const float* sp = &m.G[base + (ptrdiff_t) ky * pw + kx];
+                                const float* kp = &m.K[base + (ptrdiff_t) ky * pw + kx];
+                                for (int x = 0; x < len; ++x) {
+                                    float w = std::max(0.f, 1.f - (A[x] * dxx + B[x] * dxy + C[x] * dyy));
+                                    w *= w; w *= w;
+                                    w *= W[x] * kp[x];
+                                    N[x] += w * sp[x]; D[x] += w; D2[x] += w * w;
+                                }
+                            }
+                        }
+                    }
+                }
+                // ---- colour differences, on their own lattice (spacing 2 raw px), at raw-pixel output positions
+                for (int q = 0; q < 2; ++q) {
+                    const int sx = q == 0 ? c.rx : c.bx, sy = q == 0 ? c.ry : c.by;
+                    const std::vector<float>& S = q == 0 ? m.cr : m.cb;
+                    const size_t wo = q == 0 ? 0 : (size_t) chN * cwN;
+                    for (int fyp = 0; fyp < 2; ++fyp)
+                        for (int fxp = 0; fxp < 2; ++fxp) {
+                            // output pixel (2X + fxp) in units of the lattice whose samples sit at 2k + sx
+                            const float lx = 0.5f * (fxp + u - sx), ly = 0.5f * (fyp + v - sy);
+                            const int nx = (int) std::lround(lx), ny = (int) std::lround(ly);
+                            const float ex = nx - lx, ey = ny - ly;
+                            float kw[9];
+                            for (int ky = -1; ky <= 1; ++ky)
+                                for (int kx = -1; kx <= 1; ++kx) {
+                                    const float d2 = (ex + kx) * (ex + kx) + (ey + ky) * (ey + ky);
+                                    float w = std::max(0.f, 1.f - d2 / (8.f * kChroma * kChroma));
+                                    w *= w; w *= w;
+                                    kw[(ky + 1) * 3 + kx + 1] = w;
+                                }
+                            const int hx0 = X0 / 2, hx1 = X1 / 2;
+                            float acc[BL], wac[BL];
+                            for (int Y = Y0 / 2; Y < Y1 / 2; ++Y) {
+                                const float* W = &m.wh[(size_t) Y * hw];
+                                std::fill(acc, acc + BL, 0.f); std::fill(wac, wac + BL, 0.f);
+                                const size_t base = (size_t) (((y0 - py) >> 1) + Y + ny) * cwN + (size_t) (((x0 - px) >> 1) + nx);
+                                for (int k = 0; k < 9; ++k) {
+                                    const float kk = kw[k];
+                                    if (kk <= 0) continue;
+                                    const float* sp = &S[base + (ptrdiff_t) (k / 3 - 1) * cwN + (k % 3 - 1)];
+                                    const float* wp = &m.cw[wo + base + (ptrdiff_t) (k / 3 - 1) * cwN + (k % 3 - 1)];
+                                    for (int x = hx0; x < hx1; ++x) { const float w = kk * wp[x]; acc[x - hx0] += w * sp[x]; wac[x - hx0] += w; }
+                                }
+                                float *N = &m.cn[q][(size_t) (2 * Y + fyp) * tw + fxp], *D = &m.cd[q][(size_t) (2 * Y + fyp) * tw + fxp];
+                                for (int x = hx0; x < hx1; ++x) { N[2 * x] += W[x] * acc[x - hx0]; D[2 * x] += W[x] * wac[x - hx0]; }
+                            }
+                        }
+                }
+            }
+    }
+
+    // ---- normalise
+    const int S = t->scale, ow = tw * S, oh = th * S;
+    t->r.resize(ow, oh); t->g.resize(ow, oh); t->b.resize(ow, oh); t->sigma.resize(ow, oh);
+    std::vector<float>& c0 = m.cn[0];
+    std::vector<float>& c1 = m.cn[1];
+    for (size_t i = 0; i < n; ++i) { c0[i] /= std::max(m.cd[0][i], 1e-9f); c1[i] /= std::max(m.cd[1][i], 1e-9f); }
+    std::vector<float>& sgn = m.gain;
+    sgn.resize((size_t) tw);
+    for (int y = 0; y < th; ++y) {
+        const int qy = clampi((y0 + y) >> 1, 0, gh - 1);
+        sh.row(1, (float) (b.cropY + y0 + y), (float) (b.cropX + x0), 1.f, tw, b.srcW, b.srcH, sgn.data());
+        for (int p = 0; p < phases; ++p) {
+            const int ph0 = p & 1, ph1 = p >> 1;
+            float *G = t->g.row(y * S + ph1), *Z = t->sigma.row(y * S + ph1);
+            const float *N = &m.num[p][(size_t) y * tw], *D = &m.den[p][(size_t) y * tw], *D2 = &m.den2[p][(size_t) y * tw];
+            (void) qy;
+            for (int x = 0; x < tw; ++x) {
+                const float id = 1.f / std::max(D[x], 1e-9f);
+                const float v = N[x] * id;
+                const float gn = sgn[(size_t) x], raw = std::max(v, 0.f) / gn;
+                const float var = (rm.noiseS * raw + rm.noiseO) * gn * gn * std::min(1.f, D2[x] * id * id * 1.35f);
+                G[S * x + ph0] = v;
+                Z[S * x + ph0] = std::sqrt(var);
+            }
+        }
+    }
+    if (S == 1) {
+        for (size_t i = 0; i < n; ++i) { t->r.d[i] = t->g.d[i] + c0[i]; t->b.d[i] = t->g.d[i] + c1[i]; }
+    } else {
+        // chroma at the four sub-positions (±¼ px) by linear interpolation of the merged differences
+        for (int Y = 0; Y < oh; ++Y) {
+            const int y = Y >> 1, yn = clampi(Y & 1 ? y + 1 : y - 1, 0, th - 1);
+            const float *a = &c0[(size_t) y * tw], *an = &c0[(size_t) yn * tw], *e = &c1[(size_t) y * tw], *en = &c1[(size_t) yn * tw];
+            const float* G = t->g.row(Y);
+            float *R = t->r.row(Y), *Bq = t->b.row(Y);
+            for (int X = 0; X < ow; ++X) {
+                const int x = X >> 1, xn = clampi(X & 1 ? x + 1 : x - 1, 0, tw - 1);
+                R[X] = G[X] + 0.5625f * a[x] + 0.1875f * (a[xn] + an[x]) + 0.0625f * an[xn];
+                Bq[X] = G[X] + 0.5625f * e[x] + 0.1875f * (e[xn] + en[x]) + 0.0625f * en[xn];
+            }
+        }
+    }
+}
+
+}  // namespace lrf

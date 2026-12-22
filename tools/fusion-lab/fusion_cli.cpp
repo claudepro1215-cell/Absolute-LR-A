@@ -1,0 +1,39 @@
+// Host runner of LR Fusion 2.
+//   fusion_cli burst_dir out.(ppm|jpg) [key=value …]
+// keys: frames scale look hdr denoise sharpen rot cropw croph preview key gain regions quality c444 hdrjpg threads repeat
+#include "burst_io.h"
+#include "../../apps/camera/src/main/cpp/fusion/pool.h"
+#include <cstring>
+#include <map>
+
+int main(int argc, char** argv) {
+    if (argc < 3) { std::fprintf(stderr, "fusion_cli burst out [key=value]\n"); return 2; }
+    std::map<std::string, float> o;
+    for (int i = 3; i < argc; ++i) { const char* e = std::strchr(argv[i], '='); if (e) o[std::string(argv[i], (size_t) (e - argv[i]))] = (float) std::atof(e + 1); }
+    auto opt = [&](const char* k, float d) { return o.count(k) ? o[k] : d; };
+    Lab l;
+    if (!loadLab(argv[1], (int) opt("frames", 0), &l)) { std::fprintf(stderr, "cannot read burst\n"); return 1; }
+    lrf::Params p;
+    p.scale = (int) opt("scale", 1); p.look = (int) opt("look", lrf::kNeutral); p.hdr = opt("hdr", 0.6f);
+    p.denoise = opt("denoise", 1); p.sharpen = opt("sharpen", 1); p.rotation = (int) opt("rot", 0);
+    p.cropW = (int) opt("cropw", 0); p.cropH = (int) opt("croph", 0); p.previewKey = opt("preview", 0); p.keyTarget = opt("key", 0);
+    p.exposureGain = opt("gain", 1.f / l.bright); p.regions = opt("regions", 1) != 0; p.jpegQuality = (int) opt("quality", 96);
+    p.chroma444 = opt("c444", 1) != 0; p.ultraHdr = opt("hdrjpg", 1) != 0; p.threads = (int) opt("threads", 0); p.evComp = opt("ev", 0);
+    lrf::Stats st;
+    int r;
+    const std::string out = argv[2];
+    if (out.size() > 4 && out.substr(out.size() - 4) == ".jpg") {
+        FILE* f = std::fopen(argv[2], "wb");
+        lrf::FileMeta fm;
+        r = lrf::develop(*l.burst, l.sensor, p, {}, fm, [&](const uint8_t* d, size_t n) { return std::fwrite(d, 1, n, f) == n; }, nullptr, nullptr, nullptr, &st);
+        std::fclose(f);
+    } else {
+        std::vector<uint8_t> rgb;
+        r = lrf::developToRgb(*l.burst, l.sensor, p, {}, &rgb, &st);
+        if (r == 0) writePpm(argv[2], rgb.data(), st.outW, st.outH);
+    }
+    std::printf("r=%d %dx%d cuadros %d peso %.2f fantasmas %.1f%% ae %.2f key %.3f->%.3f hdr %.2f cielo %.0f%% follaje %.0f%% piel %.0f%% | ms alinear %d guia %d analisis %d bloques %d total %d | memoria %.0f MB\n",
+                r, st.outW, st.outH, st.frames, st.mergeWeight, st.ghostPct, st.aeGain, st.sceneKey, st.finalKey, st.hdrBoostStops, st.skyPct, st.foliagePct, st.skinPct,
+                st.msAlign, st.msGuide, st.msAnalyse, st.msTiles, st.msTotal, st.peakBytes / 1048576.0);
+    return r;
+}

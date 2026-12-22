@@ -1,0 +1,455 @@
+// Self-contained regression tests of LR Fusion 2 (no input files). Run by CI with ASan + UBSan.
+//
+// The scene is an analytic function, so the truth is known at any position and scale: every check
+// compares the developed picture with what the sensor was really looking at.
+#include "../../apps/camera/src/main/cpp/fusion/fusion.h"
+#include "../../apps/camera/src/main/cpp/fusion/colorspace.h"
+#include "../../apps/camera/src/main/cpp/fusion/pool.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <functional>
+#include <random>
+
+using namespace lrf;
+
+namespace {
+
+int gFails = 0, gCount = 0;
+void check(bool ok, const char* name, const char* fmt, double a, double b = 0, double c = 0) {
+    char msg[200];
+    std::snprintf(msg, sizeof msg, fmt, a, b, c);
+    std::printf("%s %-34s %s\n", ok ? "OK  " : "FAIL", name, msg);
+    std::fflush(stdout);
+    ++gCount; gFails += ok ? 0 : 1;
+}
+
+// ------------------------------------------------------------------ scene
+
+float hash(int x, int y, int k) {
+    uint32_t h = (uint32_t) x * 374761393u + (uint32_t) y * 668265263u + (uint32_t) k * 2246822519u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return (float) ((h ^ (h >> 16)) & 0xffffff) / 16777215.f;
+}
+float vnoise(float x, float y, int k) {
+    const int ix = (int) std::floor(x), iy = (int) std::floor(y);
+    float fx = x - ix, fy = y - iy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const float a = hash(ix, iy, k), b = hash(ix + 1, iy, k), c = hash(ix, iy + 1, k), d = hash(ix + 1, iy + 1, k);
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+}
+
+struct Scene {
+    float level = 0.45f, highlight = 0.f;   // highlight: radiance of a bright window (0 = none)
+    float ballX = -1, ballY = -1;           // moving object
+    /** Linear white-balanced RGB at a raw-pixel position. */
+    void at(float x, float y, float* rgb) const {
+        // foliage-like texture, fine cloth, slanted board, smooth wall
+        const float t = 0.5f * vnoise(x / 9, y / 9, 1) + 0.3f * vnoise(x / 3.4f, y / 3.4f, 2) + 0.2f * vnoise(x / 1.7f, y / 1.7f, 3);
+        float r = 0.35f + 0.5f * t, g = 0.45f + 0.55f * t, b = 0.25f + 0.35f * t;
+        if (y > 260) {  // smooth wall with a slow gradient
+            r = 0.55f + 0.1f * x / 640; g = 0.52f; b = 0.5f - 0.08f * x / 640;
+        }
+        const float u = x * 0.985f + y * 0.174f;
+        if (x > 300 && x < 470 && y > 60 && y < 220) {  // printed board: bars from coarse to fine
+            const float period = x < 380 ? 11.f : 5.2f;
+            const float s = 0.5f + 0.5f * std::sin(2 * 3.14159265f * u / period);
+            r = g = b = 0.12f + 0.78f * smoothstep(0.35f, 0.65f, s);
+        }
+        const float dx = x - 545, dy = y - 140;
+        if (dx * dx + dy * dy < 55 * 55) { r = 0.85f; g = 0.12f + 0.1f * t; b = 0.08f; }
+        const float ex = x - 545, ey = y - 330;
+        if (ex * ex + ey * ey < 45 * 45) { r = 0.1f; g = 0.22f; b = 0.75f; }
+        r *= level; g *= level; b *= level;
+        if (highlight > 0 && x > 60 && x < 180 && y > 280 && y < 400) {
+            const float s = 0.8f + 0.2f * std::sin(u / 4.f);
+            r = highlight * s; g = highlight * s * 0.95f; b = highlight * s * 0.85f;
+        }
+        if (ballX >= 0) {
+            const float bx = x - ballX, by = y - ballY;
+            if (bx * bx + by * by < 24 * 24) { r = 0.9f * level; g = 0.8f * level; b = 0.1f * level; }
+        }
+        rgb[0] = r; rgb[1] = g; rgb[2] = b;
+    }
+};
+
+struct Shot {
+    float dx = 0, dy = 0, rot = 0, ev = 1, wob = 0;   // wob: rolling-shutter bend, px (rows are read while the hand moves)
+    /** frame position → scene position */
+    void scene(float x, float y, float* u, float* v) const {
+        const float X = x - 320.f, Y = y - 224.f, b = std::sin(y / 95.f + dx) - std::sin(dx + 2.4f);
+        *u = X * std::cos(rot) - Y * std::sin(rot) + 320.f + dx + wob * b;
+        *v = X * std::sin(rot) + Y * std::cos(rot) + 224.f + dy + 0.5f * wob * b;
+    }
+};
+constexpr int W = 640, H = 448;
+constexpr float kWb[3] = {2.0f, 1.0f, 1.6f};
+constexpr float kNs = 3e-4f, kNo = 2e-6f;
+constexpr float kPsf[5] = {0.0670f, 0.2415f, 0.3830f, 0.2415f, 0.0670f};
+
+/** Raw pixel = area average of the scene through one colour filter, shot + read noise, quantised to 10 bits. */
+std::vector<uint16_t> expose(const Scene& sc, const Shot& s, int cfa, int seed, bool noise = true) {
+    static const int color[4][4] = {{0, 1, 1, 2}, {1, 0, 2, 1}, {1, 2, 0, 1}, {2, 1, 1, 0}};
+    std::vector<uint16_t> px((size_t) W * H);
+    Pool::get().ranges(H, 16, [&](int y0, int y1) {
+        for (int y = y0; y < y1; ++y) {
+            std::mt19937 rng((unsigned) (seed * 7919 + y));
+            std::normal_distribution<float> nd(0.f, 1.f);
+            for (int x = 0; x < W; ++x) {
+                const int c = color[cfa][(y & 1) * 2 + (x & 1)];
+                float a = 0;
+                for (int j = 0; j < 5; ++j)   // pixel aperture and lens blur together: σ ≈ 0.58 px
+                    for (int i = 0; i < 5; ++i) {
+                        float rgb[3], u, v;
+                        s.scene(x + (i - 2) * 0.55f, y + (j - 2) * 0.55f, &u, &v);
+                        sc.at(u, v, rgb);
+                        a += kPsf[i] * kPsf[j] * rgb[c];
+                    }
+                a = a / kWb[c] * s.ev;
+                if (noise) a += std::sqrt(kNs * a + kNo) * nd(rng);
+                px[(size_t) y * W + x] = (uint16_t) clampf(std::lround(64 + a * 959.f), 0.f, 1023.f);
+            }
+        }
+    });
+    return px;
+}
+
+SensorMeta sensor(int cfa) {
+    SensorMeta m;
+    m.cfa = cfa; m.white = 1023;
+    m.wb[0] = kWb[0]; m.wb[1] = m.wb[2] = 1; m.wb[3] = kWb[2];
+    return m;
+}
+
+const Shot kHand[8] = {{0, 0, 0, 1}, {0.62f, -0.31f, 0.0004f, 1}, {-1.27f, 0.84f, -0.0006f, 1}, {2.41f, 1.33f, 0.0009f, 1},
+                       {-3.18f, -2.22f, -0.0011f, 1}, {4.75f, 3.09f, 0.0013f, 1}, {-5.36f, 4.51f, 0.0007f, 1}, {6.12f, -5.87f, -0.0015f, 1}};
+
+std::unique_ptr<Burst> burstOf(const Scene& sc, const Shot* shots, int n, int cfa = 0, bool raw10 = false) {
+    auto b = std::make_unique<Burst>(W, H, 0, 0, W, H);
+    for (int i = 0; i < n; ++i) {
+        Scene s = sc;
+        if (sc.ballX >= 0) s.ballX += 13.f * i;  // the object crosses the picture while the background stays
+        const std::vector<uint16_t> px = expose(s, shots[i], cfa, i + 1);
+        FrameMeta m;
+        m.ev = shots[i].ev; m.noiseS = kNs; m.noiseO = kNo; m.refCandidate = i == 0;
+        if (raw10) {
+            const int stride = W * 5 / 4 + 16;
+            std::vector<uint8_t> p((size_t) stride * H);
+            for (int y = 0; y < H; ++y)
+                for (int x = 0; x < W; x += 4) {
+                    const uint16_t* q = &px[(size_t) y * W + x];
+                    uint8_t* o = &p[(size_t) y * stride + x * 5 / 4];
+                    for (int k = 0; k < 4; ++k) o[k] = (uint8_t) (q[k] >> 2);
+                    o[4] = (uint8_t) ((q[0] & 3) | ((q[1] & 3) << 2) | ((q[2] & 3) << 4) | ((q[3] & 3) << 6));
+                }
+            if (b->add10(p.data(), stride, p.size(), m) != i + 1) std::printf("FAIL add10\n");
+        } else if (b->add16(px.data(), W * 2, px.size() * 2, m) != i + 1) {
+            std::printf("FAIL add16\n");
+        }
+    }
+    return b;
+}
+
+Params neutral() {
+    Params p;
+    p.look = kNeutral; p.hdr = 0; p.keyTarget = 0; p.exposureGain = 1; p.regions = false; p.ultraHdr = false;
+    return p;
+}
+
+struct Img { int w = 0, h = 0; std::vector<uint8_t> px; Stats st; int r = 0; };
+Img dev(Burst& b, const SensorMeta& s, const Params& p, NeuralDenoiser* nn = nullptr) {
+    Img o;
+    o.r = developToRgb(b, s, p, {}, &o.px, &o.st, nn);
+    o.w = o.st.outW; o.h = o.st.outH;
+    return o;
+}
+
+/** What a perfect camera would have written: the scene through the engine's own neutral rendering. */
+Img truth(const Scene& sc, int scale, const Params& p) {
+    Img o;
+    o.w = W * scale; o.h = H * scale; o.px.resize((size_t) o.w * o.h * 3);
+    SensorMeta s = sensor(0);
+    float m[9];
+    renderMatrix(s, p, m);
+    const LookLut lut(p);
+    Pool::get().ranges(o.h, 16, [&](int y0, int y1) {
+        std::vector<float> r((size_t) o.w), g((size_t) o.w), b((size_t) o.w), q((size_t) o.w * 3);
+        for (int y = y0; y < y1; ++y) {
+            for (int x = 0; x < o.w; ++x) {
+                float a[3] = {0, 0, 0};
+                for (int j = 0; j < 3; ++j)
+                    for (int i = 0; i < 3; ++i) {
+                        float c[3];
+                        sc.at((x + 0.5f + (i - 1) / 3.f) / scale - 0.5f, (y + 0.5f + (j - 1) / 3.f) / scale - 0.5f, c);
+                        for (int k = 0; k < 3; ++k) a[k] += c[k] / 9.f;
+                    }
+                r[(size_t) x] = m[0] * a[0] + m[1] * a[1] + m[2] * a[2];
+                g[(size_t) x] = m[3] * a[0] + m[4] * a[1] + m[5] * a[2];
+                b[(size_t) x] = m[6] * a[0] + m[7] * a[1] + m[8] * a[2];
+            }
+            lut.apply(r.data(), g.data(), b.data(), nullptr, q.data(), o.w);
+            for (int i = 0; i < o.w * 3; ++i) o.px[(size_t) y * o.w * 3 + i] = (uint8_t) (clampf(q[(size_t) i], 0, 1) * 255.f + 0.5f);
+        }
+    });
+    return o;
+}
+
+double psnr(const Img& a, const Img& b, int x0, int y0, int x1, int y1) {
+    if (a.w != b.w || a.h != b.h || a.px.size() != b.px.size()) return 0;
+    double e = 0;
+    for (int y = y0; y < y1; ++y)
+        for (int x = x0 * 3; x < x1 * 3; ++x) {
+            const double d = (double) a.px[(size_t) y * a.w * 3 + x] - b.px[(size_t) y * a.w * 3 + x];
+            e += d * d;
+        }
+    return 10 * std::log10(65025.0 * (y1 - y0) * (x1 - x0) * 3 / std::max(e, 1e-9));
+}
+double psnr(const Img& a, const Img& b, int m = 16) { return psnr(a, b, m, m, a.w - m, a.h - m); }
+
+/** Largest and mean difference between two pictures of the same size. */
+void diff(const Img& a, const Img& b, double* mx, double* over) {
+    *mx = 255; *over = 100;
+    if (a.px.size() != b.px.size() || a.px.empty()) return;
+    int m = 0;
+    size_t n = 0;
+    for (size_t i = 0; i < a.px.size(); ++i) {
+        const int d = std::abs((int) a.px[i] - b.px[i]);
+        m = std::max(m, d); n += d > 1;
+    }
+    *mx = m; *over = 100.0 * (double) n / (double) a.px.size();
+}
+
+Img rotated(const Img& a, int deg) {
+    Img o;
+    const bool q = deg == 90 || deg == 270;
+    o.w = q ? a.h : a.w; o.h = q ? a.w : a.h; o.px.resize(a.px.size());
+    for (int y = 0; y < o.h; ++y)
+        for (int x = 0; x < o.w; ++x) {
+            int sx, sy;
+            switch (deg) { case 90: sx = y; sy = a.h - 1 - x; break; case 180: sx = a.w - 1 - x; sy = a.h - 1 - y; break; case 270: sx = a.w - 1 - y; sy = x; break; default: sx = x; sy = y; }
+            std::memcpy(&o.px[((size_t) y * o.w + x) * 3], &a.px[((size_t) sy * a.w + sx) * 3], 3);
+        }
+    return o;
+}
+
+}  // namespace
+
+int main() {
+    const Scene sc;
+    const SensorMeta s0 = sensor(0);
+    const Img ref = truth(sc, 1, neutral());
+
+    for (const float wob : {0.f, 1.f}) {   // ---- alignment against the motion that was really applied
+        Shot h[8];
+        std::memcpy(h, kHand, sizeof h);
+        for (int i = 1; i < 8; ++i) h[i].wob = wob;
+        auto b = burstOf(sc, h, 8);
+        const std::vector<Flow> f = alignBurst(*b, s0, 0);
+        std::vector<float> err;
+        for (int i = 1; i < 8; ++i)
+            for (int y = 40; y < 244; y += 12)   // the wall below has nothing to follow, so any motion there is right
+                for (int x = 40; x < W - 40; x += 12) {
+                    float dx, dy, u, v;
+                    f[(size_t) i].at((float) x, (float) y, &dx, &dy);
+                    h[i].scene(x + dx, y + dy, &u, &v);   // where frame i really looks at the position the engine will read
+                    float ex = u - x, ey = v - y;
+                    if (x > 276 && x < 494 && y > 36 && y < 244) {  // bars: movement along them is invisible (and harmless)
+                        const float p = ex * 0.985f + ey * 0.174f;
+                        ex = p; ey = 0;
+                    }
+                    err.push_back(std::hypot(ex, ey));
+                }
+        std::sort(err.begin(), err.end());
+        const float med = err[err.size() / 2], p95 = err[err.size() * 95 / 100], p99 = err[err.size() * 99 / 100];
+        check(med < 0.12f && p95 < 0.35f && p99 < 0.8f, wob > 0 ? "alineación con obturador rodante" : "alineación subpíxel", "error mediano %.3f px, p95 %.3f, p99 %.3f", med, p95, p99);
+    }
+
+    Img one, eight;
+    {   // ---- merging must add quality, never blur
+        auto b1 = burstOf(sc, kHand, 1), b8 = burstOf(sc, kHand, 8);
+        one = dev(*b1, s0, neutral()); eight = dev(*b8, s0, neutral());
+        const double p1 = psnr(one, ref), p8 = psnr(eight, ref);
+        check(p8 > p1 - 0.5, "ráfaga contra una toma", "1 cuadro %.2f dB, 8 cuadros %.2f dB", p1, p8);
+        const double t1 = psnr(one, ref, 16, 16, 290, 240), t8 = psnr(eight, ref, 16, 16, 290, 240);
+        check(t8 > t1 + 3, "textura fina", "1 cuadro %.2f dB, 8 cuadros %.2f dB", t1, t8);
+        const double c8 = psnr(eight, ref, 305, 65, 465, 215);
+        check(c8 > 28.5, "barras finas sin color falso", "%.2f dB", c8);
+    }
+
+    {   // ---- the picture must not depend on how it is cut
+        Params p = neutral();
+        p.tile = 100;
+        auto b = burstOf(sc, kHand, 8);
+        const Img small = dev(*b, s0, p);
+        double mx, over;
+        diff(small, eight, &mx, &over);
+        check(mx <= 2 && over < 0.05, "sin juntas entre bloques", "diferencia máxima %.0f/255, %.4f%% mayor que 1", mx, over);
+        for (const int deg : {90, 180, 270}) {
+            p = neutral(); p.rotation = deg;
+            const Img r = dev(*b, s0, p);
+            diff(r, rotated(eight, deg), &mx, &over);
+            check(mx <= 2 && over < 0.05, "rotación", "%.0f°: diferencia máxima %.0f/255, %.4f%%", deg, mx, over);
+        }
+        p = neutral(); p.rotation = 90; p.cropW = 251; p.cropH = 443;  // odd sizes on purpose
+        const Img c = dev(*b, s0, p), full = rotated(eight, 90);
+        Img sub;
+        sub.w = 251; sub.h = 443; sub.px.resize((size_t) 251 * 443 * 3);
+        for (int y = 0; y < 443; ++y) std::memcpy(&sub.px[(size_t) y * 251 * 3], &full.px[((size_t) (y + (full.h - 443) / 2) * full.w + (full.w - 251) / 2) * 3], 251 * 3);
+        diff(c, sub, &mx, &over);
+        check(c.w == 251 && c.h == 443 && mx <= 2 && over < 0.05, "recorte impar con rotación", "%.0fx%.0f, diferencia máxima %.0f/255", c.w, c.h, mx);
+    }
+
+    {   // ---- ingest
+        auto b = burstOf(sc, kHand, 3, 0, true), q = burstOf(sc, kHand, 3);
+        bool same = b->count() == 3;
+        for (int i = 0; i < 3 && same; ++i) same = b->frames[(size_t) i].px == q->frames[(size_t) i].px;
+        check(same, "RAW10 igual a RAW16", "%.0f cuadros", b->count());
+        std::vector<uint16_t> tiny(100);
+        check(q->add16(tiny.data(), W * 2, 200, {}) < 0 && q->add10((const uint8_t*) tiny.data(), W * 5 / 4, 200, {}) < 0, "búfer corto rechazado", "%.0f cuadros intactos", q->count());
+        Burst crop(W, H, 101, 51, 321, 241);
+        const std::vector<uint16_t> px = expose(sc, kHand[0], 0, 1);
+        const int rc = crop.add16(px.data(), W * 2, px.size() * 2, {});
+        check(rc == 1 && crop.w == 320 && crop.h == 240 && crop.frames[0].px[0] == px[(size_t) 50 * W + 100], "recorte del sensor respeta el Bayer", "%.0fx%.0f", crop.w, crop.h);
+    }
+
+    for (int cfa = 1; cfa < 4; ++cfa) {
+        auto b = burstOf(sc, kHand, 4, cfa), a = burstOf(sc, kHand, 4, 0);
+        const double p = psnr(dev(*b, sensor(cfa), neutral()), ref), q = psnr(dev(*a, s0, neutral()), ref);
+        check(std::fabs(p - q) < 0.6, "orden Bayer", "patrón %.0f: %.2f dB (RGGB %.2f)", cfa, p, q);
+    }
+
+    {   // ---- a moving object is taken from one frame, not smeared
+        Scene m = sc;
+        m.ballX = 200; m.ballY = 330;
+        auto b = burstOf(m, kHand, 8);
+        const Img o = dev(*b, s0, neutral()), t = truth(m, 1, neutral());
+        const double area = psnr(o, t, 150, 290, 380, 370);
+        check(area > 30, "objeto en movimiento sin fantasmas", "%.2f dB en su recorrido, %.1f%% rechazado", area, o.st.ghostPct);
+    }
+
+    {   // ---- short exposures bring back a window that the nominal exposure burns
+        Scene h = sc;
+        h.level = 0.25f; h.highlight = 3.2f;
+        Shot mix[8];
+        std::memcpy(mix, kHand, sizeof mix);
+        mix[6].ev = 0.25f; mix[7].ev = 0.125f;
+        auto a = burstOf(h, kHand, 8), b = burstOf(h, mix, 8);
+        Params p = neutral();
+        p.exposureGain = 1.f / 3.6f;   // render with room above, to look at the window itself
+        const Img burnt = dev(*a, s0, p), fused = dev(*b, s0, p), t = truth(h, 1, p);
+        // the truth uses unit gain: compare structure (contrast of the slats), not absolute level
+        auto contrast = [](const Img& i) {
+            double s = 0, q = 0; int n = 0;
+            for (int y = 300; y < 380; ++y) for (int x = 80; x < 160; ++x) { const double v = i.px[((size_t) y * i.w + x) * 3 + 1]; s += v; q += v * v; ++n; }
+            s /= n; return std::sqrt(std::max(0.0, q / n - s * s));
+        };
+        (void) t;
+        check(contrast(fused) > 4 * contrast(burnt) + 5, "recupera luces quemadas", "contraste de la ventana: %.1f sin tomas cortas, %.1f con", contrast(burnt), contrast(fused));
+        // the whole product: vivid + Ultra HDR
+        Params v;
+        v.jpegQuality = 92; v.rotation = 90;
+        std::vector<uint8_t> file;
+        float last = -1;
+        bool mono = true;
+        int previews = 0;
+        FileMeta fm;
+        fm.xmp = "xmlns:lr=\"https://absolute-lr.dev/ns/camera/1.0/\" lr:Frames=\"8\"";
+        auto c = burstOf(h, mix, 8);
+        Stats st;
+        const int r = develop(*c, s0, v, {200, 100, 260, 170}, fm, [&](const uint8_t* d, size_t n) { file.assign(d, d + n); return true; },
+                              [&](float f) { mono = mono && f >= last; last = f; return true; }, [&](const Preview& q) { previews += q.w == H / 8 && q.h == W / 8; }, nullptr, &st);
+        const std::string txt(file.begin(), file.end());
+        check(r == 0 && file.size() > 10000 && file[0] == 0xFF && file[1] == 0xD8, "JPEG", "%.0f KB en %.0f ms", file.size() / 1024.0, st.msTotal);
+        check(st.hdrBoostStops > 0.3 && txt.find("hdrgm:GainMapMax") != std::string::npos && txt.find("MPF") != std::string::npos, "mapa de ganancia Ultra HDR", "%.2f pasos sobre el blanco", st.hdrBoostStops);
+        check(txt.find("lr:Frames") != std::string::npos, "historial en el archivo", "%.0f", 1);
+        check(mono && last == 1.f && previews == 1, "progreso real y vista previa", "final %.2f, vistas previas %.0f", last, previews);
+        check(c->count() == 0, "los RAW se liberan", "%.0f cuadros en memoria", c->count());
+    }
+
+    {   // ---- cancelling leaves nothing half written
+        auto b = burstOf(sc, kHand, 4);
+        int sunk = 0;
+        const int r = develop(*b, s0, {}, {}, {}, [&](const uint8_t*, size_t) { ++sunk; return true; }, [](float f) { return f < 0.4f; }, nullptr, nullptr, nullptr);
+        check(r == -100 && sunk == 0, "cancelar", "código %.0f, archivos %.0f", r, sunk);
+        Pool::get().setLimit(0);
+        check(Pool::get().limit() == Pool::get().size(), "límite de hilos restaurado", "%.0f", Pool::get().limit());
+    }
+
+    for (const uint16_t level : {(uint16_t) 0, (uint16_t) 64, (uint16_t) 1023}) {   // ---- degenerate scenes
+        Burst b(W, H, 0, 0, W, H);
+        const std::vector<uint16_t> px((size_t) W * H, level);
+        for (int i = 0; i < 4; ++i) b.add16(px.data(), W * 2, px.size() * 2, {});
+        Params p;
+        const Img o = dev(b, s0, p);
+        int lo = 255, hi = 0;
+        for (const uint8_t v : o.px) { lo = std::min<int>(lo, v); hi = std::max<int>(hi, v); }
+        check(o.r == 0 && hi - lo <= 6 && (level == 1023 ? lo > 200 : hi < 40), "escena plana", "nivel %.0f → %.0f..%.0f", level, lo, hi);
+    }
+
+    {   // ---- double resolution comes from the movement between frames
+        const Img t2 = truth(sc, 2, neutral());
+        auto up = [](const Img& a) {   // bicubic enlargement of the normal picture
+            Img o;
+            o.w = a.w * 2; o.h = a.h * 2; o.px.resize((size_t) o.w * o.h * 3);
+            auto k = [](float x) { x = std::fabs(x); return x < 1 ? 1.5f * x * x * x - 2.5f * x * x + 1 : x < 2 ? -0.5f * x * x * x + 2.5f * x * x - 4 * x + 2 : 0.f; };
+            for (int y = 0; y < o.h; ++y)
+                for (int x = 0; x < o.w; ++x) {
+                    const float u = (x + 0.5f) / 2 - 0.5f, v = (y + 0.5f) / 2 - 0.5f;
+                    const int iu = (int) std::floor(u), iv = (int) std::floor(v);
+                    for (int c = 0; c < 3; ++c) {
+                        float s = 0;
+                        for (int j = -1; j < 3; ++j) for (int i = -1; i < 3; ++i)
+                            s += a.px[((size_t) clampi(iv + j, 0, a.h - 1) * a.w + clampi(iu + i, 0, a.w - 1)) * 3 + c] * k(u - iu - i) * k(v - iv - j);
+                        o.px[((size_t) y * o.w + x) * 3 + c] = (uint8_t) clampf(s + 0.5f, 0, 255);
+                    }
+                }
+            return o;
+        };
+        Params p = neutral();
+        p.scale = 2;
+        auto b = burstOf(sc, kHand, 8);
+        const Img sr = dev(*b, s0, p);
+        const double a = psnr(up(eight), t2, 32), q = psnr(sr, t2, 32);
+        check(sr.w == 2 * W && sr.h == 2 * H && q > a + 0.4, "doble resolución multicuadro", "agrandada %.2f dB, multicuadro %.2f dB", a, q);
+    }
+
+    {   // ---- a failing network never breaks the picture; a working one is used
+        struct Nn : NeuralDenoiser {
+            bool ok; int calls = 0;
+            explicit Nn(bool o) : ok(o) {}
+            bool run(float* rgb, const float* sigma, int w, int h) override {
+                ++calls;
+                for (int i = 0; i < w * h; ++i) if (!(sigma[i] >= 0) || !std::isfinite(rgb[3 * i])) return false;
+                return ok;
+            }
+        } bad(false), good(true);
+        auto b = burstOf(sc, kHand, 4);
+        const Img c = dev(*b, s0, neutral()), x = dev(*b, s0, neutral(), &bad), y = dev(*b, s0, neutral(), &good);
+        double mx, over;
+        diff(c, x, &mx, &over);
+        check(bad.calls > 0 && mx <= 1, "la red falla: proceso clásico", "diferencia máxima %.0f/255 en %.0f bloques", mx, bad.calls);
+        check(good.calls > 0 && y.r == 0, "la red se usa por bloques", "%.0f bloques", good.calls);
+    }
+
+    {   // ---- brightness follows the viewfinder
+        Scene dim = sc;
+        dim.level = 0.1f;
+        for (const float key : {0.08f, 0.16f}) {
+            auto b = burstOf(dim, kHand, 6);
+            Params p;
+            p.previewKey = key; p.hdr = 0.6f;
+            const Img o = dev(*b, s0, p);
+            double l = 0;
+            for (size_t i = 0; i < o.px.size(); i += 3) {
+                auto lin = [](uint8_t v) { const double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4); };
+                l += std::log2(0.2290 * lin(o.px[i]) + 0.6917 * lin(o.px[i + 1]) + 0.0793 * lin(o.px[i + 2]) + 1.0 / 1024);
+            }
+            const double got = std::exp2(l / ((double) o.px.size() / 3));
+            check(got > key * 0.78 && got < key * 1.35, "la foto iguala el brillo del visor", "visor %.3f, foto %.3f", key, got);
+        }
+    }
+
+    std::printf("pruebas %d, fallas %d\n", gCount, gFails);
+    return gFails ? 1 : 0;
+}

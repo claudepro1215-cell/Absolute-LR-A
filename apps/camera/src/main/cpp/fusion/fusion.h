@@ -1,0 +1,237 @@
+// ABSOLUTE LR — LR Fusion 2, the RAW engine.
+//
+// Bayer burst (frames may have different exposures) →
+//   sub-pixel alignment                      align.cpp
+//   half-resolution robust merge             merge.cpp   (guide, ghost masks, instant preview, scene analysis)
+//   full-resolution kernel merge             merge.cpp   (every raw sample lands where the scene really was)
+//   noise-aware denoise, deconvolution       detail.cpp
+//   exposure, local tone mapping             tone.cpp
+//   colour, region-aware look                color.cpp
+//   streaming JPEG / Ultra HDR               jpeg.cpp
+//
+// Everything after the half-resolution pass runs in independent tiles: memory stays flat whatever
+// the output size, and progress is the real fraction of finished tiles.
+//
+// Nothing here generates detail. With scale = 2 the extra pixels come from the sub-pixel movement
+// between frames (multi-frame super-resolution), not from interpolation of a single frame.
+//
+// Platform independent (no JNI): the same code is measured on the host (tools/fusion-lab).
+#pragma once
+
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace lrf {
+
+// ------------------------------------------------------------------ data
+
+struct Plane {
+    int w = 0, h = 0;
+    std::vector<float> d;
+    Plane() = default;
+    Plane(int w_, int h_, float v = 0.f) : w(w_), h(h_), d((size_t) w_ * h_, v) {}
+    void resize(int w_, int h_) { w = w_; h = h_; if (d.size() < (size_t) w_ * h_) d.resize((size_t) w_ * h_); }
+    float* row(int y) { return d.data() + (size_t) y * w; }
+    const float* row(int y) const { return d.data() + (size_t) y * w; }
+    bool empty() const { return w == 0 || h == 0; }
+};
+
+/** 8-bit plane for ghost masks and region maps. */
+struct Plane8 {
+    int w = 0, h = 0;
+    std::vector<uint8_t> d;
+    Plane8() = default;
+    Plane8(int w_, int h_, uint8_t v = 0) : w(w_), h(h_), d((size_t) w_ * h_, v) {}
+    uint8_t* row(int y) { return d.data() + (size_t) y * w; }
+    const uint8_t* row(int y) const { return d.data() + (size_t) y * w; }
+};
+
+struct Rgb { Plane r, g, b; };
+
+struct FrameMeta {
+    float ev = 1.f;             // exposure (time × ISO) relative to the nominal exposure of the burst
+    float noiseS = 2e-4f;       // sensor noise at this frame's ISO: var = S·x + O, x in [0,1]
+    float noiseO = 1e-6f;
+    bool refCandidate = true;   // may be chosen as the reference (close to the shutter press)
+};
+
+struct SensorMeta {
+    int cfa = 0;                             // 0 RGGB, 1 GRBG, 2 GBRG, 3 BGGR (Camera2 order)
+    float black[4] = {64, 64, 64, 64};       // per CFA position (y&1)*2 + (x&1)
+    float white = 1023;
+    float wb[4] = {2, 1, 1, 1.6f};           // R, G_even, G_odd, B
+    float ccm[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};  // white-balanced camera RGB → linear sRGB
+    int lscW = 0, lscH = 0;
+    std::vector<float> lsc;                  // lscW·lscH·4 gains, interleaved R, Ge, Go, B, over the full array
+};
+
+enum Look : int { kNatural = 0, kVivid = 1, kDynamic = 2, kCustom = 3, kNeutral = 4 /* fidelity tests */ };
+
+struct Params {
+    int scale = 1;              // 1, or 2 = multi-frame super-resolution
+    int rotation = 0;           // clockwise degrees applied to the picture
+    int cropW = 0, cropH = 0;   // centred crop of the rotated output (0 = none)
+    // exposure
+    float exposureGain = 1.f;   // brings the nominal exposure to the brightness auto-exposure wanted
+    float keyTarget = 0.18f;    // fallback target for the scene key (log-average); 0 = no automatic exposure
+    float previewKey = 0.f;     // log-average luminance measured on the viewfinder (0 = unknown): the photo matches it
+    float evComp = 0.f;
+    float hdr = 0.6f;           // 0..1 local tone mapping strength
+    // detail
+    float denoise = 1.f;        // multiplier of the noise-model strength
+    float sharpen = 1.f;        // multiplier of the deconvolution
+    float clarity = 0.f;        // extra local contrast on top of the look
+    float ghost = 1.f;          // >1 rejects moving areas more strictly
+    // look
+    int look = kVivid;
+    float saturation = 0, contrast = 0, temperature = 0, tint = 0;  // Custom only, −1..1
+    bool regions = true;        // sky / foliage / skin aware processing
+    // output
+    int jpegQuality = 96;
+    bool chroma444 = true;
+    bool ultraHdr = true;       // append a gain map
+    int threads = 0;            // 0 = all cores
+    int tile = 256;             // raw pixels per tile side (the picture must not depend on it: see fusion_test)
+};
+
+struct Stats {
+    int frames = 0, used = 0, reference = 0;
+    float mergeWeight = 0;      // mean number of frames that contributed (reference included)
+    float ghostPct = 0;         // % of the picture where alternates were rejected
+    float noiseRaw = 0, noiseMerged = 0;  // σ at mid-grey, in 1/1000 of full scale
+    float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
+    float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
+    float hdrBoostStops = 0;
+    int msAlign = 0, msGuide = 0, msAnalyse = 0, msTiles = 0, msNeural = 0, msTotal = 0;
+    int outW = 0, outH = 0;
+    size_t peakBytes = 0;       // engine working set estimate, raw frames included
+};
+
+/** Called with the finished fraction (0..1). Return false to cancel. */
+using Progress = std::function<bool(float)>;
+
+/** Receives the compressed file. Return false on error. */
+using Sink = std::function<bool(const uint8_t*, size_t)>;
+
+/** Optional learned denoiser for the merged picture (see neural/). Works on tiles of linear RGB. */
+struct NeuralDenoiser {
+    virtual ~NeuralDenoiser() = default;
+    /** rgb: interleaved linear RGB tile, sigma: per-pixel noise σ of the green channel. In place. */
+    virtual bool run(float* rgb, const float* sigma, int w, int h) = 0;
+};
+
+// ------------------------------------------------------------------ burst
+
+class Burst {
+public:
+    /** Frames are cropped to [cropX, cropY, w, h] of a srcW×srcH sensor image (offsets even). */
+    Burst(int srcW, int srcH, int cropX, int cropY, int w, int h);
+
+    /** Copies one RAW16 frame. Returns the frame count or a negative error. */
+    int add16(const uint16_t* data, int rowStrideBytes, size_t capacityBytes, const FrameMeta& m);
+    /** Copies one MIPI RAW10 frame. */
+    int add10(const uint8_t* data, int rowStrideBytes, size_t capacityBytes, const FrameMeta& m);
+
+    int count() const { return (int) frames.size(); }
+    size_t bytes() const { return frames.size() * (size_t) w * h * 2; }
+
+    int srcW, srcH, cropX, cropY, w, h;
+    struct Frame { std::vector<uint16_t> px; FrameMeta m; };
+    std::vector<Frame> frames;
+};
+
+// ------------------------------------------------------------------ stages (exposed for tests)
+
+/** Per-tile motion of one frame relative to the reference, in raw pixels, at tile centres. */
+struct Flow {
+    int nx = 0, ny = 0, step = 32;
+    std::vector<float> dx, dy;
+    float medianX = 0, medianY = 0;
+    bool usable = true;
+    void at(float x, float y, float* fx, float* fy) const;  // bilinear
+};
+
+int pickReference(const Burst& b, const SensorMeta& s);
+/** Aligns every frame to frames[ref]. flows[ref] is zero. */
+std::vector<Flow> alignBurst(const Burst& b, const SensorMeta& s, int ref);
+
+/** Half-resolution merge: linear, white-balanced, shading-corrected camera RGB, one value per CFA quad. */
+struct Guide {
+    Rgb rgb;                    // may exceed 1 where shorter exposures recovered highlights
+    Plane weight;               // effective number of merged frames per quad
+    Plane8 clipped;             // 255 = every frame was saturated here
+    std::vector<Plane8> mask;   // per frame: 255 = consistent with the reference, 0 = moved
+    Plane kA, kB, kC;           // merge-kernel precision matrix per quad (raw-pixel units)
+    float maxLevel = 1.f;       // highest representable level (short exposures raise it)
+};
+Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float ghost, Stats* st);
+
+/** Merged tile in linear white-balanced camera RGB plus the noise σ of its green channel. */
+struct Tile {
+    int x = 0, y = 0;           // raw-pixel position of the tile's first sample
+    int w = 0, h = 0, scale = 1;
+    Plane r, g, b, sigma;
+};
+class TileMerger;               // per-thread scratch
+std::unique_ptr<TileMerger, void (*)(TileMerger*)> makeMerger();
+void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, const Guide& g, int ref, Tile* t);
+
+/** Region maps at 1/8 of the raw size, 0..1. */
+struct Regions { Plane sky, foliage, skin; };
+
+/** Exposure and local tone mapping, solved on the guide and applied per pixel as gain = exp2(a·log2Y + b). */
+struct ToneMap {
+    float gain = 1.f;           // global linear gain
+    Plane a, b;                 // edge-aware log-gain coefficients at 1/8 raw
+    Plane base;                 // local log-luminance base for clarity
+    float white = 1.f;          // scene level that maps to SDR white before the shoulder
+    float hdrStops = 0.f;       // headroom stored in the gain map
+};
+/** Linear P3 scene at 1/8 raw size, averaged from the guide (highlights above 1 included). */
+Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p);
+Regions findRegions(const Guide& g, const Rgb& low, const FrameMeta& ref, int rotation, const int* faces, int faceCount, Stats* st);
+ToneMap solveTone(const Guide& g, const Rgb& low, const FrameMeta& ref, const Params& p, const int* faces, int faceCount, Stats* st);
+
+/** Colour rendering baked into a 3-D table: tone-mapped linear P3 → display-encoded P3. */
+class LookLut {
+public:
+    explicit LookLut(const Params& p);
+    void apply(const float* r, const float* g, const float* b, const float* sat, float* out3, int n) const;
+private:
+    static constexpr int N = 33;
+    std::vector<float> t_;
+};
+
+void denoiseTile(Tile& t, float strength, std::vector<Plane>& scratch);
+void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);
+
+// ------------------------------------------------------------------ whole pipeline
+
+/** Size of the picture after scale, rotation and crop. */
+void outputSize(const Burst& b, const Params& p, int* w, int* h);
+
+struct Preview { int w = 0, h = 0; std::vector<uint8_t> rgba; };
+
+/**
+ * Develops the burst into a JPEG (Display P3, optional Ultra HDR gain map).
+ * faces: x0,y0,x1,y1 per face in raw pixels of the (cropped) frame.
+ * preview (optional) receives a small rendering as soon as the scene is analysed.
+ * Raw frames are released when done. Returns 0, or a negative error (−100 = cancelled).
+ */
+struct FileMeta {
+    std::vector<uint8_t> exif;  // TIFF block built by the app
+    std::string xmp;            // extra attributes for the primary image (processing history)
+};
+int develop(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, const FileMeta& file, const Sink& sink,
+            const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st);
+
+/** Same pipeline into interleaved 8-bit RGB (tests, comparisons). */
+int developToRgb(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, std::vector<uint8_t>* rgb, Stats* st,
+                 NeuralDenoiser* neural = nullptr);
+
+}  // namespace lrf
