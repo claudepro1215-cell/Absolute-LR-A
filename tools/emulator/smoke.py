@@ -311,7 +311,13 @@ if raw and p:
     sh(f'am force-stop {PKG}'); time.sleep(1)
     if set(files()) - had: note('rescate: la foto terminó antes de cortar la app')
     sh(f'am start -n {PKG}/.CameraActivity'); t = time.time()
-    while time.time() - t < 240 * slow[0] and not set(files()) - had: time.sleep(2)
+    again = False
+    while time.time() - t < 240 * slow[0] and not set(files()) - had:
+        time.sleep(2)
+        # The emulator's GPU is this machine's processor: the first frame after a cold start can take more than the 5 s that Android
+        # waits, and with its dialogs hidden Android closes the app instead of asking. The user would press "wait" or open it again.
+        if not again and time.time() - t > 15 and not sh(f'pidof {PKG}').strip() and 'reason=6 (ANR)' in why():
+            again = True; note('rescate: Android cerró la app al arrancar por esperar a la GPU emulada; se abre de nuevo'); sh(f'am start -n {PKG}/.CameraActivity')
     time.sleep(12)
     new = sorted(set(files()) - had)
     note(f'rescate: {", ".join(new) or "nada"} ({time.time() - t:.0f} s)')

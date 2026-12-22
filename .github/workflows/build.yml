@@ -121,7 +121,8 @@ jobs:
           TAG=emulator-${{ matrix.api }}
           gh release delete $TAG --cleanup-tag -y 2>/dev/null || true
           gh release create $TAG emulator.zip --prerelease --target "$GITHUB_SHA" --title "Prueba en emulador, API ${{ matrix.api }} (#${GITHUB_RUN_NUMBER})" \
-            --notes "La app real usada en un emulador de Android con una cámara sintética. Sirve para encontrar cierres y archivos mal escritos; no mide la calidad ni la velocidad del teléfono."
+            --notes "La app real usada en un emulador de Android con una cámara sintética. Sirve para encontrar cierres y archivos mal escritos; no mide la calidad ni la velocidad del teléfono." \
+            || gh release create $TAG emulator.zip --prerelease --title "Prueba en emulador, API ${{ matrix.api }} (#${GITHUB_RUN_NUMBER})" --notes "Commit ${GITHUB_SHA::7}"
 
   build:
     if: inputs.only == '' || inputs.only == 'build'
