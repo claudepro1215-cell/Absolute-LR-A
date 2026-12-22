@@ -27,7 +27,8 @@ android {
     }
     // the network is mapped and read whole: storing it uncompressed avoids a second copy in memory
     androidResources { noCompress += listOf("bin", "param") }
-    ndkVersion = "27.2.12479018"
+    // r29: the ncnn release is built with it and needs its C++ library
+    ndkVersion = "29.0.14206865"
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
