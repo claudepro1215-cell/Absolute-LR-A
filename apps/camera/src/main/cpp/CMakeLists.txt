@@ -32,10 +32,12 @@ target_compile_options(lrneural PRIVATE -O3 -Wall ${LR_CPU})
 # fusion/: LR Fusion 2, platform independent (tested on the host by tools/fusion-lab)
 add_library(lrfusion SHARED
     fusion/align.cpp
+    fusion/blend.cpp
     fusion/burst.cpp
     fusion/color.cpp
     fusion/defects.cpp
     fusion/detail.cpp
+    fusion/evidence.cpp
     fusion/jpeg.cpp
     fusion/merge.cpp
     fusion/noise.cpp

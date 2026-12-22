@@ -116,7 +116,7 @@ JNIEXPORT void JNICALL FN(trim)(JNIEnv*, jclass, jlong h, jint n) {
 /** sensor[18]: black[4], white, wb[4], ccm[9]. Order of params and stats: see FusionNative.kt. */
 JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sensorArr, jint cfa, jfloatArray lscArr, jint lscW, jint lscH,
                                    jfloatArray paramArr, jintArray facesArr, jbyteArray exifArr, jstring xmp, jint fd, jobject shared,
-                                   jobject listener, jlong neural, jfloatArray statsArr) {
+                                   jobject listener, jlong neural, jfloatArray statsArr, jobject phoneBuf, jint phoneW, jint phoneH) {
     lrf::Burst* b = burst(h);
     if (!b || env->GetArrayLength(sensorArr) < 18 || env->GetArrayLength(paramArr) < 25) return -12;
     return guarded("develop", [&]() -> jint {
@@ -161,16 +161,34 @@ JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sen
             if (env->ExceptionCheck()) env->ExceptionClear();
             env->DeleteLocalRef(a);
         };
+        lrf::PhonePicture phone;
+        phone.px = phoneBuf ? (const uint8_t*) env->GetDirectBufferAddress(phoneBuf) : nullptr;
+        phone.w = phoneW; phone.h = phoneH; phone.stride = (size_t) phoneW * 4;
+        const bool hasPhone = phone.px && phoneW > 0 && phoneH > 0 && env->GetDirectBufferCapacity(phoneBuf) >= (jlong) phoneW * phoneH * 4;
+        lrf::BlendStats bl;
         lrf::Stats st;
-        const int r = lrf::develop(*b, sm, q, faces, fm, [fd](const uint8_t* d, size_t n) { return writeAll(fd, d, n); }, progress, preview, net(neural), &st);
-        constexpr jsize kStats = 35;  // EngineStats.SIZE
+        const int r = lrf::develop(*b, sm, q, faces, fm, [fd](const uint8_t* d, size_t n) { return writeAll(fd, d, n); }, progress, preview, net(neural), &st, hasPhone ? &phone : nullptr, &bl);
+        constexpr jsize kStats = 39;  // EngineStats.SIZE
         const float o[kStats] = {(float) st.frames, (float) st.used, (float) st.reference, st.mergeWeight, st.ghostPct, st.noiseRaw, st.noiseMerged, st.aeGain,
                              st.sceneKey, st.finalKey, st.clippedPct, st.highlightStops, st.skyPct, st.foliagePct, st.skinPct, st.detailPct, st.motionPx,
                              st.hdrBoostStops, (float) st.msAlign, (float) st.msGuide, (float) st.msAnalyse, (float) st.msTiles, (float) st.msNeural,
-                             (float) st.msTotal, (float) st.outW, (float) st.outH, (float) ((double) st.peakBytes / 1048576.0), (float) st.look, st.neural ? 1.f : 0.f, st.noiseCheck, 100.f * st.flicker, (float) st.defects, st.black, st.soft, st.faceStops};
+                             (float) st.msTotal, (float) st.outW, (float) st.outH, (float) ((double) st.peakBytes / 1048576.0), (float) st.look, st.neural ? 1.f : 0.f, st.noiseCheck, 100.f * st.flicker, (float) st.defects, st.black, st.soft, st.faceStops, bl.used ? 1.f : 0.f, bl.match, 100.f * bl.share, bl.shiftPx};
         if (statsArr) env->SetFloatArrayRegion(statsArr, 0, std::min<jsize>(env->GetArrayLength(statsArr), kStats), o);
         return r;
     });
+}
+
+/** Evidence that the burst holds detail beyond the resolution of one frame, 0..1. */
+JNIEXPORT jfloat JNICALL FN(superEvidence)(JNIEnv* env, jclass, jlong h, jfloatArray sensorArr, jint cfa) {
+    const lrf::Burst* b = burst(h);
+    if (!b || env->GetArrayLength(sensorArr) < 18) return 0;
+    float s[18];
+    env->GetFloatArrayRegion(sensorArr, 0, 18, s);
+    lrf::SensorMeta sm;
+    sm.cfa = cfa; std::memcpy(sm.black, s, sizeof sm.black); sm.white = s[4]; std::memcpy(sm.wb, s + 5, sizeof sm.wb); std::memcpy(sm.ccm, s + 9, sizeof sm.ccm);
+    float e = 0;
+    guarded("evidence", [&] { e = lrf::superEvidence(*b, sm); return 0; });
+    return e;
 }
 
 /** Threads for the next jobs (0 = all): fewer while the viewfinder is on screen or the phone is hot. Applies immediately. */

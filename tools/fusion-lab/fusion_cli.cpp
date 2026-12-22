@@ -2,6 +2,7 @@
 //   fusion_cli burst_dir out.(ppm|jpg) [key=value …]
 // keys: frames scale look hdr denoise sharpen rot cropw croph preview key gain regions quality c444 hdrjpg threads ev
 //       fx0 fy0 fx1 fy1: a face (raw px); facelight: how much it may be lifted
+//       phone: a PPM of the same scene developed by another engine, to fuse with it (blend.cpp)
 //       ref: only this frame can be the reference (something moves in the scene and the truth is that of one frame)
 //       noise: multiplies the noise that the burst declares (a phone that publishes a wrong calibration)
 //       everr: error of the declared exposure of each frame, e.g. 0.03 = up to ±3 % (gain steps)
@@ -52,6 +53,7 @@ int main(int argc, char** argv) {
                 for (int x = 0; x < l.W; ++x) { uint16_t& v = f.px[(size_t) y * l.W + x]; if (v < l.sensor.white) v = (uint16_t) std::lround(std::min(l.sensor.white, std::max(0.f, l.sensor.black[0] + ((float) v - l.sensor.black[0]) * k))); }
             }
         }
+    if (opt("evidence", 0) > 0) { const auto t0 = lrf::nowMs(); const float e = lrf::superEvidence(*l.burst, l.sensor); std::printf("evidencia %.3f ms %d\n", e, (int) (lrf::nowMs() - t0)); return 0; }
     lrf::Params p;
     p.scale = (int) opt("scale", 1); p.look = (int) opt("look", lrf::kNeutral); p.hdr = opt("hdr", 0.6f);
     p.denoise = opt("denoise", 1); p.sharpen = opt("sharpen", 1); p.rotation = (int) opt("rot", 0);
@@ -72,6 +74,23 @@ int main(int argc, char** argv) {
     } else {
         std::vector<uint8_t> rgb;
         r = lrf::developToRgb(*l.burst, l.sensor, p, faces, &rgb, &st);
+        const char* other = nullptr;
+        for (int i = 3; i < argc; ++i) if (!std::strncmp(argv[i], "phone=", 6)) other = argv[i] + 6;
+        if (r == 0 && other) {
+            FILE* f = std::fopen(other, "rb"); int w = 0, h = 0;
+            if (!f || std::fscanf(f, "P6 %d %d 255", &w, &h) != 2) { std::fprintf(stderr, "no phone picture\n"); return 1; }
+            std::fgetc(f);
+            std::vector<uint8_t> a((size_t) w * h * 3), b((size_t) w * h * 4, 255);
+            if (std::fread(a.data(), 1, a.size(), f) != a.size()) return 1;
+            std::fclose(f);
+            for (size_t i = 0; i < (size_t) w * h; ++i) for (int c = 0; c < 3; ++c) b[4 * i + c] = a[3 * i + c];
+            std::vector<uint16_t> px(rgb.size());
+            for (size_t i = 0; i < px.size(); ++i) px[i] = (uint16_t) (rgb[i] * 257);
+            const auto t0 = lrf::nowMs();
+            const lrf::BlendStats q = lrf::blendWithPhone(px.data(), st.outW, st.outH, {b.data(), w, h, (size_t) w * 4}, {st.noiseMerged, p.exposureGain * st.aeGain});
+            std::printf("fusion %s parecido %.2f del telefono %.0f%% corrida %.1f px contraste %.2f %.2f %.2f ms %d\n", q.used ? "si" : "NO", q.match, 100 * q.share, q.shiftPx, q.gain[0], q.gain[1], q.gain[2], (int) (lrf::nowMs() - t0));
+            for (size_t i = 0; i < px.size(); ++i) rgb[i] = (uint8_t) ((px[i] + 128) / 257);
+        }
         if (r == 0) writePpm(argv[2], rgb.data(), st.outW, st.outH);
     }
     std::printf("r=%d %dx%d cuadros %d peso %.2f fantasmas %.1f%% ae %.2f key %.3f->%.3f hdr %.2f cielo %.0f%% follaje %.0f%% piel %.0f%% | ms alinear %d guia %d analisis %d bloques %d total %d | memoria %.0f MB | ruido medido/declarado %.2f | parpadeo %.2f%% | defectos %d | negro %+.2f | movidos %.1f | cara +%.2f\n",

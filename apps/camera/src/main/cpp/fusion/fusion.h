@@ -75,7 +75,8 @@ struct SensorMeta {
 
 enum Look : int { kNatural = 0, kVivid = 1, kDynamic = 2, kCustom = 3, kNeutral = 4 /* fidelity tests */,
                   kAuto = 5 /* between Natural and Vivid, by what is in the scene (Params::lookMix) */,
-                  kPro = 6 /* the least intervention: soft curve, no local contrast, no rules by area */ };
+                  kPro = 6 /* the least intervention: soft curve, no local contrast, no rules by area */,
+                  kReal = 7 /* what was there: colour as measured, the light of the scene, no accent of any kind */ };
 
 struct Params {
     int scale = 1;              // 1, or 2 = multi-frame super-resolution
@@ -326,6 +327,28 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
 void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plane>& scratch);
 void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);
 
+// ------------------------------------------------------------------ the phone's own photo
+
+/** A photo of the same scene developed by the phone: RGBA, 8 bits, Display P3, upright like ours. Any size. */
+struct PhonePicture { const uint8_t* px = nullptr; int w = 0, h = 0; size_t stride = 0; };
+/** Noise that our photo can have, by what is known of the sensor: a scene without smooth places cannot tell it by itself. */
+struct BlendNoise {
+    float sigma = 1.f;          // of the merged picture at mid-grey (0.18), linear, 1/1000 of full scale (Stats::noiseMerged)
+    float gain = 1.f;           // from that linear scale to the finished picture
+};
+struct BlendStats {
+    bool used = false;          // false: it did not match and our photo was left as it was
+    float match = 0;            // likeness of the two once aligned, 0..1
+    float share = 0;            // how much of the detail finally came from the phone's photo, 0..1
+    float shiftPx = 0;          // how far apart they were
+    float gain[3] = {1, 1, 1};  // contrast of theirs against ours, from the finest detail to the coarsest
+};
+/** Improves [rgb] (interleaved, 16 bits, display-encoded P3) with what the phone's photo confirms. See blend.cpp. */
+BlendStats blendWithPhone(uint16_t* rgb, int w, int h, const PhonePicture& phone, const BlendNoise& noise);
+
+/** Likeness (0..1) of the detail beyond one frame's resolution between two halves of the burst: evidence that ×2 is worth it. */
+float superEvidence(const Burst& b, const SensorMeta& s);
+
 // ------------------------------------------------------------------ whole pipeline
 
 /** Size of the picture after scale, rotation and crop. */
@@ -344,7 +367,7 @@ struct FileMeta {
     std::string xmp;            // extra attributes for the primary image (processing history)
 };
 int develop(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, const FileMeta& file, const Sink& sink,
-            const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st);
+            const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st, const PhonePicture* phone = nullptr, BlendStats* blend = nullptr);
 
 /** Same pipeline into interleaved 8-bit RGB (tests, comparisons). */
 int developToRgb(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, std::vector<uint8_t>* rgb, Stats* st,

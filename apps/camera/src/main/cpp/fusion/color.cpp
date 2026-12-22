@@ -39,6 +39,8 @@ LookDef lookDef(const Params& p) {
     switch (p.look) {
         case kNatural: return kNaturalDef;
         case kAuto: return mixOf(kNaturalDef, kVividDef, clampf(p.lookMix, 0.f, 1.f));
+        // the eye adapts to the screen: a hint of curve is what makes a straight copy look like the scene and not like fog
+        case kReal: return {0.f, 0.f, 0.05f, 0.f, 0.f, {0.f, 0.f, 0.f, 0.f, 0.f, 0.f}, 0.f, 0.f};
         case kPro: return {0.f, 0.f, 0.07f, 0.002f, 0.f, {0.f, 0.f, 0.f, 0.f, 0.f, 0.f}, 0.f, 0.f};
         case kDynamic: return {0.08f, 0.26f, 0.34f, 0.014f, 0.06f, {0.05f, 0.02f, 0.02f, 0.05f, 0.05f, 0.10f}, 4.f, 0.f};
         case kCustom:

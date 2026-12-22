@@ -59,7 +59,7 @@ float lookClarity(const Params& p) {
     switch (p.look) {
         case kNatural: return 0.02f;
         case kAuto: return 0.02f + 0.10f * p.lookMix;
-        case kPro: return 0.f;
+        case kPro: case kReal: return 0.f;
         case kDynamic: return 0.24f;
         case kCustom: return std::max(0.f, 0.22f * p.contrast) + 0.04f;
         case kNeutral: return 0.f;
@@ -262,7 +262,7 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
     st->noiseMerged = st->noiseRaw / std::sqrt(std::max(1.f, st->mergeWeight));
     for (int i = 0; i < n; ++i) st->used += i == ref || st->mergeWeight > 1.02f ? 1 : 0;
     st->outW = geo.ow; st->outH = geo.oh;
-    Finish f{b, g, tone, reg, p, lut, {}, lookClarity(p) + p.clarity, p.regions && p.look != kNeutral && p.look != kPro};
+    Finish f{b, g, tone, reg, p, lut, {}, lookClarity(p) + p.clarity, p.regions && p.look != kNeutral && p.look != kPro && p.look != kReal};
     renderMatrix(s, p, f.m);
     st->msAnalyse = (int) (nowMs() - t2);
 
@@ -439,16 +439,30 @@ void outputSize(const Burst& b, const Params& p, int* w, int* h) {
 }
 
 int develop(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, const FileMeta& file, const Sink& sink,
-            const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st) {
+            const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st, const PhonePicture* phone, BlendStats* blend) {
     Stats local;
     if (!st) st = &local;
     const long long t0 = nowMs();
     const Geometry g = geometryOf(b, p);
     JpegWriter jpg(g.ow, g.oh, 3, p.jpegQuality, p.chroma444);
     Plane gain;
-    const int r = run(b, s, p, faces, [&](const uint16_t* rgb, int y0, int rows) { jpg.encodeRows(rgb, (size_t) g.ow * 3, y0, rows); },
+    // to be fused with the phone's photo the whole picture is needed at once
+    std::vector<uint16_t> whole;
+    if (phone) whole.resize((size_t) g.ow * g.oh * 3);
+    const int r = run(b, s, p, faces, [&](const uint16_t* rgb, int y0, int rows) {
+                          if (phone) std::memcpy(whole.data() + (size_t) y0 * g.ow * 3, rgb, sizeof(uint16_t) * (size_t) rows * g.ow * 3);
+                          else jpg.encodeRows(rgb, (size_t) g.ow * 3, y0, rows);
+                      },
                       p.ultraHdr ? &gain : nullptr, progress, preview, neural, st);
     if (r != 0) { Pool::get().setLimit(0); return r; }
+    if (phone) {
+        for (Burst::Frame& f : b.frames) std::vector<uint16_t>().swap(f.px);   // the raw frames are not needed any more, and their memory is
+        const BlendStats q = blendWithPhone(whole.data(), g.ow, g.oh, *phone, {st->noiseMerged, p.exposureGain * st->aeGain});
+        if (blend) *blend = q;
+        const int step = jpg.mcuHeight() * 16;
+        for (int y = 0; y < g.oh; y += step) jpg.encodeRows(whole.data() + (size_t) y * g.ow * 3, (size_t) g.ow * 3, y, std::min(step, g.oh - y));
+        std::vector<uint16_t>().swap(whole);
+    }
     // ---- Ultra HDR: only when the scene really had highlights above SDR white
     std::unique_ptr<JpegWriter> gj;
     GainMapMeta gm;
