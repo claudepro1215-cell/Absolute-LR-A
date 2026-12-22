@@ -87,6 +87,9 @@ data class EngineState(
     val need: Double get() = (iso ?: 100) * ((exposureNs ?: 10_000_000L) / 1e9) * boost
 }
 
+/** The place to draw disappeared while the camera was opening (the app was left, the screen changed). Not the camera's fault: try again. */
+class ViewfinderGone : IllegalStateException("el visor se cerró mientras se abría la cámara")
+
 /** A burst copied to native memory, with everything needed to develop it. The holder must destroy [handle]. */
 class CapturedShot(
     val handle: Long,
@@ -209,6 +212,7 @@ class CameraEngine(private val context: Context) {
         val s = surface()
         val d = opening.await()
         device = d
+        if (!s.isValid) { closeLocked(); throw ViewfinderGone() }
         viewSurface = s
         val known = prefs.getString("plan_${l.id}", null)
         val order = StreamPlan.entries.filter { p ->
@@ -222,6 +226,7 @@ class CameraEngine(private val context: Context) {
                 publish()
                 return@withLock
             } catch (e: Exception) {
+                if (!s.isValid) { closeLocked(); throw ViewfinderGone() }
                 Log.w(TAG, "plan ${p.name} rejected", e)
                 planLog += "${p.label}: ${e.message ?: e.javaClass.simpleName}"
                 error = e
@@ -619,8 +624,9 @@ class CameraEngine(private val context: Context) {
         val z = zoom
         val W = rs.size.width
         val H = rs.size.height
-        val cw = ((W / z.coerceAtLeast(1f)).toInt() / 32 * 32).coerceIn(256, W)
-        val ch = ((H / z.coerceAtLeast(1f)).toInt() / 32 * 32).coerceIn(256, H)
+        // the whole picture at 1×, not a rounded one
+        val cw = if (z <= 1f) W and 1.inv() else ((W / z).toInt() and 15.inv()).coerceIn(256, W)
+        val ch = if (z <= 1f) H and 1.inv() else ((H / z).toInt() and 15.inv()).coerceIn(256, H)
         val handle = FusionNative.create(W, H, ((W - cw) / 2) and 1.inv(), ((H - ch) / 2) and 1.inv(), cw, ch)
         if (handle == 0L) return null
         var done = false

@@ -69,42 +69,64 @@ struct Shading {
 
 struct Quads { Plane r, g, b, sat; };
 
-/** Half-resolution linear RGB of a frame (black removed, exposure-normalised, WB and shading applied). */
-void loadQuads(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Cfa& c, Quads* q) {
-    const int gw = b.w / 2, gh = b.h / 2, w = b.w;
-    q->r.resize(gw, gh); q->g.resize(gw, gh); q->b.resize(gw, gh); q->sat.resize(gw, gh);
-    const Shading sh(s);
+/**
+ * Half-resolution linear RGB of rows [first, last) of a frame (black removed, exposure-normalised, WB and shading
+ * applied). Row `first` lands in row 0 of the planes.
+ */
+void loadRows(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Shading& sh, const Cfa& c, int first, int last, std::vector<float>* scratch, Quads* q) {
+    const int gw = b.w / 2, w = b.w;
     const float inv[4] = {1.f / (s.white - s.black[0]), 1.f / (s.white - s.black[1]), 1.f / (s.white - s.black[2]), 1.f / (s.white - s.black[3])};
     const float satRaw = s.black[1] + kSat * (s.white - s.black[1]);
     const float iev = 1.f / f.m.ev;
-    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
-        std::vector<float> gain((size_t) gw * 4);
-        for (int y = y0; y < y1; ++y) {
-            const uint16_t* row[2] = {f.px.data() + (size_t) (2 * y) * w, f.px.data() + (size_t) (2 * y + 1) * w};
-            for (int p = 0; p < 4; ++p)
-                sh.row(c.chan[p], (float) (b.cropY + 2 * y + (p >> 1)), (float) (b.cropX + (p & 1)), 2.f, gw, b.srcW, b.srcH, &gain[(size_t) p * gw]);
-            float* out[3] = {q->r.row(y), q->g.row(y), q->b.row(y)};
-            std::memset(out[1], 0, sizeof(float) * (size_t) gw);
-            float* st = q->sat.row(y);
-            for (int x = 0; x < gw; ++x) {
-                const float m = std::max(std::max((float) row[0][2 * x], (float) row[0][2 * x + 1]), std::max((float) row[1][2 * x], (float) row[1][2 * x + 1]));
-                st[x] = m >= satRaw ? 1.f : 0.f;
-            }
-            for (int p = 0; p < 4; ++p) {
-                const uint16_t* r = row[p >> 1] + (p & 1);
-                const float* gn = &gain[(size_t) p * gw];
-                const float bl = s.black[p], k = inv[p] * iev;
-                const int ch = c.chan[p];
-                if (ch == 0 || ch == 3) {
-                    float* o = ch == 0 ? out[0] : out[2];
-                    for (int x = 0; x < gw; ++x) o[x] = ((float) r[2 * x] - bl) * k * gn[x];
-                } else {
-                    float* o = out[1];
-                    for (int x = 0; x < gw; ++x) o[x] += 0.5f * ((float) r[2 * x] - bl) * k * gn[x];
-                }
+    std::vector<float>& gain = *scratch;
+    gain.resize((size_t) gw * 4);
+    for (int y = first; y < last; ++y) {
+        const uint16_t* row[2] = {f.px.data() + (size_t) (2 * y) * w, f.px.data() + (size_t) (2 * y + 1) * w};
+        for (int p = 0; p < 4; ++p)
+            sh.row(c.chan[p], (float) (b.cropY + 2 * y + (p >> 1)), (float) (b.cropX + (p & 1)), 2.f, gw, b.srcW, b.srcH, &gain[(size_t) p * gw]);
+        float* out[3] = {q->r.row(y - first), q->g.row(y - first), q->b.row(y - first)};
+        std::memset(out[1], 0, sizeof(float) * (size_t) gw);
+        float* st = q->sat.row(y - first);
+        for (int x = 0; x < gw; ++x) {
+            const float m = std::max(std::max((float) row[0][2 * x], (float) row[0][2 * x + 1]), std::max((float) row[1][2 * x], (float) row[1][2 * x + 1]));
+            st[x] = m >= satRaw ? 1.f : 0.f;
+        }
+        for (int p = 0; p < 4; ++p) {
+            const uint16_t* r = row[p >> 1] + (p & 1);
+            const float* gn = &gain[(size_t) p * gw];
+            const float bl = s.black[p], k = inv[p] * iev;
+            const int ch = c.chan[p];
+            if (ch == 0 || ch == 3) {
+                float* o = ch == 0 ? out[0] : out[2];
+                for (int x = 0; x < gw; ++x) o[x] = ((float) r[2 * x] - bl) * k * gn[x];
+            } else {
+                float* o = out[1];
+                for (int x = 0; x < gw; ++x) o[x] += 0.5f * ((float) r[2 * x] - bl) * k * gn[x];
             }
         }
+    }
+}
+
+void loadQuads(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Shading& sh, const Cfa& c, Quads* q) {
+    const int gw = b.w / 2, gh = b.h / 2;
+    q->r.resize(gw, gh); q->g.resize(gw, gh); q->b.resize(gw, gh); q->sat.resize(gw, gh);
+    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+        Quads part;
+        std::vector<float> scratch;
+        part.r.resize(gw, y1 - y0); part.g.resize(gw, y1 - y0); part.b.resize(gw, y1 - y0); part.sat.resize(gw, y1 - y0);
+        loadRows(b, f, s, sh, c, y0, y1, &scratch, &part);
+        const size_t n = sizeof(float) * (size_t) gw * (size_t) (y1 - y0);
+        std::memcpy(q->r.row(y0), part.r.d.data(), n); std::memcpy(q->g.row(y0), part.g.d.data(), n);
+        std::memcpy(q->b.row(y0), part.b.d.data(), n); std::memcpy(q->sat.row(y0), part.sat.d.data(), n);
     });
+}
+
+/** 3×3 mean of the row b, between a and c. */
+void boxRow(const float* a, const float* b, const float* c, int w, float* d) {
+    auto col = [&](int x) { return a[x] + b[x] + c[x]; };
+    d[0] = (2 * col(0) + col(std::min(1, w - 1))) * (1.f / 9.f);
+    for (int x = 1; x < w - 1; ++x) d[x] = (a[x - 1] + b[x - 1] + c[x - 1] + a[x] + b[x] + c[x] + a[x + 1] + b[x + 1] + c[x + 1]) * (1.f / 9.f);
+    if (w > 1) d[w - 1] = (2 * col(w - 1) + col(w - 2)) * (1.f / 9.f);
 }
 
 /** 3×3 mean of a plane. */
@@ -112,16 +134,7 @@ void box3(const Plane& s, Plane* o) {
     const int w = s.w, h = s.h;
     o->resize(w, h);
     Pool::get().ranges(h, 16, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y) {
-            const float* a = s.row(std::max(y - 1, 0));
-            const float* b = s.row(y);
-            const float* c = s.row(std::min(y + 1, h - 1));
-            float* d = o->row(y);
-            auto col = [&](int x) { return a[x] + b[x] + c[x]; };
-            d[0] = (2 * col(0) + col(std::min(1, w - 1))) * (1.f / 9.f);
-            for (int x = 1; x < w - 1; ++x) d[x] = (a[x - 1] + b[x - 1] + c[x - 1] + a[x] + b[x] + c[x] + a[x + 1] + b[x + 1] + c[x + 1]) * (1.f / 9.f);
-            if (w > 1) d[w - 1] = (2 * col(w - 1) + col(w - 2)) * (1.f / 9.f);
-        }
+        for (int y = y0; y < y1; ++y) boxRow(s.row(std::max(y - 1, 0)), s.row(y), s.row(std::min(y + 1, h - 1)), w, o->row(y));
     });
 }
 
@@ -135,8 +148,9 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     const FrameMeta& rm = b.frames[(size_t) ref].m;
     Guide g;
     g.mask.resize((size_t) n);
+    const Shading sh(s);
     Quads R;
-    loadQuads(b, b.frames[(size_t) ref], s, cfa, &R);
+    loadQuads(b, b.frames[(size_t) ref], s, sh, cfa, &R);
 
     Plane mr, mg, mb;
     box3(R.r, &mr); box3(R.g, &mg); box3(R.b, &mb);
@@ -165,69 +179,85 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
 
     // mean shading×WB gain per channel at block level is needed to express noise in the balanced domain
     const float wbR = s.wb[0], wbG = 0.5f * (s.wb[1] + s.wb[2]), wbB = s.wb[3];
-    const Shading sh(s);
     constexpr int B = 8;  // half-res block with one motion vector (16 raw px)
-    Quads A;
-    Plane wr, wg, wbp, ws, d2, d2b;
+    // Each worker takes a band of rows through all the steps of a frame (load, warp, compare, accumulate). Only the band
+    // exists in memory, and it stays in the cache.
+    constexpr int kBand = 64;
+    struct Work { Quads A; Plane wr, wg, wb, ws, d2, d2b; std::vector<float> gain, buf, sg; };
+    std::vector<Work> work((size_t) Pool::get().size());
     double kept = 0, total = 0;
     for (int i = 0; i < n; ++i) {
         if (i == ref) { g.mask[(size_t) i] = Plane8(gw, gh, 255); continue; }
-        const FrameMeta& fm = b.frames[(size_t) i].m;
+        const Burst::Frame& frame = b.frames[(size_t) i];
+        const FrameMeta& fm = frame.m;
         const Flow& F = flows[(size_t) i];
-        loadQuads(b, b.frames[(size_t) i], s, cfa, &A);
-        wr.resize(gw, gh); wg.resize(gw, gh); wbp.resize(gw, gh); ws.resize(gw, gh); d2.resize(gw, gh);
-        // warp with bilinear interpolation
-        Pool::get().run((gh + B - 1) / B, [&](int by, int) {
-            for (int bx = 0; bx * B < gw; ++bx) {
-                float fx, fy;
-                F.at((bx + 0.5f) * 2 * B, (by + 0.5f) * 2 * B, &fx, &fy);
-                fx *= 0.5f; fy *= 0.5f;
-                const int nx = (int) std::floor(fx), ny = (int) std::floor(fy);
-                const float tx = fx - nx, ty = fy - ny;
-                const float w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
-                const int x0 = bx * B, x1 = std::min(x0 + B, gw);
-                const Plane* src[4] = {&A.r, &A.g, &A.b, &A.sat};
-                Plane* dst[4] = {&wr, &wg, &wbp, &ws};
-                for (int y = by * B; y < std::min((by + 1) * B, gh); ++y) {
-                    const int sy = y + ny;
-                    const bool in = sy >= 0 && sy + 1 < gh && x0 + nx >= 0 && x1 + nx < gw;
-                    for (int c = 0; c < 4; ++c) {
-                        float* o = dst[c]->row(y);
-                        if (in) {
-                            const float* p = src[c]->row(sy) + nx;
-                            const float* q = src[c]->row(sy + 1) + nx;
-                            for (int x = x0; x < x1; ++x) o[x] = w00 * p[x] + w10 * p[x + 1] + w01 * q[x] + w11 * q[x + 1];
-                        } else {
-                            const float* p = src[c]->row(clampi(sy, 0, gh - 1));
-                            const float* q = src[c]->row(clampi(sy + 1, 0, gh - 1));
-                            const bool outY = sy < -1 || sy > gh;
-                            for (int x = x0; x < x1; ++x) {
-                                const int a = clampi(x + nx, 0, gw - 1), a1 = clampi(x + nx + 1, 0, gw - 1);
-                                o[x] = w00 * p[a] + w10 * p[a1] + w01 * q[a] + w11 * q[a1];
-                                // outside the frame there is no data: mark as unusable
-                                if (c == 3 && (outY || x + nx < -1 || x + nx > gw)) o[x] = 1e6f;
+        const float iev = 1.f / fm.ev;
+        const float tol2 = 0.22f * 0.22f, tolV = LRF_KNOB("TOLV", 0.02f);
+        const float t1 = 2.2f / ghost, t2 = 5.5f / ghost;
+        Plane8 M(gw, gh);
+        const int bands = (gh + kBand - 1) / kBand;
+        std::vector<double> bandKept((size_t) bands, 0.0);
+        Pool::get().run(bands, [&](int band, int id) {
+            Work& k = work[(size_t) id];
+            const int y0 = band * kBand, y1 = std::min(y0 + kBand, gh);
+            // the 3×3 mean of the differences of 3×3 means reaches two rows further
+            const int d0 = std::max(y0 - 1, 0), d1 = std::min(y1 + 1, gh), w0 = std::max(y0 - 2, 0), w1 = std::min(y1 + 2, gh);
+            const int nbx = (gw + B - 1) / B, by0 = w0 / B, by1 = (w1 - 1) / B + 1;
+            float lo = 1e9f, hi = -1e9f;
+            for (int by = by0; by < by1; ++by)
+                for (int bx = 0; bx < nbx; ++bx) { float fx, fy; F.at((bx + 0.5f) * 2 * B, (by + 0.5f) * 2 * B, &fx, &fy); lo = std::min(lo, fy); hi = std::max(hi, fy); }
+            const int a0 = clampi(w0 + (int) std::floor(lo * 0.5f), 0, gh - 1), a1 = clampi(w1 + (int) std::floor(hi * 0.5f), 0, gh - 1) + 1;
+            for (Plane* q : {&k.A.r, &k.A.g, &k.A.b, &k.A.sat}) q->resize(gw, a1 - a0);
+            for (Plane* q : {&k.wr, &k.wg, &k.wb, &k.ws, &k.d2, &k.d2b}) q->resize(gw, w1 - w0);
+            loadRows(b, frame, s, sh, cfa, a0, a1, &k.gain, &k.A);
+            // warp with bilinear interpolation
+            for (int by = by0; by < by1; ++by)
+                for (int bx = 0; bx < nbx; ++bx) {
+                    float fx, fy;
+                    F.at((bx + 0.5f) * 2 * B, (by + 0.5f) * 2 * B, &fx, &fy);
+                    fx *= 0.5f; fy *= 0.5f;
+                    const int nx = (int) std::floor(fx), ny = (int) std::floor(fy);
+                    const float tx = fx - nx, ty = fy - ny;
+                    const float w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+                    const int x0 = bx * B, x1 = std::min(x0 + B, gw);
+                    const Plane* src[4] = {&k.A.r, &k.A.g, &k.A.b, &k.A.sat};
+                    Plane* dst[4] = {&k.wr, &k.wg, &k.wb, &k.ws};
+                    for (int y = std::max(by * B, w0); y < std::min((by + 1) * B, w1); ++y) {
+                        const int sy = y + ny;
+                        const bool in = sy >= 0 && sy + 1 < gh && x0 + nx >= 0 && x1 + nx < gw;
+                        for (int c = 0; c < 4; ++c) {
+                            float* o = dst[c]->row(y - w0);
+                            const float* p = src[c]->row(clampi(sy, 0, gh - 1) - a0);
+                            const float* q = src[c]->row(clampi(sy + 1, 0, gh - 1) - a0);
+                            if (in) {
+                                p += nx; q += nx;
+                                for (int x = x0; x < x1; ++x) o[x] = w00 * p[x] + w10 * p[x + 1] + w01 * q[x] + w11 * q[x + 1];
+                            } else {
+                                const bool outY = sy < -1 || sy > gh;
+                                for (int x = x0; x < x1; ++x) {
+                                    const int a = clampi(x + nx, 0, gw - 1), a1x = clampi(x + nx + 1, 0, gw - 1);
+                                    o[x] = w00 * p[a] + w10 * p[a1x] + w01 * q[a] + w11 * q[a1x];
+                                    // outside the frame there is no data: mark as unusable
+                                    if (c == 3 && (outY || x + nx < -1 || x + nx > gw)) o[x] = 1e6f;
+                                }
                             }
                         }
                     }
                 }
-            }
-        });
-        // normalised squared difference of 3×3 means
-        const float iev = 1.f / fm.ev;
-        const float tol2 = 0.22f * 0.22f, tolV = LRF_KNOB("TOLV", 0.02f);
-        Pool::get().ranges(gh, 8, [&](int y0, int y1) {
-            std::vector<float> buf((size_t) gw * 3), sg((size_t) gw);
-            for (int y = y0; y < y1; ++y) {
+            // normalised squared difference of 3×3 means
+            k.buf.resize((size_t) gw); k.sg.resize((size_t) gw);
+            for (int y = d0; y < d1; ++y) {
                 const int ya = std::max(y - 1, 0), yc = std::min(y + 1, gh - 1);
-                const Plane* src[3] = {&wr, &wg, &wbp};
+                const Plane* src[3] = {&k.wr, &k.wg, &k.wb};
                 const Plane* mean[3] = {&mr, &mg, &mb};
                 const Plane* var[3] = {&vr, &vg, &vb};
-                sh.row(1, (float) (b.cropY + 2 * y), (float) b.cropX, 2.f, gw, b.srcW, b.srcH, sg.data());
-                float* out = d2.row(y);
+                const float* sg = k.sg.data();
+                sh.row(1, (float) (b.cropY + 2 * y), (float) b.cropX, 2.f, gw, b.srcW, b.srcH, k.sg.data());
+                float* out = k.d2.row(y - w0);
                 std::fill(out, out + gw, 0.f);
                 for (int c = 0; c < 3; ++c) {
-                    const float *p0 = src[c]->row(ya), *p1 = src[c]->row(y), *p2 = src[c]->row(yc);
-                    float* bx = &buf[(size_t) c * gw];
+                    const float *p0 = src[c]->row(ya - w0), *p1 = src[c]->row(y - w0), *p2 = src[c]->row(yc - w0);
+                    float* bx = k.buf.data();
                     bx[0] = (2 * (p0[0] + p1[0] + p2[0]) + p0[1] + p1[1] + p2[1]) * (1.f / 9.f);
                     for (int x = 1; x < gw - 1; ++x) bx[x] = (p0[x - 1] + p1[x - 1] + p2[x - 1] + p0[x] + p1[x] + p2[x] + p0[x + 1] + p1[x + 1] + p2[x + 1]) * (1.f / 9.f);
                     bx[gw - 1] = (2 * (p0[gw - 1] + p1[gw - 1] + p2[gw - 1]) + p0[gw - 2] + p1[gw - 2] + p2[gw - 2]) * (1.f / 9.f);
@@ -247,18 +277,14 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     }
                 }
             }
-        });
-        box3(d2, &d2b);
-        Plane8 M(gw, gh);
-        const float t1 = 2.2f / ghost, t2 = 5.5f / ghost;
-        std::vector<double> rowKept((size_t) gh, 0.0);
-        Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+            // what moved, and accumulation with inverse-variance weights
+            double keptHere = 0;
             for (int y = y0; y < y1; ++y) {
-                const float *dd = d2b.row(y), *sa = ws.row(y), *sr = R.sat.row(y);
-                const float *rr = R.r.row(y), *rg = R.g.row(y), *rb = R.b.row(y);
-                const float *xr = wr.row(y), *xg = wg.row(y), *xb = wbp.row(y);
+                float* dd = k.d2b.row(0);
+                boxRow(k.d2.row(std::max(y - 1, 0) - w0), k.d2.row(y - w0), k.d2.row(std::min(y + 1, gh - 1) - w0), gw, dd);
+                const float *xr = k.wr.row(y - w0), *xg = k.wg.row(y - w0), *xb = k.wb.row(y - w0), *sa = k.ws.row(y - w0);
+                const float *sr = R.sat.row(y), *rr = R.r.row(y), *rg = R.g.row(y), *rb = R.b.row(y), *lv = mg.row(y);
                 uint8_t* m = M.row(y);
-                double k = 0;
                 for (int x = 0; x < gw; ++x) {
                     float w = clampf((t2 - dd[x]) / (t2 - t1), 0.f, 1.f);
                     if (sr[x] > 0) {
@@ -268,18 +294,8 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     }
                     if (sa[x] > 1e5f) w = 0;  // outside the frame
                     m[x] = (uint8_t) (w * 255.f + 0.5f);
-                    k += w;
+                    keptHere += w;
                 }
-                rowKept[(size_t) y] = k;
-            }
-        });
-        for (double v : rowKept) kept += v;
-        total += (double) gw * gh;
-        // accumulate with inverse-variance weights
-        Pool::get().ranges(gh, 16, [&](int y0, int y1) {
-            for (int y = y0; y < y1; ++y) {
-                const float *xr = wr.row(y), *xg = wg.row(y), *xb = wbp.row(y), *sa = ws.row(y), *lv = mg.row(y);
-                const uint8_t* m = M.row(y);
                 float *or_ = ar.row(y), *og = ag.row(y), *ob = ab.row(y), *ow = aw.row(y);
                 for (int x = 0; x < gw; ++x) {
                     const float l = std::max(lv[x], 0.f);
@@ -288,9 +304,14 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     or_[x] += w * xr[x]; og[x] += w * xg[x]; ob[x] += w * xb[x]; ow[x] += w;
                 }
             }
+            bandKept[(size_t) band] = keptHere;
         });
+        for (double v : bandKept) kept += v;
+        total += (double) gw * gh;
         g.mask[(size_t) i] = std::move(M);
     }
+    work = {};
+    R = {}; mr = {}; mg = {}; mb = {}; vr = {}; vg = {}; vb = {};  // not needed any more: tens of MB on a full-size photo
 
     g.clipped = Plane8(gw, gh);
     double wsum = 0;

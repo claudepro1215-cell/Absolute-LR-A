@@ -24,6 +24,7 @@ import dev.absolutelr.camera.capture.Lens
 import dev.absolutelr.camera.capture.ProSettings
 import dev.absolutelr.camera.capture.ShotKind
 import dev.absolutelr.camera.capture.ShotPlanner
+import dev.absolutelr.camera.capture.ViewfinderGone
 import dev.absolutelr.camera.capture.WbPreset
 import dev.absolutelr.camera.diag.HighRes
 import dev.absolutelr.camera.diag.Perf
@@ -255,7 +256,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         if (visible && !_ui.value.ready) change { open() }
     }
 
-    private suspend fun open() {
+    private suspend fun open(tries: Int = 3) {
         val s = _ui.value
         val t0 = SystemClock.elapsedRealtime()
         try {
@@ -285,6 +286,9 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            // leaving the app while the camera opens is not an error: it opens again on return
+            if (!visible) { Log.i(TAG, "open ${s.mode} interrupted: ${e.message}"); _ui.update { it.copy(ready = false) }; return }
+            if (e is ViewfinderGone && tries > 1) { Log.i(TAG, "viewfinder replaced: opening again"); delay(60); return open(tries - 1) }
             Log.e(TAG, "open ${s.mode}", e)
             _ui.update { it.copy(ready = false, frozen = null) }
             say(e.message ?: "No se pudo abrir la cámara", true)
@@ -304,7 +308,9 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             _ui.update { it.copy(onCameraX = false, videoModes = modes) }
             val r = recorder ?: VideoEngine(context).also { e -> recorder = e; e.onSaved = { u, why -> scope.launch { videoSaved(u, why) } }; e.onLost = { why -> scope.launch { lost(why) } } }
             r.setRotation(rotation)
-            try { r.start(lens, modes, settings.current) { viewfinder.surface(it) }; return r } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.e(TAG, "own recorder", e); r.close() }
+            try { r.start(lens, modes, settings.current) { viewfinder.surface(it) }; return r } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: ViewfinderGone) { throw e } catch (e: Exception) {
+                if (!visible) throw e
+                Log.e(TAG, "own recorder", e); r.close() }
         }
         return openCameraX(s, CameraXBackend.Use.VIDEO)
     }

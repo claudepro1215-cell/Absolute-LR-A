@@ -35,6 +35,7 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import dev.absolutelr.camera.capture.FrameClock
 import dev.absolutelr.camera.capture.Lens
+import dev.absolutelr.camera.capture.ViewfinderGone
 import dev.absolutelr.camera.store.CameraSettings
 import dev.absolutelr.camera.store.MediaWriter
 import kotlinx.coroutines.CompletableDeferred
@@ -121,6 +122,7 @@ class VideoEngine(private val context: Context) : VideoBackend {
         scope.launch { try { opening.complete(openDevice(l.id)) } catch (e: Exception) { opening.completeExceptionally(e) } }
         val view = surface(viewfinder(l))
         device = opening.await()
+        if (!view.isValid) { closeLocked(); throw ViewfinderGone() }
         viewSurface = view
         var error: Exception? = null
         for (m in ladder) {
@@ -135,6 +137,7 @@ class VideoEngine(private val context: Context) : VideoBackend {
                 watch(m)
                 return@withLock
             } catch (e: Exception) {
+                if (!view.isValid) { closeLocked(); throw ViewfinderGone() }
                 Log.w(TAG, "${m.label} rejected", e)
                 log += "${m.label}: ${e.message ?: e.javaClass.simpleName}"
                 error = e

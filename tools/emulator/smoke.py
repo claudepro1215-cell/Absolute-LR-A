@@ -71,6 +71,11 @@ def tap(label, exact=True, wait=0.8, needed=True):
     return True
 
 
+def raw_copy(name):
+    """Keeps the RAW burst that the app saves before developing, to reproduce the photo in tools/fusion-lab."""
+    sh(f'mkdir -p /data/local/tmp/raf/{name}; for i in 1 2 3 4 5 6 7 8 9 10; do cp -n /data/data/{PKG}/files/vault/* /data/local/tmp/raf/{name}/ 2>/dev/null; sleep 0.4; done', timeout=60)
+
+
 def alive(what):
     if not sh(f'pidof {PKG}').strip():
         bad(f'la app se cerró durante: {what}')
@@ -89,7 +94,8 @@ def shoot(name, seconds=120, count=1):
     if not p: bad(f'{name}: no está el disparador'); return []
     t = time.time()
     for _ in range(count): sh(f'input tap {p[0]} {p[1]}'); time.sleep(0.45)
-    time.sleep(0.4); screen(f'{name}_disparo')
+    if name in ('foto', 'hdr', 'noche'): raw_copy(name)
+    else: time.sleep(0.4); screen(f'{name}_disparo')
     while time.time() - t < seconds:
         new = [f for f in files() if f not in before]
         if len(new) >= count: break
@@ -123,7 +129,8 @@ def mode(label):
 
 # ------------------------------------------------------------------------------------------------ install and first start
 adb('root'); time.sleep(2); adb('wait-for-device')
-sh('logcat -G 16M; logcat -c')
+sh('logcat -G 16M; logcat -c; settings put global hide_error_dialogs 1; settings put secure show_first_crash_dialog_dev_option 0')
+time.sleep(25)   # the emulator is still finishing its own start
 print(adb('install', '-g', '-r', APK, timeout=240))
 note('Android ' + sh('getprop ro.build.version.release').strip() + ', API ' + sh('getprop ro.build.version.sdk').strip() + ', ' + sh('getprop ro.product.model').strip())
 open(os.path.join(OUT, 'camera_service.txt'), 'w').write(sh('dumpsys media.camera', timeout=60))
@@ -202,7 +209,7 @@ if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(0.6); sh('input keyevent 3'); t
 note('Archivos: ' + str(len(files())))
 sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(3)
 print(sh(f'monkey -p {PKG} --throttle 120 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions -s 7 1500', timeout=420)[-600:])
-alive('monkey'); screen('despues_del_monkey')
+screen('despues_del_monkey')   # it may leave the app by gestures: only a crash in the log counts
 note('Memoria: ' + ' | '.join(l.strip() for l in sh(f'dumpsys meminfo {PKG}').split('\n') if 'TOTAL PSS' in l or 'Native Heap' in l))
 
 # ------------------------------------------------------------------------------------------------ results
@@ -216,6 +223,7 @@ note(f'Avisos de la app en el registro: {len(mine)}')
 note('Archivos guardados:\n' + sh(f'ls -l "{DIR}"'))
 adb('pull', DIR, os.path.join(OUT, 'fotos'), timeout=300)
 adb('pull', f'/data/data/{PKG}/files', os.path.join(OUT, 'interno'), timeout=120)
+adb('pull', '/data/local/tmp/raf', os.path.join(OUT, 'rafagas'), timeout=300)
 open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\nPROBLEMAS: {len(problems)}\n' + '\n'.join(problems) + '\n')
 print('PROBLEMAS:', len(problems))
 sys.exit(1 if problems else 0)
