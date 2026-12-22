@@ -278,7 +278,7 @@ private fun Density.sunTrack(c: Offset, size: androidx.compose.ui.geometry.Size)
 private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, subject: () -> Offset?, actions: CameraActions, tick: () -> Unit) {
     val state by rememberUpdatedState(ui)
     var drag by remember { mutableStateOf(0L) }
-    val sun = remember { mutableStateOf(false) }   // the light control is on screen
+    val sun = remember { mutableStateOf(true) }   // the light control is on screen, if something was touched
     val where by rememberUpdatedState(subject)
     Box(
         Modifier.fillMaxSize().pointerInput(wide) {
@@ -346,7 +346,7 @@ private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, su
 @Composable
 private fun FocusRing(ui: CameraUi, full: Dp, dragAt: Long, light: androidx.compose.runtime.MutableState<Boolean>, subject: () -> Offset?) {
     val f = ui.focus
-    if (f == null) { LaunchedEffect(Unit) { light.value = false }; return }
+    if (f == null) { LaunchedEffect(Unit) { light.value = true }; return }   // ready for the next touch: it appears at once
     var show by light
     val at = remember(f.at) { Animatable(Offset(f.u, f.v), Offset.VectorConverter) }
     val now by rememberUpdatedState(subject)
