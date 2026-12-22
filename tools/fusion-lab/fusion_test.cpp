@@ -682,6 +682,50 @@ int main() {
         check(good.calls > 0 && y.r == 0, "la red se usa por bloques", "%.0f bloques", good.calls);
     }
 
+    {   // ---- frames spoilt by a shake: they must not take the detail of the good ones, nor be thrown away on a wall
+        auto good = burstOf(sc, kHand, 8), some = burstOf(sc, kHand, 8), three = burstOf(sc, kHand, 5);
+        for (const int i : {2, 5, 6}) {   // the average of seven places along 6 px, noise as in any other frame
+            std::vector<float> a((size_t) W * H, 0.f);
+            for (int k = 0; k < 7; ++k) {
+                Shot h = kHand[i];
+                h.dx += (float) k - 3.f; h.dy += 0.5f * ((float) k - 3.f);
+                const std::vector<uint16_t> q = expose(sc, h, 0, 1, false);
+                for (size_t j = 0; j < a.size(); ++j) a[j] += ((float) q[j] - 64.f) / (959.f * 7.f);
+            }
+            std::mt19937 rng((unsigned) (900 + i));
+            std::normal_distribution<float> nd(0.f, 1.f);
+            for (size_t j = 0; j < a.size(); ++j) some->frames[(size_t) i].px[j] = (uint16_t) clampf(std::lround(64 + 959.f * (a[j] + std::sqrt(kNs * std::max(a[j], 0.f) + kNo) * nd(rng))), 0.f, 1023.f);
+        }
+        const Img a = dev(*good, s0, neutral()), c = dev(*some, s0, neutral());
+        const double pa = psnr(a, ref, 16, 16, W - 16, 250), pc = psnr(c, ref, 16, 16, W - 16, 250);
+        check(pc > pa - 1.0, "3 de 8 cuadros movidos", "textura: %.2f dB con los 8 buenos, %.2f dB con 3 movidos", pa, pc);
+        check(c.st.soft > 0.8f && a.st.soft < 0.8f, "se reconocen los cuadros movidos", "%.1f cuadros de menos; con todos buenos, %.1f", c.st.soft, a.st.soft);
+        const auto flows = alignBurst(*some, s0, 0);
+        const Quality q = frameQuality(*some, s0, flows, 0);
+        double wall = 0, cloth = 0; int nw = 0, nc = 0;
+        for (int y = 1; y < q.texture.h - 1; ++y)
+            for (int x = 1; x < q.texture.w - 1; ++x) {
+                if (y > 9 && x < 13) { wall += q.worth[2].row(y)[x]; ++nw; }
+                if (y < 7 && x < 8) { cloth += q.worth[2].row(y)[x]; ++nc; }
+            }
+        check(wall / nw > 0.75 && cloth / nc < 0.4, "el cuadro movido limpia la pared y no la textura", "vale %.2f en la pared y %.2f en la textura", wall / nw, cloth / nc);
+    }
+
+    {   // ---- looks: Natural keeps colours in proportion, Vivid raises them, Auto stays between both
+        auto chroma = [&](int look) {
+            Params p = neutral();
+            p.look = look;
+            auto b = burstOf(sc, kHand, 2);
+            const Img o = dev(*b, s0, p);
+            double c = 0;
+            for (size_t i = 0; i < o.px.size(); i += 3) c += std::max({o.px[i], o.px[i + 1], o.px[i + 2]}) - std::min({o.px[i], o.px[i + 1], o.px[i + 2]});
+            return c / (double) (o.px.size() / 3);
+        };
+        const double n = chroma(kNeutral), nat = chroma(kNatural), viv = chroma(kVivid), pro = chroma(kPro), aut = chroma(kAuto);
+        check(std::fabs(nat / n - 1) < 0.16 && std::fabs(pro / n - 1) < 0.10 && viv > nat * 1.08, "identidad de los perfiles", "color frente a la escena: Pro ×%.2f, Natural ×%.2f, Vivid ×%.2f", pro / n, nat / n, viv / n);
+        check(aut >= nat * 0.99 && aut <= viv * 1.01, "Auto queda entre Natural y Vivid", "×%.2f", aut / n);
+    }
+
     {   // ---- brightness follows the viewfinder
         Scene dim = sc;
         dim.level = 0.1f;

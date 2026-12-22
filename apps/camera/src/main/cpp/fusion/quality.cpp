@@ -87,7 +87,7 @@ Quality frameQuality(const Burst& b, const SensorMeta& s, const std::vector<Flow
             if (t > a1) { a2 = a1; a1 = t; } else if (t > a2) a2 = t;
             inv += nr / (std::fabs(V[(size_t) i].d[c]) + 1e-10f);
         }
-        const float top = std::max(std::max(S[(size_t) ref].d[c], a2), 0.f), snr = top / nr;
+        const float top = std::max(std::max(S[(size_t) ref].d[c], a2), 0.f), snr = std::max(0.f, top / nr - LRF_KNOB("QMIN", 0.25f));   // below that it is chance, not texture
         float te = 0, tw = 0;
         for (int i = 0; i < n; ++i) {
             const float ni = std::fabs(V[(size_t) i].d[c]) + 1e-10f, tau = doubt * std::max(ni, nr);

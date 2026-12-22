@@ -49,11 +49,13 @@ data class EngineParams(
     val chroma444: Boolean = true,
     val ultraHdr: Boolean = true,
     val threads: Int = 0,
+    /** Stops at most that a face against the light is lifted. */
+    val faceLight: Float = 0f,
 ) {
     fun pack(): FloatArray = floatArrayOf(
         scale.toFloat(), rotation.toFloat(), cropW.toFloat(), cropH.toFloat(), mirror.f, exposureGain, keyTarget, previewKey, evComp, hdr,
         denoise, sharpen, clarity, ghost, look.native.toFloat(), saturation, contrast, temperature, tint, regions.f,
-        jpegQuality.toFloat(), chroma444.f, ultraHdr.f, threads.toFloat(), 0f,
+        jpegQuality.toFloat(), chroma444.f, ultraHdr.f, threads.toFloat(), faceLight,
     )
 
     private val Boolean.f: Float get() = if (this) 1f else 0f
@@ -100,5 +102,10 @@ class EngineStats(private val a: FloatArray) {
     /** Correction of the black level that the camera declares, measured on the burst, in units of the sensor (0 = as declared or not measured). */
     val blackFix get() = a[32]
 
-    companion object { const val SIZE = 33 }
+    /** Frames' worth left out for being blurred: a shake, the lens still moving. */
+    val soft get() = a[33]
+    /** Light added to faces that were darker than they should, stops. */
+    val faceStops get() = a[34]
+
+    companion object { const val SIZE = 35 }
 }

@@ -57,7 +57,9 @@ struct Finish {
 
 float lookClarity(const Params& p) {
     switch (p.look) {
-        case kNatural: return 0.05f;
+        case kNatural: return 0.02f;
+        case kAuto: return 0.02f + 0.10f * p.lookMix;
+        case kPro: return 0.f;
         case kDynamic: return 0.24f;
         case kCustom: return std::max(0.f, 0.22f * p.contrast) + 0.04f;
         case kNeutral: return 0.f;
@@ -146,7 +148,7 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
     float *A = L, *B = L + w, *C = L + 2 * w, *sky = L + 3 * w, *fol = L + 4 * w, *skin = L + 5 * w, *R = L + 6 * w, *G = L + 7 * w, *U = L + 8 * w, *sat = L + 9 * w, *yl = L + 10 * w, *gn = L + 11 * w, *burnt = L + 12 * w;
     const float* m = f.m;
     const float gl = fastLog2(f.tone.gain), stops = f.tone.hdrStops;
-    const bool vividSky = f.p.look == kVivid || f.p.look == kDynamic;
+    const float skyColour = f.p.look == kVivid || f.p.look == kDynamic ? 0.06f : f.p.look == kAuto ? 0.06f * f.p.lookMix : 0.f;
     for (int y = 0; y < h; ++y) {
         const float rawY = t.y + (y + 0.5f) / S, v = rawY / 8.f - 0.5f;
         sampleLow(f.tone.a, v, sc.ix.data(), sc.fx.data(), w, A);
@@ -187,7 +189,7 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
             const float w1 = clampf((lum - 0.22f) * 2.5f, 0.f, 1.f);
             z[x] = clampf(gl - gn[x], 0.f, stops) * w1 * w1 * 0.85f;
         }
-        for (int x = 0; x < w; ++x) sat[x] = 1.f + (vividSky ? 0.06f * sky[x] : 0.f) - 0.05f * fol[x] - 0.03f * skin[x];
+        for (int x = 0; x < w; ++x) sat[x] = 1.f + skyColour * sky[x] - 0.05f * fol[x] - 0.03f * skin[x];
         f.lut.apply(R, G, U, f.regions ? sat : nullptr, &sc.rgb[(size_t) y * w * 3], w);
     }
 }
@@ -247,15 +249,20 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
     const Rgb low = lowScene(g, s, p, &burnt);
     const Geometry geo = geometryOf(b, p);
     const Regions reg = findRegions(g, low, rm, geo.rot, faces.data(), nf, st);
-    if (p.look == kAuto) p.look = st->skinPct > 1.5f ? kNatural : kVivid;
-    st->look = p.look;
+    if (p.look == kAuto) {
+        // landscape and vegetation ask for colour, people for calm, and with little light strong colour is only stronger noise
+        const float noisy = 1000.f * std::sqrt(rm.noiseS * 0.18f + rm.noiseO) / std::sqrt(std::max(1.f, st->mergeWeight));
+        p.lookMix = (0.35f + 0.55f * smoothstep(6.f, 40.f, st->skyPct + st->foliagePct)) * (1.f - smoothstep(0.4f, 2.5f, st->skinPct)) * (1.f - 0.6f * smoothstep(5.f, 14.f, noisy));
+    }
+    st->look = p.look == kAuto ? (p.lookMix > 0.5f ? kVivid : kNatural) : p.look;
     const LookLut lut(p);
-    const ToneMap tone = solveTone(g, low, burnt, rm, p, lut, faces.data(), nf, st);
+    ToneMap tone = solveTone(g, low, burnt, rm, p, lut, faces.data(), nf, st);
+    if (p.faceLight > 0 && nf > 0) st->faceStops = lightFaces(low, reg, p.faceLight, &tone);
     st->noiseRaw = 1000.f * std::sqrt(rm.noiseS * 0.18f + rm.noiseO);
     st->noiseMerged = st->noiseRaw / std::sqrt(std::max(1.f, st->mergeWeight));
     for (int i = 0; i < n; ++i) st->used += i == ref || st->mergeWeight > 1.02f ? 1 : 0;
     st->outW = geo.ow; st->outH = geo.oh;
-    Finish f{b, g, tone, reg, p, lut, {}, lookClarity(p) + p.clarity, p.regions && p.look != kNeutral};
+    Finish f{b, g, tone, reg, p, lut, {}, lookClarity(p) + p.clarity, p.regions && p.look != kNeutral && p.look != kPro};
     renderMatrix(s, p, f.m);
     st->msAnalyse = (int) (nowMs() - t2);
 

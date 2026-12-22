@@ -369,4 +369,23 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
     return t;
 }
 
+float lightFaces(const Rgb& low, const Regions& reg, float most, ToneMap* t) {
+    const int w = low.g.w, h = low.g.h;
+    double sum = 0, n = 0;
+    for (size_t i = 0; i < reg.skin.d.size(); ++i) {
+        const float m = reg.skin.d[i];
+        if (m < 0.3f) continue;
+        const float y = fastLog2(toneNorm(low.r.d[i], low.g.d[i], low.b.d[i]) + kEps);
+        sum += m * (t->a.d[i] * y + t->b.d[i] + y); n += m;   // log2 of the finished brightness
+    }
+    if (n < 12) return 0;
+    const float now = (float) (sum / n), lift = clampf(0.8f * (-2.6f - now), 0.f, most);   // 2^−2.6 = 16 %: skin of middle tone, well lit
+    if (lift < 0.05f) return 0;
+    // wide and soft, or it would be seen as a patch
+    Plane m = reg.skin;
+    for (int k = 0; k < 3; ++k) { Plane q; boxLow(m, &q, std::max(2, std::min(w, h) / 40)); m = std::move(q); }
+    for (size_t i = 0; i < m.d.size(); ++i) t->b.d[i] += lift * smoothstep(0.f, 0.55f, m.d[i]);
+    return lift;
+}
+
 }  // namespace lrf

@@ -356,6 +356,8 @@ class DevelopQueue private constructor(private val context: Context) {
         put("ruido antes → después", "${round(s.noiseBefore)} → ${round(s.noiseAfter)}")
         put("ruido medido / declarado", "×${round(s.noiseCheck)}")
         if (s.defects > 0) put("píxeles defectuosos corregidos", s.defects)
+        if (s.soft >= 0.3f) put("cuadros movidos o fuera de foco", "pesaron menos (${round(s.soft, 1)} de ${s.frames})")
+        if (s.faceStops >= 0.05f) put("luz agregada en la cara", "+${round(s.faceStops, 1)} EV")
         if (kotlin.math.abs(s.blackFix) >= 0.05f) put("negro del sensor corregido", (if (s.blackFix > 0) "+" else "") + round(s.blackFix, 2))
         if (s.flickerPct > 0f) put("parpadeo de lámparas corregido %", round(s.flickerPct))
         put("exposición", "ganancia ×${round(s.aeGain * spec.params.exposureGain)}, luces recuperadas ${round(s.highlightStops)} pasos")

@@ -20,15 +20,32 @@ struct LookDef {
     float warm;         // small warm shift of highlights
 };
 
+// Natural is not a weaker Vivid. It starts from the measured colour and leaves it alone: no hue is pushed, all colours keep their
+// proportions, and the only curve is the one a print needs. Vivid starts from what one remembers of a scene: deeper blues and
+// greens, more contrast, with skin and lights held back.
+constexpr LookDef kNaturalDef = {0.02f, 0.05f, 0.13f, 0.004f, 0.03f, {0.f, 0.f, 0.f, 0.f, 0.f, 0.f}, 0.f, 0.f};
+constexpr LookDef kVividDef = {0.13f, 0.36f, 0.24f, 0.010f, 0.07f, {0.07f, 0.03f, 0.03f, 0.07f, 0.07f, 0.14f}, 4.f, 0.f};
+
+LookDef mixOf(const LookDef& a, const LookDef& b, float t) {
+    LookDef o = a;
+    auto m = [t](float x, float y) { return x + (y - x) * t; };
+    o.sat = m(a.sat, b.sat); o.vib = m(a.vib, b.vib); o.contrast = m(a.contrast, b.contrast); o.black = m(a.black, b.black); o.skinCap = m(a.skinCap, b.skinCap);
+    for (int i = 0; i < 6; ++i) o.hue[i] = m(a.hue[i], b.hue[i]);
+    o.greenShift = m(a.greenShift, b.greenShift); o.warm = m(a.warm, b.warm);
+    return o;
+}
+
 LookDef lookDef(const Params& p) {
     switch (p.look) {
-        case kNatural: return {0.03f, 0.12f, 0.16f, 0.006f, 0.04f, {0.02f, 0.f, 0.f, 0.02f, 0.02f, 0.05f}, 2.f, 0.f};
+        case kNatural: return kNaturalDef;
+        case kAuto: return mixOf(kNaturalDef, kVividDef, clampf(p.lookMix, 0.f, 1.f));
+        case kPro: return {0.f, 0.f, 0.07f, 0.002f, 0.f, {0.f, 0.f, 0.f, 0.f, 0.f, 0.f}, 0.f, 0.f};
         case kDynamic: return {0.08f, 0.26f, 0.34f, 0.014f, 0.06f, {0.05f, 0.02f, 0.02f, 0.05f, 0.05f, 0.10f}, 4.f, 0.f};
         case kCustom:
             return {0.45f * p.saturation, 0.10f + 0.25f * std::max(p.saturation, 0.f), clampf(0.14f + 0.28f * p.contrast, -0.3f, 0.45f), 0.006f, 0.08f, {0, 0, 0, 0, 0, 0}, 0.f, 0.f};
         case kNeutral: return {0, 0, 0, 0, 0, {0, 0, 0, 0, 0, 0}, 0.f, 0.f};
         case kVivid:
-        default: return {0.13f, 0.36f, 0.24f, 0.010f, 0.07f, {0.07f, 0.03f, 0.03f, 0.07f, 0.07f, 0.14f}, 4.f, 0.f};
+        default: return kVividDef;
     }
 }
 

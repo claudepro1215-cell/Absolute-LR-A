@@ -61,7 +61,7 @@ class ShotSpec(
                 scale = p[0].toInt(), rotation = p[1].toInt(), cropW = p[2].toInt(), cropH = p[3].toInt(), mirror = p[4] > 0.5f, exposureGain = p[5],
                 keyTarget = p[6], previewKey = p[7], evComp = p[8], hdr = p[9], denoise = p[10], sharpen = p[11], clarity = p[12], ghost = p[13],
                 look = Look.entries.firstOrNull { it.native == p[14].toInt() } ?: Look.VIVID, saturation = p[15], contrast = p[16], temperature = p[17], tint = p[18],
-                regions = p[19] > 0.5f, jpegQuality = p[20].toInt(), chroma444 = p[21] > 0.5f, ultraHdr = p[22] > 0.5f, threads = p[23].toInt(),
+                regions = p[19] > 0.5f, jpegQuality = p[20].toInt(), chroma444 = p[21] > 0.5f, ultraHdr = p[22] > 0.5f, threads = p[23].toInt(), faceLight = p.getOrElse(24) { 0f },
             )
             val f = j.getJSONArray("faces")
             val e = j.getJSONObject("extra")

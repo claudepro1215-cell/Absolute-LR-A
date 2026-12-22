@@ -74,7 +74,8 @@ struct SensorMeta {
 };
 
 enum Look : int { kNatural = 0, kVivid = 1, kDynamic = 2, kCustom = 3, kNeutral = 4 /* fidelity tests */,
-                  kAuto = 5 /* chosen after looking at the scene: people → Natural, landscape and vegetation → Vivid */ };
+                  kAuto = 5 /* between Natural and Vivid, by what is in the scene (Params::lookMix) */,
+                  kPro = 6 /* the least intervention: soft curve, no local contrast, no rules by area */ };
 
 struct Params {
     int scale = 1;              // 1, or 2 = multi-frame super-resolution
@@ -87,6 +88,7 @@ struct Params {
     float previewKey = 0.f;     // log-average luminance measured on the viewfinder (0 = unknown): the photo matches it
     float evComp = 0.f;
     float hdr = 0.6f;           // 0..1 local tone mapping strength
+    float faceLight = 0.f;      // stops at most that a face darker than it should is lifted, only there (selfies against the light)
     // detail
     float denoise = 1.f;        // multiplier of the noise-model strength
     float sharpen = 1.f;        // multiplier of the deconvolution
@@ -95,6 +97,7 @@ struct Params {
     // look
     int look = kVivid;
     float saturation = 0, contrast = 0, temperature = 0, tint = 0;  // Custom only, −1..1
+    float lookMix = 0;          // kAuto only, filled in by the engine: 0 = Natural … 1 = Vivid
     bool regions = true;        // sky / foliage / skin aware processing
     // output
     int jpegQuality = 96;
@@ -119,6 +122,7 @@ struct Stats {
     int look = kVivid;          // the look really used (resolves kAuto)
     bool neural = false;        // the learned denoiser processed the picture
     float hdrBoostStops = 0;
+    float faceStops = 0;        // light added to the faces
     int msAlign = 0, msGuide = 0, msAnalyse = 0, msTiles = 0, msNeural = 0, msTotal = 0;
     int outW = 0, outH = 0;
     size_t peakBytes = 0;       // engine working set estimate, raw frames included
@@ -311,6 +315,11 @@ private:
     std::vector<float> t_;
 };
 
+/**
+ * A face against the light: brings it up to [most] stops towards the brightness of a well exposed one, only where there is skin and
+ * softly around it. The rest of the picture does not change. Returns what was lifted.
+ */
+float lightFaces(const Rgb& low, const Regions& reg, float most, ToneMap* t);
 ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const FrameMeta& ref, const Params& p, const LookLut& lut, const int* faces, int faceCount, Stats* st);
 
 /** texture: how sure it is that there is real texture at each pixel, 0..1 (may be null). */

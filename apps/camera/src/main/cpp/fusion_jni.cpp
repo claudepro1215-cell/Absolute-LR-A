@@ -138,7 +138,7 @@ JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sen
         q.exposureGain = p[5]; q.keyTarget = p[6]; q.previewKey = p[7]; q.evComp = p[8]; q.hdr = p[9];
         q.denoise = p[10]; q.sharpen = p[11]; q.clarity = p[12]; q.ghost = p[13]; q.look = (int) p[14];
         q.saturation = p[15]; q.contrast = p[16]; q.temperature = p[17]; q.tint = p[18]; q.regions = p[19] > 0.5f;
-        q.jpegQuality = (int) p[20]; q.chroma444 = p[21] > 0.5f; q.ultraHdr = p[22] > 0.5f; q.threads = (int) p[23];
+        q.jpegQuality = (int) p[20]; q.chroma444 = p[21] > 0.5f; q.ultraHdr = p[22] > 0.5f; q.threads = (int) p[23]; q.faceLight = p[24];
         std::vector<int> faces;
         if (facesArr) { faces.resize((size_t) env->GetArrayLength(facesArr)); env->GetIntArrayRegion(facesArr, 0, (jsize) faces.size(), faces.data()); }
         lrf::FileMeta fm;
@@ -163,11 +163,11 @@ JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sen
         };
         lrf::Stats st;
         const int r = lrf::develop(*b, sm, q, faces, fm, [fd](const uint8_t* d, size_t n) { return writeAll(fd, d, n); }, progress, preview, net(neural), &st);
-        constexpr jsize kStats = 33;  // EngineStats.SIZE
+        constexpr jsize kStats = 35;  // EngineStats.SIZE
         const float o[kStats] = {(float) st.frames, (float) st.used, (float) st.reference, st.mergeWeight, st.ghostPct, st.noiseRaw, st.noiseMerged, st.aeGain,
                              st.sceneKey, st.finalKey, st.clippedPct, st.highlightStops, st.skyPct, st.foliagePct, st.skinPct, st.detailPct, st.motionPx,
                              st.hdrBoostStops, (float) st.msAlign, (float) st.msGuide, (float) st.msAnalyse, (float) st.msTiles, (float) st.msNeural,
-                             (float) st.msTotal, (float) st.outW, (float) st.outH, (float) ((double) st.peakBytes / 1048576.0), (float) st.look, st.neural ? 1.f : 0.f, st.noiseCheck, 100.f * st.flicker, (float) st.defects, st.black};
+                             (float) st.msTotal, (float) st.outW, (float) st.outH, (float) ((double) st.peakBytes / 1048576.0), (float) st.look, st.neural ? 1.f : 0.f, st.noiseCheck, 100.f * st.flicker, (float) st.defects, st.black, st.soft, st.faceStops};
         if (statsArr) env->SetFloatArrayRegion(statsArr, 0, std::min<jsize>(env->GetArrayLength(statsArr), kStats), o);
         return r;
     });

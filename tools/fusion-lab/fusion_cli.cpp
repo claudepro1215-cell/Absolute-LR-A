@@ -1,6 +1,7 @@
 // Host runner of LR Fusion 2.
 //   fusion_cli burst_dir out.(ppm|jpg) [key=value …]
 // keys: frames scale look hdr denoise sharpen rot cropw croph preview key gain regions quality c444 hdrjpg threads ev
+//       fx0 fy0 fx1 fy1: a face (raw px); facelight: how much it may be lifted
 //       noise: multiplies the noise that the burst declares (a phone that publishes a wrong calibration)
 //       everr: error of the declared exposure of each frame, e.g. 0.03 = up to ±3 % (gain steps)
 //       green: how much more the greens of the odd rows read, e.g. 0.03 (measured: the merge hides it, no correction needed)
@@ -55,21 +56,24 @@ int main(int argc, char** argv) {
     p.cropW = (int) opt("cropw", 0); p.cropH = (int) opt("croph", 0); p.previewKey = opt("preview", 0); p.keyTarget = opt("key", 0);
     p.exposureGain = opt("gain", 1.f / l.bright); p.regions = opt("regions", 1) != 0; p.jpegQuality = (int) opt("quality", 96);
     p.chroma444 = opt("c444", 1) != 0; p.ultraHdr = opt("hdrjpg", 1) != 0; p.threads = (int) opt("threads", 0); p.evComp = opt("ev", 0);
+    p.faceLight = opt("facelight", 0); p.clarity = opt("clarity", 0);
+    std::vector<int> faces;   // fx0= fy0= fx1= fy1=
+    if (opt("fx1", 0) > 0) faces = {(int) opt("fx0", 0), (int) opt("fy0", 0), (int) opt("fx1", 0), (int) opt("fy1", 0)};
     lrf::Stats st;
     int r;
     const std::string out = argv[2];
     if (out.size() > 4 && out.substr(out.size() - 4) == ".jpg") {
         FILE* f = std::fopen(argv[2], "wb");
         lrf::FileMeta fm;
-        r = lrf::develop(*l.burst, l.sensor, p, {}, fm, [&](const uint8_t* d, size_t n) { return std::fwrite(d, 1, n, f) == n; }, nullptr, nullptr, nullptr, &st);
+        r = lrf::develop(*l.burst, l.sensor, p, faces, fm, [&](const uint8_t* d, size_t n) { return std::fwrite(d, 1, n, f) == n; }, nullptr, nullptr, nullptr, &st);
         std::fclose(f);
     } else {
         std::vector<uint8_t> rgb;
-        r = lrf::developToRgb(*l.burst, l.sensor, p, {}, &rgb, &st);
+        r = lrf::developToRgb(*l.burst, l.sensor, p, faces, &rgb, &st);
         if (r == 0) writePpm(argv[2], rgb.data(), st.outW, st.outH);
     }
-    std::printf("r=%d %dx%d cuadros %d peso %.2f fantasmas %.1f%% ae %.2f key %.3f->%.3f hdr %.2f cielo %.0f%% follaje %.0f%% piel %.0f%% | ms alinear %d guia %d analisis %d bloques %d total %d | memoria %.0f MB | ruido medido/declarado %.2f | parpadeo %.2f%% | defectos %d | negro %+.2f\n",
+    std::printf("r=%d %dx%d cuadros %d peso %.2f fantasmas %.1f%% ae %.2f key %.3f->%.3f hdr %.2f cielo %.0f%% follaje %.0f%% piel %.0f%% | ms alinear %d guia %d analisis %d bloques %d total %d | memoria %.0f MB | ruido medido/declarado %.2f | parpadeo %.2f%% | defectos %d | negro %+.2f | movidos %.1f | cara +%.2f\n",
                 r, st.outW, st.outH, st.frames, st.mergeWeight, st.ghostPct, st.aeGain, st.sceneKey, st.finalKey, st.hdrBoostStops, st.skyPct, st.foliagePct, st.skinPct,
-                st.msAlign, st.msGuide, st.msAnalyse, st.msTiles, st.msTotal, st.peakBytes / 1048576.0, st.noiseCheck, 100 * st.flicker, st.defects, st.black);
+                st.msAlign, st.msGuide, st.msAnalyse, st.msTiles, st.msTotal, st.peakBytes / 1048576.0, st.noiseCheck, 100 * st.flicker, st.defects, st.black, st.soft, st.faceStops);
     return r;
 }
