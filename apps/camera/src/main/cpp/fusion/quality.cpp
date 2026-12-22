@@ -19,13 +19,12 @@ namespace {
 constexpr int kCell = 32;
 }
 
-std::vector<Plane> frameQuality(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float* soft) {
+Quality frameQuality(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref) {
     const int n = b.count(), nx = b.w / kCell, ny = b.h / kCell;
-    if (soft) *soft = 0;
-    if (n < 2 || nx < 3 || ny < 3) return {};
+    Quality out;
+    if (nx < 3 || ny < 3) return out;
     const int gx0 = s.cfa == 0 || s.cfa == 3 ? 1 : 0;   // first green of an even row
     const size_t cells = (size_t) nx * ny;
-    const FrameMeta& rm = b.frames[(size_t) ref].m;
     std::vector<Plane> E((size_t) n, Plane(nx, ny)), V((size_t) n, Plane(nx, ny));
     Pool::get().run(n * ny, [&](int job, int) {
         const int i = job / ny, cy = job % ny;
@@ -62,6 +61,7 @@ std::vector<Plane> frameQuality(const Burst& b, const SensorMeta& s, const std::
                 S[(size_t) i].row(y)[x] = a / w;
             }
     }
+    out.texture = Plane(nx, ny);
     std::vector<double> whole((size_t) n, 0.0);
     for (size_t c = 0; c < cells; ++c) {
         bool ok = true;
@@ -71,7 +71,7 @@ std::vector<Plane> frameQuality(const Burst& b, const SensorMeta& s, const std::
         for (int i = 0; i < n; ++i) whole[(size_t) i] += E[(size_t) i].d[c] / nv;
     }
     double best = std::max(whole[(size_t) ref], 1e-6);
-    {
+    if (n > 1) {
         std::vector<double> o = whole;
         std::sort(o.begin(), o.end(), std::greater<double>());
         best = std::max(best, o[1]);
@@ -88,6 +88,7 @@ std::vector<Plane> frameQuality(const Burst& b, const SensorMeta& s, const std::
             inv += nr / (std::fabs(V[(size_t) i].d[c]) + 1e-10f);
         }
         const float top = std::max(std::max(S[(size_t) ref].d[c], a2), 0.f), snr = top / nr;
+        float te = 0, tw = 0;
         for (int i = 0; i < n; ++i) {
             const float ni = std::fabs(V[(size_t) i].d[c]) + 1e-10f, tau = doubt * std::max(ni, nr);
             const float all = clampf((float) (whole[(size_t) i] / best), 0.f, 1.f);
@@ -97,14 +98,21 @@ std::vector<Plane> frameQuality(const Burst& b, const SensorMeta& s, const std::
             if (V[(size_t) i].d[c] < 0) w = 1.f;       // burnt out: the highlights have their own rule
             Q[(size_t) i].d[c] = w;
             mean[(size_t) i] += w;
+            te += w / ni * S[(size_t) i].d[c]; tw += w / ni;
         }
+        // mean contrast of the good frames, against the noise that is left once they are averaged
+        const float seen = std::max(0.f, te / tw) * tw;
+        out.texture.d[c] = smoothstep(LRF_KNOB("TXA", 1.5f), LRF_KNOB("TXB", 6.f), seen);
+#ifdef LRF_LAB
+        if (std::getenv("LRF_TX")) std::fprintf(stderr, "%s%.1f", c % (size_t) nx ? " " : "\n", seen);
+#endif
     }
-    if (soft) for (int i = 0; i < n; ++i) *soft += (float) (1.0 - mean[(size_t) i] / (double) cells);
+    for (int i = 0; i < n; ++i) out.soft += (float) (1.0 - mean[(size_t) i] / (double) cells);
 #ifdef LRF_LAB
     if (std::getenv("LRF_Q")) for (int i = 0; i < n; ++i) std::fprintf(stderr, "frame %d%s  contrast %.2f  weight %.2f\n", i, i == ref ? "*" : "", std::sqrt(std::max(0.0, whole[(size_t) i] / best)), mean[(size_t) i] / (double) cells);
 #endif
-    (void) rm;
-    return Q;
+    if (n > 1) out.worth = std::move(Q);
+    return out;
 }
 
 /** Quality of a row of quads (2×2 raw px), interpolated between cells. */

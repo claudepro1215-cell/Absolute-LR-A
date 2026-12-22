@@ -192,9 +192,10 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     Plane ar(gw, gh), ag(gw, gh), ab(gw, gh), aw(gw, gh);
     Plane8 blown[3] = {Plane8(gw, gh), Plane8(gw, gh), Plane8(gw, gh)};  // 255 = no frame saw this colour here without saturating
     const float satRef = saturatedWeight(1.f);
-    float soft = 0;
-    const std::vector<Plane> worth = frameQuality(b, s, flows, ref, &soft);
-    if (st) st->soft = soft;
+    Quality quality = frameQuality(b, s, flows, ref);
+    const std::vector<Plane>& worth = quality.worth;
+    if (st) st->soft = quality.soft;
+    g.texture = std::move(quality.texture);
     g.mask[(size_t) ref] = Plane8(gw, gh, 255);
     Pool::get().ranges(gh, 16, [&](int y0, int y1) {
         std::vector<float> q((size_t) gw, 1.f);
@@ -426,7 +427,7 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
         }
     });
     Plane bxx, bxy, byy;
-    const float kFlat = flat, kDetail = LRF_KNOB("KDET", 0.38f), kAlong = LRF_KNOB("KALONG", 0.72f);
+    const float kFlat = flat, kDetail = LRF_KNOB("KDET", 0.38f), kAlong = LRF_KNOB("KALONG", 0.65f);
     const float dLo = LRF_KNOB("DLO", 0.7f), dHi = LRF_KNOB("DHI", 5.7f);
     box3(jxx, &bxx); box3(jxy, &bxy); box3(jyy, &byy);
     g.kA = Plane(gw, gh); g.kB = Plane(gw, gh); g.kC = Plane(gw, gh);

@@ -84,28 +84,34 @@ inline float expNeg(float x) {
 
 }  // namespace
 
-void denoiseTile(Tile& t, float strength, std::vector<Plane>& sc) {
+void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plane>& sc) {
     if (strength <= 0.01f) return;
     const int w = t.r.w, h = t.r.h;
     const size_t n = (size_t) w * h;
-    if (sc.size() < 16) sc.resize(16);
-    for (int i = 0; i < 16; ++i) sc[(size_t) i].resize(w, h);
+    if (sc.size() < 18) sc.resize(18);
+    for (int i = 0; i < 18; ++i) sc[(size_t) i].resize(w, h);
     float *Y = sc[0].d.data(), *iv = sc[1].d.data(), *num = sc[2].d.data(), *den = sc[3].d.data(), *d2 = sc[4].d.data(), *db = sc[5].d.data();
     float *Cr = sc[6].d.data(), *Cb = sc[7].d.data();
     std::vector<float>& tmp = sc[8].d;
     const float *R = t.r.d.data(), *G = t.g.d.data(), *B = t.b.d.data(), *S = t.sigma.d.data();
-    // skip when the merge already left the tile clean (daylight): texture is worth more than the last bit of noise
-    double rel = 0;
-    for (size_t i = 0; i < n; i += 7) rel += S[i] / (std::max(G[i], 0.f) + 0.02f);
-    rel /= (double) (n / 7 + 1);
-    const float amount = strength * smoothstep(0.004f, 0.016f, (float) rel);
+    // How much is asked for at every pixel: nothing where the merge already left it clean (texture is worth more than the last
+    // bit of noise), and less where the frames agree that there is texture. A wall takes more than letters or cloth.
+    float *am = sc[16].d.data(), *ik = sc[17].d.data();
+    for (size_t i = 0; i < n; ++i) am[i] = S[i] / (std::max(G[i], 0.f) + 0.02f);
+    boxMean(am, ik, w, h, 6, tmp);
+    float amount = 0, deep = 0;
+    const float hFlat = LRF_KNOB("NLH", 0.80f), hTex = LRF_KNOB("NLHT", 0.50f), aFlat = LRF_KNOB("NLA", 0.92f), aTex = LRF_KNOB("NLAT", 0.90f);
+    for (size_t i = 0; i < n; ++i) {
+        const float rel = ik[i], a = strength * smoothstep(LRF_KNOB("AMA", 0.003f), LRF_KNOB("AMB", 0.010f), rel), x = texture ? texture[i] : 0.f;
+        amount = std::max(amount, a); deep = std::max(deep, rel);
+        ik[i] = 1.f / std::max((hFlat + (hTex - hFlat) * x) * a, 1e-3f);
+        am[i] = 1.f - std::min(1.f, a) * (aFlat + (aTex - aFlat) * x);   // what stays: a trace of grain looks natural and hides banding
+    }
     for (size_t i = 0; i < n; ++i) { Y[i] = 0.25f * (R[i] + B[i]) + 0.5f * G[i]; Cr[i] = R[i] - G[i]; Cb[i] = B[i] - G[i]; }
 
     if (amount > 0.02f) {
         // ---- luminance: non-local means, 5×5 patches, ±3 px search, symmetric shifts
-        const float kv = LRF_KNOB("NLH", 0.70f) * amount;
         for (size_t i = 0; i < n; ++i) { const float s = S[i] * 0.95f; iv[i] = 1.f / (2.f * s * s + 1e-12f); num[i] = Y[i]; den[i] = 1.f; }
-        const float ik = 1.f / std::max(kv, 1e-3f);
         const int rad = t.scale == 2 ? 4 : 3;
         for (int dy = 0; dy <= rad; ++dy)
             for (int dx = (dy == 0 ? 1 : -rad); dx <= rad; ++dx) {
@@ -118,20 +124,19 @@ void denoiseTile(Tile& t, float strength, std::vector<Plane>& sc) {
                 }
                 boxMean(d2, db, w, h, 2, tmp);
                 for (int y = 0; y < y1; ++y) {
-                    const float *a = Y + (size_t) y * w, *b = Y + (size_t) (y + dy) * w + dx, *q = db + (size_t) y * w;
+                    const float *a = Y + (size_t) y * w, *b = Y + (size_t) (y + dy) * w + dx, *q = db + (size_t) y * w, *kp = ik + (size_t) y * w;
                     float *na = num + (size_t) y * w, *dc = den + (size_t) y * w;
                     float *nb = num + (size_t) (y + dy) * w + dx, *de = den + (size_t) (y + dy) * w + dx;
                     float wt[1024];
                     for (int xs = x0; xs < x1; xs += 1024) {
                         const int m = std::min(1024, x1 - xs);
-                        for (int x = 0; x < m; ++x) wt[x] = expNeg(std::max(0.f, q[xs + x] - 1.f) * ik);
+                        for (int x = 0; x < m; ++x) wt[x] = expNeg(std::max(0.f, q[xs + x] - 1.f) * kp[xs + x]);
                         for (int x = 0; x < m; ++x) { na[xs + x] += wt[x] * b[xs + x]; dc[xs + x] += wt[x]; }
                         for (int x = 0; x < m; ++x) { nb[xs + x] += wt[x] * a[xs + x]; de[xs + x] += wt[x]; }
                     }
                 }
             }
-        const float keep = 1.f - std::min(1.f, amount) * LRF_KNOB("NLA", 0.86f);  // a trace of grain looks natural and hides banding
-        for (size_t i = 0; i < n; ++i) { const float m = num[i] / den[i]; Y[i] = m + keep * (Y[i] - m); }
+        for (size_t i = 0; i < n; ++i) { const float m = num[i] / den[i]; Y[i] = m + am[i] * (Y[i] - m); }
     }
 
     // ---- colour differences at half resolution, joint with the clean luminance
@@ -152,7 +157,7 @@ void denoiseTile(Tile& t, float strength, std::vector<Plane>& sc) {
         }
         const float kc = LRF_KNOB("CHV", 11.f) * std::max(0.35f, std::min(strength, 1.6f)), ky = LRF_KNOB("CHY", 4.0f);
         // à trous: 5×5, then dilated by 3 and, when the picture is really noisy, by 7 (±28 raw px) for the large blotches
-        const int passes = rel > 0.035 ? 3 : 2;
+        const int passes = deep > 0.035f ? 3 : 2;
         for (int pass = 0; pass < passes; ++pass) {
             const int step = pass == 0 ? 1 : pass == 1 ? 3 : 7, rad = 2;
             for (size_t i = 0; i < cn; ++i) { n1[i] = c1[i]; n2[i] = c2[i]; dn[i] = 1.f; }
@@ -225,6 +230,20 @@ void deconvolveTile(Tile& t, const float* amountMap, float amount, std::vector<P
     }
     for (size_t i = 0; i < n; ++i) { const float d = E[i] - Y[i]; q[i] = d * d; }
     blurSym(q, e2, w, h, k1, r1, tmp);
+    // Overshoot is what texture needs and what a clean, strong edge shows as a halo. They are told apart by the gradients around:
+    // all in one direction and large against the brightness = the border of a letter or a tooth, which gets little room.
+    sc[6].resize(w, h); sc[7].resize(w, h); sc[9].resize(w, h);
+    float *xx = sc[6].d.data(), *yy = sc[7].d.data(), *xy = sc[9].d.data();
+    for (int y = 0; y < h; ++y) {
+        const float *c = Y + (size_t) y * w, *u = Y + (size_t) std::max(y - 1, 0) * w, *d = Y + (size_t) std::min(y + 1, h - 1) * w;
+        for (int x = 0; x < w; ++x) {
+            const size_t i = (size_t) y * w + x;
+            const float k = 1.f / (c[x] + 0.01f), gx = (c[std::min(x + 1, w - 1)] - c[std::max(x - 1, 0)]) * k, gy = (d[x] - u[x]) * k;
+            xx[i] = gx * gx; yy[i] = gy * gy; xy[i] = gx * gy;
+        }
+    }
+    for (float* m : {xx, yy, xy}) { boxMean(m, a, w, h, t.scale == 2 ? 4 : 2, tmp); std::memcpy(m, a, sizeof(float) * n); }
+    const float g0 = LRF_KNOB("EDG0", 0.05f), g1 = LRF_KNOB("EDG1", 0.20f), roomTex = LRF_KNOB("ROOM", 0.35f), roomEdge = LRF_KNOB("ROOME", 0.03f);
     const float nk = LRF_KNOB("RLN", 1.3f);
     for (int y = 0; y < h; ++y) {
         const float *yc = Y + (size_t) y * w, *yu = Y + (size_t) std::max(y - 1, 0) * w, *yd = Y + (size_t) std::min(y + 1, h - 1) * w;
@@ -236,7 +255,14 @@ void deconvolveTile(Tile& t, const float* amountMap, float amount, std::vector<P
             const float s = S[i] * nk, wt = e2[i] / (e2[i] + s * s + 1e-14f);
             const float am = amount * (amountMap ? amountMap[i] : 1.f);
             float v = Y[i] + am * wt * (E[i] - Y[i]);
-            const float room = 0.35f * (hi - lo) + 0.01f * hi;
+            const float tr = xx[i] + yy[i], df = xx[i] - yy[i], coh = (df * df + 4.f * xy[i] * xy[i]) / (tr * tr + 1e-9f);
+            const float edge = smoothstep(g0, g1, tr) * smoothstep(0.5f, 0.85f, coh);
+            // a thin line is a peak or a valley across: that one may go beyond its neighbours, the flat side of a border may not
+            const float c0 = yc[x], l0 = yc[xa], r0 = yc[xb], u0 = yu[x], d0 = yd[x];
+            const float peak = std::max(std::max(std::min(c0 - l0, c0 - r0), std::min(c0 - u0, c0 - d0)), std::max(std::min(c0 - yu[xa], c0 - yd[xb]), std::min(c0 - yu[xb], c0 - yd[xa])));
+            const float dip = std::max(std::max(std::min(l0 - c0, r0 - c0), std::min(u0 - c0, d0 - c0)), std::max(std::min(yu[xa] - c0, yd[xb] - c0), std::min(yu[xb] - c0, yd[xa] - c0)));
+            const float thin = edge * LRF_KNOB("THIN", 1.f) * std::max(0.f, std::max(peak, dip));
+            const float room = (roomTex + (roomEdge - roomTex) * edge) * (hi - lo) + thin + 0.01f * hi;
             v = clampf(v, std::max(lo - room, 0.25f * lo), hi + room);
             const float f = v / Y[i];
             R[i] *= f; G[i] *= f; B[i] *= f;

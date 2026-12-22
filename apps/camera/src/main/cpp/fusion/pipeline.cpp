@@ -69,7 +69,7 @@ struct Scratch {
     std::unique_ptr<TileMerger, void (*)(TileMerger*)> merger = makeMerger();
     std::vector<Plane> planes;
     Tile tile;
-    std::vector<float> rgb, line, amount;
+    std::vector<float> rgb, line, amount, texture;
     std::vector<int> ix;
     std::vector<float> fx;
 };
@@ -119,7 +119,21 @@ void detailPass(Tile& t, const Finish& f, Scratch& sc) {
         }
         amount = sc.amount.data();
     }
-    denoiseTile(t, f.p.denoise, sc.planes);
+    const float* texture = nullptr;
+    if (!f.g.texture.empty()) {
+        constexpr float cell = 32.f;
+        sc.texture.resize((size_t) w * h); sc.ix.resize((size_t) w); sc.fx.resize((size_t) w);
+        for (int x = 0; x < w; ++x) {
+            const float u = clampf((t.x + (x + 0.5f) / t.scale) / cell - 0.5f, 0.f, (float) (f.g.texture.w - 1));
+            sc.ix[(size_t) x] = (int) u; sc.fx[(size_t) x] = u - (int) u;
+        }
+        for (int y = 0; y < h; ++y) {
+            float* o = &sc.texture[(size_t) y * w];
+            sampleLow(f.g.texture, (t.y + (y + 0.5f) / t.scale) / cell - 0.5f, sc.ix.data(), sc.fx.data(), w, o);
+        }
+        texture = sc.texture.data();
+    }
+    denoiseTile(t, f.p.denoise, texture, sc.planes);
     deconvolveTile(t, amount, f.p.sharpen, sc.planes);
 }
 

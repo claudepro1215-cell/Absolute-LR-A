@@ -222,11 +222,13 @@ float applyZero(const Zeros& z, const SensorMeta& declared, SensorMeta* s);
  */
 float matchExposure(Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref);
 
-/**
- * Worth of every frame in cells of 32 raw px, 0..1, by how much fine contrast it kept against the best one (quality.cpp).
- * Empty with a single frame. soft: how many frames' worth was left out because it was blurred.
- */
-std::vector<Plane> frameQuality(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float* soft);
+/** What the frames say about the fine contrast of the scene, in cells of 32 raw px (quality.cpp). */
+struct Quality {
+    std::vector<Plane> worth;   // per frame, 0..1: how much contrast it kept against the best one. Empty with a single frame
+    Plane texture;              // how sure it is that there is real texture above the noise that is left after merging, 0..1
+    float soft = 0;             // how many frames' worth was left out because it was blurred
+};
+Quality frameQuality(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref);
 void qualityRow(const Plane& q, int y, int gw, float* out);
 
 /** Half-resolution merge: linear, white-balanced, shading-corrected camera RGB, one value per CFA quad. */
@@ -236,6 +238,7 @@ struct Guide {
     Plane8 clipped[3];          // red, green, blue: 255 = every frame was saturated here; in between, near that limit
     std::vector<Plane8> mask;   // per frame: 255 = consistent with the reference, 0 = moved
     Plane kA, kB, kC;           // merge-kernel precision matrix per quad (raw-pixel units)
+    Plane texture;              // see Quality
     float maxLevel = 1.f;       // highest representable level (short exposures raise it)
 };
 /** flat: σ (raw px) of the merge kernel where there is no texture. The learned denoiser prefers a tighter one. */
@@ -310,7 +313,8 @@ private:
 
 ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const FrameMeta& ref, const Params& p, const LookLut& lut, const int* faces, int faceCount, Stats* st);
 
-void denoiseTile(Tile& t, float strength, std::vector<Plane>& scratch);
+/** texture: how sure it is that there is real texture at each pixel, 0..1 (may be null). */
+void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plane>& scratch);
 void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);
 
 // ------------------------------------------------------------------ whole pipeline
