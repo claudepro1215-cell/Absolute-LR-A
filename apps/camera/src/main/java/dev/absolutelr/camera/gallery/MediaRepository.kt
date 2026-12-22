@@ -11,7 +11,7 @@ import android.provider.MediaStore
 import android.util.Size
 import androidx.compose.runtime.Immutable
 import androidx.exifinterface.media.ExifInterface
-import dev.absolutelr.camera.LrCameraController
+import dev.absolutelr.camera.store.MediaWriter
 import dev.absolutelr.media.MotionPhoto
 import java.io.File
 import java.util.Locale
@@ -84,7 +84,7 @@ class MediaRepository(private val context: Context) {
         )
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?, ?)"
         val args = arrayOf(
-            LrCameraController.MEDIA_DIR + "%",
+            MediaWriter.DIR + "%",
             MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
             MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(),
         )
@@ -145,7 +145,7 @@ class MediaRepository(private val context: Context) {
         val values = android.content.ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, item.name.substringBeforeLast('.') + "_movimiento")
             put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, LrCameraController.MEDIA_DIR)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, MediaWriter.DIR)
         }
         val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return@withContext null
         runCatching { resolver.openOutputStream(uri)?.use { out -> clip.inputStream().use { it.copyTo(out) } }; uri }

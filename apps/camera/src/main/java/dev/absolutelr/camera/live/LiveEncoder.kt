@@ -163,6 +163,6 @@ class LiveEncoder(val size: Size) {
 
     private companion object {
         const val TAG = "LrLive"
-        const val KEEP_US = 1_900_000L
+        const val KEEP_US = 2_300_000L
     }
 }

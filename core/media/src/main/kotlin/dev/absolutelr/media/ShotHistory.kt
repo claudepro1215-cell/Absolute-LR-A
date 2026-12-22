@@ -30,6 +30,22 @@ data class ShotHistory(private val values: Map<String, String>) {
 
         private val ATTR = Regex("""\blr:(\w+)="([^"]*)"""")
 
+        /** Adds [h] to a JPEG made by somebody else (the phone's processor). Files that already carry XMP are left alone. */
+        fun embed(jpeg: ByteArray, h: ShotHistory): ByteArray {
+            if (!MotionPhoto.isJpeg(jpeg) || h.isEmpty) return jpeg
+            var p = 2
+            while (p + 4 <= jpeg.size && (jpeg[p].toInt() and 0xFF) == 0xFF && (jpeg[p + 1].toInt() and 0xFF) in 0xE0..0xEF) {
+                val len = ((jpeg[p + 2].toInt() and 0xFF) shl 8) or (jpeg[p + 3].toInt() and 0xFF)
+                if (len < 2 || p + 2 + len > jpeg.size) return jpeg
+                if (String(jpeg, p + 4, minOf(28, len - 2), Charsets.ISO_8859_1).startsWith("http://ns.adobe.com/xap/1.0/")) return jpeg
+                p += 2 + len
+            }
+            val xmp = "http://ns.adobe.com/xap/1.0/\u0000<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" ${h.attributes()}/></rdf:RDF></x:xmpmeta>".toByteArray()
+            if (xmp.size > 65_000) return jpeg
+            val seg = byteArrayOf(-1, 0xE1.toByte(), ((xmp.size + 2) shr 8).toByte(), (xmp.size + 2).toByte())
+            return jpeg.copyOfRange(0, p) + seg + xmp + jpeg.copyOfRange(p, jpeg.size)
+        }
+
         fun parse(xmp: String): ShotHistory = ShotHistory(if (NS !in xmp) emptyMap() else ATTR.findAll(xmp).associate { it.groupValues[1] to unescape(it.groupValues[2]) })
 
         private fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace(Regex("[\\u0000-\\u001f]"), " ")

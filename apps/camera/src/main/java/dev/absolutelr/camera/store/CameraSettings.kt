@@ -77,6 +77,8 @@ data class CameraSettings(
     // performance
     val viewfinder: ViewfinderPriority = ViewfinderPriority.AUTO,
     val keepRawCopy: Boolean = true,
+    /** Keep a one-frame version of the last photos to compare in the gallery. */
+    val keepBefore: Boolean = true,
     // interface
     val grid: Boolean = false,
     val level: Boolean = true,
@@ -117,7 +119,7 @@ class CameraSettingsStore(context: Context) {
             putString("ai", s.ai.name); putInt("night_s", s.nightMaxSeconds); putInt("live_s", s.liveSeconds)
             putString("video", s.videoSize.name); putInt("video_fps", s.videoFps); putBoolean("video_stab", s.videoStabilization)
             putBoolean("video_hdr", s.videoHdr); putBoolean("video_hevc", s.videoHevc)
-            putString("viewfinder", s.viewfinder.name); putBoolean("raw_copy", s.keepRawCopy)
+            putString("viewfinder", s.viewfinder.name); putBoolean("raw_copy", s.keepRawCopy); putBoolean("before", s.keepBefore)
             putBoolean("grid", s.grid); putBoolean("level", s.level); putBoolean("histogram", s.histogram)
             putBoolean("zebra", s.zebra); putBoolean("peaking", s.peaking); putBoolean("haptics", s.haptics)
             putBoolean("intro", s.introEveryTime)
@@ -142,7 +144,7 @@ class CameraSettingsStore(context: Context) {
             videoSize = p.enum("video", d.videoSize), videoFps = if (p.getInt("video_fps", d.videoFps) == 30) 30 else 60,
             videoStabilization = p.getBoolean("video_stab", d.videoStabilization), videoHdr = p.getBoolean("video_hdr", d.videoHdr),
             videoHevc = p.getBoolean("video_hevc", d.videoHevc), viewfinder = p.enum("viewfinder", d.viewfinder),
-            keepRawCopy = p.getBoolean("raw_copy", d.keepRawCopy), grid = p.getBoolean("grid", d.grid), level = p.getBoolean("level", d.level),
+            keepRawCopy = p.getBoolean("raw_copy", d.keepRawCopy), keepBefore = p.getBoolean("before", d.keepBefore), grid = p.getBoolean("grid", d.grid), level = p.getBoolean("level", d.level),
             histogram = p.getBoolean("histogram", d.histogram), zebra = p.getBoolean("zebra", d.zebra), peaking = p.getBoolean("peaking", d.peaking),
             haptics = p.getBoolean("haptics", d.haptics), introEveryTime = p.getBoolean("intro", d.introEveryTime),
         )

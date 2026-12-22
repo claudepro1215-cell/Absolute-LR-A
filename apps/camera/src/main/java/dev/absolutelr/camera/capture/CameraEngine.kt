@@ -180,6 +180,8 @@ class CameraEngine(private val context: Context) {
 
     /** Called when the camera is taken away (another app, an error). */
     var onLost: (String) -> Unit = {}
+    /** DNG files need the 16-bit format. Applies the next time the camera opens. */
+    @Volatile var prefer16 = false
     /** The current combination of streams does not deliver what it promised: open again (the next one is tried). */
     var onReopen: () -> Unit = {}
 
@@ -210,13 +212,13 @@ class CameraEngine(private val context: Context) {
         viewSurface = s
         val known = prefs.getString("plan_${l.id}", null)
         val order = StreamPlan.entries.filter { p ->
-            (!p.raw || (allowRaw && l.raw(p.ten)?.bits == (if (p.ten) 10 else 16))) && (!p.live || live != null)
+            (!p.raw || (allowRaw && l.raw(p.ten)?.bits == (if (p.ten) 10 else 16))) && (!p.live || live != null) && !(prefer16 && p.ten)
         }.sortedBy { if (it.name == known && allowRaw) -1 else it.ordinal }
         var error: Exception? = null
         for (p in order) {
             try {
                 configure(d, l, p, s, wantSmooth)
-                if (p.name != known && allowRaw) prefs.edit().putString("plan_${l.id}", p.name).apply()
+                if (p.name != known && allowRaw && !prefer16) prefs.edit().putString("plan_${l.id}", p.name).apply()
                 publish()
                 return@withLock
             } catch (e: Exception) {

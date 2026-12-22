@@ -12,6 +12,7 @@ import android.util.Log
 import dev.absolutelr.camera.ai.NeuralEngine
 import dev.absolutelr.camera.live.LiveEncoder
 import dev.absolutelr.camera.store.HistoryStore
+import dev.absolutelr.camera.store.Look
 import dev.absolutelr.camera.store.MediaWriter
 import dev.absolutelr.media.MotionPhoto
 import kotlinx.coroutines.CoroutineScope
@@ -90,6 +91,8 @@ class DevelopQueue private constructor(private val context: Context) {
     /** The viewfinder is on screen: leave it some cores. */
     @Volatile var viewfinderActive = false
         set(v) { field = v; if (current != null) FusionNative.setThreads(threads()) }
+    /** Also keep the "before" of each photo, for the comparison in the gallery. */
+    @Volatile var wantBefore = true
     val pending: Int get() = synchronized(waiting) { waiting.size } + (if (current != null) 1 else 0)
 
     init {
@@ -277,6 +280,7 @@ class DevelopQueue private constructor(private val context: Context) {
             val uri = writer.image(name, "image/jpeg", spec.takenMs) { o ->
                 if (clip != null) MotionPhoto.write(out.readBytes(), clip.mp4, o, clip.presentationUs) else out.inputStream().use { it.copyTo(o, 1 shl 18) }
             } ?: error("no se pudo guardar el archivo")
+            keepBefore(job)
             val st = EngineStats(stats)
             val seconds = (SystemClock.elapsedRealtime() - t0) / 1000f
             history.put(name, describe(spec, st, seconds, attempt))
@@ -284,6 +288,26 @@ class DevelopQueue private constructor(private val context: Context) {
         } finally {
             out.delete()
         }
+    }
+
+    /**
+     * The same shot from its reference frame alone, without merging, denoising, sharpening or local tone: what the gallery
+     * shows as "before". The photo is already saved at this point, and it is skipped if another one is waiting.
+     */
+    private fun keepBefore(job: Job) {
+        if (!wantBefore || synchronized(waiting) { waiting.isNotEmpty() }) return
+        runCatching {
+            val dir = File(context.filesDir, "before").apply { mkdirs() }
+            val out = File(dir, "${job.spec.name}.jpg")
+            synchronized(job) { FusionNative.trim(job.handle, 1) }
+            val k = job.spec.params.scale
+            val p = job.spec.params.copy(scale = 1, cropW = job.spec.params.cropW / k, cropH = job.spec.params.cropH / k, denoise = 0f, sharpen = 0f, clarity = 0f, hdr = 0f, regions = false, look = Look.NATURAL, jpegQuality = 88, chroma444 = false, ultraHdr = false, threads = threads())
+            val r = ParcelFileDescriptor.open(out, ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE).use {
+                FusionNative.develop(job.handle, job.spec.sensor.pack(), job.spec.sensor.cfa, job.spec.sensor.lsc, job.spec.sensor.lscW, job.spec.sensor.lscH, p.pack(), null, null, null, it.fd, null, null, 0L, FloatArray(EngineStats.SIZE))
+            }
+            if (r != 0) out.delete()
+            dir.listFiles().orEmpty().sortedByDescending { it.lastModified() }.drop(BEFORE_KEPT).forEach { it.delete() }
+        }.onFailure { Log.w(TAG, "before", it) }
     }
 
     private fun describe(spec: ShotSpec, s: EngineStats, seconds: Float, attempt: Int) = JSONObject().apply {
@@ -309,6 +333,7 @@ class DevelopQueue private constructor(private val context: Context) {
         private const val MAX_TRIES = 3
         /** What the engine needs besides the frames themselves. */
         private const val WORKING_SET = 450L shl 20
+        private const val BEFORE_KEPT = 40
         private const val MIN_DISK = 1_500L shl 20
 
         @Volatile private var instance: DevelopQueue? = null

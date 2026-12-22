@@ -86,6 +86,14 @@ class ExifBlockTest {
         return o.toByteArray()
     }
 
+    @Test fun historyCanBeAddedToAForeignJpeg() {
+        val plain = jpeg(null)
+        val with = ShotHistory.embed(plain, ShotHistory(mapOf("Resolution" to "nativa")))
+        val t = PhotoTraits.read(with)!!
+        assertEquals("nativa", t.history["Resolution"]); assertEquals(3072, t.width)
+        assertEquals("un XMP ajeno no se toca", with.size, ShotHistory.embed(with, ShotHistory(mapOf("Resolution" to "otra"))).size)
+    }
+
     @Test fun traitsFromTheFirstBytes() {
         val plain = PhotoTraits.read(jpeg(null))!!
         assertEquals(3072, plain.width); assertEquals(4080, plain.height)
