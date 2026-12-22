@@ -16,11 +16,18 @@ find_package(ncnn REQUIRED)
 # end in a retry, not in a crash) and only calls ncnn, never derives from its classes, so the request is dropped.
 set_target_properties(ncnn PROPERTIES INTERFACE_COMPILE_OPTIONS "")
 
+# armv8.2-a with fp16 and dot product: every core of the Snapdragon 8+ Gen 1 has them
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(LR_CPU -march=armv8.2-a+fp16+dotprod)
+else()
+    set(LR_CPU -msse4.2)  # emulator tests only
+endif()
+
 # neural/: the network, apart from the engine so that the engine can be built and tested without ncnn
 add_library(lrneural STATIC neural/lrnet.cpp)
 target_include_directories(lrneural PRIVATE ${ncnn_android_SOURCE_DIR}/${ANDROID_ABI}/include)
 target_link_libraries(lrneural PRIVATE ncnn)
-target_compile_options(lrneural PRIVATE -O3 -Wall -march=armv8.2-a+fp16+dotprod)
+target_compile_options(lrneural PRIVATE -O3 -Wall ${LR_CPU})
 
 # fusion/: LR Fusion 2, platform independent (tested on the host by tools/fusion-lab)
 add_library(lrfusion SHARED
@@ -33,8 +40,7 @@ add_library(lrfusion SHARED
     fusion/pipeline.cpp
     fusion/tone.cpp
     fusion_jni.cpp)
-# armv8.2-a with fp16 and dot product: every core of the Snapdragon 8+ Gen 1 has them
-target_compile_options(lrfusion PRIVATE -O3 -ffast-math -Wall -march=armv8.2-a+fp16+dotprod)
+target_compile_options(lrfusion PRIVATE -O3 -ffast-math -Wall ${LR_CPU})
 
 find_library(log-lib log)
 target_link_libraries(lrfusion PRIVATE lrneural ${log-lib})

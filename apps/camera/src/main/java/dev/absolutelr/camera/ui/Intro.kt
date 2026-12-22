@@ -52,7 +52,8 @@ fun DrawScope.blackHole(center: Offset, r: Float, core: Float, ring: Float, disk
             )
         }
     }
-    if (core > 0f) { drawCircle(Hole.Void, r * 0.99f * core, center, alpha = alpha); halo(center, r, 1.7f, 0.10f * ring * alpha) }
+    // the core shows up by what it hides: a faint light behind it, before the ring closes
+    if (core > 0f) { halo(center, r * (0.8f + 0.2f * core), 1.7f, (0.055f * core + 0.055f * ring) * alpha); drawCircle(Color.Black, r * (0.79f + 0.2f * core), center, alpha = alpha * core) }
     if (ring > 0f) {
         drawArc(Color.White, -90f - 180f * ring, 360f * ring, false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r), alpha = 0.20f * alpha, style = Stroke(r * 0.09f))
         drawArc(
@@ -64,6 +65,8 @@ fun DrawScope.blackHole(center: Offset, r: Float, core: Float, ring: Float, disk
     if (disk > 0f) {
         val w = r * 2.75f * (0.55f + 0.45f * disk)
         scale(1f, 0.105f, center) {
+            // body of the disk: soft light that fades outwards, under the streaks
+            drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.55f), 0.38f to Color.White.copy(alpha = 0.42f), 1f to Color.Transparent, center = center, radius = w), w, center, alpha = alpha * disk * 0.5f)
             for (i in 0 until 9) {
                 val q = r * (1.10f + i * 0.17f) * (w / (r * 2.75f))
                 val start = (turn * 360f / (0.7f + i * 0.22f) + i * 71f) % 360f

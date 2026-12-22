@@ -51,6 +51,47 @@ jobs:
           git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "CI ${{ github.run_number }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-engine
 
+  # The real app on an Android emulator with a synthetic camera: catches crashes, broken files and missing pieces.
+  # It is not the phone: nothing measured here says how the camera behaves on the Xiaomi 12T Pro.
+  emulator:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build LR Camera for the emulator (throwaway key)
+        shell: bash
+        run: |
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/emu.p12" -storetype PKCS12 -storepass emulator -alias emu -keyalg RSA -keysize 2048 -validity 2 -dname "CN=emulator"
+          LR_KEYSTORE_PATH="$RUNNER_TEMP/emu.p12" LR_KEYSTORE_PASSWORD=emulator LR_KEY_ALIAS=emu LR_KEY_PASSWORD=emulator \
+            gradle --no-daemon --console=plain -Pemulator :apps:camera:assembleRelease 2>&1 | tail -30
+          mkdir -p emu
+      - name: Boot
+        shell: bash
+        run: tools/emulator/boot.sh 33
+      - name: Use the app
+        id: smoke
+        shell: bash
+        run: python3 tools/emulator/smoke.py apps/camera/build/outputs/apk/release/camera-release.apk emu
+      - name: Publish what happened
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp emulator.log emu/ 2>/dev/null || true
+          zip -qr emulator.zip emu
+          gh release delete emulator --cleanup-tag -y 2>/dev/null || true
+          gh release create emulator emulator.zip --prerelease --target "$GITHUB_SHA" --title "Prueba en emulador (#${GITHUB_RUN_NUMBER})" \
+            --notes "La app real usada en un emulador de Android con una cámara sintética. Sirve para encontrar cierres y archivos mal escritos; no mide la calidad ni la velocidad del teléfono."
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40

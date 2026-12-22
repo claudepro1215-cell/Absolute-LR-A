@@ -181,16 +181,16 @@ fun CameraChrome(
         // ---------------------------------------------------------------- bottom
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (ui.mode == LrMode.PRO) ProPanel(ui, actions, Modifier.padding(bottom = 6.dp))
-            else ZoomChips(ui, { tick(); actions.zoomTo(it) }, Modifier.padding(bottom = if (wide) 8.dp else 16.dp))
+            else ZoomChips(ui, { tick(); actions.zoomTo(it) }, Modifier.padding(bottom = if (wide) 38.dp else 16.dp))
             if (!ui.video.recording) ModeDial(ui.modes.map { it.label }, ui.modes.indexOf(ui.mode).coerceAtLeast(0), { i -> tick(); actions.mode(ui.modes[i]) }, enabled = !ui.shooting) else RecordingBar(ui, actions.pauseVideo)
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                GalleryOrb(thumb, jobs, progress, actions.gallery)
+            Box(Modifier.fillMaxWidth().padding(horizontal = 30.dp)) {
+                Box(Modifier.align(Alignment.CenterStart)) { GalleryOrb(thumb, jobs, progress, actions.gallery) }
                 val look = when { ui.video.recording -> ShutterLook.RECORDING; ui.mode == LrMode.VIDEO -> ShutterLook.VIDEO; ui.mode == LrMode.LIVE -> ShutterLook.LIVE; ui.mode == LrMode.NIGHT || ui.autoNight -> ShutterLook.NIGHT; else -> ShutterLook.PHOTO }
                 Shutter(look, ui.ready && !(ui.mode == LrMode.MP200 && ui.native200 == null), if (ui.shooting) ui.exposureMs else 0L, ui.shots, if (ui.mode == LrMode.VIDEO) "Grabar" else "Disparar",
                     onPress = { if (set.haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_PRESS) }, onShoot = actions.shutter,
-                    modifier = Modifier.onGloballyPositioned { val p = it.positionInRoot(); actions.shutterAt(Offset(p.x + it.size.width / 2f, p.y + it.size.height / 2f)) })
-                if (ui.hasFront) OrbButton(LrIcons.Rotate, "Cambiar de cámara", { tick(); actions.flip() }, size = 58.dp, rotation = lean + (if (ui.front) 180f else 0f), enabled = !ui.shooting && !ui.video.recording) else Spacer(Modifier.size(58.dp))
+                    modifier = Modifier.align(Alignment.Center).onGloballyPositioned { val p = it.positionInRoot(); actions.shutterAt(Offset(p.x + it.size.width / 2f, p.y + it.size.height / 2f)) })
+                if (ui.hasFront) OrbButton(LrIcons.Rotate, "Cambiar de cámara", { tick(); actions.flip() }, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), size = 58.dp, rotation = lean + (if (ui.front) 180f else 0f), enabled = !ui.shooting && !ui.video.recording)
             }
         }
         QuickPanel(quick, ui, set, actions, { quick = false }, tick)

@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Uses LR Camera like a person would, on a booted emulator: every mode, gallery, settings, reports, and a monkey at the end.
+
+It checks that the app works (nothing crashes, files are written and are valid). It says NOTHING about photo quality,
+speed or temperature on the phone: the emulator has a synthetic camera and another processor.
+
+usage: smoke.py APK OUTDIR
+"""
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+APK, OUT = sys.argv[1], sys.argv[2]
+PKG = 'dev.absolutelr.camera'
+DIR = '/sdcard/DCIM/LR Camera'
+ADB = os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
+os.makedirs(OUT, exist_ok=True)
+notes, problems, shots = [], [], [0]
+
+
+def adb(*a, timeout=60, text=True):
+    try:
+        r = subprocess.run([ADB, *a], capture_output=True, timeout=timeout)
+        return r.stdout.decode('utf-8', 'replace') if text else r.stdout
+    except subprocess.TimeoutExpired:
+        note(f'adb {" ".join(a)[:80]}: sin respuesta en {timeout} s')
+        return '' if text else b''
+
+
+def sh(cmd, timeout=60): return adb('shell', cmd, timeout=timeout)
+def note(s): notes.append(s); print(s, flush=True)
+def bad(s): problems.append(s); note('PROBLEMA: ' + s)
+
+
+def screen(name):
+    shots[0] += 1
+    b = adb('exec-out', 'screencap', '-p', text=False)
+    if b[:4] == b'\x89PNG':
+        open(os.path.join(OUT, f'{shots[0]:02d}_{name}.png'), 'wb').write(b)
+
+
+def nodes():
+    for _ in range(4):
+        sh('uiautomator dump /sdcard/w.xml', timeout=40)
+        x = sh('cat /sdcard/w.xml')
+        if '<hierarchy' in x:
+            try: return [n.attrib for n in ET.fromstring(x[x.index('<?xml') if '<?xml' in x else x.index('<hierarchy'):]).iter('node')]
+            except ET.ParseError: pass
+        time.sleep(1)
+    return []
+
+
+def centre(n):
+    a = list(map(int, re.findall(r'-?\d+', n['bounds'])))
+    return (a[0] + a[2]) // 2, (a[1] + a[3]) // 2, a
+
+
+def find(label, exact=True):
+    for n in nodes():
+        for k in ('content-desc', 'text'):
+            v = n.get(k, '')
+            if (v == label) if exact else (label.lower() in v.lower()): return centre(n)
+    return None
+
+
+def tap(label, exact=True, wait=0.8, needed=True):
+    p = find(label, exact)
+    if not p:
+        if needed: bad(f'no aparece «{label}» en pantalla'); screen('falta_' + re.sub(r'\W+', '_', label))
+        return False
+    sh(f'input tap {p[0]} {p[1]}'); time.sleep(wait)
+    return True
+
+
+def alive(what):
+    if not sh(f'pidof {PKG}').strip():
+        bad(f'la app se cerró durante: {what}')
+        sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(5)
+        return False
+    return True
+
+
+def files():
+    return [l for l in sh(f'ls -1 "{DIR}" 2>/dev/null').split('\n') if l.strip() and not l.startswith('.pending')]
+
+
+def shoot(name, seconds=120, count=1):
+    before = set(files())
+    p = find('Disparar')
+    if not p: bad(f'{name}: no está el disparador'); return []
+    t = time.time()
+    for _ in range(count): sh(f'input tap {p[0]} {p[1]}'); time.sleep(0.45)
+    time.sleep(0.4); screen(f'{name}_disparo')
+    while time.time() - t < seconds:
+        new = [f for f in files() if f not in before]
+        if len(new) >= count: break
+        time.sleep(1)
+    new = [f for f in files() if f not in before]
+    if len(new) < count: bad(f'{name}: {len(new)} de {count} fotos guardadas en {seconds} s')
+    note(f'{name}: {", ".join(new) or "nada"} ({time.time() - t:.0f} s hasta tener el archivo)')
+    alive(name)
+    return new
+
+
+def mode(label):
+    """The dial centres the chosen mode, so its neighbours are always visible: walk until the label is on screen."""
+    order = ['NOCHE', 'HDR', 'DETALLE', 'FOTO', 'LIVE', '50 MP', '200 MP', 'PRO', 'VIDEO']
+    for _ in range(9):
+        w = int(re.findall(r'(\d+)x\d+', sh('wm size'))[-1])
+        vis = {}
+        for n in nodes():
+            if n.get('text') in order:
+                x, y, _b = centre(n)
+                if 40 < x < w - 40: vis[n['text']] = (x, y)
+        if label in vis:
+            sh(f'input tap {vis[label][0]} {vis[label][1]}'); time.sleep(2.2); return True
+        if not vis: break
+        i = order.index(label)
+        near = min(vis, key=lambda v: abs(order.index(v) - i))
+        sh(f'input tap {vis[near][0]} {vis[near][1]}'); time.sleep(1.4)
+    bad(f'no se pudo elegir el modo {label}')
+    return False
+
+
+# ------------------------------------------------------------------------------------------------ install and first start
+adb('root'); time.sleep(2); adb('wait-for-device')
+sh('logcat -G 16M; logcat -c')
+print(adb('install', '-g', '-r', APK, timeout=240))
+note('Android ' + sh('getprop ro.build.version.release').strip() + ', API ' + sh('getprop ro.build.version.sdk').strip() + ', ' + sh('getprop ro.product.model').strip())
+open(os.path.join(OUT, 'camera_service.txt'), 'w').write(sh('dumpsys media.camera', timeout=60))
+note(sh(f'am start -W -n {PKG}/.CameraActivity', timeout=60).strip().replace('\n', ' | '))
+time.sleep(0.5); screen('inicio_a'); time.sleep(0.4); screen('inicio_b'); time.sleep(6)
+alive('inicio'); screen('camara')
+labels = sorted({n.get('content-desc') or n.get('text') for n in nodes()} - {''})
+note('En pantalla: ' + ', '.join(labels))
+
+# ------------------------------------------------------------------------------------------------ every mode
+shoot('foto'); screen('foto_despues')
+sh('input tap 700 900'); time.sleep(1.2); screen('enfoque')
+shoot('tres_seguidas', 180, 3)
+for m, n in (('NOCHE', 'noche'), ('HDR', 'hdr'), ('DETALLE', 'detalle'), ('LIVE', 'live'), ('50 MP', '50mp')):
+    if mode(m): screen(n); shoot(n, 240)
+if mode('200 MP'): screen('200mp')
+if mode('PRO'):
+    screen('pro')
+    if tap('RAW', wait=1.0, needed=False): tap('JPEG + DNG', wait=3.5, needed=False); screen('pro_raw')
+    shoot('pro', 180)
+if mode('VIDEO'):
+    time.sleep(3); screen('video')
+    note('Video: ' + ' / '.join(sorted({n['text'] for n in nodes() if 'fps' in n.get('text', '')})))
+    before = set(files())
+    if tap('Grabar', wait=5): screen('video_grabando'); tap('Pausar', wait=1.5, needed=False); tap('Seguir', wait=2, needed=False); tap('Grabar', wait=4)
+    note('video: ' + (', '.join(f for f in files() if f not in before) or 'nada'))
+    if not [f for f in files() if f not in before]: bad('el video no se guardó')
+    alive('video')
+mode('FOTO'); time.sleep(1)
+if tap('Cambiar de cámara', wait=4, needed=False): screen('frontal'); shoot('frontal'); tap('Cambiar de cámara', wait=4)
+for z in ('2', '5'):
+    if tap(z, wait=1.2, needed=False): screen(f'zoom_{z}')
+shoot('zoom'); tap('1', wait=1, needed=False)
+if tap('12,5 MP', exact=False, needed=False) or tap(' MP', exact=False, needed=False): screen('panel_rapido'); sh('input keyevent 4'); time.sleep(1)
+if not find('Disparar'): sh('input tap 540 2000'); time.sleep(1)
+
+# ------------------------------------------------------------------------------------------------ gallery
+if tap('Galería', wait=3):
+    screen('galeria_foto')
+    tap('Información', wait=1.5); screen('galeria_info'); sh('input keyevent 4'); time.sleep(1)
+    if tap('Antes y después', wait=2.5, needed=False): screen('galeria_cortina'); sh('input keyevent 4'); time.sleep(1)
+    sh('input tap 540 1000; input tap 540 1000'); time.sleep(1.5); screen('galeria_zoom')
+    sh('input keyevent 4'); time.sleep(1); screen('galeria')
+    sh('input keyevent 4'); time.sleep(2)
+alive('galería')
+
+# ------------------------------------------------------------------------------------------------ settings and reports
+if tap('Ajustes', wait=1.5):
+    screen('ajustes')
+    for s in ('Resolución', 'Procesamiento', 'Inteligencia artificial', 'Video'):
+        if tap(s, wait=1.2): screen('ajustes_' + s.lower().replace(' ', '_')); sh('input keyevent 4'); time.sleep(0.9)
+    if tap('Diagnóstico', wait=3):
+        screen('diagnostico')
+        if tap('Medir todo', wait=1.5) and tap('Empezar', wait=2):
+            for _ in range(100):
+                if find('Compartir'): break
+                time.sleep(3)
+            screen('banco'); tap('Compartir', wait=3)
+            open(os.path.join(OUT, 'banco.txt'), 'w').write(sh(f'cat /data/data/{PKG}/cache/reports/LR_Camera_informe.txt'))
+            sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1)
+        alive('banco')
+        if tap('Explorar sensor', wait=1.5) and tap('Empezar', wait=2):
+            for _ in range(100):
+                if find('Compartir'): break
+                time.sleep(3)
+            screen('explorador'); tap('Compartir', wait=3)
+            open(os.path.join(OUT, 'explorador.txt'), 'w').write(sh(f'cat /data/data/{PKG}/cache/reports/LR_Camera_informe.txt'))
+        alive('explorador')
+
+# ------------------------------------------------------------------------------------------------ interruptions and random touches
+sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(4)
+for _ in range(4): sh('input keyevent 3'); time.sleep(1); sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(2)
+alive('salir y volver'); screen('despues_de_volver')
+p = find('Disparar')
+if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(0.6); sh('input keyevent 3'); time.sleep(25)   # leaves while a photo is being developed
+note('Archivos: ' + str(len(files())))
+sh(f'am start -n {PKG}/.CameraActivity'); time.sleep(3)
+print(sh(f'monkey -p {PKG} --throttle 120 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions -s 7 1500', timeout=420)[-600:])
+alive('monkey'); screen('despues_del_monkey')
+note('Memoria: ' + ' | '.join(l.strip() for l in sh(f'dumpsys meminfo {PKG}').split('\n') if 'TOTAL PSS' in l or 'Native Heap' in l))
+
+# ------------------------------------------------------------------------------------------------ results
+log = sh('logcat -d -v threadtime', timeout=120)
+open(os.path.join(OUT, 'logcat.txt'), 'w').write(log)
+fatal = [l for l in log.split('\n') if 'FATAL EXCEPTION' in l or 'Fatal signal' in l or f'ANR in {PKG}' in l]
+for l in fatal[:10]: bad(l.strip()[:220])
+mine = [l for l in log.split('\n') if re.search(r' [WE] (Lr\w+|LrFusion)\s*:', l)]
+open(os.path.join(OUT, 'avisos_app.txt'), 'w').write('\n'.join(mine))
+note(f'Avisos de la app en el registro: {len(mine)}')
+note('Archivos guardados:\n' + sh(f'ls -l "{DIR}"'))
+adb('pull', DIR, os.path.join(OUT, 'fotos'), timeout=300)
+adb('pull', f'/data/data/{PKG}/files', os.path.join(OUT, 'interno'), timeout=120)
+open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\nPROBLEMAS: {len(problems)}\n' + '\n'.join(problems) + '\n')
+print('PROBLEMAS:', len(problems))
+sys.exit(1 if problems else 0)

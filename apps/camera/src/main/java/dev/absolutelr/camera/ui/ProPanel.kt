@@ -100,7 +100,7 @@ fun ProPanel(ui: CameraUi, actions: CameraActions, modifier: Modifier = Modifier
                 }
                 Column(
                     Modifier.weight(1f).heightIn(min = 46.dp).clip(LrShapes.medium).background(if (item == i) Color(0x24FFFFFF) else Color.Transparent).lrPressable(role = Role.Tab) { item = if (item == i) null else i }.padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     LrText(i.label, style = Lr.type.caption.copy(fontSize = Lr.type.caption.fontSize * 0.82f), color = Lr.colors.textTertiary, maxLines = 1)
                     LrText(value, style = Lr.type.label.copy(fontFeatureSettings = "tnum"), color = if (manual) Hole.Cyan else Hole.Cold, maxLines = 1, textAlign = TextAlign.Center)

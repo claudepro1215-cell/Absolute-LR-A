@@ -16,7 +16,8 @@ android {
         targetSdk = 35
         versionCode = 5
         versionName = "1.0.0"
-        ndk { abiFilters += listOf("arm64-v8a") }
+        // -Pemulator adds x86_64, only for the emulator tests of the CI: the published APK is for the phone
+        ndk { abiFilters += listOf("arm64-v8a") + if (providers.gradleProperty("emulator").isPresent) listOf("x86_64") else emptyList() }
     }
     buildTypes {
         release {
