@@ -14,7 +14,7 @@ PKG = 'dev.absolutelr.camera'
 DIR = '/sdcard/DCIM/LR Camera'
 ADB = os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
 os.makedirs(OUT, exist_ok=True)
-notes, problems, shots = [], [], [0]
+notes, problems, shots, blind = [], [], [0], [0]
 
 
 def adb(*a, timeout=60, text=True):
@@ -39,14 +39,20 @@ def screen(name):
 
 
 def nodes():
-    for _ in range(4):
-        sh('uiautomator dump /sdcard/w.xml', timeout=40)
-        x = sh('cat /sdcard/w.xml')
+    """What is on screen, by accessibility. uiautomator waits for a still screen, and a camera never is: it may give up."""
+    for _ in range(2):
+        sh('rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml', timeout=30)
+        x = sh('cat /sdcard/w.xml 2>/dev/null')
         if '<hierarchy' in x:
             try: return [n.attrib for n in ET.fromstring(x[x.index('<?xml') if '<?xml' in x else x.index('<hierarchy'):]).iter('node')]
             except ET.ParseError: pass
-        time.sleep(1)
+        time.sleep(0.5)
+    blind[0] += 1
     return []
+
+
+# Where things are on the 1080×2400 screen of the emulator, for when the screen cannot be read.
+KNOWN = {'Disparar': (540, 2156), 'Grabar': (540, 2156), 'Galería': (171, 2156), 'Cambiar de cámara': (908, 2156), 'Ajustes': (979, 152), ' MP': (538, 152), '1': (440, 1763), '2': (549, 1763), '5': (649, 1763)}
 
 
 def centre(n):
@@ -55,11 +61,12 @@ def centre(n):
 
 
 def find(label, exact=True):
-    for n in nodes():
+    seen = nodes()
+    for n in seen:
         for k in ('content-desc', 'text'):
             v = n.get(k, '')
             if (v == label) if exact else (label.lower() in v.lower()): return centre(n)
-    return None
+    return (*KNOWN[label], None) if not seen and label in KNOWN else None
 
 
 def tap(label, exact=True, wait=0.8, needed=True):
@@ -72,8 +79,10 @@ def tap(label, exact=True, wait=0.8, needed=True):
 
 
 def raw_copy(name):
-    """Keeps the RAW burst that the app saves before developing, to reproduce the photo in tools/fusion-lab."""
-    sh(f'mkdir -p /data/local/tmp/raf/{name}; for i in 1 2 3 4 5 6 7 8 9 10; do cp -n /data/data/{PKG}/files/vault/* /data/local/tmp/raf/{name}/ 2>/dev/null; sleep 0.4; done', timeout=60)
+    """Keeps the RAW burst that the app saves before developing, to reproduce the photo in tools/fusion-lab. Runs on the device."""
+    d = f'/data/local/tmp/raf/{name}'
+    loop = f'for i in $(seq 1 60); do for j in /data/data/{PKG}/files/vault/*.json; do [ -f "$j" ] && [ ! -f "{d}/$(basename $j)" ] && cp "${{j%.json}}.raw" {d}/ && cp "$j" {d}/; done; sleep 0.25; done'
+    sh(f"mkdir -p {d}; echo '{loop}' > {d}.sh; nohup sh {d}.sh > /dev/null 2>&1 &")
 
 
 def alive(what):
@@ -92,10 +101,10 @@ def shoot(name, seconds=120, count=1):
     before = set(files())
     p = find('Disparar')
     if not p: bad(f'{name}: no está el disparador'); return []
+    if name in ('foto', 'hdr', 'noche', '50mp', 'frontal', 'zoom'): raw_copy(name)
     t = time.time()
-    for _ in range(count): sh(f'input tap {p[0]} {p[1]}'); time.sleep(0.45)
-    if name in ('foto', 'hdr', 'noche'): raw_copy(name)
-    else: time.sleep(0.4); screen(f'{name}_disparo')
+    for _ in range(count): sh(f'input tap {p[0]} {p[1]}'); time.sleep(0.25)
+    time.sleep(0.4); screen(f'{name}_disparo')
     while time.time() - t < seconds:
         new = [f for f in files() if f not in before]
         if len(new) >= count: break
@@ -107,22 +116,28 @@ def shoot(name, seconds=120, count=1):
     return new
 
 
+ORDER = ['NOCHE', 'HDR', 'DETALLE', 'FOTO', 'LIVE', '50 MP', '200 MP', 'PRO', 'VIDEO']
+at = [3]   # the app starts in FOTO
+
+
 def mode(label):
     """The dial centres the chosen mode, so its neighbours are always visible: walk until the label is on screen."""
-    order = ['NOCHE', 'HDR', 'DETALLE', 'FOTO', 'LIVE', '50 MP', '200 MP', 'PRO', 'VIDEO']
+    goal = ORDER.index(label)
     for _ in range(9):
-        w = int(re.findall(r'(\d+)x\d+', sh('wm size'))[-1])
         vis = {}
         for n in nodes():
-            if n.get('text') in order:
+            if n.get('text') in ORDER:
                 x, y, _b = centre(n)
-                if 40 < x < w - 40: vis[n['text']] = (x, y)
-        if label in vis:
-            sh(f'input tap {vis[label][0]} {vis[label][1]}'); time.sleep(2.2); return True
-        if not vis: break
-        i = order.index(label)
-        near = min(vis, key=lambda v: abs(order.index(v) - i))
-        sh(f'input tap {vis[near][0]} {vis[near][1]}'); time.sleep(1.4)
+                if 40 < x < 1040: vis[n['text']] = (x, y)
+        if not vis:   # unreadable screen: one step towards it
+            if at[0] == goal: return True
+            step = 1 if goal > at[0] else -1
+            sh(f'input tap {540 + 226 * step} 1914'); at[0] += step; time.sleep(1.2)
+            continue
+        near = label if label in vis else min(vis, key=lambda v: abs(ORDER.index(v) - goal))
+        sh(f'input tap {vis[near][0]} {vis[near][1]}'); at[0] = ORDER.index(near)
+        time.sleep(1.6)
+        if near == label: return True
     bad(f'no se pudo elegir el modo {label}')
     return False
 
@@ -164,8 +179,8 @@ if tap('Cambiar de cámara', wait=4, needed=False): screen('frontal'); shoot('fr
 for z in ('2', '5'):
     if tap(z, wait=1.2, needed=False): screen(f'zoom_{z}')
 shoot('zoom'); tap('1', wait=1, needed=False)
-if tap('12,5 MP', exact=False, needed=False) or tap(' MP', exact=False, needed=False): screen('panel_rapido'); sh('input keyevent 4'); time.sleep(1)
-if not find('Disparar'): sh('input tap 540 2000'); time.sleep(1)
+if tap(' MP', exact=False, needed=False): screen('panel_rapido'); sh('input keyevent 4'); time.sleep(1); screen('panel_cerrado')
+if not sh('dumpsys activity activities | grep -E "ResumedActivity.*' + PKG + '"').strip(): bad('Atrás con el panel rápido abierto salió de la app'); sh(f'am start -W -n {PKG}/.CameraActivity'); time.sleep(4)
 
 # ------------------------------------------------------------------------------------------------ gallery
 if tap('Galería', wait=3):
@@ -219,7 +234,7 @@ fatal = [l for l in log.split('\n') if 'FATAL EXCEPTION' in l or 'Fatal signal' 
 for l in fatal[:10]: bad(l.strip()[:220])
 mine = [l for l in log.split('\n') if re.search(r' [WE] (Lr\w+|LrFusion)\s*:', l)]
 open(os.path.join(OUT, 'avisos_app.txt'), 'w').write('\n'.join(mine))
-note(f'Avisos de la app en el registro: {len(mine)}')
+note(f'Avisos de la app en el registro: {len(mine)}. Pantallas que no se pudieron leer: {blind[0]}')
 note('Archivos guardados:\n' + sh(f'ls -l "{DIR}"'))
 adb('pull', DIR, os.path.join(OUT, 'fotos'), timeout=300)
 adb('pull', f'/data/data/{PKG}/files', os.path.join(OUT, 'interno'), timeout=120)

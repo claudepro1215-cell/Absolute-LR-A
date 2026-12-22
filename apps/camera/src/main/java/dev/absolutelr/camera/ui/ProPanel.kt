@@ -63,7 +63,7 @@ fun ProPanel(ui: CameraUi, actions: CameraActions, modifier: Modifier = Modifier
     val lens = ui.engine.lens
     val p = ui.pro
     val e = ui.engine
-    Column(modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(LrShapes.large).background(Color(0xCC0B0E13)).border(1.dp, Color(0x1FF1F5F8), LrShapes.large).padding(horizontal = 8.dp, vertical = 8.dp)) {
+    Column(modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(LrShapes.large).background(Color(0xF20B0E13)).border(1.dp, Color(0x1FF1F5F8), LrShapes.large).padding(horizontal = 8.dp, vertical = 8.dp)) {
         AnimatedContent(item, transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(90)) }, label = "pro") { open ->
             if (open != null && lens != null) Column(Modifier.padding(horizontal = 8.dp)) {
                 when (open) {

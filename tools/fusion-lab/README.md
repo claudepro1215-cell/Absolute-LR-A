@@ -1,0 +1,24 @@
+# Laboratorio de LR Fusion 2
+
+El motor de la cámara (`apps/camera/src/main/cpp/fusion`) no depende de Android: acá se prueba y se mide en una PC.
+
+| Archivo | Para qué |
+|---|---|
+| `run.sh` | Compila y corre las 43 pruebas automáticas. `SAN=1` agrega ASan+UBSan, `TSAN=1` ThreadSanitizer |
+| `simulate.py` | Convierte una foto en una ráfaga RAW con verdad conocida: lente, pulso, Bayer, 10 bits, ruido, exposiciones |
+| `fusion_cli.cpp` | Revela una ráfaga simulada con cualquier ajuste |
+| `score.py` | PSNR, SSIM, GMSD y detalle contra la verdad (alineando primero: el motor elige su cuadro de referencia) |
+| `merge_dump.cpp` | Vuelca la foto fusionada, antes del detalle: la entrada de la red |
+| `lrnet/make_pairs.py` | Pares de entrenamiento: lo que entrega este motor → la escena limpia |
+| `lrnet/train.py` | Entrena LRNet (498 mil pesos) en CPU, en dos etapas |
+| `lrnet/export_ncnn.py` | Pasa los pesos a ncnn (`assets/ai/lrnet.param` y `.bin`) |
+
+```sh
+g++ -std=c++17 -O3 -march=native -ffast-math -DLRF_LAB -pthread fusion_cli.cpp ../../apps/camera/src/main/cpp/fusion/*.cpp -o fusion_cli
+python3 simulate.py foto.jpg rafaga --w 768 --h 576 --frames 10x1 --S 0.0025 --O 3e-5 --bright 0.12
+./fusion_cli rafaga salida.ppm hdr=0 regions=0
+python3 score.py rafaga salida.ppm
+```
+
+Las fotos de entrenamiento son CC0 y no se incluyen. Las escenas con las que se mide no se usaron para entrenar.
+Los resultados dicen cuánto se acerca el motor a una verdad simulada; no reemplazan a las fotos del teléfono.

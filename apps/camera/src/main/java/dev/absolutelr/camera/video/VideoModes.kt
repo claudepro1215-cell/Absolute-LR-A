@@ -104,7 +104,8 @@ class VideoModes private constructor(
                 val ns = runCatching { map.getOutputMinFrameDuration(MediaRecorder::class.java, z) }.getOrDefault(0L)
                 streams[s] = if (ns > 0) 1e9 / ns else 30.0
             }
-            val list = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder && it.isHardwareAccelerated }
+            // hardware first; software only on a phone without it, where it is better than no video
+            val list = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder }.sortedByDescending { it.isHardwareAccelerated }
             val enc = listOf(HEVC, AVC).mapNotNull { mime -> list.firstOrNull { i -> i.supportedTypes.any { it.equals(mime, true) } }?.getCapabilitiesForType(mime)?.videoCapabilities?.let { mime to it } }.toMap()
             val caps = c[CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES]?.toSet().orEmpty()
             val ten = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_DYNAMIC_RANGE_TEN_BIT in caps &&

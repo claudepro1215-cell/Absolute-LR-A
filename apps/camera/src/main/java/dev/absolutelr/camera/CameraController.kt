@@ -172,7 +172,9 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     private var ticker: Job? = null
     private var videoTicker: Job? = null
     private var countdown: Job? = null
-    private var visible = false
+    @Volatile private var visible = false
+    /** Touches on the shutter that arrived while the camera was busy with another photo. */
+    private val waiting = ArrayDeque<Long>()
     private val sound = MediaActionSound()
     private val writer = MediaWriter(context)
     private val power = context.getSystemService(PowerManager::class.java)
@@ -233,6 +235,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         queue.viewfinderActive = false
         ticker?.cancel()
         countdown?.cancel()
+        waiting.clear()
         _ui.update { it.copy(ready = false, countdown = null) }
         scope.launch(Dispatchers.Main.immediate) { engine.close(); closeVideo() }
     }
@@ -271,8 +274,9 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             } else {
                 videoTicker?.cancel()
                 closeVideo()
+                _ui.update { it.copy(onCameraX = false) }   // the app's own viewfinder goes back on screen: its surface only exists there
                 val lens = pick(s) ?: throw IllegalStateException("no hay cámaras disponibles")
-                engine.open(lens, wantSmooth(), allowRaw = !(s.onWide && s.wide?.id == lens.id && lens.zoom.start < 0.95f)) { viewfinder.surface(lens.viewfinder) }
+                engine.open(lens, wantSmooth(), allowRaw = !(s.onWide && s.wide?.id == lens.id && lens.zoom.start < 0.95f)) { viewfinder.surface(lens.viewfinder) { visible } }
                 if (s.onWide && s.wide?.id == lens.id) engine.setZoom(lens.zoom.start)
                 engine.setEv(s.evStops)
                 engine.setPro(s.pro.takeIf { s.mode == LrMode.PRO })
@@ -282,7 +286,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             }
             Perf.firstFrame()
             Perf.openMs.add((SystemClock.elapsedRealtime() - t0).toFloat())
-            _ui.update { it.copy(ready = true, frozen = null, onCameraX = it.onCameraX && !it.mode.own, engine = engine.state.value) }
+            _ui.update { it.copy(ready = true, frozen = null, engine = engine.state.value) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -308,7 +312,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             _ui.update { it.copy(onCameraX = false, videoModes = modes) }
             val r = recorder ?: VideoEngine(context).also { e -> recorder = e; e.onSaved = { u, why -> scope.launch { videoSaved(u, why) } }; e.onLost = { why -> scope.launch { lost(why) } } }
             r.setRotation(rotation)
-            try { r.start(lens, modes, settings.current) { viewfinder.surface(it) }; return r } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: ViewfinderGone) { throw e } catch (e: Exception) {
+            try { r.start(lens, modes, settings.current) { viewfinder.surface(it) { visible } }; return r } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: ViewfinderGone) { throw e } catch (e: Exception) {
                 if (!visible) throw e
                 Log.e(TAG, "own recorder", e); r.close() }
         }
@@ -467,7 +471,11 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         if (s.countdown != null) { countdown?.cancel(); _ui.update { it.copy(countdown = null) }; return }
         if (!s.ready) return
         if (s.mode == LrMode.VIDEO) { video?.toggleRecording("LR_${stamp(System.currentTimeMillis())}"); return }
-        if (s.shooting) return
+        if (s.shooting) {
+            // fast taps: each one is a photo of its own instant, taken as soon as the previous burst is in memory
+            if (s.mode.own && s.exposureMs < 900 && settings.current.timerSeconds == 0 && waiting.size < 4) waiting += pressedNs
+            return
+        }
         val wait = settings.current.timerSeconds
         if (wait == 0) { shoot(pressedNs); return }
         countdown = scope.launch {
@@ -494,6 +502,8 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             } finally {
                 _ui.update { it.copy(shooting = false, exposureMs = 0) }
             }
+            val next = waiting.removeFirstOrNull() ?: return@launch
+            if (_ui.value.ready && _ui.value.mode == s.mode) shoot(next) else waiting.clear()
         }
     }
 

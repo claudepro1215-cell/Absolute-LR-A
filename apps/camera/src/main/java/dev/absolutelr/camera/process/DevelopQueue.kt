@@ -128,7 +128,10 @@ class DevelopQueue private constructor(private val context: Context) {
     fun submit(spec: ShotSpec, handle: Long, clip: Deferred<LiveEncoder.Clip?>?, keepCopy: Boolean) {
         val job = Job(spec, handle, FusionNative.bytes(handle), clip, false)
         enqueue(job)
-        if (keepCopy && vault.usableSpace > MIN_DISK) scope.launch(io) { store(job) }
+        if (keepCopy && vault.usableSpace > MIN_DISK) {
+            scope.launch(io) { store(job) }
+            if (clip != null) scope.launch { runCatching { clip.await() }.getOrNull()?.let { c -> scope.launch(io) { keepMovie(spec.id, c) } } }
+        }
     }
 
     private fun enqueue(job: Job) {
@@ -141,6 +144,7 @@ class DevelopQueue private constructor(private val context: Context) {
     private fun raw(id: String) = File(vault, "$id.raw")
     private fun meta(id: String) = File(vault, "$id.json")
     private fun movie(id: String) = File(vault, "$id.mp4")
+    private fun movieTimes(id: String) = File(vault, "$id.us")
     private fun tries(id: String) = File(vault, "$id.try")
 
     private fun store(job: Job) {
@@ -157,7 +161,14 @@ class DevelopQueue private constructor(private val context: Context) {
         }
     }
 
-    private fun forget(id: String) { for (f in listOf(raw(id), meta(id), movie(id), tries(id), File(vault, "$id.tmp"))) f.delete() }
+    /** The movement of a Live photo waits in the vault too: a photo finished on the next start is still a Live photo. */
+    private fun keepMovie(id: String, c: LiveEncoder.Clip) { runCatching { movie(id).writeBytes(c.mp4); movieTimes(id).writeText("${c.presentationUs} ${c.durationUs}") }.onFailure { Log.w(TAG, "movie", it) } }
+    private fun keptMovie(id: String): LiveEncoder.Clip? = runCatching {
+        val (at, long) = movieTimes(id).readText().split(' ').map { it.toLong() }
+        LiveEncoder.Clip(movie(id).readBytes(), at, long)
+    }.getOrNull()
+
+    private fun forget(id: String) { for (f in listOf(raw(id), meta(id), movie(id), movieTimes(id), tries(id), File(vault, "$id.tmp"))) f.delete() }
 
     /** Photos that a crash or a reboot left half way. Returns how many were put back in the queue. */
     fun recover(): Int {
@@ -175,7 +186,7 @@ class DevelopQueue private constructor(private val context: Context) {
             n++
         }
         // leftovers without description
-        vault.listFiles().orEmpty().filter { it.extension == "tmp" || (it.extension == "raw" && !meta(it.nameWithoutExtension).exists() && !File(vault, "${it.nameWithoutExtension}.dead").exists()) }.forEach { it.delete() }
+        vault.listFiles().orEmpty().filter { it.extension == "tmp" || (it.extension in setOf("raw", "mp4", "us", "try") && !meta(it.nameWithoutExtension).exists() && !File(vault, "${it.nameWithoutExtension}.dead").exists()) }.forEach { it.delete() }
         return n
     }
 
@@ -275,12 +286,12 @@ class DevelopQueue private constructor(private val context: Context) {
             if (r == -100) error("cancelada")
             if (r != 0) error("código $r")
             phase(spec.id, JobPhase.SAVING)
-            val clip = if (spec.live) job.clip?.let { withTimeoutOrNull(6000) { it.await() } }?.also { c -> if (job.saved) movie(spec.id).writeBytes(c.mp4) } else null
+            val clip = if (!spec.live) null else job.clip?.let { withTimeoutOrNull(6000) { it.await() } } ?: keptMovie(spec.id)
             val name = if (clip != null) MotionPhoto.fileName(spec.name) else "${spec.name}.jpg"
             val uri = writer.image(name, "image/jpeg", spec.takenMs) { o ->
                 if (clip != null) MotionPhoto.write(out.readBytes(), clip.mp4, o, clip.presentationUs) else out.inputStream().use { it.copyTo(o, 1 shl 18) }
             } ?: error("no se pudo guardar el archivo")
-            keepBefore(job)
+            keepBefore(job, name)
             val st = EngineStats(stats)
             val seconds = (SystemClock.elapsedRealtime() - t0) / 1000f
             history.put(name, describe(spec, st, seconds, attempt))
@@ -294,11 +305,11 @@ class DevelopQueue private constructor(private val context: Context) {
      * The same shot from its reference frame alone, without merging, denoising, sharpening or local tone: what the gallery
      * shows as "before". The photo is already saved at this point, and it is skipped if another one is waiting.
      */
-    private fun keepBefore(job: Job) {
+    private fun keepBefore(job: Job, name: String) {
         if (!wantBefore || synchronized(waiting) { waiting.isNotEmpty() }) return
         runCatching {
             val dir = File(context.filesDir, "before").apply { mkdirs() }
-            val out = File(dir, "${job.spec.name}.jpg")
+            val out = File(dir, name)
             synchronized(job) { FusionNative.trim(job.handle, 1) }
             val k = job.spec.params.scale
             val p = job.spec.params.copy(scale = 1, cropW = job.spec.params.cropW / k, cropH = job.spec.params.cropH / k, denoise = 0f, sharpen = 0f, clarity = 0f, hdr = 0f, regions = false, look = Look.NATURAL, jpegQuality = 88, chroma444 = false, ultraHdr = false, threads = threads())
@@ -332,7 +343,7 @@ class DevelopQueue private constructor(private val context: Context) {
         private const val TAG = "LrDevelop"
         private const val MAX_TRIES = 3
         /** What the engine needs besides the frames themselves. */
-        private const val WORKING_SET = 450L shl 20
+        private const val WORKING_SET = 320L shl 20
         private const val BEFORE_KEPT = 40
         private const val MIN_DISK = 1_500L shl 20
 

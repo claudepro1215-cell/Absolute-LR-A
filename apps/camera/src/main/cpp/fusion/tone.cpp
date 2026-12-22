@@ -169,10 +169,10 @@ Rgb lowScene(const Guide& g, const SensorMeta& s, const Params& p) {
                 for (int j = 0; j < 4; ++j) {
                     const float *pr = g.rgb.r.row(4 * y + j) + 4 * x, *pg = g.rgb.g.row(4 * y + j) + 4 * x, *pb = g.rgb.b.row(4 * y + j) + 4 * x;
                     const uint8_t* c = g.clipped.row(4 * y + j) + 4 * x;
-                    for (int i = 0; i < 4; ++i) { r += pr[i]; gg += pg[i]; b += pb[i]; cl += c[i] ? 1 : 0; }
+                    for (int i = 0; i < 4; ++i) { r += pr[i]; gg += pg[i]; b += pb[i]; cl += c[i]; }
                 }
                 r *= 0.0625f; gg *= 0.0625f; b *= 0.0625f;
-                if (cl) { const float mx = std::max(r, std::max(gg, b)), k = cl / 16.f; r += (mx - r) * k; gg += (mx - gg) * k; b += (mx - b) * k; }
+                if (cl) { const float mx = std::max(r, std::max(gg, b)), k = cl / (16.f * 255.f); r += (mx - r) * k; gg += (mx - gg) * k; b += (mx - b) * k; }
                 o.r.row(y)[x] = std::max(0.f, m[0] * r + m[1] * gg + m[2] * b);
                 o.g.row(y)[x] = std::max(0.f, m[3] * r + m[4] * gg + m[5] * b);
                 o.b.row(y)[x] = std::max(0.f, m[6] * r + m[7] * gg + m[8] * b);

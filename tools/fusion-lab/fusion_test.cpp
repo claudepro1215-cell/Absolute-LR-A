@@ -45,8 +45,19 @@ float vnoise(float x, float y, int k) {
 struct Scene {
     float level = 0.45f, highlight = 0.f;   // highlight: radiance of a bright window (0 = none)
     float ballX = -1, ballY = -1;           // moving object
+    bool blown = false;                     // a house in full sun under a sky no exposure can hold
     /** Linear white-balanced RGB at a raw-pixel position. */
     void at(float x, float y, float* rgb) const {
+        if (blown) {
+            auto in = [&](float x0, float y0, float x1, float y1) { return x >= x0 && x < x1 && y >= y0 && y < y1; };
+            const float* c;
+            static const float sky[3] = {17.f, 10.f, 15.f}, roof[3] = {3.8f, 1.6f, 1.9f}, wall[3] = {2.4f, 2.5f, 2.6f}, door[3] = {2.6f, 1.2f, 3.4f},
+                               window[3] = {.05f, .03f, .03f}, post[3] = {.55f, .5f, .7f};
+            c = in(150, 200, 230, 290) || in(400, 200, 480, 290) ? window : in(280, 210, 340, 340) ? door : in(430, 60, 480, 130) ? post
+                : in(120, 170, 640, 340) ? wall : in(90, 110, 640, 170) ? roof : in(90, 340, 640, 448) ? door : sky;
+            rgb[0] = c[0]; rgb[1] = c[1]; rgb[2] = c[2];
+            return;
+        }
         // foliage-like texture, fine cloth, slanted board, smooth wall
         const float t = 0.5f * vnoise(x / 9, y / 9, 1) + 0.3f * vnoise(x / 3.4f, y / 3.4f, 2) + 0.2f * vnoise(x / 1.7f, y / 1.7f, 3);
         float r = 0.35f + 0.5f * t, g = 0.45f + 0.55f * t, b = 0.25f + 0.35f * t;
@@ -91,7 +102,7 @@ constexpr float kNs = 3e-4f, kNo = 2e-6f;
 constexpr float kPsf[5] = {0.0670f, 0.2415f, 0.3830f, 0.2415f, 0.0670f};
 
 /** Raw pixel = area average of the scene through one colour filter, shot + read noise, quantised to 10 bits. */
-std::vector<uint16_t> expose(const Scene& sc, const Shot& s, int cfa, int seed, bool noise = true) {
+std::vector<uint16_t> expose(const Scene& sc, const Shot& s, int cfa, int seed, bool noise = true, float fuzz = 0) {
     static const int color[4][4] = {{0, 1, 1, 2}, {1, 0, 2, 1}, {1, 2, 0, 1}, {2, 1, 1, 0}};
     std::vector<uint16_t> px((size_t) W * H);
     Pool::get().ranges(H, 16, [&](int y0, int y1) {
@@ -110,6 +121,7 @@ std::vector<uint16_t> expose(const Scene& sc, const Shot& s, int cfa, int seed, 
                     }
                 a = a / kWb[c] * s.ev;
                 if (noise) a += std::sqrt(kNs * a + kNo) * nd(rng);
+                if (fuzz > 0 && a >= 1) a = 0.965f + fuzz * nd(rng);  // sensors whose saturated level is not one exact number
                 px[(size_t) y * W + x] = (uint16_t) clampf(std::lround(64 + a * 959.f), 0.f, 1023.f);
             }
         }
@@ -127,12 +139,12 @@ SensorMeta sensor(int cfa) {
 const Shot kHand[8] = {{0, 0, 0, 1}, {0.62f, -0.31f, 0.0004f, 1}, {-1.27f, 0.84f, -0.0006f, 1}, {2.41f, 1.33f, 0.0009f, 1},
                        {-3.18f, -2.22f, -0.0011f, 1}, {4.75f, 3.09f, 0.0013f, 1}, {-5.36f, 4.51f, 0.0007f, 1}, {6.12f, -5.87f, -0.0015f, 1}};
 
-std::unique_ptr<Burst> burstOf(const Scene& sc, const Shot* shots, int n, int cfa = 0, bool raw10 = false) {
+std::unique_ptr<Burst> burstOf(const Scene& sc, const Shot* shots, int n, int cfa = 0, bool raw10 = false, float fuzz = 0) {
     auto b = std::make_unique<Burst>(W, H, 0, 0, W, H);
     for (int i = 0; i < n; ++i) {
         Scene s = sc;
         if (sc.ballX >= 0) s.ballX += 13.f * i;  // the object crosses the picture while the background stays
-        const std::vector<uint16_t> px = expose(s, shots[i], cfa, i + 1);
+        const std::vector<uint16_t> px = expose(s, shots[i], cfa, i + 1, true, fuzz);
         FrameMeta m;
         m.ev = shots[i].ev; m.noiseS = kNs; m.noiseO = kNo; m.refCandidate = i == 0;
         if (raw10) {
@@ -359,6 +371,28 @@ int main() {
         const Img o = dev(*b, s0, neutral()), t = truth(m, 1, neutral());
         const double area = psnr(o, t, 150, 290, 380, 370);
         check(area > 30, "objeto en movimiento sin fantasmas", "%.2f dB en su recorrido, %.1f%% rechazado", area, o.st.ghostPct);
+    }
+
+    {   // ---- a sky that burns in every frame stays clean, and what only the short frames see keeps its shape
+        Scene h;
+        h.blown = true;
+        Shot mix[7], still[7];
+        for (int i = 0; i < 7; ++i) { mix[i] = kHand[i]; mix[i].ev = still[i].ev = i < 5 ? 1.f : 0.134f; }
+        SensorMeta q = s0;
+        q.white = 994;
+        for (const float hdr : {0.f, 1.f}) {
+            Params p = neutral();
+            p.hdr = hdr; p.exposureGain = 1.f / 3.4f;
+            auto a = burstOf(h, mix, 7, 0, false, 0.017f), b = burstOf(h, still, 7, 0, false, 0.017f);
+            const Img o = dev(*a, q, p), t = dev(*b, q, p);
+            double m = 0, v = 0; int n = 0, lo = 255;
+            for (int y = 12; y < 90; ++y)
+                for (int x = 12; x < 380; ++x) { const int g = o.px[((size_t) y * o.w + x) * 3 + 1]; m += g; v += g * g; lo = std::min(lo, g); ++n; }
+            m /= n; v = std::sqrt(std::max(0.0, v / n - m * m));
+            check(m > 235 && v < 2.5 && lo > m - 14, "cielo quemado sin grano", "media %.0f, desvío %.2f, mínimo %.0f", m, v, lo);
+            const double g = psnr(o, t, 80, 100, 600, 420);
+            check(g > (hdr > 0 ? 29 : 33), "formas en lo quemado", "%.2f dB entre pulso y trípode", g);
+        }
     }
 
     {   // ---- short exposures bring back a window that the nominal exposure burns

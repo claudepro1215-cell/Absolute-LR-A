@@ -174,7 +174,7 @@ std::vector<Flow> alignBurst(const Burst& b, const SensorMeta& s, int ref);
 struct Guide {
     Rgb rgb;                    // may exceed 1 where shorter exposures recovered highlights
     Plane weight;               // effective number of merged frames per quad
-    Plane8 clipped;             // 255 = every frame was saturated here
+    Plane8 clipped;             // 255 = every frame was saturated here; in between, near that limit
     std::vector<Plane8> mask;   // per frame: 255 = consistent with the reference, 0 = moved
     Plane kA, kB, kC;           // merge-kernel precision matrix per quad (raw-pixel units)
     float maxLevel = 1.f;       // highest representable level (short exposures raise it)

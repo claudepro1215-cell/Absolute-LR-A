@@ -4,17 +4,20 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.util.Size
 import android.view.PixelCopy
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import dev.absolutelr.camera.capture.ViewfinderGone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
@@ -30,10 +33,17 @@ class ViewfinderView(context: Context) : SurfaceView(context), SurfaceHolder.Cal
 
     init { holder.addCallback(this) }
 
-    /** Waits for a surface with buffers of [size]. */
-    suspend fun surface(size: Size): Surface {
+    /**
+     * Waits for a surface with buffers of [size]. It is created as soon as the view is on screen; if that does not happen
+     * (the app is leaving: [wanted] turns false, or something covers it) the camera must not wait for it for ever.
+     */
+    suspend fun surface(size: Size, wanted: () -> Boolean): Surface {
         withContext(Dispatchers.Main.immediate) { holder.setFixedSize(size.width, size.height) }
-        return ready.filterNotNull().first { it.w == size.width && it.h == size.height && it.surface.isValid }.surface
+        val until = SystemClock.elapsedRealtime() + 5000
+        while (wanted() && SystemClock.elapsedRealtime() < until) {
+            withTimeoutOrNull(120) { ready.filterNotNull().first { it.w == size.width && it.h == size.height && it.surface.isValid }.surface }?.let { return it }
+        }
+        throw ViewfinderGone()
     }
 
     override fun surfaceCreated(h: SurfaceHolder) = Unit

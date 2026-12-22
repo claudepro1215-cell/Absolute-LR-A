@@ -151,8 +151,8 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
             float cr = r[x], cg = g[x], cb = b[x];
             const int qx = clampi((t.x + x / S) >> 1, 0, f.g.clipped.w - 1);
             if (cl[qx]) {  // every frame saturated: only brightness is known, so go neutral instead of magenta
-                const float mx = std::max(cr, std::max(cg, cb));
-                cr = cg = cb = mx;
+                const float mx = std::max(cr, std::max(cg, cb)), k = cl[qx] * (1.f / 255.f);
+                cr += (mx - cr) * k; cg += (mx - cg) * k; cb += (mx - cb) * k;
             }
             R[x] = std::max(0.f, m[0] * cr + m[1] * cg + m[2] * cb);
             G[x] = std::max(0.f, m[3] * cr + m[4] * cg + m[5] * cb);

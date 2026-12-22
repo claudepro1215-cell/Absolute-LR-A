@@ -18,7 +18,21 @@ namespace lrf {
 namespace {
 
 constexpr int kCfaColor[4][4] = {{0, 1, 1, 2}, {1, 0, 2, 1}, {1, 2, 0, 1}, {2, 1, 1, 0}};
-constexpr float kSat = 0.93f;        // raw level treated as saturated
+
+/**
+ * How saturated a raw level is: 0 below 86 % of the range, 1 from 95 %. A gradual limit, because noise makes the samples of
+ * a bright sky fall on both sides of any sharp one, and the picture would show it as salt and pepper.
+ */
+struct Saturation {
+    float from, k;
+    explicit Saturation(const SensorMeta& s) { const float r = s.white - s.black[1]; from = s.black[1] + 0.86f * r; k = 1.f / (0.09f * r); }
+    float operator()(float v) const { const float t = std::min(std::max((v - from) * k, 0.f), 1.f); return t * t * (3.f - 2.f * t); }
+};
+/**
+ * Weight of a saturated sample. It only says "at least this bright", so it hardly counts against a good one. When every
+ * frame is saturated the shortest exposure wins: its limit is the highest, and the closest to the truth.
+ */
+inline float saturatedWeight(float ev) { const float q = 1.f / (ev * ev); return std::min(0.3f, 1e-4f * q * q); }
 
 struct Cfa {
     int rx, ry, bx, by;              // position of R and B inside the quad
@@ -76,7 +90,7 @@ struct Quads { Plane r, g, b, sat; };
 void loadRows(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Shading& sh, const Cfa& c, int first, int last, std::vector<float>* scratch, Quads* q) {
     const int gw = b.w / 2, w = b.w;
     const float inv[4] = {1.f / (s.white - s.black[0]), 1.f / (s.white - s.black[1]), 1.f / (s.white - s.black[2]), 1.f / (s.white - s.black[3])};
-    const float satRaw = s.black[1] + kSat * (s.white - s.black[1]);
+    const Saturation level(s);
     const float iev = 1.f / f.m.ev;
     std::vector<float>& gain = *scratch;
     gain.resize((size_t) gw * 4);
@@ -89,7 +103,7 @@ void loadRows(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const 
         float* st = q->sat.row(y - first);
         for (int x = 0; x < gw; ++x) {
             const float m = std::max(std::max((float) row[0][2 * x], (float) row[0][2 * x + 1]), std::max((float) row[1][2 * x], (float) row[1][2 * x + 1]));
-            st[x] = m >= satRaw ? 1.f : 0.f;
+            st[x] = level(m);
         }
         for (int p = 0; p < 4; ++p) {
             const uint16_t* r = row[p >> 1] + (p & 1);
@@ -169,10 +183,13 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
 
     // accumulators start with the reference (its saturated quads only count when nothing better exists)
     Plane ar(gw, gh), ag(gw, gh), ab(gw, gh), aw(gw, gh);
+    Plane8 blown(gw, gh);  // 255 = no frame saw this place without saturating
+    const float satRef = saturatedWeight(1.f);
     Pool::get().ranges(gh, 16, [&](int y0, int y1) {
         for (int y = y0; y < y1; ++y)
             for (int x = 0; x < gw; ++x) {
-                const float w = R.sat.row(y)[x] > 0 ? 1e-3f : 1.f;
+                const float over = R.sat.row(y)[x], w = 1.f - (1.f - satRef) * over;
+                blown.row(y)[x] = (uint8_t) (255.f * over + 0.5f);
                 ar.row(y)[x] = w * R.r.row(y)[x]; ag.row(y)[x] = w * R.g.row(y)[x]; ab.row(y)[x] = w * R.b.row(y)[x]; aw.row(y)[x] = w;
             }
     });
@@ -193,7 +210,7 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
         const Flow& F = flows[(size_t) i];
         const float iev = 1.f / fm.ev;
         const float tol2 = 0.22f * 0.22f, tolV = LRF_KNOB("TOLV", 0.02f);
-        const float t1 = 2.2f / ghost, t2 = 5.5f / ghost;
+        const float t1 = 2.2f / ghost, t2 = 5.5f / ghost, satW = saturatedWeight(fm.ev);
         Plane8 M(gw, gh);
         const int bands = (gh + kBand - 1) / kBand;
         std::vector<double> bandKept((size_t) bands, 0.0);
@@ -284,23 +301,23 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                 boxRow(k.d2.row(std::max(y - 1, 0) - w0), k.d2.row(y - w0), k.d2.row(std::min(y + 1, gh - 1) - w0), gw, dd);
                 const float *xr = k.wr.row(y - w0), *xg = k.wg.row(y - w0), *xb = k.wb.row(y - w0), *sa = k.ws.row(y - w0);
                 const float *sr = R.sat.row(y), *rr = R.r.row(y), *rg = R.g.row(y), *rb = R.b.row(y), *lv = mg.row(y);
-                uint8_t* m = M.row(y);
+                uint8_t *m = M.row(y), *bl = blown.row(y);
                 for (int x = 0; x < gw; ++x) {
                     float w = clampf((t2 - dd[x]) / (t2 - t1), 0.f, 1.f);
-                    if (sr[x] > 0) {
-                        // the reference is blown out: accept a shorter exposure if it is at least as bright
-                        const float ref3 = rr[x] + rg[x] + rb[x], alt3 = xr[x] + xg[x] + xb[x];
-                        w = clampf((alt3 / std::max(ref3, 1e-6f) - 0.70f) / 0.15f, 0.f, 1.f);
-                    }
+                    // where the reference is blown out, accept a shorter exposure if it is at least as bright
+                    const float ref3 = rr[x] + rg[x] + rb[x], alt3 = xr[x] + xg[x] + xb[x];
+                    const float open = clampf((alt3 / std::max(ref3, 1e-6f) - 0.70f) / 0.15f, 0.f, 1.f);
+                    w += (open - w) * sr[x];
                     if (sa[x] > 1e5f) w = 0;  // outside the frame
                     m[x] = (uint8_t) (w * 255.f + 0.5f);
                     keptHere += w;
+                    bl[x] = std::min(bl[x], (uint8_t) (255.f - w * 255.f * std::max(0.f, 1.f - sa[x])));
                 }
                 float *or_ = ar.row(y), *og = ag.row(y), *ob = ab.row(y), *ow = aw.row(y);
                 for (int x = 0; x < gw; ++x) {
                     const float l = std::max(lv[x], 0.f);
                     const float c = (rm.noiseS * l + rm.noiseO) / ((fm.noiseS * l * fm.ev + fm.noiseO) * iev * iev);
-                    const float w = m[x] * (1.f / 255.f) * c * (sa[x] > 0.f ? 1e-3f : 1.f);
+                    const float w = m[x] * (1.f / 255.f) * c * (1.f - (1.f - satW) * std::min(sa[x], 1.f));
                     or_[x] += w * xr[x]; og[x] += w * xg[x]; ob[x] += w * xb[x]; ow[x] += w;
                 }
             }
@@ -313,20 +330,32 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     work = {};
     R = {}; mr = {}; mg = {}; mb = {}; vr = {}; vg = {}; vb = {};  // not needed any more: tens of MB on a full-size photo
 
+    // the limit of what is known, softened: colour fades to white across it instead of flickering
     g.clipped = Plane8(gw, gh);
+    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
+        std::vector<int> col((size_t) gw + 4);
+        for (int y = y0; y < y1; ++y) {
+            for (int x = -2; x < gw + 2; ++x) {
+                const int u = clampi(x, 0, gw - 1);
+                int t = 0;
+                for (int k = -2; k <= 2; ++k) t += blown.row(clampi(y + k, 0, gh - 1))[u];
+                col[(size_t) x + 2] = t;
+            }
+            uint8_t* o = g.clipped.row(y);
+            for (int x = 0; x < gw; ++x) o[x] = (uint8_t) ((col[(size_t) x] + col[(size_t) x + 1] + col[(size_t) x + 2] + col[(size_t) x + 3] + col[(size_t) x + 4] + 12) / 25);
+        }
+    });
     double wsum = 0;
     std::vector<double> rw((size_t) gh, 0.0);
     std::vector<float> rmax((size_t) gh, 0.f);
     Pool::get().ranges(gh, 16, [&](int y0, int y1) {
         for (int y = y0; y < y1; ++y) {
             float *r = ar.row(y), *gg = ag.row(y), *bb = ab.row(y), *w = aw.row(y);
-            uint8_t* cl = g.clipped.row(y);
             double t = 0;
             float mx = 0;
             for (int x = 0; x < gw; ++x) {
                 const float iw = 1.f / w[x];
                 r[x] *= iw; gg[x] *= iw; bb[x] *= iw;
-                cl[x] = w[x] < 0.02f ? 255 : 0;
                 w[x] = std::max(w[x], 1e-3f);
                 t += w[x];
                 mx = std::max(mx, gg[x]);
@@ -411,7 +440,7 @@ void loadPatch(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const
                TileMerger& m) {
     m.raw.resize((size_t) pw * ph); m.K.resize((size_t) pw * ph); m.gain.resize((size_t) pw * 2);
     const float iev = 1.f / f.m.ev;
-    const float satRaw = s.black[1] + kSat * (s.white - s.black[1]);
+    const Saturation level(s);
     for (int y = 0; y < ph; ++y) {
         const int sy = reflect(py + y, b.h);
         const uint16_t* src = f.px.data() + (size_t) sy * b.w;
@@ -434,12 +463,12 @@ void loadPatch(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const
                 o[x + 1] = ((float) r[x + 1] - b1) * k1 * g1[x + 1];
             }
             if (pw & 1) o[pw - 1] = ((float) r[pw - 1] - b0) * k0 * g0[pw - 1];
-            for (int x = 0; x < pw; ++x) k[x] = (float) r[x] >= satRaw ? 1.f : 0.f;
+            for (int x = 0; x < pw; ++x) k[x] = level((float) r[x]);
         } else {
             for (int x = 0; x < pw; ++x) {
                 const float v = (float) src[reflect(px + x, b.w)];
                 o[x] = (x & 1) ? (v - b1) * k1 * g1[x] : (v - b0) * k0 * g0[x];
-                k[x] = v >= satRaw ? 1.f : 0.f;
+                k[x] = level(v);
             }
         }
     }
@@ -576,14 +605,15 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
         m.tmp.resize((size_t) pw * ph);
         std::memcpy(m.tmp.data(), m.K.data(), sizeof(float) * (size_t) pw * ph);
         const int gpar = ((c.rx ^ 1) + c.ry) & 1;
+        const float satW = saturatedWeight(f.m.ev);
         for (int y = 1; y < ph - 1; ++y) {
             const float* k = &m.tmp[(size_t) y * pw];
             float* o = &m.K[(size_t) y * pw];
             const int first = (px + py + y + gpar) & 1;
             const float ce = LRF_KNOB("CEST", 0.55f), c0 = first == 0 ? 1.f : ce, c1 = first == 0 ? ce : 1.f;
             for (int x = 1; x < pw - 1; ++x) {
-                const float sat = k[x] + k[x - 1] + k[x + 1] + k[x - pw] + k[x + pw];
-                o[x] = (sat > 0 ? 1e-4f : 1.f) * ((x & 1) ? c1 : c0);
+                const float sat = std::min(1.f, k[x] + k[x - 1] + k[x + 1] + k[x - pw] + k[x + pw]);
+                o[x] = (1.f - (1.f - satW) * sat) * ((x & 1) ? c1 : c0);
             }
         }
         // colour differences

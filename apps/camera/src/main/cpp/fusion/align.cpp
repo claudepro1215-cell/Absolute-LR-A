@@ -9,6 +9,7 @@
 #include "fusion.h"
 #include "pool.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -310,53 +311,91 @@ Sub refine(const Plane& R, const Plane& A, int cx, int cy, float sx, float sy, f
     return s;
 }
 
-/** Robust affine fit: d(x,y) = p0 + p1·x + p2·y for each component. */
+/** What a tile knows about motion: its structure tensor, with every direction limited so that no tile rules alone. */
+struct Info { double xx, xy, yy; };
+inline Info informationOf(const Sub& s) {
+    const double tr = s.hxx + s.hyy, det = (double) s.hxx * s.hyy - (double) s.hxy * s.hxy;
+    const double root = std::sqrt(std::max(0.0, 0.25 * tr * tr - det));
+    double l1 = 0.5 * tr + root, l2 = std::max(0.0, 0.5 * tr - root);
+    if (l1 < 250) return {0, 0, 0};
+    // direction of the strong gradient
+    double ux = s.hxy, uy = l1 - s.hxx;
+    if (std::fabs(ux) + std::fabs(uy) < 1e-9 * l1) { ux = s.hxx >= s.hyy ? 1 : 0; uy = 1 - ux; }
+    const double k = 1.0 / std::hypot(ux, uy);
+    ux *= k; uy *= k;
+    l2 = std::max(0.0, l2 - 0.03 * l1);   // the staircase of a slanted edge looks like information along it: it is not
+    l1 = std::min(l1, 4000.0); l2 = std::min(l2, 4000.0);
+    return {l1 * ux * ux + l2 * uy * uy, (l1 - l2) * ux * uy, l1 * uy * uy + l2 * ux * ux};
+}
+
+/** Median of one component of the motion, each tile weighted by what it knows about it. */
+float informedMedian(const std::vector<Sub>& t, bool horizontal) {
+    std::vector<std::pair<float, float>> v;
+    double total = 0;
+    for (const Sub& s : t) {
+        const Info h = informationOf(s);
+        const float w = (float) (horizontal ? h.xx : h.yy) / (1.f + 0.2f * s.err);
+        if (w > 0) { v.emplace_back(horizontal ? s.dx : s.dy, w); total += w; }
+    }
+    if (v.empty()) return 0;
+    std::sort(v.begin(), v.end());
+    double sum = 0;
+    for (const auto& q : v) if ((sum += q.second) >= 0.5 * total) return q.first;
+    return v.back().first;
+}
+
+/**
+ * Robust affine fit of the camera shake: d(x,y) = p0 + p1·x + p2·y. Each tile counts with what it knows in each
+ * direction. A straight edge only says how far the picture moved across it, but edges that run different ways fix the
+ * motion together: a scene of flat walls, or a blown-out one where only a window frame is visible, is still aligned.
+ */
 bool fitAffine(const std::vector<Sub>& t, int nx, int ny, float mx, float my, double* px, double* py) {
     px[0] = mx; px[1] = px[2] = 0; py[0] = my; py[1] = py[2] = 0;
+    std::vector<Info> info(t.size());
+    for (size_t i = 0; i < t.size(); ++i) info[i] = informationOf(t[i]);
     double sigma = 2.0;
-    int good = 0;
     for (int it = 0; it < 8; ++it) {
-        double A[3][3] = {}, bx[3] = {}, by[3] = {};
-        good = 0;
+        double A[6][7] = {};
+        double sxx = 0, sxy = 0, syy = 0;
         for (int y = 0; y < ny; ++y)
             for (int x = 0; x < nx; ++x) {
-                const Sub& s = t[(size_t) y * nx + x];
-                const double tr = s.hxx + s.hyy, det = (double) s.hxx * s.hyy - (double) s.hxy * s.hxy;
-                const double lmin = 0.5 * (tr - std::sqrt(std::max(0.0, tr * tr - 4 * det)));
-                if (lmin < 250) continue;  // not enough texture in both directions
-                const double X = (x + 0.5) / nx - 0.5, Y = (y + 0.5) / ny - 0.5;
-                const double ex = s.dx - (px[0] + px[1] * X + px[2] * Y), ey = s.dy - (py[0] + py[1] * X + py[2] * Y);
-                const double r2 = (ex * ex + ey * ey) / (sigma * sigma);
-                const double w = std::min(1.0, lmin / 4000.0) / ((1 + r2) * (1 + r2)) / (1.0 + 0.2 * s.err);
-                const double v[3] = {1, X, Y};
+                const size_t id = (size_t) y * nx + x;
+                const Info& h = info[id];
+                const double tr = h.xx + h.yy;
+                if (tr <= 0) continue;
+                const Sub& s = t[id];
+                const double v[3] = {1, (x + 0.5) / nx - 0.5, (y + 0.5) / ny - 0.5};
+                const double ex = s.dx - (px[0] + px[1] * v[1] + px[2] * v[2]), ey = s.dy - (py[0] + py[1] * v[1] + py[2] * v[2]);
+                const double r2 = (h.xx * ex * ex + 2 * h.xy * ex * ey + h.yy * ey * ey) / (tr * sigma * sigma);
+                const double w = 1.0 / ((1 + r2) * (1 + r2)) / (1.0 + 0.2 * s.err);
+                const double wx = w * h.xx, wc = w * h.xy, wy = w * h.yy;
+                const double bx = wx * s.dx + wc * s.dy, by = wc * s.dx + wy * s.dy;
                 for (int i = 0; i < 3; ++i) {
-                    for (int j = 0; j < 3; ++j) A[i][j] += w * v[i] * v[j];
-                    bx[i] += w * v[i] * s.dx; by[i] += w * v[i] * s.dy;
+                    for (int j = 0; j < 3; ++j) {
+                        const double q = v[i] * v[j];
+                        A[i][j] += wx * q; A[i][j + 3] += wc * q; A[i + 3][j] += wc * q; A[i + 3][j + 3] += wy * q;
+                    }
+                    A[i][6] += v[i] * bx; A[i + 3][6] += v[i] * by;
                 }
-                if (r2 < 1) ++good;
+                sxx += wx; sxy += wc; syy += wy;
             }
-        if (A[0][0] < 1e-3) return false;
-        // ridge on the linear terms keeps the fit sane when texture covers one corner only
-        A[1][1] += 0.02 * A[0][0] * 0.08; A[2][2] += 0.02 * A[0][0] * 0.08;
-        auto solve = [&](const double* b, double* o) {
-            double m[3][4];
-            for (int i = 0; i < 3; ++i) { for (int j = 0; j < 3; ++j) m[i][j] = A[i][j]; m[i][3] = b[i]; }
-            for (int i = 0; i < 3; ++i) {
-                int p = i;
-                for (int r = i + 1; r < 3; ++r) if (std::fabs(m[r][i]) > std::fabs(m[p][i])) p = r;
-                if (std::fabs(m[p][i]) < 1e-12) return false;
-                for (int c = 0; c < 4; ++c) std::swap(m[i][c], m[p][c]);
-                for (int r = 0; r < 3; ++r) if (r != i) { const double f = m[r][i] / m[i][i]; for (int c = i; c < 4; ++c) m[r][c] -= f * m[i][c]; }
-            }
-            for (int i = 0; i < 3; ++i) o[i] = m[i][3] / m[i][i];
-            return true;
-        };
-        double nxp[3], nyp[3];
-        if (!solve(bx, nxp) || !solve(by, nyp)) return false;
-        std::copy(nxp, nxp + 3, px); std::copy(nyp, nyp + 3, py);
+        const double tr = sxx + syy, root = std::sqrt(std::max(0.0, 0.25 * tr * tr - (sxx * syy - sxy * sxy)));
+        if (0.5 * tr + root < 1500) return false;
+        // where nothing can be measured the answer is the usual motion of the frame, without rotation or stretching
+        const double still = 100.0, flat = 0.0016 * 0.5 * tr + 50.0;
+        A[0][0] += still; A[0][6] += still * mx; A[3][3] += still; A[3][6] += still * my;
+        for (int i : {1, 2, 4, 5}) A[i][i] += flat;
+        for (int i = 0; i < 6; ++i) {
+            int p = i;
+            for (int r = i + 1; r < 6; ++r) if (std::fabs(A[r][i]) > std::fabs(A[p][i])) p = r;
+            if (std::fabs(A[p][i]) < 1e-12) return false;
+            if (p != i) for (int c = 0; c < 7; ++c) std::swap(A[i][c], A[p][c]);
+            for (int r = 0; r < 6; ++r) if (r != i) { const double f = A[r][i] / A[i][i]; for (int c = i; c < 7; ++c) A[r][c] -= f * A[i][c]; }
+        }
+        for (int i = 0; i < 3; ++i) { px[i] = A[i][6] / A[i][i]; py[i] = A[i + 3][6] / A[i + 3][i + 3]; }
         sigma = std::max(0.25, sigma * 0.6);
     }
-    return good >= 6;
+    return true;
 }
 
 }  // namespace
@@ -434,27 +473,39 @@ std::vector<Flow> alignBurst(const Burst& b, const SensorMeta& s, int ref) {
                 sub[id] = refine(R[0], A[0], tx * 16 + 8, ty * 16 + 8, (float) ig.dx[id], (float) ig.dy[id]);
             }
         });
-        std::vector<float> mx, my;
-        for (const Sub& q : sub) { mx.push_back(q.dx); my.push_back(q.dy); }
-        std::nth_element(mx.begin(), mx.begin() + (long) mx.size() / 2, mx.end());
-        std::nth_element(my.begin(), my.begin() + (long) my.size() / 2, my.end());
-        const float medX = mx[mx.size() / 2], medY = my[my.size() / 2];
+        // usual motion of the frame, asked only to the tiles that can tell it (most of a blown-out frame cannot)
+        const float medX = informedMedian(sub, true), medY = informedMedian(sub, false);
         double px[3], py[3];
         bool ok = fitAffine(sub, nx, ny, medX, medY, px, py);
         if (ok) {
             // Repeated patterns (windows, fences) and flat areas can lock onto a wrong offset, and straight edges
             // slide along themselves. Refine every tile again from the shake model's prediction: the free result
             // only stays if it explains the picture clearly better (a real moving object, or parallax).
+            std::vector<Sub> led((size_t) nx * ny);
             Pool::get().run(ny, [&](int ty, int) {
                 for (int tx = 0; tx < nx; ++tx) {
-                    Sub& q = sub[(size_t) ty * nx + tx];
+                    const size_t id = (size_t) ty * nx + tx;
+                    Sub& q = sub[id];
                     const double X = (tx + 0.5) / nx - 0.5, Y = (ty + 0.5) / ny - 0.5;
                     const float gx = (float) (px[0] + px[1] * X + px[2] * Y), gy = (float) (py[0] + py[1] * X + py[2] * Y);
-                    const Sub m = refine(R[0], A[0], tx * 16 + 8, ty * 16 + 8, gx, gy, LRF_KNOB("KAPB", 1500.f));
+                    led[id] = refine(R[0], A[0], tx * 16 + 8, ty * 16 + 8, gx, gy, LRF_KNOB("KAPB", 1500.f));
                     // repeated texture also matches one period away: the shake wins unless it leaves real structure unexplained
-                    if (m.err < q.err * 1.25f + 0.15f + LRF_KNOB("VTOL", 0.30f) * q.var) q = m; else q.own = true;
+                    q.own = !(led[id].err < q.err * 1.25f + 0.15f + LRF_KNOB("VTOL", 0.30f) * q.var);
                 }
             });
+            // something that moves covers more than one tile, and they move together: a lone one is a false match
+            std::vector<uint8_t> real((size_t) nx * ny, 0);
+            for (int ty = 0; ty < ny; ++ty)
+                for (int tx = 0; tx < nx; ++tx) {
+                    const Sub& q = sub[(size_t) ty * nx + tx];
+                    if (!q.own) continue;
+                    for (int v = std::max(ty - 1, 0); v <= std::min(ty + 1, ny - 1); ++v)
+                        for (int u = std::max(tx - 1, 0); u <= std::min(tx + 1, nx - 1); ++u) {
+                            const Sub& o = sub[(size_t) v * nx + u];
+                            if ((u != tx || v != ty) && o.own && std::fabs(o.dx - q.dx) + std::fabs(o.dy - q.dy) < 1.5f) real[(size_t) ty * nx + tx] = 1;
+                        }
+                }
+            for (size_t id = 0; id < sub.size(); ++id) if (!real[id]) sub[id] = led[id];
             ok = fitAffine(sub, nx, ny, medX, medY, px, py);
         }
         // no tile is trusted beyond ~0.02 px, however strong its edges: there the error is aliasing, not noise
@@ -502,7 +553,7 @@ std::vector<Flow> alignBurst(const Burst& b, const SensorMeta& s, int ref) {
                 // maximum a posteriori: measured motion with precision H, the neighbourhood's prediction with precision κ.
                 // κ matters along straight edges, where motion parallel to the edge cannot be measured and the
                 // sampling staircase looks like (false) information.
-                const float kap = !ok ? 8.f : q.own ? 12.f : k1;
+                const float kap = !ok ? 2000.f : q.own ? 12.f : k1;
                 const float a11 = q.hxx + kap, a22 = q.hyy + kap, det = a11 * a22 - q.hxy * q.hxy;
                 const float ex = q.dx - gx, ey = q.dy - gy;
                 const float b1 = q.hxx * ex + q.hxy * ey, b2 = q.hxy * ex + q.hyy * ey;

@@ -3,6 +3,7 @@ package dev.absolutelr.camera.ui
 import android.graphics.Bitmap
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -150,6 +151,7 @@ fun CameraChrome(
     val tick: () -> Unit = remember(set.haptics) { { if (set.haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } }
     var mode by remember { mutableStateOf(ui.mode) }
     LaunchedEffect(ui.mode) { if (mode != ui.mode) { mode = ui.mode; quick = false } }
+    BackHandler(quick) { quick = false }
     BoxWithConstraints(Modifier.fillMaxSize().background(Hole.Void)) {
         val wide = !ui.mode.own && ui.mode == LrMode.VIDEO || (set.aspect == PhotoAspect.R16_9 && ui.mode.own)
         val top = if (wide) 0.dp else 88.dp
@@ -405,13 +407,13 @@ private fun NoTwoHundred(explored: Boolean, onExplore: () -> Unit, modifier: Mod
 
 @Composable
 fun HistogramView(h: PreviewMeter.Histogram, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Canvas(Modifier.size(92.dp, 44.dp).clip(LrShapes.small).background(Color(0xA6050609))) {
+    Column(modifier.width(92.dp).clip(LrShapes.small).background(Color(0xBF050609))) {
+        Canvas(Modifier.size(92.dp, 44.dp)) {
             val w = size.width / h.bins.size
             val p = Path().apply { moveTo(0f, size.height); h.bins.forEachIndexed { i, v -> lineTo((i + 0.5f) * w, size.height * (1f - 0.92f * v)) }; lineTo(size.width, size.height); close() }
             drawPath(p, Color(0xCCF1F5F8))
         }
-        if (h.clippedPct > 0.5f) LrText("quemado ${h.clippedPct.roundToInt()} %", Modifier.padding(top = 2.dp), style = Lr.type.caption, color = Hole.Cold)
+        if (h.clippedPct > 0.5f) LrText("quemado ${h.clippedPct.roundToInt()} %", Modifier.padding(horizontal = 6.dp).padding(top = 1.dp, bottom = 3.dp), style = Lr.type.caption.copy(fontSize = 10.sp), color = Hole.Cold, maxLines = 1)
     }
 }
 
