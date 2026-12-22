@@ -18,6 +18,7 @@ import android.hardware.camera2.params.OutputConfiguration
 import android.hardware.camera2.params.SessionConfiguration
 import android.media.MediaCodec
 import android.media.MediaCodecInfo.CodecProfileLevel
+import android.media.MediaMetadataRetriever
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Environment
@@ -33,7 +34,9 @@ import android.util.Range
 import android.util.Size
 import android.view.Surface
 import android.view.SurfaceHolder
+import dev.absolutelr.camera.BuildConfig
 import dev.absolutelr.camera.capture.FrameClock
+import dev.absolutelr.camera.capture.Learned
 import dev.absolutelr.camera.capture.Lens
 import dev.absolutelr.camera.capture.ViewfinderGone
 import dev.absolutelr.camera.store.CameraSettings
@@ -55,6 +58,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -83,6 +87,22 @@ class VideoEngine(private val context: Context) : VideoBackend {
     /** The camera was taken away or failed. */
     var onLost: (String) -> Unit = {}
     val clock = FrameClock()
+    /** This way of asking does not keep the rate and there is another to try: open again. */
+    var onReopen: () -> Unit = {}
+    /** False while somebody else measures (test bench). */
+    @Volatile var learning = true
+    private val paths = RatePaths(object : Learned.Store {
+        private val p = context.getSharedPreferences("lr_video_paths", Context.MODE_PRIVATE)
+        override fun get(key: String) = p.getString(key, null)
+        override fun set(key: String, value: String?) = p.edit().putString(key, value).apply()
+        override fun clear() = p.edit().clear().apply()
+    }, "${android.os.Build.VERSION.INCREMENTAL}/${BuildConfig.VERSION_NAME}")
+    private val power = context.getSystemService(android.os.PowerManager::class.java)
+    @Volatile private var path = VideoPath.PLAIN
+    private var lastTake: String? = null
+    private fun pathReport(m: VideoMode) = path.label + paths.describe(key(m)).let { if (it.isEmpty()) "" else " (medido: $it)" }
+    private fun key(m: VideoMode) = "${lens?.id} ${m.short}${if (m.hdr) " HDR" else ""}${if (m.stabilization != 0) " EIS" else ""}"
+
     /** Why a combination was not used, for the diagnostics screen. */
     val log = ArrayList<String>()
 
@@ -126,21 +146,23 @@ class VideoEngine(private val context: Context) : VideoBackend {
         zoom = zoom.coerceIn(l.zoom)
         val opening = CompletableDeferred<CameraDevice>()
         scope.launch { try { opening.complete(openDevice(l.id)) } catch (e: Exception) { opening.completeExceptionally(e) } }
-        val view = surface(viewfinder(l))
+        path = pathFor(ladder.first(), modes)
+        val view = surface(viewfinder(l, if (path == VideoPath.LIGHT) 1280 else 1920))
         device = opening.await()
         if (!view.isValid) { closeLocked(); throw ViewfinderGone() }
         viewSurface = view
         var error: Exception? = null
         for (m in ladder) {
             try {
+                if (m !== ladder.first()) path = VideoPath.PLAIN
                 configure(m, modes, view)
                 mode = m
                 val rates = modes.rates(m.size)
                 _state.value = VideoState(
-                    ready = true, zoom = zoom, minZoom = l.zoom.start, maxZoom = l.zoom.endInclusive.coerceAtMost(12f), hasFlash = l.flash, label = m.label, short = m.short, sizes = modes.sizes,
+                    ready = true, lastTake = lastTake, zoom = zoom, minZoom = l.zoom.start, maxZoom = l.zoom.endInclusive.coerceAtMost(12f), hasFlash = l.flash, label = m.label, short = m.short, sizes = modes.sizes,
                     rates = (rates + m.fps).distinct().sorted(), hdr = m.hdr, stabilization = m.stabilization != 0, codec = if (m.hevc) "HEVC" else "H.264",
                 )
-                watch(m)
+                watch(m, modes)
                 return@withLock
             } catch (e: Exception) {
                 if (!view.isValid) { closeLocked(); throw ViewfinderGone() }
@@ -155,9 +177,13 @@ class VideoEngine(private val context: Context) : VideoBackend {
         throw IllegalStateException("La cámara no aceptó ningún modo de video (${error?.message ?: "sin detalle"})", error)
     }
 
-    private fun viewfinder(l: Lens): Size {
+    private fun options(modes: VideoModes) = VideoPath.entries.filter { it != VideoPath.PURPOSE || (USE_RECORD in modes.useCases && USE_PREVIEW in modes.useCases) }
+    /** Up to 30 fps any way works. */
+    private fun pathFor(m: VideoMode, modes: VideoModes) = if (m.fps < 50) VideoPath.PLAIN else paths.pick(key(m), m.fps, options(modes))
+
+    private fun viewfinder(l: Lens, widest: Int): Size {
         val map = manager.getCameraCharacteristics(l.id)[android.hardware.camera2.CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP]
-        return map?.getOutputSizes(SurfaceHolder::class.java).orEmpty().filter { it.width * 9 == it.height * 16 && it.width <= 1920 }.maxByOrNull { it.width } ?: Size(1920, 1080)
+        return map?.getOutputSizes(SurfaceHolder::class.java).orEmpty().filter { it.width * 9 == it.height * 16 && it.width <= widest }.maxByOrNull { it.width } ?: Size(1920, 1080)
     }
 
     @SuppressLint("MissingPermission")
@@ -190,7 +216,10 @@ class VideoEngine(private val context: Context) : VideoBackend {
             r.release()
         } finally { scratch.delete() }
         fps = modes.range(m.fps)
-        val outputs = listOf(view, rec).map { s -> OutputConfiguration(s).apply { if (m.hdr) dynamicRangeProfile = DynamicRangeProfiles.HLG10 } }
+        val outputs = listOf(view, rec).map { s -> OutputConfiguration(s).apply {
+            if (m.hdr) dynamicRangeProfile = DynamicRangeProfiles.HLG10
+            if (path == VideoPath.PURPOSE) streamUseCase = if (s === rec) USE_RECORD else USE_PREVIEW
+        } }
         val s = withTimeoutOrNull(4500) {
             suspendCancellableCoroutine<CameraCaptureSession> { cont ->
                 val cfg = SessionConfiguration(SessionConfiguration.SESSION_REGULAR, outputs, executor, object : CameraCaptureSession.StateCallback() {
@@ -213,11 +242,19 @@ class VideoEngine(private val context: Context) : VideoBackend {
     }
 
     /** Compares what was asked for with the frames that really arrive. */
-    private fun watch(m: VideoMode) = scope.launch {
+    private fun watch(m: VideoMode, modes: VideoModes) = scope.launch {
+        var looks = 0
         while (isActive && mode === m) {
             delay(1500)
             val r = clock.report() ?: continue
-            if (take == null) _state.update { it.copy(measuredFps = r.fps, label = if (r.fps < m.fps * 0.9f && r.frames > 60) m.label.replace("${m.fps} fps", "${r.fps.roundToInt()} fps reales de ${m.fps}") else m.label) }
+            // once, when it has settled, with the phone cool and nothing being recorded: does this way keep the rate?
+            if (++looks == 2 && learning && m.fps >= 50 && modes.steady(m.fps) && take == null && r.frames > 60 && power.currentThermalStatus < android.os.PowerManager.THERMAL_STATUS_MODERATE &&
+                paths.measured(key(m), path, r.fps, m.fps, options(modes))) {
+                Log.i(TAG, "${m.label}, ${path.label}: ${r.fps} fps, trying another way")
+                onReopen()
+                return@launch
+            }
+            if (take == null) _state.update { it.copy(measuredFps = r.fps, path = pathReport(m), label = if (r.fps < m.fps * 0.9f && r.frames > 60) m.label.replace("${m.fps} fps", "${r.fps.roundToInt()} fps reales de ${m.fps}") else m.label) }
         }
     }
 
@@ -240,7 +277,7 @@ class VideoEngine(private val context: Context) : VideoBackend {
         following = false
         held = false
         torch = false
-        _state.value = VideoState(zoom = zoom)
+        _state.value = VideoState(zoom = zoom, lastTake = lastTake)
     }
 
     /** A recording in progress is finished and saved first. */
@@ -316,9 +353,14 @@ class VideoEngine(private val context: Context) : VideoBackend {
     override fun setEv(stops: Float) = onCamera {
         evStops = stops
         val l = lens ?: return@onCamera
-        ev = if (l.evStep > 0f) (stops / l.evStep).roundToInt().coerceIn(l.evRange) else 0
-        repeat()
+        val n = if (l.evStep > 0f) (stops / l.evStep).roundToInt().coerceIn(l.evRange) else 0
+        // the light moves, the focus does not (see CameraEngine.setEv)
+        val still = touch != null && following && CameraMetadata.CONTROL_AF_MODE_AUTO in l.afModes
+        if (touch != null) { evAt = SystemClock.elapsedRealtime(); touchUntil = max(touchUntil, evAt + 6000) }
+        if (still) following = false
+        if (n != ev || still) { ev = n; repeat() }
     }
+    private var evAt = 0L
 
     override fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean, id: Long) = onCamera {
         val l = lens ?: return@onCamera
@@ -358,7 +400,8 @@ class VideoEngine(private val context: Context) : VideoBackend {
         val l = lens ?: return@onCamera
         val old = touch?.firstOrNull() ?: return@onCamera
         if (held || id != touchId) return@onCamera
-        touchUntil = SystemClock.elapsedRealtime() + 1500
+        touchUntil = max(touchUntil, SystemClock.elapsedRealtime() + 1500)
+        if (SystemClock.elapsedRealtime() - evAt < 1500) return@onCamera
         val r = region(l, u, v)
         if (max(abs(r.x - old.x), abs(r.y - old.y)) < r.width * 0.3f) return@onCamera
         touch = arrayOf(r)
@@ -458,8 +501,22 @@ class VideoEngine(private val context: Context) : VideoBackend {
         val resolver = context.contentResolver
         if (good) runCatching { resolver.update(t.uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) } else runCatching { resolver.delete(t.uri, null, null) }
         _state.update { it.copy(recording = false, paused = false) }
-        onSaved(t.uri.takeIf { good }, why ?: if (good) null else "La grabación fue demasiado corta.")
+        val real = if (good) measure(t.uri) else null
+        val m = mode
+        if (real != null && m != null) { lastTake = "${m.label}: ${"%.1f".format(Locale("es", "AR"), real.first)} fps reales en el archivo, ${real.second} cuadros"; _state.update { it.copy(lastTake = lastTake) } }
+        val slow = if (real != null && m != null && real.second > 60 && real.first < m.fps * 0.95f) "El video quedó a ${real.first.roundToInt()} fps reales, no a ${m.fps}" + (if (power.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_MODERATE) ": el teléfono está caliente." else ".") else null
+        onSaved(t.uri.takeIf { good }, why ?: slow ?: if (good) null else "La grabación fue demasiado corta.")
     }
+
+    /** Frames per second and frames that are really in the file. */
+    private fun measure(uri: Uri): Pair<Float, Int>? = runCatching {
+        MediaMetadataRetriever().use { r ->
+            r.setDataSource(context, uri)
+            val n = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toIntOrNull() ?: return null
+            val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 } ?: return null
+            n * 1000f / ms to n
+        }
+    }.onFailure { Log.w(TAG, "measure", it) }.getOrNull()
 
     override fun togglePause() {
         val t = take ?: return
@@ -469,5 +526,9 @@ class VideoEngine(private val context: Context) : VideoBackend {
         }.onFailure { Log.w(TAG, "pause", it) }
     }
 
-    private companion object { const val TAG = "LrVideo" }
+    private companion object {
+        const val TAG = "LrVideo"
+        const val USE_PREVIEW = CameraMetadata.SCALER_AVAILABLE_STREAM_USE_CASES_PREVIEW.toLong()
+        const val USE_RECORD = CameraMetadata.SCALER_AVAILABLE_STREAM_USE_CASES_VIDEO_RECORD.toLong()
+    }
 }

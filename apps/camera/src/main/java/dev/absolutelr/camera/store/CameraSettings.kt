@@ -8,9 +8,10 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** Colour rendering. [native] is the value of lrf::Look. */
 enum class Look(val label: String, val native: Int, val hint: String) {
-    AUTO("Auto", 5, "Elige según la escena: personas en Natural, paisaje y plantas en Vivid"),
-    NATURAL("Natural", 0, "Fiel a la escena, contraste suave"),
-    VIVID("Vivid", 1, "Colores vivos sin saturar la piel"),
+    NATURAL("Natural", 0, "Los colores y el contraste de la escena, sin empujar ninguno"),
+    VIVID("Vivid", 1, "Colores y contraste intensos, con la piel y las luces cuidadas"),
+    AUTO("Auto", 5, "Se adapta: más color en paisajes y plantas, calma con personas y con poca luz"),
+    PRO("Pro", 6, "La menor intervención: curva suave, sin contraste local ni reglas por zonas. Puede guardar el RAW"),
     DYNAMIC("Dinámico", 2, "Más contraste local y profundidad"),
     CUSTOM("A medida", 3, "Tus propios valores"),
 }
@@ -57,11 +58,13 @@ data class CameraSettings(
     val hdrBrackets: Boolean = true,
     val regions: Boolean = true,
     // colour
-    val look: Look = Look.AUTO,
+    val look: Look = Look.NATURAL,
     val saturation: Float = 0f,
     val contrast: Float = 0f,
     val temperature: Float = 0f,
     val tint: Float = 0f,
+    /** With the Pro look, keep the RAW frame (DNG) next to the photo when the sensor gives 16-bit RAW. */
+    val rawWithPro: Boolean = false,
     // AI
     val ai: AiMode = AiMode.AUTO,
     // night
@@ -116,7 +119,7 @@ class CameraSettingsStore(context: Context) {
             putBoolean("mirror", s.mirrorFront); putInt("timer", s.timerSeconds); putBoolean("sound", s.shutterSound)
             putString("profile", s.profile.name); putFloat("denoise", s.denoise); putFloat("sharpen", s.sharpen)
             putFloat("clarity", s.clarity); putFloat("hdr", s.hdr); putBoolean("brackets", s.hdrBrackets); putBoolean("regions", s.regions)
-            putString("look", s.look.name); putFloat("sat", s.saturation); putFloat("con", s.contrast)
+            putString("look", s.look.name); putBoolean("look_v2", true); putBoolean("raw_pro", s.rawWithPro); putFloat("sat", s.saturation); putFloat("con", s.contrast)
             putFloat("temp", s.temperature); putFloat("tint", s.tint)
             putString("ai", s.ai.name); putInt("night_s", s.nightMaxSeconds); putInt("live_s", s.liveSeconds)
             putString("video", s.videoSize.name); putInt("video_fps", s.videoFps); putBoolean("video_stab", s.videoStabilization)
@@ -138,7 +141,8 @@ class CameraSettingsStore(context: Context) {
             profile = p.enum("profile", d.profile), denoise = p.getFloat("denoise", d.denoise).coerceIn(0f, 2f),
             sharpen = p.getFloat("sharpen", d.sharpen).coerceIn(0f, 2f), clarity = p.getFloat("clarity", d.clarity).coerceIn(0f, 0.4f),
             hdr = p.getFloat("hdr", d.hdr).coerceIn(0f, 1f), hdrBrackets = p.getBoolean("brackets", d.hdrBrackets),
-            regions = p.getBoolean("regions", d.regions), look = p.enum("look", d.look),
+            regions = p.getBoolean("regions", d.regions), look = p.enum("look", d.look).let { if (it == Look.AUTO && !p.getBoolean("look_v2", false)) d.look else it },  // Auto used to be the default
+            rawWithPro = p.getBoolean("raw_pro", d.rawWithPro),
             saturation = p.getFloat("sat", 0f).coerceIn(-1f, 1f), contrast = p.getFloat("con", 0f).coerceIn(-1f, 1f),
             temperature = p.getFloat("temp", 0f).coerceIn(-1f, 1f), tint = p.getFloat("tint", 0f).coerceIn(-1f, 1f),
             ai = p.enum("ai", d.ai), nightMaxSeconds = p.getInt("night_s", d.nightMaxSeconds).coerceIn(1, 10),

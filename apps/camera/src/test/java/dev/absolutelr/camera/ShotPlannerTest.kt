@@ -6,6 +6,7 @@ import dev.absolutelr.camera.capture.SensorLimits
 import dev.absolutelr.camera.capture.ShotKind
 import dev.absolutelr.camera.capture.ShotPlanner
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -166,5 +167,20 @@ class ShotPlannerTest {
         assertEquals("the ring already has the instant", listOf(s, s, n, n, n), ShotPlanner.order(listOf(n), listOf(n, n, s, s), haveReference = true))
         assertEquals(listOf(n, s, n, n), ShotPlanner.order(emptyList(), listOf(n, n, n, s), haveReference = false))
         assertEquals(listOf(n, n), ShotPlanner.order(emptyList(), listOf(n, n), haveReference = false))
+    }
+
+    @Test fun `people make every frame shorter, and there are more of them`() {
+        val lim = SensorLimits(50, 6400, 100_000, 4_000_000_000L, 33_333_333, 3400f, true)
+        val dark = SceneReading(iso = 3200, exposureNs = 66_000_000, shake = 0.004f)
+        val still = ShotPlanner.plan(ShotKind.NIGHT, dark, lim, 0, 16)
+        val people = ShotPlanner.plan(ShotKind.NIGHT, dark.copy(faces = 1), lim, 0, 16)
+        val selfie = ShotPlanner.plan(ShotKind.AUTO, dark, lim.copy(front = true), 0, 13)
+        assertTrue(people.fresh.filter { it.isNominal }.all { it.exposureNs <= 125_000_000 })
+        assertTrue(still.fresh[0].exposureNs >= people.fresh[0].exposureNs && people.frames >= still.frames)
+        assertTrue(selfie.fresh.all { it.exposureNs <= 50_000_000 })
+        // leaning the phone on something does not make people stay still
+        val leaning = ShotPlanner.plan(ShotKind.NIGHT, dark.copy(faces = 2, shake = 0.0005f), lim, 0, 16)
+        assertTrue(leaning.fresh.all { it.exposureNs <= 125_000_000 })
+        assertFalse(leaning.strategy.contains("apoyado"))
     }
 }

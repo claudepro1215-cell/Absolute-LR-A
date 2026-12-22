@@ -518,7 +518,7 @@ class CameraEngine(private val context: Context) {
                 }
             }
             // the touched point stops mattering when the phone points elsewhere or the light changes
-            if (!held && now - touchAt > 1500) {
+            if (!held && now - touchAt > 1500 && now - evAt > 2500) {
                 val moved = motion.travelled - touchTravel > 0.45f
                 val scene = r[CaptureResult.CONTROL_AF_SCENE_CHANGE] == CameraMetadata.CONTROL_AF_SCENE_CHANGE_DETECTED
                 if (moved || scene || now - touchAt > 12_000) letGo()
@@ -572,6 +572,7 @@ class CameraEngine(private val context: Context) {
         if (held || id != touchId || pro?.focusDiopters != null) return@onCamera
         touchAt = SystemClock.elapsedRealtime()
         touchTravel = motion.travelled
+        if (touchAt - evAt < 1500) return@onCamera  // the light is being adjusted: the lens does not move
         if (!following && focus == FocusState.SCANNING) return@onCamera  // first it finishes focusing where it was touched
         val r = region(l, u, v)
         if (max(abs(r.x - old.x), abs(r.y - old.y)) < r.width * 0.3f) return@onCamera
@@ -594,11 +595,22 @@ class CameraEngine(private val context: Context) {
         get() { val z = lens?.zoom ?: return 1f..1f; return if (plan?.raw == true) max(1f, z.start)..max(1f, z.endInclusive) else z }
     fun setZoom(z: Float) = onCamera { val n = z.coerceIn(zoomRange); if (n != zoom) { zoom = n; repeat() } }
     val currentZoom: Float get() = zoom
+    /**
+     * Only the light. The focus stays where it is: while the brightness moves, the system sees "another scene" and the continuous
+     * focus would look for it again, so the lens is held still and the touch does not expire.
+     */
     fun setEv(stops: Float) = onCamera {
         val l = lens ?: return@onCamera
-        ev = if (l.evStep > 0f) (stops / l.evStep).roundToInt().coerceIn(l.evRange) else 0
-        repeat()
+        val n = if (l.evStep > 0f) (stops / l.evStep).roundToInt().coerceIn(l.evRange) else 0
+        if (touch != null) {
+            evAt = SystemClock.elapsedRealtime()
+            touchAt = evAt
+            touchTravel = motion.travelled
+            if (following && CameraMetadata.CONTROL_AF_MODE_AUTO in l.afModes) { following = false; ev = n; repeat(); return@onCamera }
+        }
+        if (n != ev) { ev = n; repeat() }
     }
+    private var evAt = 0L
     fun setPro(p: ProSettings?) = onCamera { if (p != pro) { pro = p; repeat() } }
     fun setTorch(on: Boolean) = onCamera { if (on != torch) { torch = on; repeat() } }
 

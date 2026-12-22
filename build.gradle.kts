@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -26,11 +27,9 @@ val ciRun: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
 
 subprojects {
     plugins.withId("com.android.application") {
+        // after the module has said its own number, which would win otherwise
+        if (ciRun != null) extensions.configure<ApplicationAndroidComponentsExtension> { finalizeDsl { it.defaultConfig.versionCode = ciRun } }
         extensions.configure<ApplicationExtension> {
-            if (ciRun != null) {
-                defaultConfig.versionCode = ciRun
-                defaultConfig.versionName = "${defaultConfig.versionName}-ci$ciRun"
-            }
             val ks = lrKeystore
             if (ks != null) {
                 val lrTest = signingConfigs.create("lrTest") {

@@ -27,6 +27,10 @@ data class VideoState(
     /** Frames per second that the camera is delivering, measured. */
     val measuredFps: Float? = null,
     val codec: String = "",
+    /** The last recording, measured on the file. */
+    val lastTake: String? = null,
+    /** How the camera was asked for this mode, and what each way delivered. */
+    val path: String? = null,
     val error: String? = null,
 )
 

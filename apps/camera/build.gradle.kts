@@ -14,8 +14,8 @@ android {
         applicationId = "dev.absolutelr.camera"
         minSdk = 33
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.0"
+        versionCode = 6
+        versionName = "1.1.0"
         // -Pemulator adds x86_64, only for the emulator tests of the CI: the published APK is for the phone
         ndk { abiFilters += listOf("arm64-v8a") + if (providers.gradleProperty("emulator").isPresent) listOf("x86_64") else emptyList() }
     }

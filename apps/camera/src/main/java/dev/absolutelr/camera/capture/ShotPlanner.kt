@@ -40,6 +40,7 @@ data class SensorLimits(
     /** Focal length in RAW pixels: turns rotation into blur. */
     val focalPx: Float,
     val stabilized: Boolean,
+    val front: Boolean = false,
 )
 
 /** One exposure to request. [ev] is relative to the nominal exposure of the shot. */
@@ -73,13 +74,17 @@ data class ShotPlan(
  *  - highlights are protected with shorter frames only when something is really burnt;
  *  - with little light there is always one shorter frame: comparing it with the others tells the real black of the sensor,
  *    and an error of one unit there turns the shadows of a night photo purple or green;
- *  - in the dark the exposure is as long as the hand allows, never longer: blur cannot be fixed later.
+ *  - in the dark the exposure is as long as the hand allows, never longer: blur cannot be fixed later;
+ *  - people do not stay still: with faces in the picture, or a selfie, each exposure is shorter and there are more of them.
  */
 object ShotPlanner {
     /** Movement tolerated inside one exposure, in RAW pixels. */
     private const val BLUR_PX = 1.3f
     /** Share of the shake that an optical stabiliser leaves. Conservative: published figures are better. */
     private const val OIS_LEFT = 0.35f
+    /** Longest exposure of a frame with people in it, seconds: in night mode and in the automatic one. */
+    private const val PEOPLE_NIGHT = 1.0 / 8
+    private const val PEOPLE_AUTO = 1.0 / 20
 
     fun plan(
         kind: ShotKind, scene: SceneReading, lim: SensorLimits, ringReady: Int, maxFrames: Int, brackets: Boolean = true,
@@ -180,7 +185,9 @@ object ShotPlanner {
     ): ShotPlan {
         val tripod = scene.shake < 0.0018f && kind == ShotKind.NIGHT
         val hand = handLimitNs(scene, lim)
-        val top = if (tripod) 1_000_000_000L else (longest * 1e9).toLong()
+        val people = scene.faces > 0 || lim.front
+        val still = if (!people) longest else min(longest, if (kind == ShotKind.NIGHT) PEOPLE_NIGHT else PEOPLE_AUTO)
+        val top = if (tripod && !people) 1_000_000_000L else (still * 1e9).toLong()
         val t = hand.coerceAtMost(top).coerceIn(min(33_000_000L, lim.exposureMaxNs), lim.exposureMaxNs)
         // a base-ISO exposure is as clean as it gets: no need to go longer than that
         val enough = (need / lim.isoMin * 1e9).roundToLong()
@@ -197,7 +204,7 @@ object ShotPlanner {
         val same = min(n, maxFrames - short.size)
         val fresh = List(same) { Exposure(iso, exp, 1f) } + short
         val nominal = iso * (exp / 1e9)
-        val note = "$same cuadros de ${label(exp)} a ISO $iso" + (if (tripod) ", teléfono apoyado" else ", según el pulso") +
+        val note = "$same cuadros de ${label(exp)} a ISO $iso" + (if (tripod && !people) ", teléfono apoyado" else if (people && exp >= top * 9 / 10) ", cortos porque hay personas" else ", según el pulso") +
             (if (short.isEmpty()) "" else if (lights) ", ${short.size} cortos para las luces" else ", uno corto para medir el negro del sensor")
         return ShotPlan(kind, 0, fresh, nominal, (need / nominal).toFloat().coerceIn(0.25f, 32f), scale, note + if (scale == 2) ", superresolución multicuadro" else "")
     }

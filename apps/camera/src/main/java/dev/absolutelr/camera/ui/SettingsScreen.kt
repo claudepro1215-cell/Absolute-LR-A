@@ -186,6 +186,7 @@ private fun Page(
                 Percent("Temperatura", "Hacia frío o cálido", set.temperature, -1f..1f, 0f) { v -> change { it.copy(temperature = v) } }
                 Percent("Matiz", "Hacia verde o magenta", set.tint, -1f..1f, 0f) { v -> change { it.copy(tint = v) } }
             }
+            if (set.look == Look.PRO) Toggle("Guardar también el RAW", "Un archivo DNG por foto, si la cámara entrega RAW de 16 bits. Ocupa unos 25 MB", set.rawWithPro) { v -> change { it.copy(rawWithPro = v) } }
             Note("Las fotos se guardan en Display P3, el espacio de color de la pantalla del teléfono, con su perfil incluido.")
         }
         Section.HDR -> {

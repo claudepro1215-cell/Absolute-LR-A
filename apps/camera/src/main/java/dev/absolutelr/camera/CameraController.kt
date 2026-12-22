@@ -134,6 +134,8 @@ data class CameraUi(
     val minZoom: Float get() = if (mode.own) (if (engine.plan?.raw == true) 1f else engine.lens?.zoom?.start ?: 1f) else video.minZoom
     val maxZoom: Float get() = if (mode.own) engine.lens?.zoom?.endInclusive ?: 1f else video.maxZoom
     val hasFlash: Boolean get() = if (mode.own) engine.lens?.flash == true else video.hasFlash
+    /** The brightness can be adjusted: with ISO or time by hand there is nothing automatic to correct. */
+    val lightFree: Boolean get() = !(mode == LrMode.PRO && pro.manualExposure)
     /** Megapixels of the photo that the shutter would take now. */
     val megapixels: Float?
         get() {
@@ -272,11 +274,12 @@ class CameraController(private val context: Context, private val owner: Lifecycl
                 val v = if (s.mode == LrMode.VIDEO) openVideo(s) else openCameraX(s, CameraXBackend.Use.PORTRAIT)
                 video = v
                 v.setEv(s.evStops)
-                videoTicker = scope.launch { v.state.collect { st -> _ui.update { it.copy(video = st, ready = st.ready) } } }
+                videoTicker = scope.launch { v.state.collect { st -> _ui.update { it.copy(video = st, ready = st.ready) }; queue.recording = st.recording } }
             } else {
                 videoTicker?.cancel()
                 closeVideo()
                 _ui.update { it.copy(onCameraX = false) }   // the app's own viewfinder goes back on screen: its surface only exists there
+                engine.prefer16 = wants16(s.pro)
                 val lens = pick(s) ?: throw IllegalStateException("no hay cámaras disponibles")
                 engine.open(lens, wantSmooth(), allowRaw = !(s.onWide && s.wide?.id == lens.id && lens.zoom.start < 0.95f)) { viewfinder.surface(lens.viewfinder) { visible } }
                 if (s.onWide && s.wide?.id == lens.id) engine.setZoom(lens.zoom.start)
@@ -303,7 +306,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     private fun x() = cameraX ?: CameraXBackend(context, owner).also { c -> cameraX = c; c.onSaved = ::videoSaved }
 
-    private suspend fun closeVideo() { recorder?.close(); cameraX?.stop(); video = null }
+    private suspend fun closeVideo() { recorder?.close(); cameraX?.stop(); video = null; queue.recording = false }
 
     /** The app's own recorder; CameraX only if the camera refuses everything it asks for. */
     private suspend fun openVideo(s: CameraUi): VideoBackend {
@@ -312,7 +315,8 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         if (lens != null && modes != null) {
             cameraX?.stop()
             _ui.update { it.copy(onCameraX = false, videoModes = modes) }
-            val r = recorder ?: VideoEngine(context).also { e -> recorder = e; e.onSaved = { u, why -> scope.launch { videoSaved(u, why) } }; e.onLost = { why -> scope.launch { lost(why) } } }
+            val r = recorder ?: VideoEngine(context).also { e -> recorder = e; e.onSaved = { u, why -> scope.launch { videoSaved(u, why) } }; e.onLost = { why -> scope.launch { lost(why) } }; e.onReopen = { scope.launch { if (visible && _ui.value.mode == LrMode.VIDEO && !_ui.value.video.recording) swap { it } } } }
+            r.learning = videoTrial == null
             r.setRotation(rotation)
             try { r.start(lens, modes, videoTrial ?: settings.current) { viewfinder.surface(it) { visible } }; return r } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: ViewfinderGone) { throw e } catch (e: Exception) {
                 if (!visible) throw e
@@ -438,7 +442,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     fun zoomBy(f: Float) = setZoom((if (_ui.value.mode.own) engine.currentZoom else _ui.value.video.zoom) * f)
 
     fun setEv(stops: Float) {
-        val e = (stops.coerceIn(-3f, 3f) * 6f).roundToInt() / 6f
+        val e = (stops.coerceIn(-3f, 3f) * 12f).roundToInt() / 12f
         _ui.update { it.copy(evStops = e) }
         if (_ui.value.mode.own) engine.setEv(e) else video?.setEv(e)
     }
@@ -490,7 +494,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
                     }
                     zoom = z
                 }
-                delay(80)
+                delay(if (_ui.value.video.recording) 160 else 80)   // while recording, the phone is for the video
             }
         } finally {
             // it was being followed and no longer is: back to focusing on its own
@@ -514,11 +518,14 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         _ui.update { it.copy(pro = new) }
         engine.setPro(new.takeIf { _ui.value.mode == LrMode.PRO })
         if (new.dng != old.dng) {
-            engine.prefer16 = new.dng
+            engine.prefer16 = wants16(new)
             // only reopen if the stream in use cannot give what was asked for
             if (new.dng && _ui.value.engine.raw?.bits == 10) swap { it }
         }
     }
+
+    /** DNG needs the 16-bit stream. */
+    private fun wants16(p: ProSettings) = p.dng || settings.current.let { it.look == Look.PRO && it.rawWithPro }
 
     fun setRotation(r: Int) { rotation = r; video?.setRotation(r) }
 
@@ -602,7 +609,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             val plan = ShotPlanner.plan(kind, scene, limits, if (flash) 0 else engine.ringReady, budget, set.hdrBrackets, set.nightMaxSeconds, zoom)
             _ui.update { it.copy(exposureMs = plan.fresh.sumOf { e -> max(e.exposureNs, stream.frameNs) } / 1_000_000) }
             val name = "LR_${stamp(System.currentTimeMillis())}"
-            val dng = kind == ShotKind.PRO && s.pro.dng && stream.format == ImageFormat.RAW_SENSOR
+            val dng = ((kind == ShotKind.PRO && s.pro.dng) || (set.look == Look.PRO && set.rawWithPro)) && stream.format == ImageFormat.RAW_SENSOR
             val shot = engine.shoot(plan, if (flash) SystemClock.elapsedRealtimeNanos() else pressedNs, if (!dng) null else { img, result, chars ->
                 writer.image("${name}_RAW.dng", "image/x-adobe-dng", System.currentTimeMillis()) { o ->
                     DngCreator(chars, result).use { c -> c.setOrientation(exifOrientation(s.engine.lens)); c.writeImage(o, img) }
@@ -627,7 +634,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             look = set.look, saturation = set.saturation, contrast = set.contrast, temperature = set.temperature, tint = set.tint, regions = set.regions,
             jpegQuality = set.jpegQuality, ultraHdr = set.ultraHdr,
         )
-        return when (kind) {
+        val own = when (kind) {
             // night should show more than the eye sees, without turning into day
             ShotKind.NIGHT -> base.copy(previewKey = if (screen > 0) max(screen * 1.2f, min(0.11f, screen * 2f)) else 0f, hdr = max(set.hdr, 0.75f), sharpen = set.sharpen * 0.9f)
             ShotKind.HDR -> base.copy(hdr = 1f, clarity = set.clarity + 0.03f)
@@ -636,6 +643,16 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             ShotKind.LIVE -> base.copy(ultraHdr = false)
             else -> base
         }
+        val look = when (set.look) {
+            // what the light of the scene was: shadows stay shadows, and texture is not polished away
+            Look.NATURAL -> own.copy(hdr = own.hdr * 0.85f, denoise = own.denoise * 0.95f)
+            Look.PRO -> own.copy(hdr = own.hdr * 0.45f, denoise = own.denoise * 0.75f, sharpen = own.sharpen * 0.85f, clarity = 0f, regions = false)
+            else -> own
+        }
+        if (!shot.lens.isFront) return look
+        // A small sensor with a wide fixed lens, a face at arm's length: noise is higher, faces move more than the hand, skin shows every
+        // excess of sharpness, and what matters is often against the light.
+        return look.copy(denoise = look.denoise * 1.1f, sharpen = look.sharpen * 0.8f, ghost = 1.25f, clarity = 0f, faceLight = if (set.look == Look.PRO) 0f else 0.6f)
     }
 
     private fun spec(name: String, s: CameraUi, kind: ShotKind, shot: CapturedShot, screen: Float, set: CameraSettings, need: Double): ShotSpec {

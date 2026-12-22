@@ -111,7 +111,7 @@ class Lens(
 
     fun limits(stream: RawStream?) = SensorLimits(
         isoMin = isoRange.first, isoMax = isoRange.last, exposureMinNs = exposureRange.first, exposureMaxNs = exposureRange.last,
-        frameNs = stream?.frameNs?.coerceAtLeast(1_000_000L) ?: 33_333_333L, focalPx = focalPx, stabilized = stabilized,
+        frameNs = stream?.frameNs?.coerceAtLeast(1_000_000L) ?: 33_333_333L, focalPx = focalPx, stabilized = stabilized, front = isFront,
     )
 
     // ------------------------------------------------------------------ metadata of one frame

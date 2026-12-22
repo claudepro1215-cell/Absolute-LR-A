@@ -18,6 +18,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -78,6 +79,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -171,7 +173,7 @@ fun CameraChrome(
             Touch(ui, set, h, wide, subject, actions, tick)
             Blink(ui.shots, ui.exposureMs)
             Corners(if (wide) 0.dp else 22.dp)
-            Column(Modifier.align(Alignment.TopCenter).padding(top = if (wide) 92.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { Status(ui) }
+            Column(Modifier.align(Alignment.TopCenter).padding(top = if (wide) 92.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { Status(ui, actions) }
             NoticePill(ui, actions, Modifier.align(Alignment.TopCenter).padding(top = if (wide) 128.dp else 48.dp))
             if (set.histogram || ui.mode == LrMode.PRO) assist?.histogram?.let { HistogramView(it, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = if (wide) 96.dp else 14.dp)) }
             ui.countdown?.let { Countdown(it, Modifier.align(Alignment.Center)) }
@@ -255,21 +257,48 @@ private fun Guides(grid: Boolean, square: Boolean, roll: (() -> Float?)?, turn: 
     }
 }
 
-/** Touches on the picture: tap = focus, hold = lock, vertical drag = brightness, pinch = zoom, sideways = mode. */
+/** Where the light control stands: a vertical track beside the ring, whole on screen. One stop of light = [LIGHT_STEP] under the finger. */
+private class SunTrack(val x: Float, val cy: Float, val span: Float) {
+    fun y(ev: Float) = cy - ev / LIGHT_MAX * span
+}
+private const val LIGHT_MAX = 3f
+private val LIGHT_STEP = 34.dp
+private fun Density.sunTrack(c: Offset, size: androidx.compose.ui.geometry.Size): SunTrack {
+    val span = LIGHT_STEP.toPx() * LIGHT_MAX
+    val off = 54.dp.toPx()
+    val room = span + 16.dp.toPx()
+    return SunTrack(if (c.x + off + 20.dp.toPx() < size.width) c.x + off else c.x - off, if (size.height > 2 * room) c.y.coerceIn(room, size.height - room) else size.height / 2, span)
+}
+
+/**
+ * Touches on the picture. Focus: tap = focus there, hold = lock. Light: only by dragging the sun beside the ring, and it never moves
+ * the focus. Pinch = zoom, sideways = mode. A vertical drag anywhere else does nothing.
+ */
 @Composable
 private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, subject: () -> Offset?, actions: CameraActions, tick: () -> Unit) {
     val state by rememberUpdatedState(ui)
     var drag by remember { mutableStateOf(0L) }
+    val sun = remember { mutableStateOf(false) }   // the light control is on screen
+    val where by rememberUpdatedState(subject)
     Box(
         Modifier.fillMaxSize().pointerInput(wide) {
             val slop = 14.dp.toPx()
-            val step = 90.dp.toPx()
+            val step = LIGHT_STEP.toPx()
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 var moved = Offset.Zero
                 var axis = 0
                 var zoomed = false
                 var held = false
+                val lit = state.focus?.takeIf { sun.value && state.lightFree }?.let { f ->
+                    val at = where() ?: Offset(f.u, f.v)
+                    val h = full.toPx()
+                    val w = if (state.mode.own) h * 3f / 4f else size.width.toFloat()
+                    val t = sunTrack(Offset(size.width / 2 + (at.x - 0.5f) * w, at.y * h), androidx.compose.ui.geometry.Size(size.width.toFloat(), size.height.toFloat()))
+                    abs(down.position.x - t.x) < 28.dp.toPx() && abs(down.position.y - t.cy) < t.span + 22.dp.toPx()
+                } == true
+                val from = state.evStops
+                var last = from
                 fun focus(hold: Boolean) {
                     val p = down.position
                     val h = full.toPx()
@@ -277,7 +306,7 @@ private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, su
                     actions.focus((0.5f + (p.x - size.width / 2f) / w).coerceIn(0f, 1f), (p.y / h).coerceIn(0f, 1f), p.x, p.y, hold)
                 }
                 while (true) {
-                    val waiting = !held && axis == 0 && !zoomed
+                    val waiting = !held && axis == 0 && !zoomed && !lit
                     val left = 480L - (android.os.SystemClock.uptimeMillis() - down.uptimeMillis)
                     val e = if (waiting && left > 0) withTimeoutOrNull(left) { awaitPointerEvent() } else if (waiting) null else awaitPointerEvent()
                     if (e == null) { held = true; tick(); focus(true); continue }
@@ -287,8 +316,18 @@ private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, su
                     } else if (!zoomed) {
                         val d = e.calculatePan()
                         moved += d
-                        if (axis == 0 && moved.getDistance() > slop) axis = if (abs(moved.x) > abs(moved.y)) 1 else 2
-                        if (axis == 2 && state.focus != null) { drag = android.os.SystemClock.elapsedRealtime(); actions.ev(state.evStops - d.y / step) }
+                        if (lit) {
+                            val start = 4.dp.toPx()
+                            if (axis == 0 && abs(moved.y) > start) { axis = 2; moved = Offset(0f, if (moved.y > 0) moved.y - start else moved.y + start) }
+                            if (axis == 2) {
+                                drag = android.os.SystemClock.elapsedRealtime()
+                                // from where it was when the finger came down: adding up small steps would lose the slow movements
+                                var ev = (from - moved.y / step).coerceIn(-LIGHT_MAX, LIGHT_MAX)
+                                if (abs(ev) < 0.12f) ev = 0f
+                                if ((ev == 0f) != (last == 0f)) tick()
+                                if (ev != last) { last = ev; actions.ev(ev) }
+                            }
+                        } else if (axis == 0 && moved.getDistance() > slop) axis = if (abs(moved.x) > abs(moved.y)) 1 else 2
                     }
                     e.changes.forEach { if (it.pressed) it.consume() }
                     if (e.changes.none { it.pressed }) break
@@ -300,14 +339,15 @@ private fun Touch(ui: CameraUi, set: CameraSettings, full: Dp, wide: Boolean, su
                 }
             }
         },
-    ) { FocusRing(ui, full, drag, subject) }
+    ) { FocusRing(ui, full, drag, sun, subject) }
 }
 
 /** The touched point. [subject]: where what was touched is now, while focus follows it; the ring goes with it, discreetly. */
 @Composable
-private fun FocusRing(ui: CameraUi, full: Dp, dragAt: Long, subject: () -> Offset?) {
-    val f = ui.focus ?: return
-    var show by remember { mutableStateOf(true) }
+private fun FocusRing(ui: CameraUi, full: Dp, dragAt: Long, light: androidx.compose.runtime.MutableState<Boolean>, subject: () -> Offset?) {
+    val f = ui.focus
+    if (f == null) { LaunchedEffect(Unit) { light.value = false }; return }
+    var show by light
     val at = remember(f.at) { Animatable(Offset(f.u, f.v), Offset.VectorConverter) }
     val now by rememberUpdatedState(subject)
     LaunchedEffect(f.at) { snapshotFlow { now() }.collectLatest { p -> if (p != null) at.animateTo(p, spring(1f, 420f)) } }
@@ -316,7 +356,8 @@ private fun FocusRing(ui: CameraUi, full: Dp, dragAt: Long, subject: () -> Offse
     val fall = remember { Animatable(1f) }
     LaunchedEffect(f.at) { fall.snapTo(1f); fall.animateTo(0f, spring(0.62f, 340f)) }
     val a by animateFloatAsState(if (show) 1f else if (following) 0.6f else 0f, tween(220), label = "focus")
-    val sun by animateFloatAsState(if (show) 1f else 0f, tween(220), label = "sun")
+    val sun by animateFloatAsState(if (show && ui.lightFree) 1f else 0f, tween(220), label = "sun")
+    val ev by animateFloatAsState(ui.evStops, spring(1f, 1400f), label = "ev")
     val locked = ui.engine.focus == FocusState.LOCKED || !ui.mode.own
     val failed = ui.engine.focus == FocusState.FAILED
     Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = a }) {
@@ -331,11 +372,15 @@ private fun FocusRing(ui: CameraUi, full: Dp, dragAt: Long, subject: () -> Offse
         drawCircle(color, 2.dp.toPx(), c)
         // brightness: a small sun riding a vertical line, on the side with room
         if (sun < 0.02f) return@Canvas
-        val x = if (c.x + r + 40.dp.toPx() < size.width) c.x + r + 22.dp.toPx() else c.x - r - 22.dp.toPx()
-        val span = 64.dp.toPx()
-        val y = c.y - ui.evStops / 3f * span
-        drawLine(Color(0x99FFFFFF), Offset(x, c.y - span), Offset(x, y - 11.dp.toPx()), 1.2.dp.toPx(), alpha = sun)
-        drawLine(Color(0x99FFFFFF), Offset(x, y + 11.dp.toPx()), Offset(x, c.y + span), 1.2.dp.toPx(), alpha = sun)
+        val t0 = sunTrack(c, size)
+        val x = t0.x
+        val span = t0.span
+        val y = t0.y(ev)
+        val top = t0.cy - span
+        val low = t0.cy + span
+        if (y - 11.dp.toPx() > top) drawLine(Color(0x99FFFFFF), Offset(x, top), Offset(x, y - 11.dp.toPx()), 1.2.dp.toPx(), alpha = sun)
+        if (y + 11.dp.toPx() < low) drawLine(Color(0x99FFFFFF), Offset(x, y + 11.dp.toPx()), Offset(x, low), 1.2.dp.toPx(), alpha = sun)
+        if (abs(ev) > 0.25f) drawLine(Color.White, Offset(x - 5.dp.toPx(), t0.cy), Offset(x + 5.dp.toPx(), t0.cy), 1.2.dp.toPx(), alpha = 0.8f * sun)   // zero
         drawCircle(Color.White, 3.6.dp.toPx(), Offset(x, y), alpha = sun)
         for (i in 0 until 8) { val t = i * PI.toFloat() / 4; drawLine(Color.White, Offset(x + 5.6.dp.toPx() * cos(t), y + 5.6.dp.toPx() * sin(t)), Offset(x + 7.6.dp.toPx() * cos(t), y + 7.6.dp.toPx() * sin(t)), 1.2.dp.toPx(), StrokeCap.Round, alpha = sun) }
     }
@@ -357,7 +402,9 @@ private fun Blink(shots: Int, exposure: Long) {
 }
 
 @Composable
-private fun Status(ui: CameraUi) {
+private fun Status(ui: CameraUi, actions: CameraActions) {
+    // the light stays as it was left when the focus changes: it is always in sight, and a touch brings it back to zero
+    if (abs(ui.evStops) > 0.04f && ui.lightFree) StatusPill("Luz ${if (ui.evStops > 0) "+" else "−"}${String.format(Locale("es", "AR"), "%.1f", abs(ui.evStops))}  ·  volver a 0", Modifier.clip(LrShapes.pill).clickable(onClickLabel = "Volver la luz a cero") { actions.ev(0f) }, Color(0xFFE8B65A))
     val pills = buildList {
         if (ui.focus?.held == true) add("Foco y exposición fijos" to Hole.Cyan)
         if (ui.autoNight) add("Noche automática" to Hole.Light)

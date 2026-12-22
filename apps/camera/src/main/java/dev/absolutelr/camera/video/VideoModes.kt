@@ -23,7 +23,9 @@ data class VideoMode(val size: VideoSize, val width: Int, val height: Int, val f
     val bitRate: Int
         get() {
             val mpix = width.toLong() * height * fps / 1e6
-            val base = Math.pow(mpix, 0.708)           // Mbit/s for HEVC: 1080p30 ≈ 19, 4K30 ≈ 50, 4K60 ≈ 81, 8K24 ≈ 113
+            // Mbit/s for HEVC: 1080p30 ≈ 19, 4K30 ≈ 50, 4K60 ≈ 97, 8K24 ≈ 113. At 60 fps each picture gets about the same as at 30:
+            // with less, movement (which is why one records at 60) is where the blocks show
+            val base = Math.pow(mpix, 0.708) * (if (fps >= 50) 1.2 else 1.0)
             return ((if (hevc) base else base * 1.45) * (if (hdr) 1.15 else 1.0) * 1e6).toInt().coerceAtMost(200_000_000)
         }
     val short: String get() = "${size.label} $fps"
@@ -35,7 +37,7 @@ data class VideoMode(val size: VideoSize, val width: Int, val height: Int, val f
  * a mode is only offered when the camera publishes a stream of that size at that rate AND an encoder accepts it.
  */
 class VideoModes private constructor(
-    val cameraId: String, private val streams: Map<VideoSize, Double>, private val fpsRanges: List<Range<Int>>, private val encoders: Map<String, MediaCodecInfo.VideoCapabilities>,
+    val cameraId: String, /** What the camera can be told about the purpose of each stream (Android 13). */ val useCases: Set<Long>, private val streams: Map<VideoSize, Double>, private val fpsRanges: List<Range<Int>>, private val encoders: Map<String, MediaCodecInfo.VideoCapabilities>,
     val hdr: Boolean, private val stabModes: Set<Int>, val highSpeed: List<String>, private val codecs: List<Pair<String, String>>,
 ) {
     /** Frames per second offered for a size, by what the system declares. */
@@ -47,6 +49,9 @@ class VideoModes private constructor(
         return fps <= top * 1.02 && range(fps) != null
     }
     private fun encoder(mime: String, s: VideoSize, fps: Int): Boolean = encoders[mime]?.let { c -> runCatching { c.areSizeAndRateSupported(s.width, s.height, fps.toDouble()) }.getOrDefault(false) } ?: false
+
+    /** The rate does not depend on the light: what is measured is what the phone can do. */
+    fun steady(fps: Int) = fpsRanges.any { it.lower == fps && it.upper == fps }
 
     /** Fixed range: the rate of a video must not change with the light. */
     fun range(fps: Int): Range<Int>? = fpsRanges.firstOrNull { it.lower == fps && it.upper == fps } ?: fpsRanges.filter { it.upper == fps }.maxByOrNull { it.lower } ?: if (fps == 24) fpsRanges.filter { it.contains(24) }.minByOrNull { it.upper } else null
@@ -120,7 +125,8 @@ class VideoModes private constructor(
             val ten = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_DYNAMIC_RANGE_TEN_BIT in caps &&
                 c[CameraCharacteristics.REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES]?.supportedProfiles?.contains(DynamicRangeProfiles.HLG10) == true
             val fast = runCatching { map.highSpeedVideoSizes.orEmpty().sortedByDescending { it.width * it.height }.take(3).map { s -> "${s.height}p a ${map.getHighSpeedVideoFpsRangesFor(s).maxOf { it.upper }}" } }.getOrDefault(emptyList())
-            VideoModes(cameraId, streams, c[CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES]?.toList().orEmpty(), enc, ten, c[CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES]?.toSet().orEmpty(), fast,
+            val uses = c[CameraCharacteristics.SCALER_AVAILABLE_STREAM_USE_CASES]?.toSet().orEmpty()
+            VideoModes(cameraId, uses, streams, c[CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES]?.toList().orEmpty(), enc, ten, c[CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES]?.toSet().orEmpty(), fast,
                 best.map { (mime, i) -> "Codificador ${if (mime == HEVC) "HEVC" else "H.264"}" to i.label() })
         }.onFailure { Log.w("LrVideo", "modes of $cameraId", it) }.getOrNull()
     }

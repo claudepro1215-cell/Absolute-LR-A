@@ -204,6 +204,14 @@ note('RAW: ' + ('sí' if raw else 'no, la cámara de este emulador no lo ofrece'
 # ------------------------------------------------------------------------------------------------ every mode
 shoot('foto'); screen('foto_despues')
 sh('input tap 700 900'); time.sleep(1.2); screen('enfoque'); time.sleep(5); screen('enfoque_sigue')
+# light and focus are two gestures: the sun beside the ring changes the light, a vertical drag elsewhere changes nothing
+def light(): return next((n['text'] for n in nodes() if n.get('text', '').startswith('Luz ')), '')
+sh('input tap 700 900; input swipe 842 900 842 790 900'); screen('luz')
+up = light(); note('Luz después de arrastrar el sol: ' + (up or 'sin cambio'))
+if not up.startswith('Luz +'): bad('arrastrar el sol no cambió la luz')
+sh('input swipe 240 1300 240 900 600'); time.sleep(0.5)
+if light() != up: bad(f'un arrastre vertical fuera del sol cambió la luz: {up} → {light() or "0"}')
+if up and tap('Luz ', exact=False, wait=1.0) and light(): bad('tocar la luz no la devolvió a cero')
 shoot('tres_seguidas', 180, 3)
 for m, n in (('NOCHE', 'noche'), ('HDR', 'hdr'), ('DETALLE', 'detalle'), ('LIVE', 'live'), ('50 MP', '50mp')):
     if mode(m): screen(n); shoot(n, 240)

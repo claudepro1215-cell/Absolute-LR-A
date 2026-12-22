@@ -92,6 +92,9 @@ class DevelopQueue private constructor(private val context: Context) {
     /** The viewfinder is on screen: leave it some cores. */
     @Volatile var viewfinderActive = false
         set(v) { field = v; if (current != null) FusionNative.setThreads(threads()) }
+    /** A video is being recorded: photos wait their turn with two cores, so that no frame is lost and the phone stays cool. */
+    @Volatile var recording = false
+        set(v) { if (field == v) return; field = v; if (current != null) FusionNative.setThreads(threads()) }
     /** Also keep the "before" of each photo, for the comparison in the gallery. */
     @Volatile var wantBefore = true
     /** Also leave a piece of the RAW burst in Downloads, to study the photo on a computer. */
@@ -224,7 +227,7 @@ class DevelopQueue private constructor(private val context: Context) {
         val all = FusionNative.cores()
         val status = power.currentThermalStatus
         return when {
-            status >= PowerManager.THERMAL_STATUS_CRITICAL -> 2
+            status >= PowerManager.THERMAL_STATUS_CRITICAL || recording -> 2
             status >= PowerManager.THERMAL_STATUS_SEVERE -> 4
             viewfinderActive -> (all - 2).coerceAtLeast(2)
             else -> all
