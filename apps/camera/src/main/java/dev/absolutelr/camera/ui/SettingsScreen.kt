@@ -204,12 +204,14 @@ private fun Page(
             Note("Se guardan como Motion Photo de Android, el formato que reconocen WhatsApp y Google Fotos. La foto se revela con el motor completo; no lleva Ultra HDR para no alterar esa compatibilidad.")
         }
         Section.VIDEO -> {
-            val sizes = ui.video.sizes.ifEmpty { listOf(VideoSize.HD, VideoSize.FHD, VideoSize.UHD) }
+            val sizes = ui.videoModes?.sizes ?: ui.video.sizes.ifEmpty { listOf(VideoSize.HD, VideoSize.FHD, VideoSize.UHD) }
+            val rates = ui.videoModes?.rates(set.videoSize)?.ifEmpty { null } ?: listOf(30, 60)
             SettingBlock("Resolución") { RingChips(sizes.map { it to it.label }, set.videoSize, { v -> change { it.copy(videoSize = v) }; reopen() }) }
-            SettingBlock("Cuadros por segundo") { RingChips(listOf(30 to "30", 60 to "60"), set.videoFps, { v -> change { it.copy(videoFps = v) }; reopen() }) }
-            Toggle("HDR (HLG, 10 bits)", "Graba en HEVC si la cámara lo ofrece", set.videoHdr) { v -> change { it.copy(videoHdr = v) }; reopen() }
+            SettingBlock("Cuadros por segundo") { RingChips((rates + set.videoFps).distinct().sorted().map { it to "$it" }, set.videoFps, { v -> change { it.copy(videoFps = v) }; reopen() }) }
+            Toggle("HEVC", "La misma calidad en casi la mitad de espacio. Apagalo si vas a editar en un programa que no lo admite", set.videoHevc) { v -> change { it.copy(videoHevc = v) }; reopen() }
+            Toggle("HDR (HLG, 10 bits)", if (ui.videoModes?.hdr == false) "Esta cámara no lo publica para otras apps" else "Más margen en las luces; siempre en HEVC", set.videoHdr) { v -> change { it.copy(videoHdr = v) }; reopen() }
             Toggle("Estabilización electrónica", "Recorta un poco; a 4K puede obligar a 30 fps", set.videoStabilization) { v -> change { it.copy(videoStabilization = v) }; reopen() }
-            Note("Si la cámara rechaza una combinación se usa la más cercana, y en pantalla ves la que está activa de verdad.")
+            Note("Solo aparecen los tamaños que la cámara publica y el codificador admite" + (if (ui.videoModes != null && VideoSize.UHD8K !in ui.videoModes.sizes) "; este sistema no ofrece 8K a otras apps" else "") + ". Si una combinación no se puede, se usa la más cercana, y en pantalla ves la que está activa y los cuadros que llegan de verdad.")
         }
         Section.PERFORMANCE -> {
             SettingBlock("Prioridad del visor", set.viewfinder.hint) { RingChips(ViewfinderPriority.entries.map { it to it.label }, set.viewfinder, { v -> change { it.copy(viewfinder = v) }; reopen() }) }

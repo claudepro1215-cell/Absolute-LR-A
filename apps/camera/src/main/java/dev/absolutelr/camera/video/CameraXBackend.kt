@@ -48,29 +48,11 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
 
-data class VideoState(
-    val ready: Boolean = false,
-    val recording: Boolean = false,
-    val paused: Boolean = false,
-    val ms: Long = 0,
-    val bytes: Long = 0,
-    val zoom: Float = 1f,
-    val minZoom: Float = 1f,
-    val maxZoom: Float = 1f,
-    val hasFlash: Boolean = false,
-    /** What is really configured: "4K · 60 fps · HDR". */
-    val label: String = "",
-    val sizes: List<VideoSize> = emptyList(),
-    val hdr: Boolean = false,
-    val stabilization: Boolean = false,
-    val error: String? = null,
-)
-
 /**
- * Video and Xiaomi's own portrait effect, on CameraX. It is only loaded when one of these modes is opened, so it costs
- * nothing to the start of the app.
+ * Xiaomi's own portrait effect (an extension that only CameraX exposes comfortably), and the reserve for video if
+ * [VideoEngine] cannot open the camera. Only loaded when needed, so it costs nothing to the start of the app.
  */
-class CameraXBackend(private val context: Context, private val owner: LifecycleOwner) {
+class CameraXBackend(private val context: Context, private val owner: LifecycleOwner) : VideoBackend {
     enum class Use { VIDEO, PORTRAIT }
 
     val view: PreviewView by lazy {
@@ -87,10 +69,9 @@ class CameraXBackend(private val context: Context, private val owner: LifecycleO
     private var evStops = 0f
 
     private val _state = MutableStateFlow(VideoState())
-    val state: StateFlow<VideoState> = _state.asStateFlow()
+    override val state: StateFlow<VideoState> = _state.asStateFlow()
 
-    /** (uri, error) when a recording ends. */
-    var onSaved: (Uri?, String?) -> Unit = { _, _ -> }
+    override var onSaved: (Uri?, String?) -> Unit = { _, _ -> }
 
     private suspend fun prepare(): ProcessCameraProvider {
         val p = provider ?: ProcessCameraProvider.getInstance(context).await(context).also { provider = it }
@@ -158,7 +139,7 @@ class CameraXBackend(private val context: Context, private val owner: LifecycleO
         val sizes = q.mapNotNull { when (it) { Quality.HD -> VideoSize.HD; Quality.FHD -> VideoSize.FHD; Quality.UHD -> VideoSize.UHD; else -> null } }.sortedBy { it.ordinal }
         val got = vc.resolutionInfo?.resolution
         val name = when { got == null -> s.videoSize.label; maxOf(got.width, got.height) >= 3800 -> "4K"; maxOf(got.width, got.height) >= 1900 -> "1080p"; else -> "720p" }
-        _state.update { it.copy(sizes = sizes, label = listOfNotNull(name, "${range?.upper ?: 30} fps", "HDR".takeIf { hdr }, "estabilizado".takeIf { stab }).joinToString(" · ")) }
+        _state.update { it.copy(sizes = sizes, label = listOfNotNull(name, "${range?.upper ?: 30} fps", "HDR".takeIf { hdr }, "estabilizado".takeIf { stab }).joinToString(" · "), short = "$name ${range?.upper ?: 30}", rates = listOf(30, 60)) }
     }
 
     private fun bind(p: ProcessCameraProvider, sel: CameraSelector, cases: List<UseCase>, label: String?, info: CameraInfo?, hdr: Boolean, stab: Boolean) {
@@ -174,7 +155,7 @@ class CameraXBackend(private val context: Context, private val owner: LifecycleO
         return r.firstOrNull { it.lower == fps && it.upper == fps } ?: r.filter { it.upper == fps }.maxByOrNull { it.lower }
     }
 
-    fun stop() {
+    override fun stop() {
         recording?.stop()
         camera?.cameraInfo?.zoomState?.removeObservers(owner)
         provider?.unbindAll()
@@ -186,10 +167,10 @@ class CameraXBackend(private val context: Context, private val owner: LifecycleO
 
     // ------------------------------------------------------------------ controls
 
-    fun setRotation(r: Int) { rotation = r; if (recording == null) video?.targetRotation = r; still?.targetRotation = r }
-    fun setZoom(z: Float) { val s = _state.value; camera?.cameraControl?.setZoomRatio(z.coerceIn(s.minZoom, s.maxZoom)) }
-    fun setTorch(on: Boolean) { camera?.cameraControl?.enableTorch(on) }
-    fun setEv(stops: Float) {
+    override fun setRotation(r: Int) { rotation = r; if (recording == null) video?.targetRotation = r; still?.targetRotation = r }
+    override fun setZoom(z: Float) { val s = _state.value; camera?.cameraControl?.setZoomRatio(z.coerceIn(s.minZoom, s.maxZoom)) }
+    override fun setTorch(on: Boolean) { camera?.cameraControl?.enableTorch(on) }
+    override fun setEv(stops: Float) {
         evStops = stops
         val cam = camera ?: return
         val e = cam.cameraInfo.exposureState
@@ -197,8 +178,10 @@ class CameraXBackend(private val context: Context, private val owner: LifecycleO
         if (step > 0f && e.isExposureCompensationSupported) cam.cameraControl.setExposureCompensationIndex((stops / step).roundToInt().coerceIn(e.exposureCompensationRange.lower, e.exposureCompensationRange.upper))
     }
 
+    override fun releaseFocus() { camera?.cameraControl?.cancelFocusAndMetering() }
+
     /** [hold]: keep focus and exposure at that point until the next touch. */
-    fun focusAt(x: Float, y: Float, hold: Boolean) {
+    override fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean) {
         val point = view.meteringPointFactory.createPoint(x, y)
         val a = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE).apply { if (hold) disableAutoCancel() else setAutoCancelDuration(5, TimeUnit.SECONDS) }.build()
         camera?.cameraControl?.startFocusAndMetering(a)
@@ -207,7 +190,7 @@ class CameraXBackend(private val context: Context, private val owner: LifecycleO
     // ------------------------------------------------------------------ recording
 
     @SuppressLint("MissingPermission") // sound is added only after checking the permission
-    fun toggleRecording(name: String) {
+    override fun toggleRecording(name: String) {
         recording?.let { it.stop(); return }
         val vc = video ?: return
         val now = System.currentTimeMillis()
@@ -231,7 +214,8 @@ class CameraXBackend(private val context: Context, private val owner: LifecycleO
         }
     }
 
-    fun togglePause() { recording?.let { if (_state.value.paused) it.resume() else it.pause() } }
+    override fun finish(why: String?) { recording?.stop() }
+    override fun togglePause() { recording?.let { if (_state.value.paused) it.resume() else it.pause() } }
 
     /** Photo with the phone's portrait effect. */
     suspend fun takePortrait(name: String, mirror: Boolean): Uri? {

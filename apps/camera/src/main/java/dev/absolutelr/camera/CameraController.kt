@@ -43,6 +43,9 @@ import dev.absolutelr.camera.store.MediaWriter
 import dev.absolutelr.camera.store.PhotoAspect
 import dev.absolutelr.camera.store.ViewfinderPriority
 import dev.absolutelr.camera.video.CameraXBackend
+import dev.absolutelr.camera.video.VideoBackend
+import dev.absolutelr.camera.video.VideoEngine
+import dev.absolutelr.camera.video.VideoModes
 import dev.absolutelr.camera.video.VideoState
 import dev.absolutelr.media.ExifBlock
 import dev.absolutelr.media.MotionPhoto
@@ -84,7 +87,7 @@ enum class LrMode(val label: String, val hint: String, val kind: ShotKind?) {
     PORTRAIT("RETRATO", "Fondo desenfocado por Xiaomi", null),
     VIDEO("VIDEO", "Hasta 4K a 60 fps", null);
 
-    /** Runs on this app's own engine (the others use CameraX). */
+    /** A photo mode of this app's own engine: they all share one camera session. */
     val own: Boolean get() = this != VIDEO && this != PORTRAIT
 }
 
@@ -103,6 +106,10 @@ data class CameraUi(
     val frozen: Bitmap? = null,
     val engine: EngineState = EngineState(),
     val video: VideoState = VideoState(),
+    /** What can be recorded with the current camera, for the settings. */
+    val videoModes: VideoModes? = null,
+    /** The picture comes from CameraX and not from the app's own viewfinder. */
+    val onCameraX: Boolean = false,
     val evStops: Float = 0f,
     val focus: FocusMark? = null,
     val flash: FlashSetting = FlashSetting.OFF,
@@ -145,9 +152,12 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     val engine = CameraEngine(context)
     val queue = DevelopQueue.get(context)
     val explorer = SensorExplorer(context)
-    private var videoBackend: CameraXBackend? = null
-    val video: CameraXBackend get() = videoBackend ?: CameraXBackend(context, owner).also { v -> videoBackend = v; v.onSaved = ::videoSaved }
-    val hasVideo: Boolean get() = videoBackend != null
+    /** Neither exists until its mode is opened. */
+    private var recorder: VideoEngine? = null
+    private var cameraX: CameraXBackend? = null
+    private var video: VideoBackend? = null
+    val cameraXView: android.view.View get() = x().view
+    val videoLog: List<String> get() = recorder?.log.orEmpty()
 
     private val _ui = MutableStateFlow(CameraUi())
     val ui: StateFlow<CameraUi> = _ui.asStateFlow()
@@ -171,7 +181,9 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     private val thermalListener = PowerManager.OnThermalStatusChangedListener { s ->
         _ui.update { it.copy(thermal = s) }
         engine.allowRing(s < PowerManager.THERMAL_STATUS_SEVERE)
-        if (s >= PowerManager.THERMAL_STATUS_SEVERE) say("El teléfono está muy caliente: el revelado va más lento, con la misma calidad")
+        // a recording is closed while the file can still be written properly, before the system starts killing apps
+        if (s >= PowerManager.THERMAL_STATUS_CRITICAL && _ui.value.video.recording) video?.finish("El teléfono está demasiado caliente: el video se guardó hasta ahí.")
+        else if (s >= PowerManager.THERMAL_STATUS_SEVERE) say("El teléfono está muy caliente: el revelado va más lento, con la misma calidad")
     }
 
     init {
@@ -208,7 +220,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         queue.viewfinderActive = false
         ticker?.cancel()
         scope.launch {
-            change { if (!visible) { if (_ui.value.mode.own) engine.pause() else video.stop() } }
+            change { if (!visible) { if (_ui.value.mode.own) engine.pause() else closeVideo() } }
             delay(45_000)
             if (!visible) change { engine.close() }
         }
@@ -221,14 +233,15 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         ticker?.cancel()
         countdown?.cancel()
         _ui.update { it.copy(ready = false, countdown = null) }
-        scope.launch(Dispatchers.Main.immediate) { engine.close(); videoBackend?.stop() }
+        scope.launch(Dispatchers.Main.immediate) { engine.close(); closeVideo() }
     }
 
     fun release() {
         power.removeThermalStatusListener(thermalListener)
         context.unregisterComponentCallbacks(this)
         engine.release()
-        videoBackend?.stop()
+        recorder?.release()
+        cameraX?.stop()
         sound.release()
     }
 
@@ -246,17 +259,17 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         val s = _ui.value
         val t0 = SystemClock.elapsedRealtime()
         try {
+            if (lenses.isEmpty()) lenses = withContext(Dispatchers.Default) { Lens.all(context) }
             if (!s.mode.own) {
                 engine.close()
-                video.setRotation(rotation)
-                video.start(if (s.mode == LrMode.VIDEO) CameraXBackend.Use.VIDEO else CameraXBackend.Use.PORTRAIT, s.front, settings.current)
-                video.setEv(s.evStops)
                 videoTicker?.cancel()
-                videoTicker = scope.launch { video.state.collect { v -> _ui.update { it.copy(video = v, ready = v.ready) } } }
+                val v = if (s.mode == LrMode.VIDEO) openVideo(s) else openCameraX(s, CameraXBackend.Use.PORTRAIT)
+                video = v
+                v.setEv(s.evStops)
+                videoTicker = scope.launch { v.state.collect { st -> _ui.update { it.copy(video = st, ready = st.ready) } } }
             } else {
                 videoTicker?.cancel()
-                videoBackend?.stop()
-                if (lenses.isEmpty()) lenses = withContext(Dispatchers.Default) { Lens.all(context) }
+                closeVideo()
                 val lens = pick(s) ?: throw IllegalStateException("no hay cámaras disponibles")
                 engine.open(lens, wantSmooth(), allowRaw = !(s.onWide && s.wide?.id == lens.id && lens.zoom.start < 0.95f)) { viewfinder.surface(lens.viewfinder) }
                 if (s.onWide && s.wide?.id == lens.id) engine.setZoom(lens.zoom.start)
@@ -268,7 +281,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             }
             Perf.firstFrame()
             Perf.openMs.add((SystemClock.elapsedRealtime() - t0).toFloat())
-            _ui.update { it.copy(ready = true, frozen = null, engine = engine.state.value) }
+            _ui.update { it.copy(ready = true, frozen = null, onCameraX = it.onCameraX && !it.mode.own, engine = engine.state.value) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -276,6 +289,33 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             _ui.update { it.copy(ready = false, frozen = null) }
             say(e.message ?: "No se pudo abrir la cámara", true)
         }
+    }
+
+    private fun x() = cameraX ?: CameraXBackend(context, owner).also { c -> cameraX = c; c.onSaved = ::videoSaved }
+
+    private suspend fun closeVideo() { recorder?.close(); cameraX?.stop(); video = null }
+
+    /** The app's own recorder; CameraX only if the camera refuses everything it asks for. */
+    private suspend fun openVideo(s: CameraUi): VideoBackend {
+        val lens = pick(s)
+        val modes = lens?.let { l -> withContext(Dispatchers.Default) { VideoModes.read(context, l.id) } }
+        if (lens != null && modes != null) {
+            cameraX?.stop()
+            _ui.update { it.copy(onCameraX = false, videoModes = modes) }
+            val r = recorder ?: VideoEngine(context).also { e -> recorder = e; e.onSaved = { u, why -> scope.launch { videoSaved(u, why) } }; e.onLost = { why -> scope.launch { lost(why) } } }
+            r.setRotation(rotation)
+            try { r.start(lens, modes, settings.current) { viewfinder.surface(it) }; return r } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.e(TAG, "own recorder", e); r.close() }
+        }
+        return openCameraX(s, CameraXBackend.Use.VIDEO)
+    }
+
+    private suspend fun openCameraX(s: CameraUi, use: CameraXBackend.Use): VideoBackend {
+        recorder?.close()
+        _ui.update { it.copy(onCameraX = true) }
+        val c = x()
+        c.setRotation(rotation)
+        c.start(use, s.front, settings.current)
+        return c
     }
 
     private fun wantSmooth(): Boolean? = when (settings.current.viewfinder) { ViewfinderPriority.AUTO -> null; ViewfinderPriority.SMOOTH -> true; ViewfinderPriority.INSTANT -> false }
@@ -314,10 +354,10 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         }
     }
 
-    private suspend fun freeze(): Bitmap? = if (_ui.value.mode.own) {
-        val b = Bitmap.createBitmap(90, 120, Bitmap.Config.ARGB_8888)
+    private suspend fun freeze(): Bitmap? = if (!_ui.value.onCameraX) {
+        val b = Bitmap.createBitmap(90, if (_ui.value.mode.own) 120 else 160, Bitmap.Config.ARGB_8888)
         if (viewfinder.copy(b)) b else null
-    } else videoBackend?.view?.bitmap?.let { Bitmap.createScaledBitmap(it, 90, 160, true) }
+    } else cameraX?.view?.bitmap?.let { Bitmap.createScaledBitmap(it, 90, 160, true) }
 
     // ================================================================== controls
 
@@ -340,7 +380,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     }
 
     private fun checkPortrait() = scope.launch {
-        val ok = video.portraitAvailable(_ui.value.front)
+        val ok = x().portraitAvailable(_ui.value.front)
         _ui.update { it.copy(modes = LrMode.entries.filter { m -> m != LrMode.PORTRAIT || ok }) }
     }
 
@@ -349,8 +389,15 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     /** Jumps to a zoom chip; below 1× means the ultra-wide camera. */
     fun zoomTo(z: Float) {
         val s = _ui.value
-        if (!s.mode.own) { video.setZoom(z); return }
+        if (s.mode == LrMode.PORTRAIT || s.onCameraX || s.video.recording) { video?.setZoom(z); return }
         val w = s.wide
+        if (!s.mode.own) {
+            // the recorder zooms by itself down to where its camera goes; below that, the other camera takes over
+            if (z < s.video.minZoom - 0.02f && w != null && !s.onWide) { swap { it.copy(onWide = true) }; return }
+            if (z >= 0.95f && s.onWide) { swap { it.copy(onWide = false) }; return }
+            video?.setZoom(z)
+            return
+        }
         if (z < 0.95f && w != null && !s.onWide) { if (!s.shooting) swap { it.copy(onWide = true) }; return }
         if (z >= 0.95f && s.onWide) { if (!s.shooting) { engine.setZoom(z); swap { it.copy(onWide = false) } }; return }
         setZoom(z)
@@ -358,7 +405,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     fun setZoom(z: Float) {
         val s = _ui.value
-        if (!s.mode.own) { video.setZoom(z); return }
+        if (!s.mode.own) { video?.setZoom(z); return }
         val r = engine.zoomRange
         val c = z.coerceIn(r)
         engine.setZoom(c)
@@ -370,20 +417,22 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     fun setEv(stops: Float) {
         val e = (stops.coerceIn(-3f, 3f) * 6f).roundToInt() / 6f
         _ui.update { it.copy(evStops = e) }
-        if (_ui.value.mode.own) engine.setEv(e) else video.setEv(e)
+        if (_ui.value.mode.own) engine.setEv(e) else video?.setEv(e)
     }
 
     /** ([u], [v]): point of the picture, 0..1, upright. ([x], [y]): same point in pixels of the view, for CameraX. */
     fun focusAt(u: Float, v: Float, x: Float, y: Float, hold: Boolean) {
         _ui.update { it.copy(focus = FocusMark(u, v, SystemClock.elapsedRealtime(), hold)) }
-        if (_ui.value.mode.own) engine.focusAt(u, v, hold) else video.focusAt(x, y, hold)
+        if (_ui.value.mode.own) engine.focusAt(u, v, hold) else video?.focusAt(u, v, x, y, hold)
     }
 
-    fun clearFocus() { _ui.update { it.copy(focus = null) }; if (_ui.value.mode.own) engine.releaseFocus() }
+    fun clearFocus() { _ui.update { it.copy(focus = null) }; if (_ui.value.mode.own) engine.releaseFocus() else video?.releaseFocus() }
+
+    fun pauseVideo() { video?.togglePause() }
 
     fun cycleFlash() {
         val s = _ui.value
-        if (!s.mode.own) { val on = s.flash != FlashSetting.ON; video.setTorch(on); _ui.update { it.copy(flash = if (on) FlashSetting.ON else FlashSetting.OFF) }; return }
+        if (!s.mode.own) { val on = s.flash != FlashSetting.ON; video?.setTorch(on); _ui.update { it.copy(flash = if (on) FlashSetting.ON else FlashSetting.OFF) }; return }
         _ui.update { it.copy(flash = FlashSetting.entries[(it.flash.ordinal + 1) % 3]) }
     }
 
@@ -399,7 +448,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         }
     }
 
-    fun setRotation(r: Int) { rotation = r; videoBackend?.setRotation(r) }
+    fun setRotation(r: Int) { rotation = r; video?.setRotation(r) }
 
     /** Something that only applies when the camera opens has changed (video format, viewfinder priority). */
     fun settingsNeedReopen() { if (visible) swap { it } else scope.launch { change { engine.close() } } }
@@ -411,7 +460,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         val s = _ui.value
         if (s.countdown != null) { countdown?.cancel(); _ui.update { it.copy(countdown = null) }; return }
         if (!s.ready) return
-        if (s.mode == LrMode.VIDEO) { video.toggleRecording("LR_${stamp(System.currentTimeMillis())}"); return }
+        if (s.mode == LrMode.VIDEO) { video?.toggleRecording("LR_${stamp(System.currentTimeMillis())}"); return }
         if (s.shooting) return
         val wait = settings.current.timerSeconds
         if (wait == 0) { shoot(pressedNs); return }
@@ -580,7 +629,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     }
 
     private suspend fun portrait(s: CameraUi) {
-        val uri = video.takePortrait("LR_${stamp(System.currentTimeMillis())}", s.front && settings.current.mirrorFront)
+        val uri = x().takePortrait("LR_${stamp(System.currentTimeMillis())}", s.front && settings.current.mirrorFront)
         if (uri != null) lastSaved.value = uri else say("No se pudo guardar el retrato.", true)
     }
 
@@ -609,7 +658,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     /** Closes the camera, explores, and opens it again. */
     suspend fun explore(deep: Boolean, line: (String) -> Unit): SensorExplorer.Report {
-        change { engine.close(); videoBackend?.stop() }
+        change { engine.close(); closeVideo() }
         _ui.update { it.copy(ready = false) }
         val r = withContext(Dispatchers.Default) { explorer.explore(deep, line) }
         _ui.update { it.copy(native50 = explorer.verified(50), native200 = explorer.verified(200), explored = true) }

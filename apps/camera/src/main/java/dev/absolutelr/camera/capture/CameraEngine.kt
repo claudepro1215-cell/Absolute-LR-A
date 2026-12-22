@@ -507,7 +507,7 @@ class CameraEngine(private val context: Context) {
         val l = lens ?: return@onCamera
         if (pro?.focusDiopters != null) return@onCamera
         val a = l.activeArray
-        val (sx, sy) = toSensor(l, u, v)
+        val (sx, sy) = l.toSensor(u, v)
         val half = (min(a.width(), a.height()) * 0.055f).roundToInt()
         val cx = (a.left + sx * a.width()).roundToInt().coerceIn(a.left + half, a.right - half)
         val cy = (a.top + sy * a.height()).roundToInt().coerceIn(a.top + half, a.bottom - half)
@@ -523,12 +523,6 @@ class CameraEngine(private val context: Context) {
 
     fun releaseFocus() = onCamera { touch = null; held = false; focus = FocusState.IDLE; repeat(CameraMetadata.CONTROL_AF_TRIGGER_CANCEL) }
     val focusHeld: Boolean get() = held
-
-    /** Upright picture (0..1) → sensor (0..1). With zoom ratio, sensor coordinates already refer to the zoomed field. */
-    private fun toSensor(l: Lens, u: Float, v: Float): Pair<Float, Float> {
-        val x = if (l.isFront) 1f - u else u  // the selfie viewfinder is mirrored
-        return when (l.orientation) { 90 -> v to 1f - x; 270 -> 1f - v to x; 180 -> 1f - x to 1f - v; else -> x to v }
-    }
 
     // ================================================================== controls
 

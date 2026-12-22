@@ -44,7 +44,7 @@ class DiagGroup(val title: String, val rows: List<Pair<String, String>>)
 
 private fun n(v: Float?, unit: String, digits: Int = 0) = if (v == null) "sin medir" else String.format(Locale("es", "AR"), "%.${digits}f", v) + unit
 
-fun diagnostics(ui: CameraUi, h: Health.Now?, uiFps: Pair<Float, Float>?, lenses: List<Lens>, neural: NeuralEngine.Report?, queue: Int, failed: Int, planLog: List<String>, motion: Boolean, focusMs: Float?): List<DiagGroup> {
+fun diagnostics(ui: CameraUi, h: Health.Now?, uiFps: Pair<Float, Float>?, lenses: List<Lens>, neural: NeuralEngine.Report?, queue: Int, failed: Int, planLog: List<String>, motion: Boolean, focusMs: Float?, videoLog: List<String> = emptyList()): List<DiagGroup> {
     val e = ui.engine
     val l = e.lens
     return buildList {
@@ -86,6 +86,7 @@ fun diagnostics(ui: CameraUi, h: Health.Now?, uiFps: Pair<Float, Float>?, lenses
             "HDR" to if (l?.manualSensor == true) "tomas con exposición propia" else "sin control manual",
             "Giroscopio" to if (motion) "sí, mide el pulso" else "no hay",
         )))
+        ui.videoModes?.let { v -> add(DiagGroup("Video (cámara ${v.cameraId})", v.describe() + listOfNotNull(ui.video.measuredFps?.let { "Medido en el visor" to n(it, " fps", 1) }) + videoLog.distinct().takeLast(5).map { "Rechazado" to it })) }
         add(DiagGroup("Revelado", listOf(
             "En cola" to "$queue" + if (failed > 0) " · $failed sin terminar" else "",
             "Tiempo del motor" to n(Perf.developMs.median, " ms"),

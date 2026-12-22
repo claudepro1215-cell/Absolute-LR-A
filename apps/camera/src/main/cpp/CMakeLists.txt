@@ -12,11 +12,15 @@ FetchContent_Declare(ncnn_android
 FetchContent_MakeAvailable(ncnn_android)
 set(ncnn_DIR ${ncnn_android_SOURCE_DIR}/${ANDROID_ABI}/lib/cmake/ncnn)
 find_package(ncnn REQUIRED)
+# ncnn asks its users to build without exceptions and RTTI. This engine needs exceptions (running out of memory has to
+# end in a retry, not in a crash) and only calls ncnn, never derives from its classes, so the request is dropped.
+set_target_properties(ncnn PROPERTIES INTERFACE_COMPILE_OPTIONS "")
 
-# neural/: kept apart because ncnn needs its own compiler flags (no RTTI, no exceptions)
+# neural/: the network, apart from the engine so that the engine can be built and tested without ncnn
 add_library(lrneural STATIC neural/lrnet.cpp)
+target_include_directories(lrneural PRIVATE ${ncnn_android_SOURCE_DIR}/${ANDROID_ABI}/include)
 target_link_libraries(lrneural PRIVATE ncnn)
-target_compile_options(lrneural PRIVATE -O3 -Wall -fno-rtti -fno-exceptions)
+target_compile_options(lrneural PRIVATE -O3 -Wall -march=armv8.2-a+fp16+dotprod)
 
 # fusion/: LR Fusion 2, platform independent (tested on the host by tools/fusion-lab)
 add_library(lrfusion SHARED

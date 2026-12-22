@@ -16,7 +16,7 @@ enum class Look(val label: String, val native: Int, val hint: String) {
 }
 
 enum class PhotoAspect(val label: String) { R4_3("4:3"), R16_9("16:9"), R1_1("1:1") }
-enum class VideoSize(val label: String) { HD("720p"), FHD("1080p"), UHD("4K"), UHD8K("8K") }
+enum class VideoSize(val label: String, val width: Int, val height: Int) { HD("720p", 1280, 720), FHD("1080p", 1920, 1080), UHD("4K", 3840, 2160), UHD8K("8K", 7680, 4320) }
 
 /** When LRNet develops instead of the classic detail stage. */
 enum class AiMode(val label: String, val hint: String) {

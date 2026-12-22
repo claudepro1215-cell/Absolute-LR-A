@@ -93,6 +93,12 @@ class Lens(
         return if (prefer10 && ten != null && white <= 1023) ten else sixteen ?: ten?.takeIf { white <= 1023 }
     }
 
+    /** Upright picture (0..1) → sensor (0..1). With zoom ratio, sensor coordinates already refer to the zoomed field. */
+    fun toSensor(u: Float, v: Float): Pair<Float, Float> {
+        val x = if (isFront) 1f - u else u  // the selfie viewfinder is mirrored
+        return when (orientation) { 90 -> v to 1f - x; 270 -> 1f - v to x; 180 -> 1f - x to 1f - v; else -> x to v }
+    }
+
     val levelName: String
         get() = when (level) {
             CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_LEGACY -> "LEGACY"

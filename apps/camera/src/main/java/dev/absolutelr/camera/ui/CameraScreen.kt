@@ -123,6 +123,8 @@ class CameraActions(
     val pro: ((ProSettings) -> ProSettings) -> Unit = {},
     val explore: () -> Unit = {},
     val pauseVideo: () -> Unit = {},
+    /** A choice that only applies by opening the camera again (video size and rate). */
+    val reopen: () -> Unit = {},
     val clearNotice: (Long) -> Unit = {},
     /** Centre of the shutter on screen, for the opening animation. */
     val shutterAt: (Offset) -> Unit = {},
@@ -151,11 +153,12 @@ fun CameraChrome(
     BoxWithConstraints(Modifier.fillMaxSize().background(Hole.Void)) {
         val wide = !ui.mode.own && ui.mode == LrMode.VIDEO || (set.aspect == PhotoAspect.R16_9 && ui.mode.own)
         val top = if (wide) 0.dp else 88.dp
-        val h: Dp = if (wide) maxWidth * 16f / 9f else maxWidth * 4f / 3f
+        val full = maxWidth
+        val h: Dp = if (wide) full * 16f / 9f else full * 4f / 3f
         val shown = minOf(h, maxHeight - top)
         // ---------------------------------------------------------------- picture
         Box(Modifier.padding(top = top).fillMaxWidth().height(shown).clipToBounds()) {
-            Box(Modifier.align(Alignment.TopCenter).requiredHeight(h).requiredWidth(if (ui.mode.own) h * 3f / 4f else maxWidth)) { viewfinder() }
+            Box(Modifier.align(Alignment.TopCenter).requiredHeight(h).requiredWidth(if (ui.mode.own) h * 3f / 4f else full)) { viewfinder() }
             Freeze(ui.frozen, ui.ready)
             assist?.overlay?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.None) }
             Guides(set.grid, set.aspect == PhotoAspect.R1_1 && ui.mode.own, if (set.level && !ui.video.recording) roll else null, turn)
@@ -420,7 +423,7 @@ private fun Capsule(ui: CameraUi, set: CameraSettings, open: Boolean, onClick: (
         Modifier.height(40.dp).clip(LrShapes.pill).background(Color(0x990B0E13)).border(1.dp, if (open) Hole.Light else Color(0x29F1F5F8), LrShapes.pill).lrPressable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val left = if (ui.mode == LrMode.VIDEO) set.videoSize.label + " " + set.videoFps else ui.megapixels?.let { mp(it) } ?: "–"
+        val left = if (ui.mode == LrMode.VIDEO) ui.video.short.ifEmpty { "${set.videoSize.label} ${set.videoFps}" } else ui.megapixels?.let { mp(it) } ?: "–"
         LrText(left, style = Lr.type.label.copy(fontFeatureSettings = "tnum"), color = Hole.Cold, maxLines = 1)
         Box(Modifier.padding(horizontal = 9.dp).size(4.dp).clip(LrShapes.pill).background(Color(0x66F1F5F8)))
         LrText(if (ui.mode.own) set.look.label else if (ui.mode == LrMode.VIDEO) (if (ui.video.hdr) "HDR" else "SDR") else "Xiaomi", style = Lr.type.label, color = Hole.Cold, maxLines = 1)
@@ -430,10 +433,10 @@ private fun Capsule(ui: CameraUi, set: CameraSettings, open: Boolean, onClick: (
 
 @Composable
 private fun ZoomChips(ui: CameraUi, onZoom: (Float) -> Unit, modifier: Modifier) {
-    val z = if (ui.onWide && ui.mode.own) 0.6f else ui.zoom
+    val z = if (ui.onWide && ui.zoom >= 0.95f) 0.6f else ui.zoom
     val wideLabel = ui.wide?.focal35?.let { w -> ui.engine.lens?.focal35?.takeIf { !ui.onWide }?.let { m -> (w * 10f / m).roundToInt() / 10f } } ?: 0.6f
     val stops = buildList {
-        if (ui.mode.own && ui.wide != null && !ui.front) add(wideLabel.coerceAtMost(0.9f)) else if (!ui.mode.own && ui.minZoom < 0.95f) add(ui.minZoom)
+        if (ui.mode.own && ui.wide != null && !ui.front) add(wideLabel.coerceAtMost(0.9f)) else if (!ui.mode.own && ui.minZoom < 0.95f) add(ui.minZoom) else if (ui.mode == LrMode.VIDEO && ui.wide != null && !ui.front && !ui.onCameraX && !ui.video.recording) add(wideLabel.coerceAtMost(0.9f))
         add(1f)
         if (ui.maxZoom >= 2f) add(2f)
         if (ui.maxZoom >= 5f) add(5f)
@@ -503,6 +506,14 @@ private fun QuickPanel(open: Boolean, ui: CameraUi, set: CameraSettings, actions
             Spacer(Modifier.height(4.dp))
             SmallTitle("Formato")
             RingChips(PhotoAspect.entries.map { it to it.label }, set.aspect, { v -> tick(); actions.change { it.copy(aspect = v) } })
+            Spacer(Modifier.height(4.dp))
+        }
+        if (ui.mode == LrMode.VIDEO) {
+            SmallTitle("Resolución")
+            RingChips(ui.video.sizes.ifEmpty { listOf(set.videoSize) }.map { it to it.label }, set.videoSize, { v -> tick(); actions.change { it.copy(videoSize = v) }; actions.reopen() })
+            Spacer(Modifier.height(4.dp))
+            SmallTitle("Cuadros por segundo")
+            RingChips(ui.video.rates.ifEmpty { listOf(set.videoFps) }.map { it to "$it" }, set.videoFps, { v -> tick(); actions.change { it.copy(videoFps = v) }; actions.reopen() })
             Spacer(Modifier.height(4.dp))
         }
         SmallTitle("Temporizador")

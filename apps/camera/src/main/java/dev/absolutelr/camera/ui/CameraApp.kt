@@ -127,15 +127,15 @@ private fun Main(activity: CameraActivity, c: CameraController) {
         CameraActions(
             shutter = c::shutter, mode = c::setMode, flash = c::cycleFlash, zoomTo = c::zoomTo, zoomBy = c::zoomBy, focus = c::focusAt, clearFocus = c::clearFocus, ev = c::setEv, flip = c::switchCamera,
             gallery = { page = Page.GALLERY }, settings = { page = Page.SETTINGS }, change = c.settings::update, pro = c::updatePro, explore = { page = Page.EXPLORER },
-            pauseVideo = { if (c.hasVideo) c.video.togglePause() }, clearNotice = c::clearNotice, shutterAt = { shutterAt[0] = it },
+            pauseVideo = c::pauseVideo, reopen = c::settingsNeedReopen, clearNotice = c::clearNotice, shutterAt = { shutterAt[0] = it },
         )
     }
 
     Box(Modifier.fillMaxSize().background(Hole.Void)) {
         CameraChrome(ui, set, jobs, progress, thumb, actions, turn, { activity.roll }, assist) {
             Box(Modifier.fillMaxSize()) {
-                AndroidView({ detach(c.viewfinder) }, Modifier.fillMaxSize(), update = { it.visibility = if (ui.mode.own) View.VISIBLE else View.GONE })
-                if (!ui.mode.own) AndroidView({ detach(c.video.view) }, Modifier.fillMaxSize())
+                AndroidView({ detach(c.viewfinder) }, Modifier.fillMaxSize(), update = { it.visibility = if (!ui.onCameraX) View.VISIBLE else View.GONE })
+                if (ui.onCameraX) AndroidView({ detach(c.cameraXView) }, Modifier.fillMaxSize())
             }
         }
         Layer(page == Page.GALLERY || page == Page.COMPARE) {
@@ -198,7 +198,7 @@ private fun Diagnostics(activity: CameraActivity, c: CameraController, go: (Page
     val lenses by produceState(emptyList<Lens>()) { value = withContext(Dispatchers.Default) { Lens.all(activity) } }
     DisposableEffect(Unit) { clock.start(); onDispose { clock.stop() } }
     LaunchedEffect(Unit) { while (isActive) { health = withContext(Dispatchers.Default) { meter.read(true) }; failed = withContext(Dispatchers.IO) { c.queue.failed() }; frames = clock.report(); delay(1200) } }
-    val groups = diagnostics(ui, health, frames, lenses, NeuralEngine.stored(activity), jobs.size, failed, c.engine.planLog, c.engine.motion.available, c.engine.focusMs.median)
+    val groups = diagnostics(ui, health, frames, lenses, NeuralEngine.stored(activity), jobs.size, failed, c.engine.planLog, c.engine.motion.available, c.engine.focusMs.median, c.videoLog)
     DiagnosticsScreen(
         groups, failed, { go(Page.EXPLORER) }, { go(Page.BENCH) },
         onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + (c.explorer.lastReport?.let { "\n\n$it" } ?: "")) },
