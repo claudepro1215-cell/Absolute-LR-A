@@ -395,6 +395,22 @@ int main() {
         }
     }
 
+    {   // ---- the phone declares four times more or less noise than there is: the engine measures it and nothing changes
+        Scene q = sc;
+        q.level = 0.12f;
+        auto right = burstOf(q, kHand, 8);
+        const Img a = dev(*right, s0, neutral()), t = truth(q, 1, neutral());
+        const double p0 = psnr(a, t);
+        check(a.st.noiseCheck > 0.7f && a.st.noiseCheck < 1.4f, "ruido declarado correcto: se respeta", "medido %.2f veces el declarado", a.st.noiseCheck);
+        for (const float k : {0.25f, 4.f}) {
+            auto b = burstOf(q, kHand, 8);
+            for (auto& f : b->frames) { f.m.noiseS *= k; f.m.noiseO *= k; }
+            const Img o = dev(*b, s0, neutral());
+            const double p1 = psnr(o, t);
+            check(std::fabs(p1 - p0) < 0.4 && std::fabs(o.st.noiseCheck * k - 1) < 0.35, "ruido mal declarado: se corrige", "declarado ×%.2f, medido ×%.2f; diferencia %.2f dB", k, o.st.noiseCheck, p1 - p0);
+        }
+    }
+
     {   // ---- short exposures bring back a window that the nominal exposure burns
         Scene h = sc;
         h.level = 0.25f; h.highlight = 3.2f;

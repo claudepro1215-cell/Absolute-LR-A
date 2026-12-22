@@ -91,6 +91,8 @@ class EngineStats(private val a: FloatArray) {
     val peakMb get() = a[26]
     val look get() = Look.entries.firstOrNull { it.native == a[27].toInt() } ?: Look.VIVID
     val neural get() = a[28] > 0.5f
+    /** Sensor noise measured on the burst ÷ noise the camera declares. The engine works with the measured one if they disagree. */
+    val noiseCheck get() = a[29]
 
     companion object { const val SIZE = 32 }
 }

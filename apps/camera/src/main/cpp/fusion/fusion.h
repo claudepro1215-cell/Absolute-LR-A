@@ -2,6 +2,7 @@
 //
 // Bayer burst (frames may have different exposures) →
 //   sub-pixel alignment                      align.cpp
+//   check of the declared sensor noise       noise.cpp
 //   half-resolution robust merge             merge.cpp   (guide, ghost masks, instant preview, scene analysis)
 //   full-resolution kernel merge             merge.cpp   (every raw sample lands where the scene really was)
 //   noise-aware denoise, deconvolution       detail.cpp
@@ -106,6 +107,7 @@ struct Stats {
     float mergeWeight = 0;      // mean number of frames that contributed (reference included)
     float ghostPct = 0;         // % of the picture where alternates were rejected
     float noiseRaw = 0, noiseMerged = 0;  // σ at mid-grey, in 1/1000 of full scale
+    float noiseCheck = 1;       // measured ÷ declared sensor noise (variance)
     float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
     float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
     int look = kVivid;          // the look really used (resolves kAuto)
@@ -169,6 +171,14 @@ struct Flow {
 int pickReference(const Burst& b, const SensorMeta& s);
 /** Aligns every frame to frames[ref]. flows[ref] is zero. */
 std::vector<Flow> alignBurst(const Burst& b, const SensorMeta& s, int ref);
+
+/** Noise of the frames ÷ noise that the camera declares for them. 1 = as declared (or not enough to tell). */
+struct NoiseCheck {
+    float shot = 1, read = 1;   // corrections for noiseS and noiseO
+    float measured = 1;         // raw reading, for the diagnostics
+    int blocks = 0;
+};
+NoiseCheck checkNoise(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref);
 
 /** Half-resolution merge: linear, white-balanced, shading-corrected camera RGB, one value per CFA quad. */
 struct Guide {

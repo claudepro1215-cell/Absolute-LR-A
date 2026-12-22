@@ -196,9 +196,15 @@ int run(Burst& b, const SensorMeta& s, const Params& asked, const std::vector<in
     const int nf = (int) faces.size() / 4;
 
     const int ref = pickReference(b, s);
-    const FrameMeta rm = b.frames[(size_t) ref].m;
     if (!tell(0.03f)) return -100;
-    const std::vector<Flow> flows = alignBurst(b, s, ref);
+    std::vector<Flow> flows = alignBurst(b, s, ref);
+    const NoiseCheck nc = checkNoise(b, s, flows, ref);
+    st->noiseCheck = nc.measured;
+    if (nc.shot != 1.f || nc.read != 1.f) {
+        for (Burst::Frame& f : b.frames) { f.m.noiseS *= nc.shot; f.m.noiseO *= nc.read; }
+        if (nc.shot > 3.f || nc.shot < 0.34f) flows = alignBurst(b, s, ref);  // the search itself weighs differences by noise
+    }
+    const FrameMeta rm = b.frames[(size_t) ref].m;
     long long t1 = nowMs();
     st->msAlign = (int) (t1 - t0);
     st->frames = n; st->reference = ref;

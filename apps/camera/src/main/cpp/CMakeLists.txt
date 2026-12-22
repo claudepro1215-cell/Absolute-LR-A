@@ -37,6 +37,7 @@ add_library(lrfusion SHARED
     fusion/detail.cpp
     fusion/jpeg.cpp
     fusion/merge.cpp
+    fusion/noise.cpp
     fusion/pipeline.cpp
     fusion/tone.cpp
     fusion_jni.cpp)
