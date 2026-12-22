@@ -24,6 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import dev.absolutelr.camera.diag.Perf
+import dev.absolutelr.camera.phone.BarLog
 import dev.absolutelr.camera.phone.BarService
 import dev.absolutelr.camera.phone.PhonePhoto
 import dev.absolutelr.camera.process.DevelopQueue
@@ -100,8 +101,10 @@ class CameraActivity : ComponentActivity(), SensorEventListener {
         controller.useEngine(e)
         lifecycleScope.launch {
             controller.say("${e.label}: quieto un segundo…")
+            val t0 = SystemClock.elapsedRealtime()
             val p = withContext(Dispatchers.IO) { PhonePhoto.read(this@CameraActivity, uri) }
             val why = if (p == null) "no se pudo leer la foto" else withTimeoutOrNull(30_000) { controller.alongside(p, e) ?: "" } ?: "la cámara tardó demasiado"
+            BarLog.add("${e.label}: ${why?.ifEmpty { "ráfaga tomada" }} en ${SystemClock.elapsedRealtime() - t0} ms · original ${p?.focalMm ?: "?"} mm, zoom ${p?.digitalZoom ?: "?"}, 35 mm ${p?.focal35 ?: "?"}, Live ${if (p?.live == true) "sí" else "no"} · flujos ${controller.engine.state.value.plan?.name}")
             BarService.say(if (!why.isNullOrEmpty()) "Quedó la original: $why" else if (p?.live == true) "${e.label} en camino, como foto fija. La Live original queda intacta" else "${e.label} en camino. La original ya está guardada")
             controller.useEngine(null)
             moveTaskToBack(true)

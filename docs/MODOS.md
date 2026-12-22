@@ -1,6 +1,6 @@
 # LR sobre Xiaomi Camera: viabilidad, modos y estado
 
-Versión 1.3.0-exp, rama `tweak-1`. Complementa a [XIAOMI-AUDIT.md](XIAOMI-AUDIT.md).
+Versión 1.3.1-exp, rama `tweak-1`. Complementa a [XIAOMI-AUDIT.md](XIAOMI-AUDIT.md).
 
 ## 1. ¿Se puede modificar Xiaomi Camera?
 
@@ -17,7 +17,7 @@ El ícono **Cámara + LR** abre Xiaomi Camera con la barra. El visor, el dispara
 
 1. Se elige un modo en la barra. Con **Original**, LR no hace nada.
 2. Se dispara con el botón de Xiaomi. Su foto se guarda en `DCIM/Camera`, como siempre.
-3. Con otro modo, LR detecta la foto nueva, pasa al frente, toma una ráfaga RAW con la misma lente y zoom, y vuelve a Xiaomi Camera.
+3. Con otro modo, LR detecta la foto nueva, **espera a que su archivo esté completo** (6 s como máximo; si sigue cambiando, no interviene), pasa al frente, toma una ráfaga RAW con la misma lente y zoom, y vuelve a Xiaomi Camera.
 4. Revela en segundo plano. El anillo de la barra muestra el avance real.
 5. La versión de LR queda en `DCIM/LR Camera`. La original nunca se abre para escritura.
 
@@ -89,8 +89,34 @@ La sesión pide cuatro flujos a la vez: visor, RAW, JPEG del teléfono y video. 
 
 ## 6. Emulador
 
-Corrida `51193795388` (commit `0ebb893`, Android 15, `PART=engines`): **iniciada, resultado sin leer**. Prueba los cuatro motores, Live Fusión y la barra sobre la cámara del emulador, y controla que la foto original no cambie. Hasta leerla, nada de esta versión cuenta como probado en emulador.
+Corrida `51193795388` (commit `0ebb893`, Android 15, `PART=engines`): consultada una vez el 22/12 a las 20:30: **seguía corriendo**, sin resultado. Es del código 1.3.0-exp. Prueba los cuatro motores, Live Fusión y la barra sobre la cámara del emulador, y controla que la foto original no cambie. Hasta leerla, nada de esta versión cuenta como probado en emulador.
 
-## 7. Volver atrás
+## 7. Revisión del código (1.3.1-exp)
+
+Encontrado leyendo, sin prueba que lo confirme todavía. Corregido:
+
+- LR podía pedir la cámara mientras Xiaomi todavía guardaba su foto. Ahora espera al archivo completo.
+- Una foto tomada con «Original», o mientras LR trabajaba, podía dispararle una versión más tarde. Ahora no cuenta como nueva.
+- Si el JPEG del teléfono no llegaba, Fusión y Máxima trababan el disparador 8 s (20 de noche). Ahora 4 (9 de noche), y tras dos faltas seguidas se deja de pedir.
+- Un JPEG atrasado podía usarse con la foto siguiente. Ahora se descarta.
+- El servicio de la barra podía quedar abierto si había un revelado al cumplirse su plazo.
+
+Sin resolver, solo se sabe en el 12T Pro:
+
+- Si la cámara acepta visor + RAW + JPEG + video a la vez (Live Fusión), y si el JPEG deja un salto en el clip.
+- Si HyperOS deja que la barra traiga LR al frente, y cuánto tarda todo el recorrido.
+- Si Xiaomi Camera vuelve bien después de ceder la cámara.
+- Memoria con las dos cámaras abiertas.
+- Selfies: si Xiaomi las guarda en espejo, no van a coincidir y queda LR sola.
+
+## 8. Prueba en el 12T Pro
+
+1. Barra en **Original**: una foto, una de 200 MP, una Live y un video. Tienen que salir como siempre.
+2. **Fusión** desde la barra: una foto de día y una de noche, con el teléfono quieto. ¿Vuelve solo a Xiaomi Camera? ¿Se abre bien la original?
+3. **Realista** y **Máxima** desde la barra: una de cada una, misma escena.
+4. LR Camera, modo LIVE: una con Realista y otra con Fusión. Abrirlas en la galería y mandarlas por WhatsApp.
+5. LR Camera → Ajustes → Diagnóstico → compartir el informe. Incluye el registro de la barra con tiempos, parecido, aporte y memoria.
+
+## 9. Volver atrás
 
 `main` y «Último build» siguen en LR Camera 1.1.0. Xiaomi Camera no se modifica: alcanza con quitar la barra o desinstalar LR.

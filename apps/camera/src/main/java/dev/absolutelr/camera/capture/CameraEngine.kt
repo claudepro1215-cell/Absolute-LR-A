@@ -281,6 +281,7 @@ class CameraEngine(private val context: Context) {
     private suspend fun configure(d: CameraDevice, l: Lens, p: StreamPlan, view: Surface, wantSmooth: Boolean?) {
         raw = if (p.raw) l.raw(p.ten) else null
         plan = p
+        jpegMisses = 0
         ring.capacity = if (context.getSystemService(ActivityManager::class.java).isLowRamDevice) 3 else RING
         raw?.let { r ->
             rawReader = ImageReader.newInstance(r.size.width, r.size.height, r.format, ring.capacity + SPARE).apply {
@@ -677,6 +678,8 @@ class CameraEngine(private val context: Context) {
     // ================================================================== photo
 
     private val shotSignal = Channel<Unit>(Channel.CONFLATED)
+    /** Times in a row that the phone's photo did not arrive in this session. */
+    private var jpegMisses = 0
     private class Pending(val exposures: List<Exposure>) {
         val expected = LinkedHashMap<Long, Exposure>()
         @Volatile var failed = 0
@@ -924,8 +927,13 @@ class CameraEngine(private val context: Context) {
         val s = session ?: return null
         val d = device ?: return null
         val rd = jpegReader ?: return null
-        withTimeoutOrNull(if (scene == null) 8000 else 20_000) {
-            suspendCancellableCoroutine { cont ->
+        // next to our frames it is an extra: the shutter does not wait for it as if it were the photo
+        val extra = plan?.raw == true
+        if (extra && jpegMisses >= 2) return null
+        // one that arrived after its time would pass for this one
+        while (true) { val old = runCatching { rd.acquireNextImage() }.getOrNull() ?: break; old.close() }
+        val got = withTimeoutOrNull(if (extra) (if (scene == null) 4000L else 9000L) else if (scene == null) 8000L else 20_000L) {
+            suspendCancellableCoroutine<ByteArray?> { cont ->
                 rd.setOnImageAvailableListener({ r ->
                     val b = runCatching { r.acquireNextImage()?.use { i -> i.planes[0].buffer.let { buf -> ByteArray(buf.remaining()).also { buf.get(it) } } } }.getOrNull()
                     if (cont.isActive) cont.resume(b)
@@ -947,9 +955,14 @@ class CameraEngine(private val context: Context) {
                     set(CaptureRequest.JPEG_QUALITY, quality.toByte())
                     set(CaptureRequest.JPEG_ORIENTATION, rotation)
                 }.build()
-                try { s.capture(req, null, handler) } catch (e: Exception) { if (cont.isActive) cont.resume(null) }
+                try { s.capture(req, object : CameraCaptureSession.CaptureCallback() {
+                    override fun onCaptureFailed(s: CameraCaptureSession, r: CaptureRequest, f: CaptureFailure) { if (cont.isActive) cont.resume(null) }
+                }, handler) } catch (e: Exception) { if (cont.isActive) cont.resume(null) }
             }
         }
+        jpegMisses = if (got == null) jpegMisses + 1 else 0
+        if (extra && jpegMisses == 2) planLog += "${plan?.label}: la foto del teléfono no llegó dos veces; se sigue sin ella"
+        got
     }
 
     val characteristics: CameraCharacteristics? get() = lens?.let { runCatching { manager.getCameraCharacteristics(it.id) }.getOrNull() }

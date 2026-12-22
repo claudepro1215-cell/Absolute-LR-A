@@ -222,7 +222,7 @@ private fun Diagnostics(activity: CameraActivity, c: CameraController, onExplore
     val set by c.settings.settings.collectAsStateWithLifecycle()
     DiagnosticsScreen(
         groups, failed, set.rawSample, { on -> c.settings.update { it.copy(rawSample = on) } }, onExplore, onBench,
-        onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + listOfNotNull(Bench.last(activity), Duel.last(activity), c.explorer.lastReport).joinToString("") { "\n\n$it" }) },
+        onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + listOfNotNull(dev.absolutelr.camera.phone.BarLog.read(activity)?.let { "LR sobre la cámara del teléfono\n$it" }, Bench.last(activity), Duel.last(activity), c.explorer.lastReport).joinToString("") { "\n\n$it" }) },
         onRetry = { c.queue.retryFailed() }, onDiscard = { c.queue.discardFailed() }, onBack = onBack, onDuel = onDuel,
     )
 }
