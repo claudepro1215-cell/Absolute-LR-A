@@ -14,6 +14,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Known scenes go through the whole photo engine; address and undefined-behaviour sanitizers watch it.
+  # Its own job: it is slow with sanitizers and the APKs do not have to wait for it.
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: LR Fusion 2 tests (optimised)
+        id: fast
+        shell: bash
+        run: tools/fusion-lab/run.sh 2>&1 | tee fast.log
+      - name: LR Fusion 2 tests (ASan + UBSan)
+        id: san
+        if: always()
+        shell: bash
+        run: SAN=1 tools/fusion-lab/run.sh 2>&1 | tee san.log
+      - name: Publish the result to the ci-engine branch
+        if: always() && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/status" && cd "$RUNNER_TEMP/status"
+          {
+            echo "# LR Fusion 2 · CI ${{ github.run_number }} · ${GITHUB_SHA}"
+            echo
+            echo "## Optimised (${{ steps.fast.outcome }})"
+            grep -E "^(OK|FAIL) |pruebas|fallas|error" "$GITHUB_WORKSPACE/fast.log" | head -120 || true
+            echo
+            echo "## ASan + UBSan (${{ steps.san.outcome }})"
+            grep -E "^(OK|FAIL) |pruebas|fallas|ERROR|runtime error" "$GITHUB_WORKSPACE/san.log" | head -120 || true
+          } > engine.md
+          git init -q -b ci-engine
+          git add engine.md
+          git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "CI ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-engine
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -78,12 +115,6 @@ jobs:
             echo "LR_KEY_PASSWORD=$pass"
             echo "LR_SIGNING=ci-cache-key"
           } >> "$GITHUB_ENV"
-
-      # Known scenes go through the whole engine; address and undefined-behaviour sanitizers watch it.
-      - name: LR Fusion 2 tests (host, ASan + UBSan)
-        id: rawtests
-        shell: bash
-        run: SAN=1 tools/fusion-lab/run.sh 2>&1 | tee fusion-tests.log
 
       - name: Unit tests + assemble all apps
         id: build
@@ -231,9 +262,6 @@ jobs:
             done
             echo "tests: $total, failures: $failed"
             grep -E "BUILD (SUCCESSFUL|FAILED)" "$GITHUB_WORKSPACE/build.log" || true
-            echo
-            echo "## LR Fusion 2 tests (${{ steps.rawtests.outcome }})"
-            grep -E "^(OK|FAIL) |pruebas|fallas|ERROR|runtime error" "$GITHUB_WORKSPACE/fusion-tests.log" 2>/dev/null | head -80 || true
             echo
             echo "## Signatures"
             cat "$GITHUB_WORKSPACE/signing.txt" 2>/dev/null || echo "(not verified)"
