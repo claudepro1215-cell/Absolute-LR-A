@@ -129,7 +129,10 @@ void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, in
     const size_t n = (size_t) w * h;
     const float cut = LRF_KNOB("DCUT", 2.0f) * strength, wien = LRF_KNOB("DWIE", 1.0f) * strength * strength;
     alignas(32) float thr[NN], ns[NN];
-    for (int i = 0; i < NN; ++i) { thr[i] = cut * cut * psd[i]; ns[i] = wien * psd[i]; }
+    // Fine stripes, exactly along the rows or the columns: a sensor reads by rows and columns, and its small errors are of that shape in every
+    // frame, so comparing halves of the burst does not show them. They have to stand out more to be believed.
+    const auto stripe = [](int i) { const int u = i % N, v = i / N; return (u == 0 && v >= 7) || (v == 0 && u >= 7) ? LRF_KNOB("DAX", 3.f) : 1.f; };
+    for (int i = 0; i < NN; ++i) { thr[i] = cut * cut * psd[i] * stripe(i); ns[i] = wien * psd[i] * stripe(i); }
     ns[0] = 0;
     alignas(32) float ithr[NN];
     const float NB = LRF_KNOB("DNB", 0.25f);
@@ -365,6 +368,15 @@ void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideCo
             }
         }
     };
+    // Inside a small place what changes from pixel to pixel is mostly the light that falls on it, and light multiplies the three colours by
+    // the same: the colour difference follows the brightness. Added as a constant it would bleach the lit grains and stain the dark ones.
+    std::vector<float> follow(n, 1.f);
+    if (const float much = LRF_KNOB("DRAT", 1.f); much > 0.f) {
+        std::vector<float> mean(cn);
+        for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) { float a = 0; for (int j = 0; j < q; ++j) for (int i = 0; i < q; ++i) a += Y[(size_t) (y * q + j) * w + x * q + i]; mean[(size_t) y * cw + x] = a * ia; }
+        enlarge(mean);
+        for (size_t i = 0; i < n; ++i) { const float e = LRF_KNOB("DRE", 3.f) * std::sqrt(m1[i]); follow[i] = 1.f + much * (clampf((std::max(Y[i], 0.f) + e) / (std::max(up[i], 0.f) + e), 0.5f, 1.6f) - 1.f); }
+    }
     std::vector<float> out[2];
     for (int c = 0; c < 2; ++c) {
         const float* P = c ? B : R;
@@ -377,13 +389,13 @@ void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideCo
             for (size_t i = 0; i < n; ++i) e[i] = std::max(e[i], 0.15f * m1[i]);
         } else for (size_t i = 0; i < n; ++i) e[i] = 0.35f * (0.5f + 0.5f * (c ? t.noiseB : t.noiseR)) * m1[i];
         enlarge(c ? r1 : r0);   // against the colour as it came, not the clean one: the blots would come back
-        for (size_t i = 0; i < n; ++i) { fine[i] = P[i] - G[i] - up[i]; z[i] = fine[i] * fine[i]; }
+        for (size_t i = 0; i < n; ++i) { fine[i] = P[i] - G[i] - up[i] * follow[i]; z[i] = fine[i] * fine[i]; }
         enlarge(c ? c1 : c0);
         std::vector<float>& o = out[c];
         o.resize(n);
         blur(z.data(), o.data(), w, h, 2 * S, k.tmp);
-        const float lam = LRF_KNOB("DCF", 1.4f) * strength * strength;
-        for (size_t i = 0; i < n; ++i) o[i] = up[i] + fine[i] * std::max(0.f, 1.f - lam * e[i] / (std::max(o[i], 0.f) + 1e-14f));
+        const float lam = LRF_KNOB("DCF", 3.2f) * strength * strength;
+        for (size_t i = 0; i < n; ++i) o[i] = up[i] * follow[i] + fine[i] * std::max(0.f, 1.f - lam * e[i] / (std::max(o[i], 0.f) + 1e-14f));
     }
     for (size_t i = 0; i < n; ++i) {
         // where the signal sinks into the noise its colour cannot be known: it fades out instead of showing as blots
