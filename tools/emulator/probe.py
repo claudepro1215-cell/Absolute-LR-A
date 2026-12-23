@@ -36,6 +36,7 @@ def shown(name):
 def fps(rows): return 0 if len(rows) < 3 else (len(rows) - 1) * 1e9 / (rows[-1][1] - rows[0][1])
 
 play(fps=0, px=160)
+say(sh('getprop debug.sf.enable_gl_backpressure; dumpsys display | grep -m3 -iE "renderFrameRate|refreshRate"')[:400])
 sh(f'am start -W -n {GAME}/.GameActivity'); time.sleep(8)
 pid0 = sh(f'pidof {GAME}')
 say(f'\n## ritmo libre\npid {pid0}, dibujados por segundo: {rate()}')
@@ -47,7 +48,7 @@ if names:
     say(f'mostrados: {fps(rows):.1f} FPS')
 
 say('\n## límite de FPS con el juego abierto')
-for cap in (30, 20, 15, 0):
+for cap in (3, 2, 4, 0, 3, 0):  # this machine draws about 6 per second: only a lower limit can be seen
     sh(f'cmd game set --downscale disable --fps {cap} {GAME}; cmd game mode custom {GAME}'); time.sleep(5)
     r = rate(); rows = shown(layer()[0]) if layer() else []
     say(f'fps={cap}: dibujados {r}, mostrados {fps(rows[-60:]):.1f}; pid {sh(f"pidof {GAME}")}; {sh(f"cmd game list-configs {GAME}")[:160]}')
@@ -72,6 +73,10 @@ ask('zonas térmicas', 'ls /sys/class/thermal; for i in 0 1 2 3; do cat /sys/cla
 keep('thermalservice.txt', sh('dumpsys thermalservice')); ask('thermalservice', 'dumpsys thermalservice', 60)
 ask('ayuda de thermalservice', 'cmd thermalservice help', 30)
 ask('margen', 'cmd thermalservice headroom 10', 5)
+for v in (36.5, 42.0, 46.0):  # only in the emulator: a fake reading, to see what each thing answers to it
+    sh(f'cmd thermalservice inject-temperature SKIN LIGHT "test temperature sensor" {v}'); time.sleep(2)
+    say(f'inyectado {v}: ' + sh('cmd thermalservice headroom 0; dumpsys thermalservice | grep -A2 -E "Thermal Status|Cached temp|Current temperatures"').replace(chr(10), ' | ')[:500])
+sh('cmd thermalservice reset')
 say('\n## temperatura simulada de la batería'); sh('dumpsys battery set temp 431'); ask('batería', 'dumpsys battery', 24); sh('dumpsys battery reset')
 
 d = sh('dumpsys SurfaceFlinger'); keep('surfaceflinger.txt', d)
