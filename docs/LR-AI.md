@@ -65,19 +65,21 @@ pasa a la batería.
 
 ### Cuándo actúa
 
-- **Calor:** por hacia dónde va, no por el número. Si en 5 minutos pasaría el objetivo, si se estabilizaría por encima, si ya está ahí
-  y no baja, o si Android ya declaró estado moderado. Con tiempo, el paso más chico; sin tiempo, el más chico que alcance.
+- **Calor:** por hacia dónde va, no por el número. Si en 5 minutos pasaría el objetivo, si se estabilizaría por encima, si sube tan
+  rápido que llegaría en 2, si ya está ahí y no baja, o si Android ya declaró estado moderado. Con tiempo, el paso más chico (y con la
+  pantalla rápida, donde un cuadro tarde se nota menos). Con apuro, el más chico que alcance.
 - **Cuadros disparejos:** solo desde la segunda sesión, si lo que se sostiene es menos del 82 % del promedio, y con un límite que el
-  juego habría cumplido el 93 % del tiempo.
+  juego habría cumplido el 93 % del tiempo. También si hay más de 12 microtirones por minuto.
 - **Recuperar:** a los 4 minutos, si está frío, si el pronóstico al ritmo mayor da y si el juego puede llegar. Si falla, espera el doble
-  la próxima vez (hasta 32 min).
+  la próxima vez (hasta 32 min). Si subió y hubo que volver a bajar, también.
+- **Pausas:** si el juego estuvo fuera de la pantalla, la prueba en curso empieza de nuevo.
 - **Emergencia:** con estado severo, 48 °C de carcasa o 46 °C de batería, baja a lo mínimo sin probar nada y lo dice.
 
 ### Cuándo deshace
 
 Enfriar no alcanza. Si el 1 % más lento cae más de un 18 % respecto de lo que permite el límite, o aparecen tirones, la prueba da
-**«Empeoró»** y se deshace. Si ya está sobre el objetivo no vuelve a lo que calienta: prueba lo siguiente desde ahí. Y si todo lo que
-enfría tuvo un costo, deja lo menos malo y lo dice, porque el calor va primero. Si no se nota diferencia, también: no se deja un límite que no hace falta.
+**«Empeoró»** y se deshace. Si no se nota diferencia, también se deshace: no se deja un límite que no hace falta. Si ya está sobre el objetivo no vuelve a lo que calienta: prueba lo siguiente desde ahí. Y si todo lo que
+enfría tuvo un costo, deja lo menos malo y lo dice, porque el calor va primero.
 
 ### Qué recuerda
 
@@ -113,27 +115,29 @@ cuánto gana un Xiaomi. Segunda mitad de sesiones de 30 min; con motor, la terce
 | GPU pesado | 22 °C | 59 → 59 | 56 → 53 | 2,2 → 2,1 | 41,8 → 35,7 | 0 → 0 | 7,1 → 4,5 |
 | CPU pesado | 22 °C | 59 → 59 | 52 → 52 | 3,6 → 2,7 | 40,6 → 35,3 | 0 → 0 | 6,7 → 4,6 |
 | Liviano | 22 °C | 116 → 116 | 107 → 107 | 1,9 → 1,9 | 32,7 → 32,7 | 0 → 0 | 3,8 → 3,8 |
-| Irregular | 22 °C | 59 → 59 | 51 → 41 | 3,9 → 1,8 | 42,2 → 38,4 | 0 → 0 | 7,2 → 4,3 |
+| Irregular | 22 °C | 59 → 59 | 51 → 50 | 3,9 → 4,9 | 42,2 → 40,0 | 0 → 0 | 7,2 → 4,0 |
 | Extremo | 22 °C | 30 → 40 | 28 → 30 | 2,0 → 1,6 | 42,2 → 41,4 | 0 → 0 | 7,3 → 6,5 |
 | 90 justos | 22 °C | 60 → 59 | 57 → 54 | 3,3 → 2,1 | 41,6 → 34,9 | 0 → 0 | 7,1 → 4,0 |
-| GPU pesado | 28 °C | 59 → 59 | 45 → 53 | 1,0 → 2,6 | 43,3 → 40,5 | 1400 → 0 | 5,5 → 4,3 |
+| GPU pesado | 28 °C | 59 → 59 | 45 → 54 | 1,0 → 2,1 | 43,3 → 41,6 | 1400 → 0 | 5,5 → 4,7 |
 | CPU pesado | 28 °C | 40 → 59 | 36 → 52 | 2,9 → 2,7 | 43,0 → 41,2 | 1 → 0 | 5,4 → 4,6 |
 | Liviano | 28 °C | 116 → 116 | 107 → 107 | 1,9 → 1,9 | 38,7 → 38,7 | 0 → 0 | 3,8 → 3,8 |
-| Irregular | 28 °C | 59 → 59 | 38 → 39 | 4,9 → 1,5 | 43,7 → 42,3 | 1477 → 0 | 5,6 → 4,4 |
-| Extremo | 28 °C | 30 → 30 | 23 → 26 | 1,1 → 1,7 | 43,7 → 43,2 | 1514 → 45 | 5,6 → 4,5 |
-| 90 justos | 28 °C | 59 → 59 | 57 → 51 | 2,7 → 3,0 | 43,4 → 39,5 | 1384 → 0 | 5,5 → 3,3 |
-| GPU pesado | 34 °C | 40 → 40 | 39 → 36 | 1,3 → 1,3 | 45,2 → 43,3 | 1598 → 82 | 4,0 → 2,8 |
-| CPU pesado | 34 °C | 40 → 44 | 34 → 40 | 2,7 → 1,3 | 44,9 → 42,8 | 1570 → 0 | 3,9 → 3,0 |
-| Liviano | 34 °C | 116 → 88 | 107 → 80 | 1,9 → 1,5 | 44,6 → 41,4 | 1114 → 0 | 3,8 → 2,6 |
-| Irregular | 34 °C | 40 → 30 | 33 → 26 | 14,6 → 1,5 | 45,4 → 44,7 | 1595 → 498 | 4,1 → 2,7 |
-| Extremo | 34 °C | 24 → 30 | 19 → 18 | 1,3 → 1,5 | 45,4 → 45,3 | 1627 → 1603 | 4,1 → 3,8 |
-| 90 justos | 34 °C | 59 → 59 | 53 → 54 | 1,5 → 2,3 | 45,2 → 42,4 | 1590 → 0 | 4,0 → 2,9 |
+| Irregular | 28 °C | 59 → 40 | 38 → 32 | 4,9 → 3,1 | 43,7 → 40,6 | 1477 → 0 | 5,6 → 4,2 |
+| Extremo | 28 °C | 30 → 30 | 23 → 28 | 1,1 → 0,6 | 43,7 → 43,5 | 1514 → 152 | 5,6 → 4,2 |
+| 90 justos | 28 °C | 59 → 59 | 57 → 54 | 2,7 → 2,8 | 43,4 → 41,5 | 1384 → 0 | 5,5 → 4,0 |
+| GPU pesado | 34 °C | 40 → 44 | 39 → 39 | 1,3 → 1,9 | 45,2 → 41,8 | 1598 → 0 | 4,0 → 2,7 |
+| CPU pesado | 34 °C | 40 → 44 | 34 → 41 | 2,7 → 1,3 | 44,9 → 42,5 | 1570 → 0 | 3,9 → 3,0 |
+| Liviano | 34 °C | 116 → 88 | 107 → 77 | 1,9 → 2,5 | 44,6 → 41,3 | 1114 → 0 | 3,8 → 2,6 |
+| Irregular | 34 °C | 40 → 40 | 33 → 28 | 14,6 → 1,5 | 45,4 → 42,4 | 1595 → 0 | 4,1 → 2,6 |
+| Extremo | 34 °C | 24 → 20 | 19 → 19 | 1,3 → 1,0 | 45,4 → 44,9 | 1627 → 1388 | 4,1 → 3,8 |
+| 90 justos | 34 °C | 59 → 59 | 53 → 54 | 1,5 → 2,2 | 45,2 → 42,2 | 1590 → 0 | 4,0 → 2,9 |
 
 - En los 18 casos no hay más de 2,5 microtirones por minuto extra (la prueba falla si pasa).
 - Cuando el teléfono iba a pasar el objetivo, el tiempo por encima baja a menos de la mitad, salvo «Extremo» a 34 °C: ahí ni 30 FPS
   alcanzan, y el motor lo dice.
-- **Costos:** a 34 °C de ambiente cambia cuadros por temperatura (por ejemplo, 116 → 88 estables en «Liviano»). En el juego
-  irregular el 1 % más lento baja, porque con un límite el procesador trabaja a menos frecuencia y cada tirón dura más.
+- **Costos:** a 34 °C de ambiente cambia cuadros por temperatura (116 → 88 estables en «Liviano»). En el juego irregular
+  a 28 °C sostiene menos (59 → 40): cada prueba dura minutos y algunas salen mal. El 1 % más lento también puede bajar, porque con un
+  límite el procesador trabaja a menos frecuencia y cada tirón dura más.
+- **Tres horas seguidas** a 28 °C: a lo sumo 4 cambios en la última hora. No sube y baja para siempre.
 - **Pronóstico a 5 min:** con carga pareja, error mediano de 0,16 °C. Jugando, 1,1 °C, y 9 de cada 10 bajo 2,9 °C; el margen que dibuja la
   pantalla contiene el valor real el 75 % de las veces.
 
@@ -151,7 +155,20 @@ Sin GPU y con temperaturas inventadas: comprueba que las piezas funcionan, no cu
 | ¿Y las zonas térmicas del núcleo, o la presión de memoria? | No: permiso denegado |
 | ¿Cómo calcula Android el margen? | 1 − (límite severo − carcasa) ÷ 30, comprobado con el sensor de prueba |
 
-RESULTADOS
+### El motor de punta a punta (`tools/emulator/motor.py`)
+
+Temperatura de batería inventada, que sube 2,4 °C por minuto, con objetivo de 40 °C. Todo lo demás es real.
+
+| Qué | Resultado |
+|---|---|
+| Juego solo, y con la sesión y LR AI midiendo | 56 y 57 cuadros por segundo: el costo no se nota |
+| Limitó | A 30 FPS, 99 s después de empezar a subir. El juego pasó de 57 a 31, sin reiniciarse |
+| Lo juzgó | «Sirvió, con un costo»: de 50 a 27 FPS estables |
+| Recuperó | A 60 cuando se enfrió, y sin límite cuatro minutos después. Volvió a 61 |
+| Estado térmico severo (simulado) | Límite de 30 FPS en 1 s |
+| Otra app cambia el límite | Se aparta, no lo vuelve a poner y lo deja escrito |
+| Al terminar | Modo de juego estándar, ningún servicio vivo |
+| Consumo de la app y del enlace | 1,2 % y 0,7 % de un núcleo de esa máquina; 18 MB |
 
 ## 9. Qué falta comprobar en el Xiaomi 12T Pro
 

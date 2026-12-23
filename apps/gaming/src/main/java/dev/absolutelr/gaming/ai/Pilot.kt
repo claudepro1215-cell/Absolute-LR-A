@@ -218,7 +218,7 @@ class Pilot(
         heatWhy = when {
             last.status >= 2 -> "Android ya declaró estado térmico moderado: va a frenar al juego por su cuenta."
             f != null && f.now >= target - 0.2f && f.perMinute > -0.1f -> "Está a ${one(f.now)} °C, en el objetivo de ${one(target)}, y no baja."
-            f != null && f.trust >= 0.2f && f.perMinute >= 0.6f && f.now + f.perMinute * 2 >= target -> "Está a ${one(f.now)} °C y sube rápido, ${one(f.perMinute)} por minuto: en 2 minutos estaría en el objetivo."
+            f != null && f.lately >= 0.6f && f.now + f.lately * 2 >= target -> "Está a ${one(f.now)} °C y sube rápido, ${one(f.lately)} por minuto: en 2 minutos estaría en el objetivo."
             f != null && f.trust >= 0.4f && f.soon - f.band * 0.7f >= target -> "Está a ${one(f.now)} °C y sube ${one(f.perMinute)} por minuto: en 5 minutos estaría cerca de ${one(f.soon)}."
             f != null && f.trust >= 0.55f && f.settle - f.settleBand * 0.8f > target && (f.reaches(target) ?: 9999) <= 600 -> "A este ritmo llegaría a ${one(target)} °C en ${(f.reaches(target)!! / 60).coerceAtLeast(1)} min y seguiría subiendo hasta unos ${one(f.settle)}."
             last.marginSoon >= 0.95f -> "Android calcula que en un minuto estaría al borde de un recorte severo (margen ${one(last.marginSoon)} de 1)."
@@ -264,7 +264,7 @@ class Pilot(
         val now = Frames.shot(recent(BEFORE))
         val f = forecast
         val left = f?.reaches(target)
-        val fast = f != null && f.perMinute >= 0.6f && f.now + f.perMinute * 2 >= target
+        val fast = f != null && f.lately >= 0.6f && f.now + f.lately * 2 >= target
         val hurry = f == null || fast || f.now >= target - 0.5f || (left != null && left < 120) || beats.last().status >= 2
         // what spoiled the frames on another day is left for the end
         val options = lower(now, hurry).let { l -> l.filter { it.cap !in spoilers || it.cap == tune.cap } }

@@ -83,13 +83,21 @@ def prefs(profile, settings='{}'):
     sh(f'cd /data/data/{PKG}/shared_prefs && cp /data/local/tmp/prefs.xml lr-gaming.xml && chown $(stat -c %u:%g /data/data/{PKG}) lr-gaming.xml && chmod 660 lr-gaming.xml && restorecon lr-gaming.xml')
 
 def limit(): m = re.search(r'Fps:(\d+)', sh(f'cmd game list-configs {GAME}')); return int(m.group(1)) if m and 'custom' in sh(f'cmd game list-modes {GAME}').split('available')[0] else 0
-def drawn(sec): sh('logcat -c'); time.sleep(sec); v = [int(x) for x in re.findall(r'drawn=(\d+)', sh('logcat -d -s TestGame:I'))]; return v
+def drawn(sec): sh('logcat -b main,system -c'); time.sleep(sec); v = [int(x) for x in re.findall(r'drawn=(\d+)', sh('logcat -d -s TestGame:I'))]; return v
 def until(cond, sec, step=3):
     t = time.time()
     while time.time() - t < sec:
         if cond(): return time.time() - t
         time.sleep(step)
     return None
+
+
+def exits(when):
+    """Android remembers why each process of the app ended: a crash, a freeze, lack of memory or an order."""
+    t = sh(f'dumpsys activity exit-info {PKG}')
+    l = [f"{a.strip()} {b}" for a, b in re.findall(r'process=(\S+).*?reason=([^\n]*?)(?: status=|\n)', t, re.S)][:6]
+    note(f'salidas de la app ({when}): ' + ('; '.join(l) or 'ninguna')); open(os.path.join(OUT, f'salidas_{n[0]:02d}.txt'), 'w').write(t)
+    return t
 
 
 def on_top(): return GAME in sh('dumpsys activity activities | grep topResumedActivity')

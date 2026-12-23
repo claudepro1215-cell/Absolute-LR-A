@@ -12,6 +12,7 @@ data class Forecast(
     /** In five minutes, and how far from that it could be. */ val soon: Float, val band: Float,
     /** Where it would stop rising. */ val settle: Float, val settleBand: Float,
     /** 0–1. */ val trust: Float,
+    /** °C per minute in the last minute, measured, with no model: a load that has just begun does not look like any curve yet. */ val lately: Float,
     /** From now, one value every [STEP] seconds. */ val path: FloatArray, val spread: FloatArray,
 ) {
     /** Seconds until [target], or null if it would not get there in half an hour. 0 = it is already there. */
@@ -112,7 +113,16 @@ class Heat(/** Seconds. What earlier sessions taught about this phone, or null. 
         val k5 = 300 / Forecast.STEP
         val trust = ((len / 180.0).coerceAtMost(1.0) * (1.0 - (spread[k5] - 0.6) / 4.0).coerceIn(0.15, 1.0)).toFloat()
         val slope = mix { f -> -f.b / f.tau * exp(-(end - t0) / f.tau) * 60 }.first.toFloat()
-        return Forecast(now, slope, path[k5], spread[k5], settle.toFloat(), (1.3 * sqrt(ss * ss + noise)).toFloat(), trust.coerceIn(0f, 1f), path, spread)
+        return Forecast(now, slope, path[k5], spread[k5], settle.toFloat(), (1.3 * sqrt(ss * ss + noise)).toFloat(), trust.coerceIn(0f, 1f), lately(a), path, spread)
+    }
+
+    private fun lately(from: Int): Float {
+        val a = maxOf(from, time.size - 60 / BUCKET); val n = time.size - a
+        if (n < 6) return 0f
+        val mx = (a until time.size).sumOf { time[it].toDouble() } / n; val my = (a until time.size).sumOf { temp[it].toDouble() } / n
+        var up = 0.0; var down = 0.0
+        for (i in a until time.size) { up += (time[i] - mx) * (temp[i] - my); down += (time[i] - mx) * (time[i] - mx) }
+        return if (down > 0) (up / down * 60).toFloat() else 0f
     }
 
     companion object {

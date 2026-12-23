@@ -53,6 +53,13 @@ class HeatTest {
         assertNull(f.reaches(43f))
     }
 
+    @Test fun `a sudden climb is seen at once`() {
+        val h = Heat()
+        for (t in 0 until 60) h.push(t, 35f)
+        for (t in 0 until 50) h.push(60 + t, 35f + t * 2.4f / 60)
+        assertEquals(2.4f, h.forecast()!!.lately, 0.5f)
+    }
+
     @Test fun `it cools down too`() { val f = curve(300f, 44f, 34f, 200, 2).forecast()!!; assertTrue(f.perMinute < -0.3f); assertTrue(f.soon < f.now - 1f) }
 
     @Test fun `statistics of the frames`() {

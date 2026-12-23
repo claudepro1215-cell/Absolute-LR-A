@@ -63,6 +63,6 @@ try:
     if cool and cool[0].get('after'): a, b = cool[0]['before'], cool[0]['after']; ok(b['avg'] < a['avg'], f"lo que anotó coincide con lo visto: de {a['avg']:.0f} a {b['avg']:.0f} FPS", 'lo anotado no coincide con lo visto')
     ok(any(d['goal'] == 'RAISE' for d in m['decisions']) or (cool and not cool[0]['kept']), 'quedó escrito por qué sacó el límite', 'no hay registro de por qué sacó el límite')
 except (ValueError, KeyError, IndexError) as e: bad(f'no se pudo leer lo aprendido: {e}')
-crash = sh('logcat -d -b crash'); open(os.path.join(OUT, 'crash.txt'), 'w').write(crash)
+exits('al final'); crash = sh('logcat -d -b crash'); open(os.path.join(OUT, 'crash.txt'), 'w').write(crash)
 ok(f'Process: {PKG}' not in crash, 'ningún cierre', 'hubo cierres')
 print(f'\n{len(problems)} problemas')
