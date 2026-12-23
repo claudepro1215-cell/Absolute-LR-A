@@ -179,7 +179,7 @@ std::unique_ptr<Burst> burstOf(const Scene& sc, const Shot* shots, int n, int cf
 
 Params neutral() {
     Params p;
-    p.look = kNeutral; p.hdr = 0; p.keyTarget = 0; p.exposureGain = 1; p.regions = false; p.ultraHdr = false;
+    p.look = kNeutral; p.wide = true; p.hdr = 0; p.keyTarget = 0; p.exposureGain = 1; p.regions = false; p.ultraHdr = false;
     return p;
 }
 
@@ -712,19 +712,44 @@ int main() {
         check(wall / nw > 0.75 && cloth / nc < 0.4, "el cuadro movido limpia la pared y no la textura", "vale %.2f en la pared y %.2f en la textura", wall / nw, cloth / nc);
     }
 
-    {   // ---- looks: Natural keeps colours in proportion, Vivid raises them, Auto stays between both
-        auto chroma = [&](int look) {
-            Params p = neutral();
-            p.look = look;
-            auto b = burstOf(sc, kHand, 2);
+    {   // ---- the photograph: colour grows with contrast, greys stay grey, hues do not turn
+        Params q = neutral(), p = neutral();
+        p.look = kPhoto; p.wide = true;
+        const LookLut a(q), b(p);
+        double grow = 0, turn = 0, grey = 0; int n = 0;
+        for (int h = 0; h < 360; h += 15)
+            for (const float c : {0.04f, 0.08f, 0.12f}) {
+                const float lab[3] = {0.55f, c * std::cos(h * 0.01745329f), c * std::sin(h * 0.01745329f)};
+                float rgb[3], o[3], l2[3];
+                oklab().to(lab, rgb);
+                b.apply(&rgb[0], &rgb[1], &rgb[2], nullptr, o, 1);
+                for (float& v : o) v = decodeSrgb(v);
+                oklab().from(o, l2);
+                const double c2 = std::hypot(l2[1], l2[2]);
+                grow += c2 / c; ++n;
+                turn = std::max(turn, std::fabs(std::remainder(std::atan2(l2[2], l2[1]) - h * 0.0174532925, 6.283185307)) * 57.3);
+            }
+        for (int i = 1; i < 32; ++i) { const float v = i / 32.f; float o[3]; b.apply(&v, &v, &v, nullptr, o, 1); grey = std::max(grey, (double) std::max({std::fabs(o[0] - o[1]), std::fabs(o[2] - o[1])})); }
+        check(grow / n > 1.08 && grow / n < 1.40, "el color acompaña al contraste", "×%.2f en tonos medios", grow / n);
+        check(turn < 2.5, "el tono no vira", "%.1f° como mucho", turn);
+        check(grey < 0.004, "un gris sigue siendo gris", "%.4f de diferencia entre canales", grey);
+        double worst = 0;
+        for (float y = 0.002f; y < 3.f; y *= 1.3f) { const float t = Film::at(y); if (t < 0.99f) worst = std::max(worst, (double) std::fabs(Film::back(t) / y - 1)); }
+        check(worst < 0.01, "la curva y su inversa", "%.4f", worst);
+    }
+
+    {   // ---- exposure of its own: a scene that the camera left dark comes out as a photo, and a night stays a night
+        auto shown = [&](float level, float light) {
+            Scene d = sc; d.level = level;
+            auto b = burstOf(d, kHand, 6);
+            Params p; p.light = light;
             const Img o = dev(*b, s0, p);
-            double c = 0;
-            for (size_t i = 0; i < o.px.size(); i += 3) c += std::max({o.px[i], o.px[i + 1], o.px[i + 2]}) - std::min({o.px[i], o.px[i + 1], o.px[i + 2]});
-            return c / (double) (o.px.size() / 3);
+            double l = 0; for (uint8_t v : o.px) l += v; return l / (double) o.px.size() / 255.0;
         };
-        const double n = chroma(kNeutral), nat = chroma(kNatural), viv = chroma(kVivid), pro = chroma(kPro), aut = chroma(kAuto);
-        check(std::fabs(nat / n - 1) < 0.16 && std::fabs(pro / n - 1) < 0.10 && viv > nat * 1.08, "identidad de los perfiles", "color frente a la escena: Pro ×%.2f, Natural ×%.2f, Vivid ×%.2f", pro / n, nat / n, viv / n);
-        check(aut >= nat * 0.99 && aut <= viv * 1.01, "Auto queda entre Natural y Vivid", "×%.2f", aut / n);
+        const double day = shown(0.25f, 12), dark = shown(0.25f, -2), sunk = shown(0.06f, 12);
+        check(day > 0.38 && day < 0.58, "de día, brillo de fotografía", "%.2f de la pantalla", day);
+        check(dark < day - 0.05 && dark > 0.24, "la noche se ve, y sigue siendo noche", "%.2f de la pantalla", dark);
+        check(sunk > 0.30, "lo que la cámara dejó oscuro se levanta", "%.2f de la pantalla", sunk);
     }
 
     {   // ---- brightness follows the viewfinder
@@ -733,7 +758,8 @@ int main() {
         for (const float key : {0.05f, 0.08f, 0.16f, 0.24f}) {
             auto b = burstOf(dim, kHand, 6);
             Params p;
-            p.previewKey = key; p.hdr = 0.6f;
+            p.previewKey = key; p.hdr = 0.6f; p.wide = true;
+            p.keyTarget = 0;   // only the viewfinder
             const Img o = dev(*b, s0, p);
             double l = 0, ws = 0;
             for (int y = 0; y < o.h; ++y)

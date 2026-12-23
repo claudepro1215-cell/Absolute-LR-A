@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
     const float k = (float) q.scale / p[0];
     q.cropW = (int) (p[2] * k); q.cropH = (int) (p[3] * k); q.mirror = p[4] > 0.5f; q.exposureGain = p[5]; q.keyTarget = p[6];
     q.previewKey = opt("preview", p[7]); q.evComp = p[8]; q.hdr = opt("hdr", p[9]); q.denoise = opt("denoise", p[10]); q.sharpen = opt("sharpen", p[11]);
-    q.clarity = p[12]; q.ghost = p[13]; q.look = (int) opt("look", p[14]); q.saturation = p[15]; q.contrast = p[16]; q.temperature = p[17]; q.tint = p[18];
+    q.clarity = p[12]; q.ghost = p[13]; q.look = p[14] == 4 ? 4 : 0; q.saturation = p[15]; q.contrast = p[16]; q.temperature = p[17]; q.tint = p[18];
     q.regions = opt("regions", p[19]) > 0.5f; q.jpegQuality = (int) p[20]; q.chroma444 = p[21] > 0.5f; q.ultraHdr = p[22] > 0.5f; if (p.size() > 24) q.faceLight = p[24];
     std::vector<int> faces;
     for (float f : numbers(field(j, "faces"))) faces.push_back((int) f);

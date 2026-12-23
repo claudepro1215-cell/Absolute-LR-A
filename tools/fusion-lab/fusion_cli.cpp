@@ -55,9 +55,10 @@ int main(int argc, char** argv) {
         }
     if (opt("evidence", 0) > 0) { const auto t0 = lrf::nowMs(); const float e = lrf::superEvidence(*l.burst, l.sensor); std::printf("evidencia %.3f ms %d\n", e, (int) (lrf::nowMs() - t0)); return 0; }
     lrf::Params p;
-    p.scale = (int) opt("scale", 1); p.look = (int) opt("look", lrf::kNeutral); p.hdr = opt("hdr", 0.6f);
+    p.scale = (int) opt("scale", 1); p.look = (int) opt("look", lrf::kNeutral); p.wide = opt("wide", p.look == lrf::kNeutral) != 0; p.light = opt("light", 99);
+    p.saturation = opt("sat", 0); p.contrast = opt("contrast", 0); p.hdr = opt("hdr", 0.6f);
     p.denoise = opt("denoise", 1); p.sharpen = opt("sharpen", 1); p.rotation = (int) opt("rot", 0);
-    p.cropW = (int) opt("cropw", 0); p.cropH = (int) opt("croph", 0); p.previewKey = opt("preview", 0); p.keyTarget = opt("key", 0);
+    p.cropW = (int) opt("cropw", 0); p.cropH = (int) opt("croph", 0); p.previewKey = opt("preview", 0); p.keyTarget = opt("key", p.look == lrf::kNeutral ? 0.f : 0.18f);
     p.exposureGain = opt("gain", 1.f / l.bright); p.regions = opt("regions", 1) != 0; p.jpegQuality = (int) opt("quality", 96);
     p.chroma444 = opt("c444", 1) != 0; p.ultraHdr = opt("hdrjpg", 1) != 0; p.threads = (int) opt("threads", 0); p.evComp = opt("ev", 0);
     p.faceLight = opt("facelight", 0); p.clarity = opt("clarity", 0);

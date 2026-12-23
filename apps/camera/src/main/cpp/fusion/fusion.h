@@ -73,10 +73,8 @@ struct SensorMeta {
     std::vector<float> lsc;                  // lscW·lscH·4 gains, interleaved R, Ge, Go, B, over the full array
 };
 
-enum Look : int { kNatural = 0, kVivid = 1, kDynamic = 2, kCustom = 3, kNeutral = 4 /* fidelity tests */,
-                  kAuto = 5 /* between Natural and Vivid, by what is in the scene (Params::lookMix) */,
-                  kPro = 6 /* the least intervention: soft curve, no local contrast, no rules by area */,
-                  kReal = 7 /* what was there: colour as measured, the light of the scene, no accent of any kind */ };
+/** kPhoto: the rendering of LR (see Film in colorspace.h). kNeutral: the scene as it is, for the tests of fidelity. */
+enum Look : int { kPhoto = 0, kNeutral = 4 };
 
 struct Params {
     int scale = 1;              // 1, or 2 = multi-frame super-resolution
@@ -88,7 +86,8 @@ struct Params {
     float keyTarget = 0.18f;    // fallback target for the scene key (log-average); 0 = no automatic exposure
     float previewKey = 0.f;     // log-average luminance measured on the viewfinder (0 = unknown): the photo matches it
     float evComp = 0.f;
-    float hdr = 0.6f;           // 0..1 local tone mapping strength
+    float hdr = 0.6f;           // 0..1 how much deep shadows may be opened where the scene does not fit
+    float light = 99.f;         // light of the scene, EV at ISO 100 (99 = unknown, taken for daylight): the night stays night, but not black
     float faceLight = 0.f;      // stops at most that a face darker than it should is lifted, only there (selfies against the light)
     // detail
     float denoise = 1.f;        // multiplier of the noise-model strength
@@ -96,14 +95,14 @@ struct Params {
     float clarity = 0.f;        // extra local contrast on top of the look
     float ghost = 1.f;          // >1 rejects moving areas more strictly
     // look
-    int look = kVivid;
-    float saturation = 0, contrast = 0, temperature = 0, tint = 0;  // Custom only, −1..1
-    float lookMix = 0;          // kAuto only, filled in by the engine: 0 = Natural … 1 = Vivid
+    int look = kPhoto;
+    float saturation = 0, contrast = 0, temperature = 0, tint = 0;  // by hand, −1..1
     bool regions = true;        // sky / foliage / skin aware processing
     // output
     int jpegQuality = 96;
     bool chroma444 = true;
     bool ultraHdr = true;       // append a gain map
+    bool wide = false;          // write Display P3. Off: sRGB, which looks the same in apps that ignore colour profiles (chats, webs)
     int threads = 0;            // 0 = all cores
     int tile = 256;             // raw pixels per tile side (the picture must not depend on it: see fusion_test)
 };
@@ -120,7 +119,6 @@ struct Stats {
     float black = 0;            // correction of the declared black level, raw units (the largest of the four)
     float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
     float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
-    int look = kVivid;          // the look really used (resolves kAuto)
     bool neural = false;        // the learned denoiser processed the picture
     float hdrBoostStops = 0;
     float faceStops = 0;        // light added to the faces
@@ -311,7 +309,7 @@ inline void burntToWhite(float burnt, float* r, float* g, float* b) {
 }
 Regions findRegions(const Guide& g, const Rgb& low, const FrameMeta& ref, int rotation, const int* faces, int faceCount, Stats* st);
 
-/** Colour rendering baked into a 3-D table: tone-mapped linear P3 → display-encoded P3. */
+/** Colour rendering baked into a 3-D table: tone-mapped linear P3 → display-encoded sRGB (or P3, see Params::wide). */
 class LookLut {
 public:
     explicit LookLut(const Params& p);

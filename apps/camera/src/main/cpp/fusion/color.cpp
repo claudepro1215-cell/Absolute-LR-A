@@ -1,8 +1,13 @@
-// Colour looks, baked into a 3-D table so that an elaborate rendering costs the same as a simple one.
+// Colour, baked into a 3-D table so that an elaborate rendering costs the same as a simple one.
 //
-// The table is indexed by display-encoded Display P3 (after tone mapping) and returns the finished
-// display-encoded colour. Looks work in Oklab, which keeps hue stable while saturation changes. Colours that
-// do not fit the display are brought in by reducing chroma at constant hue and lightness.
+// The tone curve changes the contrast of the light. If the colour does not follow, it stays behind and the picture looks washed out,
+// which is what this engine did until 1.3. In film, and in every camera, the curve acts on each colour by itself, and contrast and
+// colour grow together; the price is that hues turn (skies to cyan, skins to yellow). Here the amount of colour is the one that the
+// curve gives channel by channel, and the hue is the one that was measured. Checked against twenty real cameras: 1.37 predicted and
+// 1.40 found in the shadows, 1.19 and 1.21 in the middle, 0.96 and 0.98 in the lights.
+//
+// The table is indexed by display-encoded Display P3 (after tone mapping) and returns the finished colour, in sRGB or P3. What does
+// not fit is brought in by reducing colour at constant hue.
 #include "colorspace.h"
 #include "fusion.h"
 
@@ -13,52 +18,13 @@ namespace lrf {
 
 namespace {
 
-struct LookDef {
-    float sat, vib, contrast, black, skinCap;
-    float hue[6];       // extra chroma for red, orange, yellow, green, cyan, blue
-    float greenShift;   // degrees: foliage away from neon yellow-green
-    float warm;         // small warm shift of highlights
-};
-
-// Natural is not a weaker Vivid. It starts from the measured colour and leaves it alone: no hue is pushed, all colours keep their
-// proportions, and the only curve is the one a print needs. Vivid starts from what one remembers of a scene: deeper blues and
-// greens, more contrast, with skin and lights held back.
-constexpr LookDef kNaturalDef = {0.02f, 0.05f, 0.13f, 0.004f, 0.03f, {0.f, 0.f, 0.f, 0.f, 0.f, 0.f}, 0.f, 0.f};
-constexpr LookDef kVividDef = {0.13f, 0.36f, 0.24f, 0.010f, 0.07f, {0.07f, 0.03f, 0.03f, 0.07f, 0.07f, 0.14f}, 4.f, 0.f};
-
-LookDef mixOf(const LookDef& a, const LookDef& b, float t) {
-    LookDef o = a;
-    auto m = [t](float x, float y) { return x + (y - x) * t; };
-    o.sat = m(a.sat, b.sat); o.vib = m(a.vib, b.vib); o.contrast = m(a.contrast, b.contrast); o.black = m(a.black, b.black); o.skinCap = m(a.skinCap, b.skinCap);
-    for (int i = 0; i < 6; ++i) o.hue[i] = m(a.hue[i], b.hue[i]);
-    o.greenShift = m(a.greenShift, b.greenShift); o.warm = m(a.warm, b.warm);
-    return o;
-}
-
-LookDef lookDef(const Params& p) {
-    switch (p.look) {
-        case kNatural: return kNaturalDef;
-        case kAuto: return mixOf(kNaturalDef, kVividDef, clampf(p.lookMix, 0.f, 1.f));
-        // the eye adapts to the screen: a hint of curve is what makes a straight copy look like the scene and not like fog
-        case kReal: return {0.f, 0.f, 0.05f, 0.f, 0.f, {0.f, 0.f, 0.f, 0.f, 0.f, 0.f}, 0.f, 0.f};
-        case kPro: return {0.f, 0.f, 0.07f, 0.002f, 0.f, {0.f, 0.f, 0.f, 0.f, 0.f, 0.f}, 0.f, 0.f};
-        case kDynamic: return {0.08f, 0.26f, 0.34f, 0.014f, 0.06f, {0.05f, 0.02f, 0.02f, 0.05f, 0.05f, 0.10f}, 4.f, 0.f};
-        case kCustom:
-            return {0.45f * p.saturation, 0.10f + 0.25f * std::max(p.saturation, 0.f), clampf(0.14f + 0.28f * p.contrast, -0.3f, 0.45f), 0.006f, 0.08f, {0, 0, 0, 0, 0, 0}, 0.f, 0.f};
-        case kNeutral: return {0, 0, 0, 0, 0, {0, 0, 0, 0, 0, 0}, 0.f, 0.f};
-        case kVivid:
-        default: return kVividDef;
-    }
-}
-
 constexpr float kTop = 1.15f;  // the table covers encoded values slightly above white
 
 }  // namespace
 
 LookLut::LookLut(const Params& p) : t_((size_t) N * N * N * 3) {
-    const LookDef d = lookDef(p);
     const Oklab& ok = oklab();
-    static const float kHue[6] = {25, 55, 100, 140, 200, 262};
+    const bool photo = p.look != kNeutral;
     Pool::get().ranges(N, 1, [&](int a0, int a1) {
         for (int ri = a0; ri < a1; ++ri)
             for (int gi = 0; gi < N; ++gi)
@@ -67,43 +33,53 @@ LookLut::LookLut(const Params& p) : t_((size_t) N * N * N * 3) {
                     float lab[3];
                     ok.from(rgb, lab);
                     float L = lab[0], A = lab[1], B = lab[2];
-                    float C = std::sqrt(A * A + B * B);
-                    if (p.look != kNeutral) {
-                        const float l = clampf(L, 0.f, 1.f);
-                        // black point, then a soft S around the middle; very bright input rolls off instead of clipping
-                        float x = std::max(0.f, (l - d.black) / (1.f - d.black));
-                        x = clampf(x + 2.f * d.contrast * (x - x * x) * (2.f * x - 1.f) * (1.f - 0.35f * smoothstep(0.7f, 1.f, x)), 0.f, 1.f);
-                        float gain = 1.f + d.sat + d.vib * std::pow(1.f - std::min(C / 0.22f, 1.f), 1.5f);
-                        for (int k = 0; k < 6; ++k) gain += d.hue[k] * hueLobe(A, B, C, kHue[k], 6);
-                        const float skin = hueLobe(A, B, C, 55.f, 10) * (1.f - smoothstep(0.10f, 0.18f, C));
-                        gain = gain * (1.f - skin) + std::min(gain, 1.f + d.skinCap) * skin;
-                        // no colour boost where noise lives, and none towards white (no neon highlights)
-                        gain = 1.f + (gain - 1.f) * smoothstep(0.04f, 0.22f, l) * (1.f - 0.7f * smoothstep(0.80f, 1.0f, l));
-                        // already strong colours get less: detail inside flowers and signs survives
-                        gain = 1.f + (gain - 1.f) * (1.f - 0.75f * smoothstep(0.16f, 0.30f, C));
-                        const float sh = d.greenShift * hueLobe(A, B, C, 122.f, 6) * 0.01745329f;
-                        const float cs = std::cos(sh), sn = std::sin(sh);
-                        const float a2 = (A * cs - B * sn) * gain, b2 = (A * sn + B * cs) * gain;
-                        A = a2; B = b2; L = x;
+                    if (photo) {
+                        const float C = std::sqrt(A * A + B * B), y = toneNorm(rgb[0], rgb[1], rgb[2]);
+                        float gain = 1.f;
+                        if (C > 1e-4f && y > 1e-5f) {
+                            // the light that made this colour, and what the curve gives of it channel by channel
+                            const float k = Film::back(std::min(y, 0.995f)) / y;
+                            float each[3], q[3];
+                            for (int c = 0; c < 3; ++c) each[c] = Film::at(rgb[c] * k);
+                            ok.from(each, q);
+                            gain = std::sqrt(q[1] * q[1] + q[2] * q[2]) / C;
+                            // in the lights the curve bleaches: only half of it, a sunset is worth its colour
+                            if (gain < 1.f) gain = 0.5f + 0.5f * gain;
+                            // where noise lives colour is not raised, and a colour that is already strong has no room left
+                            const float l = clampf(L, 0.f, 1.f);
+                            gain = 1.f + (gain - 1.f) * (gain > 1.f ? smoothstep(0.05f, 0.22f, l) * (1.f - 0.6f * smoothstep(0.16f, 0.30f, C)) : 1.f);
+                            // skin forgives less than anything else
+                            const float skin = hueLobe(A, B, C, 55.f, 10) * smoothstep(0.02f, 0.05f, C) * (1.f - smoothstep(0.10f, 0.18f, C)) * smoothstep(0.45f, 0.6f, l);
+                            gain = gain + (std::min(gain, 1.10f) - gain) * skin;
+                        }
+                        gain *= 1.f + 0.5f * p.saturation;
+                        A *= gain; B *= gain;
+                        if (p.contrast != 0.f) { const float x = clampf(L, 0.f, 1.f); L = clampf(x + 0.6f * p.contrast * (x - x * x) * (2.f * x - 1.f), 0.f, 1.f); }
                     }
                     lab[0] = L; lab[1] = A; lab[2] = B;
-                    ok.to(lab, rgb);
+                    auto out = [&](const float* q, float* o) {
+                        float v[3];
+                        ok.to(q, v);
+                        if (p.wide) { for (int c = 0; c < 3; ++c) o[c] = v[c]; return; }
+                        for (int c = 0; c < 3; ++c) o[c] = kP3ToSrgb[c * 3] * v[0] + kP3ToSrgb[c * 3 + 1] * v[1] + kP3ToSrgb[c * 3 + 2] * v[2];
+                    };
+                    out(lab, rgb);
                     const float tol = 5e-4f;
                     auto fits = [&](const float* c) { return c[0] >= -tol && c[1] >= -tol && c[2] >= -tol && c[0] <= 1 + tol && c[1] <= 1 + tol && c[2] <= 1 + tol; };
                     if (!fits(rgb)) {
                         // bring it in along a line towards mid lightness: a bright red gives up some lightness
                         // instead of losing all its colour. Near-neutral highlights keep their lightness.
-                        const float C2 = std::sqrt(A * A + B * B), pull = p.look == kNeutral ? 0.f : 0.75f * smoothstep(0.04f, 0.20f, C2);
+                        const float C2 = std::sqrt(A * A + B * B), pull = photo ? 0.75f * smoothstep(0.04f, 0.20f, C2) : 0.f;
                         const float Lc = std::min(L, 0.9999f), L0 = Lc + (0.60f - Lc) * pull;
                         float lo = 0, hi = 1;
                         for (int it = 0; it < 12; ++it) {
                             const float m = 0.5f * (lo + hi);
                             const float q[3] = {L0 + (Lc - L0) * m, A * m, B * m};
-                            ok.to(q, rgb);
+                            out(q, rgb);
                             if (fits(rgb)) lo = m; else hi = m;
                         }
                         const float q[3] = {L0 + (Lc - L0) * lo, A * lo, B * lo};
-                        ok.to(q, rgb);
+                        out(q, rgb);
                     }
                     float* o = &t_[((size_t) (ri * N + gi) * N + bi) * 3];
                     for (int c = 0; c < 3; ++c) o[c] = encodeSrgb(clampf(rgb[c], 0.f, 1.f));

@@ -96,13 +96,14 @@ Plane up(const Plane& s, int w, int h) {
 inline float display(float v) { return std::pow(clampf(v, 0.f, 1.f), 1.f / 2.2f); }
 
 /** Exposure fusion (Mertens) of virtual exposures of one linear luminance plane; display-encoded result. */
-Plane fuse(const Plane& Y, float gain, const std::vector<float>& stops) {
+Plane fuse(const Plane& Y, float gain, const std::vector<float>& stops, bool photo) {
     const size_t n = (size_t) Y.w * Y.h, K = stops.size();
     std::vector<Plane> E(K, Plane(Y.w, Y.h)), W(K, Plane(Y.w, Y.h));
     for (size_t k = 0; k < K; ++k) {
-        const float g = gain * std::exp2(stops[k]), pref = stops[k] == 0.f ? 1.25f : 1.f;
+        // the exposure of the scene is the photo; the others only lend what it cannot show, or all the contrast would go
+        const float g = gain * std::exp2(stops[k]), pref = stops[k] == 0.f ? (photo ? 3.f : 1.25f) : 1.f;
         for (size_t i = 0; i < n; ++i) {
-            const float e = display(Y.d[i] * g), q = (e - 0.5f) / 0.2f;
+            const float e = photo ? encodeSrgb(Film::at(Y.d[i] * g)) : display(Y.d[i] * g), q = (e - 0.5f) / 0.2f;
             E[k].d[i] = e;
             W[k].d[i] = pref * std::exp(-0.5f * q * q) + 1e-4f;
         }
@@ -261,7 +262,7 @@ Regions findRegions(const Guide& g, const Rgb& low, const FrameMeta& ref, int ro
 }
 
 /** Brightness (centre-weighted log-average luminance) of the finished picture, looked up on the small scene. */
-float renderedKey(const Rgb& low, const Plane& burnt, const ToneMap& t, const LookLut& lut, const Plane& mw) {
+float renderedKey(const Rgb& low, const Plane& burnt, const ToneMap& t, const LookLut& lut, const Plane& mw, const float* lum) {
     const int w = low.g.w, h = low.g.h;
     std::vector<double> num((size_t) h, 0.0), den((size_t) h, 0.0);
     Pool::get().ranges(h, 8, [&](int y0, int y1) {
@@ -276,7 +277,7 @@ float renderedKey(const Rgb& low, const Plane& burnt, const ToneMap& t, const Lo
             lut.apply(r.data(), g.data(), b.data(), nullptr, o.data(), w);
             for (int x = 0; x < w; ++x) {
                 const float* c = &o[(size_t) x * 3];
-                const float l = kP3Lum[0] * decodeSrgb(c[0]) + kP3Lum[1] * decodeSrgb(c[1]) + kP3Lum[2] * decodeSrgb(c[2]);
+                const float l = lum[0] * decodeSrgb(c[0]) + lum[1] * decodeSrgb(c[1]) + lum[2] * decodeSrgb(c[2]);
                 num[(size_t) y] += mw.row(y)[x] * std::log(std::max(l, 1e-4f)); den[(size_t) y] += mw.row(y)[x];
             }
         }
@@ -293,7 +294,9 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
     for (size_t i = 0; i < n; ++i) { Y.d[i] = toneNorm(low.r.d[i], low.g.d[i], low.b.d[i]); I.d[i] = fastLog2(Y.d[i] + kEps); }
     const Plane mw = meterWeights(w, h, faces, nf);
     std::vector<float> v(Y.d.begin(), Y.d.begin() + (long) n);
-    const float lo = percentile(v, 0.04f), p97 = percentile(v, 0.97f), hi = percentile(v, 0.997f);
+    const bool photo = p.look != kNeutral;
+    const float* lum = p.wide ? kP3Lum : kSrgbLum;
+    const float lo = percentile(v, 0.04f), p15 = percentile(v, 0.15f), p97 = percentile(v, 0.97f), hi = percentile(v, 0.997f);
     double ls = 0, ws = 0, clip = 0;
     for (size_t i = 0; i < n; ++i) { ls += mw.d[i] * std::log(std::max(Y.d[i] * p.exposureGain, 1e-4f)); ws += mw.d[i]; clip += Y.d[i] * p.exposureGain >= 1.f; }
     const float key = (float) std::exp(ls / ws);
@@ -306,8 +309,10 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
     const float room = clampf(1.25f - 1.6f * sigLo, 0.25f, 1.f);
 
     auto stopsFor = [&](float gain) {
-        const float upS = clampf(std::log2(std::max(hi * gain, 1e-5f) / 0.88f), 0.f, 4.f);
-        const float dnS = clampf(std::log2(0.055f / std::max(lo * gain, 1e-6f)), 0.f, 3.2f) * clampf(p.hdr, 0.f, 1.f) * room;
+        const float upS = clampf(std::log2(std::max(hi * gain, 1e-5f) / (photo ? Film::white : 0.88f)), 0.f, 4.f);
+        // Shadows are part of a photograph: only what would be lost in black is opened, and only if there is a good piece of it
+        const float dnS = photo ? clampf(std::log2(0.030f / std::max(p15 * gain, 1e-6f)), 0.f, 2.6f) * clampf(p.hdr, 0.f, 1.f) * room
+                                : clampf(std::log2(0.055f / std::max(lo * gain, 1e-6f)), 0.f, 3.2f) * clampf(p.hdr, 0.f, 1.f) * room;
         std::vector<float> s{0.f};
         if (upS > 0.08f) { const int k = std::max(1, (int) std::ceil(upS / 1.6f)); for (int i = 1; i <= k; ++i) s.push_back(-upS * i / k); }
         if (dnS > 0.08f) { const int k = std::max(1, (int) std::ceil(dnS / 1.6f)); for (int i = 1; i <= k; ++i) s.push_back(dnS * i / k); }
@@ -315,36 +320,59 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
     };
     auto solve = [&](float gain) {
         const std::vector<float> stops = stopsFor(gain);
-        const Plane F = fuse(Y, gain, stops);
+        const Plane F = fuse(Y, gain, stops, photo);
         ToneMap t;
         t.gain = gain;
         Plane G(w, h);
         // blacks: the ratio is meaningless where the scene has no light; keep the gain of the darkest readable level
         const float gmax = fastLog2(gain) + *std::max_element(stops.begin(), stops.end()) + 0.4f;
-        for (size_t i = 0; i < n; ++i) G.d[i] = std::min(fastLog2(std::pow(std::max(F.d[i], 0.004f), 2.2f)) - fastLog2(std::max(Y.d[i], 1e-6f)), gmax);
+        for (size_t i = 0; i < n; ++i) G.d[i] = std::min(fastLog2(photo ? std::max(decodeSrgb(F.d[i]), 1e-5f) : std::pow(std::max(F.d[i], 0.004f), 2.2f)) - fastLog2(std::max(Y.d[i], 1e-6f)), gmax);
         guidedCoeffs(I, G, 3, 0.06f, &t.a, &t.b);
         return t;
     };
 
     float gain = p.exposureGain;
     ToneMap t;
+    // What this scene asks for by itself: the brightness that the photos of real cameras have (0.47 of the screen, centre-weighted, by
+    // the same twenty), less as the light falls, because a night has to look like a night, but one that can be seen.
+    float own = gain;
+    if (photo && p.keyTarget > 0.f) {
+        const float want = 0.47f - 0.15f * smoothstep(7.f, -2.f, p.light);
+        auto shown = [&](float g) { double a = 0, b = 0; for (size_t i = 0; i < n; ++i) { a += mw.d[i] * encodeSrgb(Film::at(Y.d[i] * g)); b += mw.d[i]; } return (float) (a / b); };
+        float a = p.exposureGain * 0.5f, b = p.exposureGain * 8.f;
+        for (int it = 0; it < 12; ++it) { const float m = std::sqrt(a * b); (shown(m) < want ? a : b) = m; }
+        own = std::sqrt(a * b);
+        // a black cat is not a grey one: beyond two stops from what the camera measured, only part of the way
+        const float far = std::log2(own / p.exposureGain), most = 2.f;
+        if (far > most) own = p.exposureGain * std::exp2(most + 0.4f * (far - most));
+        // and never at the price of burning what is lit: past white there is only what the local step can bring back
+        own = std::min(own, std::max(p.exposureGain, 4.f * Film::white / std::max(p97, 1e-5f)));
+    }
     if (p.previewKey > 0.f) {
         // Match the viewfinder: find the exposure whose finished picture (tone and look included) is as bright as
         // what was on screen when the shutter was pressed.
-        const float target = clampf(p.previewKey, 0.004f, 0.85f), lim0 = p.exposureGain * 0.35f, lim1 = p.exposureGain * 4.f;
-        float power = 1.25f;
-        for (int it = 0; it < 6; ++it) {
+        const float target = clampf(p.previewKey, 0.004f, 0.85f), lim0 = p.exposureGain * 0.35f, lim1 = p.exposureGain * 6.f;
+        float power = 1.f;
+        for (int it = 0; it < 7; ++it) {
             t = solve(gain);
-            const float k = renderedKey(low, burnt, t, lut, mw), f = target / std::max(k, 1e-5f);
+            const float k = renderedKey(low, burnt, t, lut, mw, lum), f = target / std::max(k, 1e-5f);
             if (std::fabs(f - 1.f) < 0.03f) break;
             const float next = clampf(gain * clampf(std::pow(f, power), 0.4f, 2.5f), lim0, lim1);
             if (next == gain) break;
-            if (it > 0) power = 1.f;
             gain = next;
+        }
+        if (photo && p.keyTarget > 0.f) {
+            // By day the viewfinder is what was wanted. In the dark it is a poor guide: it lives on 1/30 s frames, and the photo has
+            // gathered many times that light. It then only says that nothing should come out darker than it was seen.
+            const float trust = 0.35f + 0.40f * smoothstep(3.f, 9.f, p.light);
+            const float mixed = std::exp2(trust * std::log2(gain) + (1.f - trust) * std::log2(own));
+            gain = std::max(mixed, gain * 0.87f);
         }
         gain *= std::exp2(p.evComp);
     } else {
-        if (p.keyTarget > 0.f) {
+        if (photo && p.keyTarget > 0.f) {
+            gain = own;
+        } else if (p.keyTarget > 0.f) {
             // No viewfinder reading: bring the key towards the target, but never push a dark scene to grey.
             float a = clampf(p.keyTarget / std::max(key, 1e-4f), 0.7f, 2.5f);
             if (a > 1.f) a = std::max(1.f, std::min(a, 0.9f / std::max(p97 * p.exposureGain, 1e-4f)));
@@ -357,11 +385,11 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
     guidedCoeffs(I, I, 6, 0.35f, &ba, &bb);
     t.base = Plane(w, h);
     for (size_t i = 0; i < n; ++i) t.base.d[i] = ba.d[i] * I.d[i] + bb.d[i];
-    t.hdrStops = clampf(std::log2(std::max(hi * gain, 1e-5f)), 0.f, 2.3f);
+    t.hdrStops = clampf(std::log2(std::max(hi * gain / (photo ? 1.25f : 1.f), 1e-5f)), 0.f, 2.3f);
     if (st) {
         st->aeGain = gain / p.exposureGain;
         st->sceneKey = key;
-        st->finalKey = renderedKey(low, burnt, t, lut, mw);
+        st->finalKey = renderedKey(low, burnt, t, lut, mw, lum);
         st->clippedPct = (float) (100.0 * clip / (double) n);
         st->highlightStops = std::log2(std::max(g.maxLevel, 1.f));
         st->hdrBoostStops = t.hdrStops;

@@ -28,10 +28,10 @@ inline void inv33(const float* m, float* o) {
 /** White-balanced camera RGB → linear Display P3 for this capture. */
 inline void cameraToP3(const SensorMeta& s, float* m) { mul33(kSrgbToP3, s.ccm, m); }
 
-/** The same, including the temperature / tint shifts of the Custom look. */
+/** The same, including the temperature / tint chosen by hand. */
 inline void renderMatrix(const SensorMeta& s, const Params& p, float* m) {
     cameraToP3(s, m);
-    if (p.look != kCustom) return;
+    if (p.temperature == 0.f && p.tint == 0.f) return;
     const float t = std::exp2(0.35f * p.temperature), q = std::exp2(-0.2f * p.tint);
     for (int i = 0; i < 3; ++i) { m[i * 3] *= t; m[i * 3 + 1] *= q; m[i * 3 + 2] /= t; }
 }
@@ -80,6 +80,21 @@ inline float hueLobe(float a, float b, float C, float deg, int n) {
     for (int i = 0; i < n; ++i) r *= c;
     return r;
 }
+
+/**
+ * From light to photograph. A screen in a room is hundreds of times dimmer than the scene, and the eye asks for more contrast and more
+ * colour to see the same: a straight copy looks grey. How much more is not a matter of taste that can be guessed: this curve was
+ * learnt from RAW files of twenty real cameras of seven makers and the JPEG that each camera made of the same shot. A single curve
+ * explains them all with an error of 1.5 % of the screen (tools/fusion-lab/learn_look.py, docs/PHOTON.md).
+ */
+struct Film {
+    static constexpr float n = 1.4937f, s = 0.33655f, c = 1.1059f;
+    static float at(float y) { const float u = std::pow(std::max(y, 0.f), n); return std::min(c * u / (u + s), 1.f); }
+    static float back(float t) { t = clampf(t, 0.f, 0.999f); return std::pow(s * t / (c - t), 1.f / n); }
+    static constexpr float white = 1.8f;   // light that already shows as white (98 %)
+};
+constexpr float kP3ToSrgb[9] = {1.2249402f, -0.2249402f, 0.f, -0.0420569f, 1.0420569f, 0.f, -0.0196376f, -0.0786361f, 1.0982736f};
+constexpr float kSrgbLum[3] = {0.2126390f, 0.7151687f, 0.0721923f};
 
 /** Fast log2 / exp2, relative error below 0.1 %; branch-free so loops vectorise. */
 inline float fastLog2(float x) {
