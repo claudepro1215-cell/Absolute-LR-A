@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrIcon
@@ -154,15 +155,16 @@ private fun Results(search: SearchModel, settings: LauncherSettings, repo: AppRe
             LrText("Ninguna app se llama así", style = Lr.type.body, color = Lr.colors.textSecondary, modifier = Modifier.padding(horizontal = m.start + 16.dp, vertical = LrSpacing.m))
         }
         if (settings.searchActions) item(key = "actions", contentType = "actions") {
+            val at = Actions(m.start + 16.dp, listIcon(settings))
             Column(Modifier.padding(vertical = LrSpacing.s)) {
-                QuickAction(LrIcons.Search, "Buscar “${search.query.trim()}” en la web") {
+                QuickAction(at, LrIcons.Search, "Buscar “${search.query.trim()}” en la web") {
                     safeStart(context, Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, search.query.trim()))
                 }
-                QuickAction(LrIcons.Grid, "Buscar en Play Store") {
+                QuickAction(at, LrIcons.Grid, "Buscar en Play Store") {
                     safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(search.query.trim()))))
                 }
                 if (search.query.trim().all { it.isDigit() || it in "+ -()" } && search.query.count { it.isDigit() } >= 3) {
-                    QuickAction(LrIcons.Pulse, "Llamar a ${search.query.trim()}") {
+                    QuickAction(at, LrIcons.Pulse, "Llamar a ${search.query.trim()}") {
                         safeStart(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(search.query.trim()))))
                     }
                 }
@@ -185,14 +187,17 @@ private fun ShortcutRow(s: ShortcutInfo, actions: BoxActions) {
     }
 }
 
+/** The column of the app icons, for what goes below them. */
+private class Actions(val start: Dp, val icon: Dp)
+
 @Composable
-private fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun QuickAction(at: Actions, icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().lrPressable(role = Role.Button, onClick = onClick).padding(horizontal = LrSpacing.xl, vertical = 13.dp),
+        Modifier.fillMaxWidth().lrPressable(role = Role.Button, onClick = onClick).padding(start = at.start, end = LrSpacing.l, top = 13.dp, bottom = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LrIcon(icon, tint = Lr.colors.accent, size = 20.dp)
-        Spacer(Modifier.width(LrSpacing.l))
+        Box(Modifier.width(at.icon), contentAlignment = Alignment.Center) { LrIcon(icon, tint = Lr.colors.accent, size = 20.dp) }
+        Spacer(Modifier.width(RowGap))
         LrText(label, style = Lr.type.body, maxLines = 1)
     }
 }

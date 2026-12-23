@@ -16,6 +16,7 @@ import dev.absolutelr.launcher.data.AppOrder
 import dev.absolutelr.launcher.data.AppRepository
 import dev.absolutelr.launcher.data.AppSearch
 import dev.absolutelr.launcher.data.AppSort
+import dev.absolutelr.launcher.data.Backdrop
 import dev.absolutelr.launcher.data.Category
 import dev.absolutelr.launcher.data.DrawerIndex
 import dev.absolutelr.launcher.data.DrawerModel
@@ -31,11 +32,13 @@ import dev.absolutelr.launcher.data.Organization
 import dev.absolutelr.launcher.data.Section
 import dev.absolutelr.launcher.data.SettingsSnapshot
 import dev.absolutelr.launcher.data.SettingsStore
+import dev.absolutelr.launcher.data.StartGuard
 import dev.absolutelr.launcher.data.Usage
 import dev.absolutelr.launcher.data.organizationStore
 import dev.absolutelr.launcher.data.usageStore
 import dev.absolutelr.launcher.data.widgetStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -234,7 +237,15 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     private val _events = MutableSharedFlow<LauncherEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<LauncherEvent> = _events.asSharedFlow()
 
+    private val guard = StartGuard(app)
+
     init {
+        if (guard.begin() && settings.value.backdrop == Backdrop.HOLE) {
+            settingsStore.snapshot("Antes del arranque seguro")
+            settingsStore.update { it.copy(backdrop = Backdrop.BLACK) }
+            Toast.makeText(app, "El Launcher se cerró dos veces al arrancar. Apagué el agujero negro; podés volver a activarlo en Personalizar › Fondo", Toast.LENGTH_LONG).show()
+        }
+        viewModelScope.launch { delay(6_000); guard.lasted() }
         viewModelScope.launch {
             repo.changes.collectLatest {
                 allApps.value = repo.loadApps()
@@ -401,6 +412,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onLeave() {
+        guard.lasted() // it got as far as being left on purpose
         _events.tryEmit(LauncherEvent.Reset)
     }
 

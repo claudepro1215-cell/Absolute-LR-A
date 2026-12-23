@@ -8,10 +8,11 @@ Todo corre como apps normales: **no hace falta root ni flashear nada** para prob
 | Módulo | Qué es | Estado |
 |---|---|---|
 | `apps/camera` | **LR Camera**: motor RAW propio (LR Fusion 2), Live Photos, video hasta lo que dé la cámara, galería y diagnóstico | 1.1, falta validar en el teléfono ([auditoría](docs/CAMERA-AUDIT.md)) |
-| `apps/launcher` | LR Launcher: inicio, cajón, widgets, personalización, accesos a Center y Gaming | 1.2 |
+| `apps/launcher` | LR Launcher: inicio y caja de apps, agujero negro vivo, abre LR Gaming y LR Center ([detalle](docs/LAUNCHER.md)) | 2.0, falta validar en el teléfono |
 | `apps/center` | LR Center: estado general, tendencias, térmico, batería, memoria | 0.2 |
 | `apps/cameraprobe` | LR Camera Probe: inventario de lo que publican las cámaras | 0.2; reemplazado por el explorador de LR Camera |
 | `core/designsystem` | LR Design System: tokens, tipografía, movimiento, componentes Compose | en uso |
+| `core/hole` | El agujero negro en tiempo real, con niveles de consumo | en uso en el Launcher |
 | `core/media` | JVM puro: Motion Photo, EXIF, historial dentro del JPEG | en uso, probado |
 | `core/sysinfo` | Métricas del sistema con su procedencia (medido / estimado / no disponible) | en uso |
 | `tools/fusion-lab` | Laboratorio del motor de fotos: simulador, pruebas, entrenamiento de LRNet | en cada CI |

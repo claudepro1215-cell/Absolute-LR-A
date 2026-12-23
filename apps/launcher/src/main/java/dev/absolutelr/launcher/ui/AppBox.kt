@@ -207,14 +207,15 @@ private fun strip(model: BoxModel, s: LauncherSettings): List<AppEntry> = if (s.
 // ---------------------------------------------------------------------------- head of every section
 
 @Composable
-private fun Head(title: String, detail: String, recents: List<AppEntry>, settings: LauncherSettings, repo: AppRepository, actions: BoxActions, height: Dp, action: Pair<String, () -> Unit>? = null) {
-    val m = marginsFor(settings)
+private fun Head(title: String, detail: String, recents: List<AppEntry>, settings: LauncherSettings, repo: AppRepository, actions: BoxActions, height: Dp, action: Pair<String, () -> Unit>? = null, wide: Boolean = false) {
+    // in grids the margins belong to the grid itself
+    val m = if (wide) Margins(LrSpacing.m - 16.dp, 0.dp) else marginsFor(settings)
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxWidth().heightIn(min = height).padding(start = m.start + 16.dp, end = m.end, top = top + 24.dp, bottom = 10.dp), verticalArrangement = Arrangement.Bottom) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 LrText(title, style = Lr.type.numericLarge, maxLines = 1, modifier = Modifier.semantics { heading() })
-                LrText(detail, style = Lr.type.label, color = Lr.colors.textTertiary, maxLines = 1)
+                if (detail.isNotEmpty()) LrText(detail, style = Lr.type.label, color = Lr.colors.textTertiary, maxLines = 1)
             }
             if (action != null) LrText(
                 action.first, style = Lr.type.label, color = Lr.colors.accent,
@@ -295,7 +296,7 @@ private fun ShortList(
     val m = marginsFor(settings)
     val cascade = settings.cascade && !LocalMotion.current.reduced
     LazyColumn(state = list, modifier = Modifier.fillMaxSize().nestedScroll(drawer.nestedScroll), contentPadding = PaddingValues(bottom = tail)) {
-        item(key = "head", contentType = "head") { Head(title, if (apps.size == 1) "1 app" else "${apps.size} apps", emptyList(), settings, repo, actions, head, action.takeIf { apps.isNotEmpty() }) }
+        item(key = "head", contentType = "head") { Head(title, when (apps.size) { 0 -> ""; 1 -> "1 app"; else -> "${apps.size} apps" }, emptyList(), settings, repo, actions, head, action.takeIf { apps.isNotEmpty() }) }
         if (apps.isEmpty()) item(key = "empty") {
             LrText(empty, style = Lr.type.body, color = Lr.colors.textSecondary, modifier = Modifier.padding(start = m.start + 16.dp, end = m.end + 24.dp, top = 6.dp))
         }
@@ -326,7 +327,7 @@ private fun GridBody(
         contentPadding = PaddingValues(start = if (settings.hand == Hand.LEFT) m.start else LrSpacing.m, end = if (settings.hand == Hand.LEFT) LrSpacing.m else m.end, bottom = tail),
         verticalArrangement = Arrangement.spacedBy(spacingOf(settings)),
     ) {
-        item(key = "head", span = { GridItemSpan(maxLineSpan) }, contentType = "head") { Head("Aplicaciones", count(model, settings), strip(model, settings), settings, repo, actions, head) }
+        item(key = "head", span = { GridItemSpan(maxLineSpan) }, contentType = "head") { Head("Aplicaciones", count(model, settings), strip(model, settings), settings, repo, actions, head, wide = true) }
         items(
             grid.rows.size,
             key = { grid.rows[it].key },
@@ -357,7 +358,9 @@ private fun GroupsBody(
     val left = if (settings.hand == Hand.LEFT) m.start else LrSpacing.m
     val right = if (settings.hand == Hand.LEFT) LrSpacing.m else m.end
     LazyColumn(modifier = Modifier.fillMaxSize().nestedScroll(drawer.nestedScroll), contentPadding = PaddingValues(bottom = tail)) {
-        item(key = "head", contentType = "head") { Head("Aplicaciones", count(model, settings), strip(model, settings), settings, repo, actions, head) }
+        item(key = "head", contentType = "head") {
+            Box(Modifier.padding(start = left, end = right)) { Head("Aplicaciones", count(model, settings), strip(model, settings), settings, repo, actions, head, wide = true) }
+        }
         content.groups.forEach { g ->
             item(key = "g:${g.id}", contentType = "header") {
                 Row(
@@ -417,7 +420,7 @@ private val BoxTab.icon: ImageVector
 private fun BottomBar(state: BoxState, settings: LauncherSettings, labels: Boolean, modifier: Modifier) {
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val solid = LocalFeel.current.solid
-    val panel = Lr.colors.surface.copy(alpha = if (solid) 1f else 0.88f)
+    val panel = Lr.colors.surface.copy(alpha = if (solid) 1f else 0.97f)
     val right = settings.hand == Hand.RIGHT
     val beside = if (settings.showAlphabetRail) RailWidth + 6.dp else 16.dp
     val fade = Lr.colors.background

@@ -53,12 +53,12 @@ class HoleLink {
  */
 internal fun poseFor(frame: HoleFrame, peek: Boolean = false): Pose {
     val p = when (frame) {
-        HoleFrame.SIDE -> Pose(cx = 1f, cy = 0.525f, shadow = 0.200f, roll = 1.0f, elev = 0.13f, outer = 9.5f, gain = 0.58f, left = 0.40f, reach = 0.70f)
-        HoleFrame.CENTER -> Pose(cx = 0.66f, cy = 0.585f, shadow = 0.118f, roll = 0.80f, elev = 0.13f, outer = 12f, gain = 0.58f, left = 0.35f, reach = 0.62f)
+        HoleFrame.SIDE -> Pose(cx = 1f, cy = 0.525f, shadow = 0.200f, roll = 1.0f, elev = 0.13f, outer = 9.5f, gain = 0.58f, left = 0.40f, right = 0.22f, reach = 0.70f)
+        HoleFrame.CENTER -> Pose(cx = 0.66f, cy = 0.585f, shadow = 0.118f, roll = 0.80f, elev = 0.13f, outer = 12f, gain = 0.58f, left = 0.35f, right = 0.15f, reach = 0.62f)
         HoleFrame.HORIZON -> Pose(cx = 0.56f, cy = 0.93f, shadow = 0.175f, roll = -0.16f, elev = 0.09f, outer = 10.5f, gain = 0.58f, left = 0.20f, reach = 0.50f)
     }
     // while it is being adjusted, the whole of it in the part of the screen that the settings leave free
-    return if (peek) p.copy(cx = 0.5f, cy = 0.235f, shadow = 0.062f, left = 0f, roll = p.roll.coerceIn(-0.4f, 0.4f), gain = 0.72f) else p
+    return if (peek) p.copy(cx = 0.5f, cy = 0.235f, shadow = 0.062f, left = 0f, right = 0f, roll = p.roll.coerceIn(-0.4f, 0.4f), gain = 0.72f) else p
 }
 
 internal fun LauncherSettings.holeLook(calm: Boolean) = HoleLook(

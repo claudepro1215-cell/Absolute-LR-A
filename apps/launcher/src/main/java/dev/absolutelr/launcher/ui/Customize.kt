@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,6 +25,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -155,11 +159,12 @@ internal fun CustomizeScreen(
             if (tab != CustomizeTab.BACKDROP) LivePreview(tab.showsDrawer, settings, home, apps, letters, lrApps, box, repo)
         }
         // ---- tabs
-        Row(
-            Modifier.fillMaxWidth().background(Lr.colors.background).horizontalScroll(rememberScrollState()).padding(horizontal = LrSpacing.m, vertical = LrSpacing.s),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        LazyRow(
+            Modifier.fillMaxWidth().background(Lr.colors.background),
+            state = rememberLazyListState((first.ordinal - 1).coerceAtLeast(0)), // the open one is in sight from the start
+            contentPadding = PaddingValues(horizontal = LrSpacing.m, vertical = LrSpacing.s), horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            CustomizeTab.entries.forEach { t -> Chip(t.label, t == tab) { tab = t } }
+            items(CustomizeTab.entries) { t -> Chip(t.label, t == tab) { tab = t } }
         }
         // ---- settings
         Column(

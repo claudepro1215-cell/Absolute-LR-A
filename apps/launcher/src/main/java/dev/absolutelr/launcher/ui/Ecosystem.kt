@@ -120,7 +120,7 @@ private fun LrCard(slot: LrSlot, repo: AppRepository, onOpen: (LrSlot, Rect?) ->
         Column(Modifier.weight(1f)) {
             val name = Lr.type.body.copy(fontWeight = FontWeight.Medium)
             FitLine(slot.label, name.copy(color = if (note == null) Lr.colors.textPrimary else Lr.colors.textSecondary), slot.label, align = Alignment.CenterStart)
-            if (note != null) LrText(note, style = Lr.type.caption, color = Lr.colors.textTertiary, maxLines = 1)
+            if (note != null) LrText(note, style = Lr.type.caption, color = Lr.colors.warning, maxLines = 1)
         }
     }
 }
@@ -143,7 +143,7 @@ internal fun LrRows(slots: List<LrSlot>, repo: AppRepository, iconSize: Dp, show
             val name = @Composable {
                 Column(Modifier.weight(1f), horizontalAlignment = if (list.iconRight) Alignment.End else Alignment.Start) {
                     LrText(slot.label, style = rowStyle().copy(shadow = LabelShadow), maxLines = 1)
-                    slot.note()?.let { LrText(it, style = Lr.type.caption.copy(shadow = LabelShadow), color = Lr.colors.textTertiary, maxLines = 1) }
+                    slot.note()?.let { LrText(it, style = Lr.type.caption.copy(shadow = LabelShadow), color = Lr.colors.warning, maxLines = 1) }
                 }
             }
             if (list.iconRight) name()

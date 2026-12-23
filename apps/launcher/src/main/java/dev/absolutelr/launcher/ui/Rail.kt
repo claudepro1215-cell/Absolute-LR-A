@@ -161,8 +161,9 @@ internal fun BoxScope.AlphabetRail(
                 val s = if (wave) open.value * RailMath.swell(y, finger, p) else 0f
                 val here = i == chosen
                 val color = lerp(rest, on, if (here) 1f else 0f)
-                val at = Offset(x0 + into * s * 58.dp.toPx(), y)
-                val k = 1f + (if (wave) 1.15f * s else if (here) 0.5f else 0f)
+                // the chosen one steps out of the line and grows; its neighbours only make room, so that they never overlap
+                val at = Offset(x0 + into * (s * 50.dp.toPx() + (if (here && wave) open.value * 26.dp.toPx() else 0f)), y)
+                val k = 1f + if (here) (if (wave) 1.3f * open.value else 0.5f) else 0.12f * s
                 scale(k, k, at) {
                     val t = if (i == 0) null else drawn[i - 1]
                     when {

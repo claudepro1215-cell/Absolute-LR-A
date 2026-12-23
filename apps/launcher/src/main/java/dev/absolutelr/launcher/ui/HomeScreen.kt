@@ -292,7 +292,7 @@ internal fun FitLine(text: String, style: TextStyle, sample: String, modifier: M
         }
         BasicText(
             text,
-            style = fitted.copy(color = color, lineHeight = fitted.fontSize * 1.08f, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)),
+            style = fitted.copy(color = color, lineHeight = fitted.fontSize * 1.08f, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
             softWrap = false, maxLines = 1, overflow = TextOverflow.Clip,
             modifier = modifier,
         )

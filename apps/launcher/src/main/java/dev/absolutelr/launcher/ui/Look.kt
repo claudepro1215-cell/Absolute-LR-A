@@ -78,7 +78,7 @@ object Space {
 
 private val SpaceColors = DarkLrColors.copy(
     background = Space.Abyss, surface = Space.Marine, surfaceRaised = Space.MarineHigh, outline = Space.Line,
-    accentContainer = Space.Ultramarine, textPrimary = Space.Ice, textSecondary = Space.Titanium, textTertiary = Space.Dim, scrim = Color(0xE602030B),
+    accentContainer = Space.Ultramarine, warning = Color(0xFFFFC36B), critical = Color(0xFFFF6B7A), textPrimary = Space.Ice, textSecondary = Space.Titanium, textTertiary = Space.Dim, scrim = Color(0xE602030B),
 )
 
 /** Same roles, further apart: nothing written in a tone that has to be guessed. */
