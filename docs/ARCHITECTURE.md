@@ -64,13 +64,11 @@ bien. Plan en dos pasos:
    brillo, volumen, conectividad), con el Design System portado a View/Compose dentro
    de SystemUI.
 
-## LR Gaming: base preparada
+## LR Gaming
 
-`AppEntry.isGame` ya marca las apps con `android:appCategory="game"`, y `core/sysinfo`
-da térmico, frecuencias y batería. Lo que falta para el panel de juego (FPS y frame
-time de *otra* app) necesita leer SurfaceFlinger, que requiere root o ser app de
-sistema. Por eso LR Gaming va después de decidir el helper con root (ver ISSUES).
-FrameGen Lab se integra como módulo aparte y opcional; si falla, no arrastra al resto.
+App independiente en `apps/gaming`; todo en [`GAMING.md`](GAMING.md). El «helper con root» que se esperaba no hizo falta: los
+FPS y la carga de otra app se leen con los permisos de ADB, que presta Shizuku sin root. Con root funciona igual.
+FrameGen Lab sigue siendo un proyecto aparte.
 
 ## LR Camera
 

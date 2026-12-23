@@ -44,10 +44,10 @@ fun LabScreen(ui: Ui, o: Orders) {
         val side = maxWidth * 0.34f
         // the result goes to the core
         Box(Modifier.offset(maxWidth * pose.cx - r, maxHeight * pose.cy - r).size(r * 2), contentAlignment = Alignment.Center) {
-            Column(Modifier.offset(y = (-20).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.offset(y = (-26).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val res = lab.result
                 when {
-                    lab.running != null -> { Figure(lab.series.lastOrNull()?.let { number(it) } ?: "—", style = Type.big); Say(HudText.clock((lab.total - lab.series.size).coerceAtLeast(0)), style = Type.label, color = Horizon.Electric) }
+                    lab.running != null -> { Figure(lab.series.lastOrNull()?.let { score(it) } ?: "—", style = Type.big); Say(HudText.clock((lab.total - lab.series.size).coerceAtLeast(0)), style = Type.label, color = Horizon.Electric) }
                     res != null -> { Figure("${(res.kept * 100).roundToInt()} %", style = Type.huge.copy(fontSize = Type.huge.fontSize * 0.7f, lineHeight = Type.huge.lineHeight * 0.7f)); Say("se mantuvo", color = Horizon.Titanium) }
                 }
             }
@@ -91,6 +91,9 @@ fun LabScreen(ui: Ui, o: Orders) {
     }
 }
 
+/** With a decimal when it is small: from 6 to 5 could be half a point or a point and a half. */
+private fun score(v: Float) = number(v, if (v < 20f) 1 else 0)
+
 private fun verdict(r: LabResult) = when {
     r.stopped -> "Se detuvo por calor a los ${span(r.seconds.toLong())}"
     r.kept >= 0.95f -> "Sostiene su rendimiento"
@@ -100,5 +103,5 @@ private fun verdict(r: LabResult) = when {
 
 private fun detail(r: LabResult): String {
     val temp = if (r.fromC != null && r.toC != null) " La batería pasó de ${number(r.fromC, 1)} a ${number(r.toC, 1)} °C." else ""
-    return "Empezó en ${number(r.first)} y terminó en ${number(r.last)} ${r.kind.unit}.$temp"
+    return "Empezó en ${score(r.first)} y terminó en ${score(r.last)} ${r.kind.unit}.$temp"
 }

@@ -168,11 +168,12 @@ class Engine(private val app: Context) {
         try {
             if (!Link.ready()) return
             withContext(Dispatchers.IO) {
-                for ((key, value) in journal.all.mapValues { it.value.toString() }) {
+                // the mode goes last: clearing the limits of a game puts it in the custom mode again
+                for ((key, value) in journal.all.mapValues { it.value.toString() }.toList().sortedBy { it.first.startsWith("mode:") }) {
                     val part = key.split(':', limit = 3)
                     val ok = when (part[0]) {
                         "custom" -> Link.run("cmd", "game", "set", *(if (Build.VERSION.SDK_INT >= 34) emptyArray() else arrayOf("--mode", "2")), "--downscale", "disable", "--fps", "0", part[1]).code != -1
-                        "mode" -> Link.run("cmd", "game", "mode", value, part[1]).code != -1
+                        "mode" -> { Link.run("cmd", "game", "mode", value, part[1]); GameModes.parse(Link.run("cmd", "game", "list-modes", part[1]).text).current.let { it == null || it == value } }
                         "set" -> (if (value == "null") Link.run("settings", "delete", part[1], part[2]) else Link.run("settings", "put", part[1], part[2], value)).code != -1
                         "saver" -> Link.run("settings", "put", "global", "low_power", value).code != -1
                         "fixed" -> Link.run("cmd", "power", "set-fixed-performance-mode-enabled", "false").code != -1

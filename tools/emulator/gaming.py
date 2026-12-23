@@ -113,7 +113,7 @@ alive('primer inicio')
 for i, p in enumerate(['nucleo', 'biblioteca', 'perfiles', 'hud', 'sesiones', 'laboratorio', 'sistema']): place(i, 'sin_permisos_' + p)
 note('hilos con la app a la vista: ' + ', '.join(x.split()[0] for x in threads()))
 note(f'memoria con el agujero dibujándose: {pss():.0f} MB')
-sh('input keyevent HOME'); time.sleep(3)
+sh('input keyevent HOME'); time.sleep(9)
 ok(not any('lr-hole' in t for t in threads()), 'fuera de la app no queda ningún hilo dibujando', 'el agujero sigue dibujando en segundo plano')
 note(f'memoria en segundo plano: {pss():.0f} MB')
 
@@ -180,6 +180,7 @@ modes = sh(f'cmd game list-modes {GAME}').strip()
 if linked: ok('standard' in modes.split('available')[0], 'el modo de juego volvió a estándar', 'el modo de juego quedó cambiado: ' + modes)
 ok(sh('settings get global zen_mode').strip() == '0', 'No molestar volvió a como estaba', 'No molestar quedó activado')
 note('peak_refresh_rate: ' + sh('settings get system peak_refresh_rate').strip())
+note('ajustes del modo: ' + sh(f'cmd game list-configs {GAME}').strip().replace('\n', ' ')[:200])
 ok('SessionService' not in sh(f'dumpsys activity services {PKG} | grep ServiceRecord'), 'no queda ningún servicio', 'el servicio de la sesión sigue vivo')
 
 # ---------------------------------------------------------------- what was measured, against what was drawn

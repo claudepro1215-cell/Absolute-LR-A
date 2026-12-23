@@ -20,6 +20,12 @@
 - LRNet solo limpia ruido y desenfoque; en automático trabaja con poca luz.
 - El ajuste de color y de piel se hizo sin fotos del HP1 real.
 
+**LR Gaming 1.0**
+- Sin pruebas en el 12T Pro: fluidez del agujero, lectura de la GPU por ADB y respeto de los 120 Hz están por comprobar.
+- FPS, uso de CPU y GPU, límite de FPS y resolución necesitan Shizuku, que sin root se inicia de nuevo tras cada reinicio.
+- Los modos de juego solo funcionan en apps declaradas como juego.
+- La tarjeta de LR Gaming en LR Launcher sigue con la marca anterior y no abre la app.
+
 **LR Launcher 1.2**
 - Recientes y la animación de volver al inicio dependen del launcher del sistema (`RESEARCH.md §4`). En HyperOS,
   elegirlo como inicio predeterminado desactiva los gestos de navegación.
@@ -45,9 +51,8 @@
    con *Diagnóstico → Guardar muestras RAW*: con esos cuadros se ajusta el motor sobre datos reales del sensor.
 3. Decidir 50 y 200 MP según el informe del explorador.
 4. LR Center: apps activas por consumo (`UsageStatsManager`) y tiles de Ajustes rápidos.
-5. Decidir el **helper con root opcional** para LR Center y LR Gaming (GPU, zonas térmicas, tiempos de cuadro de otras
-   apps), con permisos mínimos y apagable.
-6. LR Gaming 0.1 sobre `core/sysinfo` y ese helper.
+5. LR Center: usar el enlace por ADB de LR Gaming para CPU, GPU y temperaturas, en lugar de un helper con root.
+6. LR Gaming: jugar 20 minutos en el teléfono con «Equilibrado» y con «Máxima estabilidad», comparar y ajustar.
 7. Fase 1 del plan (flashear LineageOS 24.0) **solo con autorización explícita**.
 
 ## Mediciones
