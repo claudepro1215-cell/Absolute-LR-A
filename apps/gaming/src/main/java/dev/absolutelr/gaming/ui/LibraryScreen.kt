@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -58,13 +61,14 @@ fun LibraryScreen(ui: Ui, o: Orders) {
     val edges = LocalEdges.current
     var adding by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val pose = Place.LIBRARY.pose
+        val start = edges.calculateStartPadding(LocalLayoutDirection.current)
+        val pose = Place.LIBRARY.poseOn(maxWidth, start - RailWidth - 14.dp)
         val icon = maxHeight * pose.shadow * 1.24f
-        val split = maxWidth * 0.365f
+        val column = libraryColumn(maxWidth)
         val under = maxHeight * 0.505f
         ui.chosen?.let { g -> GameIcon(g.pkg, g.label, icon, Modifier.offset(maxWidth * pose.cx - icon / 2, maxHeight * pose.cy - icon / 2)) }
-        Row(Modifier.fillMaxSize().padding(end = 28.dp)) {
-            Column(Modifier.width(split).fillMaxHeight().padding(start = 98.dp, end = 26.dp, bottom = 12.dp)) {
+        Row(Modifier.fillMaxSize().padding(start = start, end = edges.calculateEndPadding(LocalLayoutDirection.current))) {
+            Column(Modifier.width(column).fillMaxHeight().padding(end = 24.dp, bottom = 12.dp)) {
                 Spacer(Modifier.height(under))
                 Detail(ui, o)
             }

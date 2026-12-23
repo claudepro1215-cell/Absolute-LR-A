@@ -120,7 +120,7 @@ class GamingScreensTest {
 
     @Composable
     private fun Frame(ui: Ui) = CompositionLocalProvider(LocalInspectionMode provides true, LocalIcons provides Icons(::icon) { icon(it) }) {
-        HorizonTheme(calm = true) { Cockpit(ui, Orders.None) { Image(hole(ui.place).asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+        HorizonTheme(calm = true) { Cockpit(ui, Orders.None) { _ -> Image(hole(ui.place).asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
     }
 
     private fun shoot(name: String, ui: Ui) = paparazzi.snapshot(name) { Frame(ui) }

@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
             val icons = remember { Icons(app.library::cached) { app.library.icon(it) } }
             HorizonTheme(ui.settings.reducedMotion) {
                 CompositionLocalProvider(LocalIcons provides icons) {
-                    Cockpit(ui, hub) { Backdrop(hub.hole, ui.place.pose, mood, ui.settings.hole, ui.settings.reducedMotion) }
+                    Cockpit(ui, hub) { pose -> Backdrop(hub.hole, pose, mood, ui.settings.hole, ui.settings.reducedMotion) }
                 }
             }
         }

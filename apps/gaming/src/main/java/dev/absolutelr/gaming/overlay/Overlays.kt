@@ -73,6 +73,7 @@ class Overlays(service: Context) {
 
     private fun params(w: Int, h: Int, extra: Int = 0, block: LayoutParams.() -> Unit = {}) = LayoutParams(w, h, LayoutParams.TYPE_APPLICATION_OVERLAY, LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_NO_LIMITS or extra, PixelFormat.TRANSLUCENT).apply {
         layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        fitInsetsTypes = 0 // the whole screen, also under the bars of the system
         gravity = Gravity.TOP or Gravity.START
         block()
     }

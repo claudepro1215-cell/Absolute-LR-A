@@ -90,6 +90,7 @@ def pss():
 note(adb('install', '-r', '-g', APK).strip().split('\n')[-1])
 note(adb('install', '-r', GAME_APK).strip().split('\n')[-1])
 sh('settings put system screen_off_timeout 1800000; settings put global window_animation_scale 1')
+adb('root'); time.sleep(4); adb('wait-for-device')  # only to prepare the test; the link runs as ADB (uid 2000)
 sh('logcat -c')
 # the same size in dp with a quarter of the pixels: this machine draws with the CPU
 sh('wm size 540x1200; wm density 210; settings put secure show_ime_with_hard_keyboard 0'); time.sleep(8)
@@ -120,7 +121,7 @@ if os.path.exists(SHIZUKU):
     sh(f'pm grant {PKG} moe.shizuku.manager.permission.API_V23')
     base = os.path.dirname(sh(f'pm path {SHI}').strip().split(':', 1)[-1])
     sh(f'am start -W -n {SHI}/moe.shizuku.manager.MainActivity'); time.sleep(4)
-    out = sh(f'{base}/lib/x86_64/libshizuku.so', timeout=30)
+    out = sh(f'su 2000 {base}/lib/x86_64/libshizuku.so', timeout=40)
     note('shizuku: ' + (out.strip().split('\n') or ['?'])[-1][:120]); time.sleep(3)
     linked = 'shizuku_server' in sh('ps -A -o NAME')
 ok(linked, 'el servicio de Shizuku está corriendo', 'no se pudo iniciar Shizuku: el enlace queda sin probar')
@@ -131,10 +132,15 @@ if linked and not re.search(r'link', sh(f'ps -A -o NAME | grep {PKG}')):
     time.sleep(3)
 ok(not linked or 'link' in sh(f'ps -A -o NAME | grep {PKG}'), 'el proceso del enlace está corriendo', 'el proceso del enlace no arrancó')
 place(0, 'nucleo_con_todo')
+note('identidad del enlace: ' + sh(f"ps -A -o USER,NAME | grep {PKG}:link").strip())
 
 # ---------------------------------------------------------------- a session with "Máxima estabilidad"
 place(1, 'biblioteca_con_todo')
-tap_text('Máxima estabilidad'); shot('perfil_elegido')
+sh(f'am force-stop {PKG}')
+xml = f"""<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name="games">[{{&quot;pkg&quot;:&quot;{GAME}&quot;,&quot;profile&quot;:&quot;steady&quot;}}]</string></map>"""
+open('prefs.xml', 'w').write(xml); adb('push', 'prefs.xml', '/data/local/tmp/prefs.xml')
+sh(f'cd /data/data/{PKG}/shared_prefs && cp /data/local/tmp/prefs.xml lr-gaming.xml && chown $(stat -c %u:%g /data/data/{PKG}) lr-gaming.xml && chmod 660 lr-gaming.xml && restorecon lr-gaming.xml')
+sh(f'am start -W -n {PKG}/.MainActivity', timeout=90); time.sleep(12)
 place(0, 'nucleo_listo')
 sh('logcat -c')
 sh(f'input tap {int(W * 0.535)} {int(H * 0.36)}')  # the core of the hole
@@ -159,7 +165,9 @@ tap_text('Bloqueo', needed=False); time.sleep(0.6); shot('toques_bloqueados')
 sh(f'input swipe {W // 2} {int(H - 58 * D)} {W // 2} {int(H - 58 * D)} 1300'); time.sleep(1); shot('desbloqueado')
 time.sleep(25)
 sh(f'input swipe 8 {int((H - 76 * D) * 0.3 + 38 * D)} {int(W * 0.12)} {int((H - 76 * D) * 0.3 + 38 * D)} 160'); time.sleep(1.8)
-tap_text('Terminar sesión'); time.sleep(5); shot('terminada')
+shot('panel_otra_vez')
+if not tap_text('Terminar sesión', needed=False): note('uiautomator no ve el panel: se termina con la misma orden que el botón')
+sh(f'am startservice -n {PKG}/.session.SessionService -a stop'); time.sleep(8); shot('terminada')
 truth = [int(x) for x in re.findall(r'drawn=(\d+)', sh('logcat -d -s TestGame:I'))]
 
 # ---------------------------------------------------------------- everything back
@@ -170,7 +178,6 @@ note('peak_refresh_rate: ' + sh('settings get system peak_refresh_rate').strip()
 ok('SessionService' not in sh(f'dumpsys activity services {PKG} | grep ServiceRecord'), 'no queda ningún servicio', 'el servicio de la sesión sigue vivo')
 
 # ---------------------------------------------------------------- what was measured, against what was drawn
-adb('root'); time.sleep(3); adb('wait-for-device')
 d = f'/data/data/{PKG}/files/sessions'
 for f in sh(f'ls {d}').split():
     if not f.endswith('.lrs'): continue

@@ -71,7 +71,7 @@ private object Geo {
 @Composable
 fun HoleMark(modifier: Modifier = Modifier) {
     val disk = remember { Brush.horizontalGradient(0f to Color(0x002A35FF), 0.16f to Color(0xB32A35FF), 0.36f to Color(0xFF8FC6FF), 0.46f to Color.White, 0.62f to Color(0xFF55A8FF), 0.84f to Color(0x992A35FF), 1f to Color(0x002A35FF), startX = 40f, endX = 472f) }
-    val halo = remember { Brush.horizontalGradient(0f to Color(0x662A35FF), 0.3f to Color(0xFFB9DCFF), 0.7f to Color(0xFF3D55FF), 1f to Color(0x4D2A35FF), startX = 120f, endX = 392f) }
+    val halo = remember { Brush.horizontalGradient(0f to Color(0x002A35FF), 0.10f to Color(0x8C2A35FF), 0.34f to Color(0xFFD6EAFF), 0.66f to Color(0xFF4560FF), 0.90f to Color(0x802A35FF), 1f to Color(0x002A35FF), startX = 120f, endX = 392f) }
     Canvas(modifier) {
         val s = size.minDimension / 432f // the mark fills 432 of its 512 units
         translate((size.width - 512f * s) / 2, (size.height - 512f * s) / 2) {
@@ -82,7 +82,7 @@ fun HoleMark(modifier: Modifier = Modifier) {
                 drawPath(Geo.bottom, halo, 0.7f, Stroke(8f, cap = StrokeCap.Round))
                 drawCircle(Color(0xFF7CA6FF), 104f, c, style = Stroke(5f))
                 drawCircle(Horizon.Void, 101f, c)
-                drawPath(Geo.near, disk, style = Stroke(15f, cap = StrokeCap.Round))
+                drawPath(Geo.near, disk, style = Stroke(17f, cap = StrokeCap.Round))
             }
         }
     }

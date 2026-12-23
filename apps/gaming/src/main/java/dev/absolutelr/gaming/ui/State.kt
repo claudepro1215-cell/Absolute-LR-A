@@ -2,6 +2,8 @@ package dev.absolutelr.gaming.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.LrIcons
 import dev.absolutelr.gaming.data.GameConfig
 import dev.absolutelr.gaming.data.HudConfig
@@ -30,6 +32,12 @@ enum class Place(val title: String, val icon: ImageVector, val pose: Pose) {
     LAB("Laboratorio", Glyphs.Lab, Pose(cx = 0.71f, cy = 0.35f, shadow = 0.195f, elev = 0.13f, roll = -0.10f, left = 0.88f, reach = 0.55f, bottom = 0.90f, gain = 0.95f)),
     SYSTEM("Sistema", Glyphs.Shield, Pose(cx = 1.06f, cy = 1.10f, shadow = 0.44f, elev = 0.14f, roll = -0.12f, left = 0.90f, reach = 1.18f, gain = 0.50f)),
 }
+
+/** Width of the left part of the library, after the rail. */
+fun libraryColumn(width: Dp): Dp = maxOf(width * 0.265f, 190.dp)
+
+/** The pose on a screen of this [width] whose left side is occupied by a camera of [cut]: the hole follows what it holds. */
+fun Place.poseOn(width: Dp, cut: Dp): Pose = if (this != Place.LIBRARY || width <= 0.dp) pose else pose.copy(cx = (cut + RailWidth + 14.dp + libraryColumn(width) * 0.46f) / width)
 
 /** What Android has allowed, at this moment. */
 @Immutable

@@ -50,24 +50,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.lrPressable
+import dev.absolutelr.gaming.hole.Pose
 
 /**
  * The whole app: the hole behind, the rail at the left, and the place where one is. The hole is not a background of each
  * screen: there is only one, and going from one place to another moves the camera around it.
  */
 @Composable
-fun Cockpit(ui: Ui, o: Orders, hole: @Composable () -> Unit) {
+fun Cockpit(ui: Ui, o: Orders, hole: @Composable (Pose) -> Unit) {
     BackHandler(ui.place != Place.CORE) { o.go(Place.CORE) }
     val cut = WindowInsets.displayCutout.asPaddingValues()
     val dir = LocalLayoutDirection.current
     val start = cut.calculateStartPadding(dir)
     val calm = LocalCalm.current
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxSize().background(Horizon.Void)
             // any touch wakes the hole up from its slow rhythm
             .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); o.touched() } } },
     ) {
-        hole()
+        hole(ui.place.poseOn(maxWidth, start))
         // first the hole, then the instruments
         var arrived by remember { mutableStateOf(calm) }
         LaunchedEffect(Unit) { arrived = true }
