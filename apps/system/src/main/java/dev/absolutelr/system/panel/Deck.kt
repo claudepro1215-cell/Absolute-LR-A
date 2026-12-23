@@ -1,0 +1,108 @@
+package dev.absolutelr.system.panel
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import dev.absolutelr.system.App
+import dev.absolutelr.system.MainActivity
+import dev.absolutelr.system.data.Tile
+import dev.absolutelr.system.link.Link
+import dev.absolutelr.system.link.Order
+import dev.absolutelr.system.link.Orders
+import dev.absolutelr.system.phone.Phone
+
+/** Where the panel is shown: over everything (the service) or inside the app, to look at it before giving any permission. */
+interface Host {
+    fun close()
+    /** One of the actions that Android gives to accessibility services. False if there is no service. */
+    fun global(action: Int): Boolean
+    /** The finger moves the whole panel. Returns what it used of [dy]. */
+    fun drag(dy: Float): Float
+    fun release(velocity: Float)
+}
+
+/** What the person can do in the panel. */
+interface PanelActions : Host {
+    fun wifi(); fun wifiHold()
+    fun data(); fun dataHold()
+    fun tile(t: Tile); fun tileHold(t: Tile)
+    fun brightness(v: Float); fun auto(); fun volume(v: Float); fun soundHold(); fun displayHold()
+    fun play(); fun next(); fun previous(); fun openPlayer()
+    fun original(); fun customize(); fun settings()
+}
+
+/** Touching does the thing if it can be done; if it cannot, it opens the place where it can. Holding always opens that place. */
+class Deck(private val app: App, private val host: Host) : PanelActions, Host by host {
+    private val phone get() = app.phone
+
+    private fun open(vararg options: Intent) {
+        host.close()
+        for (i in options) try { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { }
+    }
+    private fun page(action: String) = Intent(action)
+    private fun mine(action: String) = Intent(action, Uri.parse("package:${app.packageName}"))
+    private fun launch(pkg: String) { app.packageManager.getLaunchIntentForPackage(pkg)?.let { open(it) } }
+
+    private fun order(id: String, o: Order, isOn: () -> Boolean, otherwise: () -> Unit) { if (Link.usable) phone.order(id, o, isOn) else otherwise() }
+
+    override fun wifi() = order("wifi", Orders.WIFI, phone::wifiOn) { open(page(Settings.Panel.ACTION_WIFI), page(Settings.ACTION_WIFI_SETTINGS)) }
+    override fun wifiHold() = open(page(Settings.ACTION_WIFI_SETTINGS))
+    override fun data() = order("data", Orders.DATA, phone::dataOn) { open(page(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), page(Settings.ACTION_DATA_ROAMING_SETTINGS)) }
+    override fun dataHold() = open(page(Settings.ACTION_NETWORK_OPERATOR_SETTINGS), page(Settings.ACTION_DATA_ROAMING_SETTINGS), page(Settings.ACTION_WIRELESS_SETTINGS))
+
+    override fun tile(t: Tile) {
+        val place = { tileHold(t) }
+        when (t) {
+            Tile.BLUETOOTH -> order(t.id, Orders.BLUETOOTH, phone::bluetoothOn, place)
+            Tile.LOCATION -> order(t.id, Orders.LOCATION, phone::locationOn, place)
+            Tile.PLANE -> order(t.id, Orders.PLANE, phone::planeOn, place)
+            Tile.NFC -> order(t.id, Orders.NFC, phone::nfcOn, place)
+            Tile.SAVER -> order(t.id, Orders.SAVER, phone::saverOn, place)
+            Tile.DARK -> order(t.id, Orders.DARK, phone::darkOn, place)
+            Tile.TORCH -> phone.torch()
+            Tile.ROTATION -> if (phone.canWrite) phone.turn() else open(mine(Settings.ACTION_MANAGE_WRITE_SETTINGS))
+            Tile.QUIET -> if (phone.canQuiet) phone.quiet() else open(page(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            Tile.SOUND -> if (phone.canQuiet) phone.ring() else open(page(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            Tile.HOTSPOT -> tileHold(t)
+            Tile.SHOT -> act(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
+            Tile.LOCK -> act(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+            Tile.GAMING -> launch(Phone.GAMING)
+            Tile.CENTER -> launch(Phone.CENTER)
+        }
+    }
+
+    private fun act(action: Int) { if (!host.global(action)) phone.say("Funciona cuando el panel está activado como servicio de accesibilidad.") }
+
+    override fun tileHold(t: Tile) {
+        val all = page(Settings.ACTION_SETTINGS)
+        when (t) {
+            Tile.BLUETOOTH -> open(page(Settings.ACTION_BLUETOOTH_SETTINGS), all)
+            Tile.LOCATION -> open(page(Settings.ACTION_LOCATION_SOURCE_SETTINGS), all)
+            Tile.ROTATION, Tile.DARK -> open(page(Settings.ACTION_DISPLAY_SETTINGS), all)
+            Tile.QUIET -> open(page("android.settings.ZEN_MODE_SETTINGS"), page(Settings.ACTION_SOUND_SETTINGS), all)
+            Tile.SOUND -> open(page(Settings.ACTION_SOUND_SETTINGS), all)
+            Tile.SAVER -> open(page(Intent.ACTION_POWER_USAGE_SUMMARY), page(Settings.ACTION_BATTERY_SAVER_SETTINGS), all)
+            Tile.PLANE -> open(page(Settings.ACTION_AIRPLANE_MODE_SETTINGS), page(Settings.ACTION_WIRELESS_SETTINGS), all)
+            Tile.NFC -> open(page(Settings.ACTION_NFC_SETTINGS), all)
+            Tile.HOTSPOT -> open(page("android.settings.TETHER_SETTINGS"), page(Settings.ACTION_WIRELESS_SETTINGS), all)
+            Tile.TORCH, Tile.SHOT, Tile.LOCK -> customize()
+            Tile.GAMING, Tile.CENTER -> tile(t)
+        }
+    }
+
+    override fun brightness(v: Float) = phone.brightness(v)
+    override fun auto() { if (phone.canWrite) phone.auto(!phone.now.value.auto) else open(mine(Settings.ACTION_MANAGE_WRITE_SETTINGS)) }
+    override fun volume(v: Float) = phone.volume(v)
+    override fun soundHold() = open(page(Settings.ACTION_SOUND_SETTINGS))
+    override fun displayHold() = if (phone.canWrite) open(page(Settings.ACTION_DISPLAY_SETTINGS)) else open(mine(Settings.ACTION_MANAGE_WRITE_SETTINGS))
+
+    override fun play() = app.media.toggle()
+    override fun next() = app.media.next()
+    override fun previous() = app.media.previous()
+    override fun openPlayer() { app.media.now.value?.packageName?.let(::launch) ?: if (!app.media.allowed()) open(page(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) else Unit }
+
+    override fun original() { host.close(); act(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS) }
+    override fun customize() = open(Intent(app, MainActivity::class.java).putExtra(MainActivity.PAGE, MainActivity.PAGE_PANEL))
+    override fun settings() = open(page(Settings.ACTION_SETTINGS))
+}

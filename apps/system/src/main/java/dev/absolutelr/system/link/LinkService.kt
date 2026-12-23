@@ -1,0 +1,29 @@
+package dev.absolutelr.system.link
+
+import android.content.Context
+import android.os.Process
+import androidx.annotation.Keep
+import java.util.concurrent.TimeUnit
+import kotlin.system.exitProcess
+
+/**
+ * The only code of LR System that runs with the permissions of ADB (uid 2000) or root (uid 0). Shizuku starts it when a button
+ * needs it, and it goes away half a minute later. It runs the orders of [Orders.ALL] and refuses anything else here, on this side.
+ */
+@Keep
+class LinkService() : ILink.Stub() {
+    @Keep constructor(@Suppress("UNUSED_PARAMETER") context: Context) : this()
+
+    override fun destroy() { exitProcess(0) }
+
+    override fun uid(): Int = Process.myUid()
+
+    override fun run(order: String): Int {
+        if (order !in Orders.ALL) return -1
+        return try {
+            val p = ProcessBuilder(order.split(' ')).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
+            p.outputStream.close()
+            if (p.waitFor(4, TimeUnit.SECONDS)) p.exitValue() else { p.destroyForcibly(); -1 }
+        } catch (_: Exception) { -1 }
+    }
+}

@@ -1,0 +1,353 @@
+package dev.absolutelr.system.ui
+
+import android.annotation.SuppressLint
+import android.app.AppOpsManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.absolutelr.design.Lr
+import dev.absolutelr.design.LrIcon
+import dev.absolutelr.design.LrIcons
+import dev.absolutelr.design.LrSegmented
+import dev.absolutelr.design.LrSwitch
+import dev.absolutelr.design.LrSwitchRow
+import dev.absolutelr.design.LrText
+import dev.absolutelr.design.lrPressable
+import dev.absolutelr.system.App
+import dev.absolutelr.system.data.Accent
+import dev.absolutelr.system.data.Look
+import dev.absolutelr.system.data.Tile
+import dev.absolutelr.system.data.Zone
+import dev.absolutelr.system.link.Link
+import dev.absolutelr.system.link.LinkState
+import dev.absolutelr.system.panel.Deck
+import dev.absolutelr.system.panel.Host
+import dev.absolutelr.system.panel.PanelService
+import dev.absolutelr.system.phone.Audit
+import dev.absolutelr.system.phone.Facts
+import dev.absolutelr.system.phone.Media
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+/** One of the permissions: what it is for, whether it is there, and where it is given. */
+@Immutable
+class Step(val title: String, val detail: String, val done: Boolean?, val needed: Boolean, val button: String, val go: () -> Unit)
+
+@Composable
+fun Home(app: App, page: Int, onPage: (Int) -> Unit, visits: Int) {
+    val look by app.prefs.look.collectAsState()
+    val running by PanelService.running.collectAsState()
+    val link by Link.state.collectAsState()
+    var preview by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val steps = remember(visits, running, link) { Steps(context, app).all(running, link) }
+    val facts = remember { mutableStateOf<List<Facts>>(emptyList()) }
+    LaunchedEffect(page, visits, link) { if (page == 2) facts.value = withContext(Dispatchers.IO) { Audit.read(app) } }
+    SystemTheme(look.accent) {
+        Box(Modifier.fillMaxSize().background(Space.Abyss)) {
+            Pages(
+                page, onPage, running, steps, look, app.prefs::change, facts.value,
+                onShow = { if (!PanelService.open()) preview = true },
+                onRestricted = { Steps(context, app).details() },
+                onCopy = { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("LR System", Audit.text(facts.value))) },
+            )
+            if (preview) Preview(app) { preview = false }
+        }
+    }
+}
+
+/** The panel inside the app, with its buttons working as far as they can without the service: to see it before giving anything. */
+@Composable
+private fun Preview(app: App, onEnd: () -> Unit) {
+    val p = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val end by rememberUpdatedState(onEnd)
+    val height = LocalContext.current.resources.displayMetrics.heightPixels * 0.4f
+    val host = remember {
+        object : Host {
+            fun to(v: Float, speed: Float) { scope.launch { p.animateTo(v, spring(0.92f, 380f), speed / height); if (v == 0f) end() } }
+            override fun close() = to(0f, 0f)
+            override fun global(action: Int) = false
+            override fun drag(dy: Float): Float { val b = p.value; val n = (b + dy / height).coerceIn(0f, 1f); scope.launch { p.snapTo(n) }; return (n - b) * height }
+            override fun release(velocity: Float) = if (if (kotlin.math.abs(velocity) > 1200) velocity > 0 else p.value > 0.72f) to(1f, velocity) else to(0f, velocity)
+        }
+    }
+    val deck = remember { Deck(app, host) }
+    DisposableEffect(Unit) { app.phone.watch(); app.media.watch(); onDispose { app.phone.unwatch(); app.media.unwatch() } }
+    LaunchedEffect(Unit) { p.animateTo(1f, spring(0.9f, 380f)) }
+    BackHandler { host.close() }
+    LivePanel(app, deck, { p.value }, { false })
+}
+
+private class Steps(private val c: Context, private val app: App) {
+    private val self = Uri.parse("package:${c.packageName}")
+    private fun open(vararg all: Intent) { for (i in all) try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { } }
+    fun details() = open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
+
+    /** HyperOS asks for a permission of its own to open a screen from behind. Android has no public name for it: null = unknown. */
+    @SuppressLint("DiscouragedPrivateApi")
+    private fun popup(): Boolean? = try {
+        val m = AppOpsManager::class.java.getMethod("checkOpNoThrow", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java)
+        (m.invoke(c.getSystemService(AppOpsManager::class.java), 10021, Process.myUid(), c.packageName) as Int) == AppOpsManager.MODE_ALLOWED
+    } catch (_: Throwable) { null }
+
+    fun all(running: Boolean, link: LinkState): List<Step> = buildList {
+        add(Step("Accesibilidad", "Es lo único que Android acepta para dibujar sobre la barra de estado. El servicio no lee la pantalla.", running || PanelService.enabled(c), true, "Activar") {
+            open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        add(Step("Modificar ajustes del sistema", "Brillo y giro de pantalla.", app.phone.canWrite, true, "Permitir") { open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, self)) })
+        add(Step("No molestar", "No molestar y modo silencio.", app.phone.canQuiet, false, "Permitir") { open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
+        if (Build.MANUFACTURER.equals("Xiaomi", true)) add(Step("Ventanas en segundo plano", "Permiso de HyperOS para abrir Ajustes y las apps LR desde el panel.", popup(), false, "Abrir") {
+            open(Intent("miui.intent.action.APP_PERM_EDITOR").setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")).putExtra("extra_pkgname", c.packageName), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
+        })
+        add(Step("Acceso a notificaciones", "Muestra el título y la tapa de lo que suena. El panel no recibe tus notificaciones.", Media(app).allowed(), false, "Permitir") { open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
+        add(when (link) {
+            LinkState.ABSENT -> Step("Shizuku", "Para prender y apagar Wi‑Fi, datos, Bluetooth, ubicación, NFC, avión y ahorro desde el panel. Sin él, esos botones abren la pantalla de Android.", false, false, "Conseguir") { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))) }
+            LinkState.STOPPED -> Step("Shizuku", "Está instalado pero detenido. Sin root hay que iniciarlo cada vez que se reinicia el teléfono.", false, false, "Abrir") { c.packageManager.getLaunchIntentForPackage(Link.SHIZUKU)?.let { open(it) } }
+            LinkState.DENIED -> Step("Shizuku", "Está funcionando. Falta permitirle a LR System usarlo.", false, false, "Permitir") { Link.requestPermission() }
+            LinkState.READY -> Step("Shizuku", "Wi‑Fi, datos, Bluetooth, ubicación, NFC, avión y ahorro cambian desde el panel.", true, false, "") { }
+        })
+    }
+}
+
+// ---------------------------------------------------------------- pages
+
+@Composable
+fun Pages(
+    page: Int, onPage: (Int) -> Unit, running: Boolean, steps: List<Step>, look: Look, change: ((Look) -> Look) -> Unit, facts: List<Facts>, onShow: () -> Unit, onRestricted: () -> Unit, onCopy: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 14.dp)) {
+            LrText("LR System", style = Lr.type.numericLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(if (running && look.zone != Zone.OFF) Space.Mint else Space.Dim))
+                Spacer(Modifier.width(8.dp))
+                LrText(
+                    if (!running) "El panel está apagado" else when (look.zone) { Zone.OFF -> "El panel no responde al gesto"; Zone.RIGHT -> "Deslizá desde arriba a la derecha"; Zone.FULL -> "Deslizá desde arriba" },
+                    style = Lr.type.label, color = Lr.colors.textSecondary,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            LrSegmented(listOf(0 to "Activar", 1 to "Panel", 2 to "Teléfono"), page, onPage)
+        }
+        key(page) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).windowInsetsPadding(WindowInsets.navigationBars), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (page) { 0 -> Permits(steps, onRestricted, onShow); 1 -> Shape(look, change, onShow); else -> Phone(facts, onCopy) }
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Card(title: String? = null, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().glass(24.dp, 0.9f, Lr.colors.accentContainer).padding(horizontal = 18.dp, vertical = 14.dp)) {
+    if (title != null) { LrText(title, style = Lr.type.headline); Spacer(Modifier.height(6.dp)) }
+    content()
+}
+
+@Composable
+private fun Act(text: String, strong: Boolean = true, modifier: Modifier = Modifier, tap: () -> Unit) {
+    val accent = Lr.colors.accentContainer
+    Box(modifier.heightIn(min = 44.dp).lrPressable(role = Role.Button, onClick = tap).glass(22.dp, 0.9f, accent) { if (strong) 1f else 0f }.padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        LrText(text, style = Lr.type.label, color = Space.Ice, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Permits(steps: List<Step>, onRestricted: () -> Unit, onShow: () -> Unit) {
+    Card {
+        LrText("Probalo antes de dar permisos: el panel se abre acá dentro con el estado real del teléfono.", style = Lr.type.body, color = Lr.colors.textSecondary)
+        Spacer(Modifier.height(12.dp))
+        Act("Ver el panel", tap = onShow)
+    }
+    listOf(true to "Necesarios", false to "Opcionales").forEach { (needed, title) ->
+        Card(title) {
+            steps.filter { it.needed == needed }.forEach { s ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        LrText(s.title, style = Lr.type.body)
+                        LrText(s.detail, style = Lr.type.caption, color = Lr.colors.textTertiary)
+                    }
+                    if (s.done == true) LrIcon(LrIcons.Check, tint = Space.Mint, size = 24.dp, contentDescription = "Listo") else Act(s.button, strong = needed, tap = s.go)
+                }
+            }
+            if (needed && steps.any { it.needed && it.done != true }) {
+                Spacer(Modifier.height(4.dp))
+                LrText("Si Android dice «Ajuste restringido»: abrí la información de la app, tocá ⋮ arriba a la derecha y elegí «Permitir ajustes restringidos». Pasa con toda app instalada desde un archivo.", style = Lr.type.caption, color = Lr.colors.warning)
+                LrText("Información de la app", style = Lr.type.label, color = Lr.colors.accent, modifier = Modifier.lrPressable(role = Role.Button, onClick = onRestricted).padding(vertical = 12.dp))
+            }
+        }
+    }
+    Card("Volver a como estaba") {
+        LrText("El panel de HyperOS no se toca: sigue estando en «Panel original» y con el teléfono bloqueado o acostado. Para sacar el de LR, elegí «Ninguna» en Panel › Zona del gesto, o desinstalá la app.", style = Lr.type.body, color = Lr.colors.textSecondary)
+    }
+}
+
+@Composable
+private fun Shape(look: Look, change: ((Look) -> Look) -> Unit, onShow: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Act("Ver el panel", tap = onShow); Act("Restablecer", strong = false) { change { Look(zone = it.zone) } } }
+    Card("Gesto") {
+        LrText("Zona del gesto", style = Lr.type.body)
+        LrText("Con «Derecha», la izquierda sigue abriendo las notificaciones de HyperOS.", style = Lr.type.caption, color = Lr.colors.textTertiary)
+        Spacer(Modifier.height(10.dp))
+        LrSegmented(Zone.entries.map { it to it.title }, look.zone, { z -> change { it.copy(zone = z) } })
+        Spacer(Modifier.height(6.dp))
+        LrSwitchRow("Vibración", look.haptics, { v -> change { it.copy(haptics = v) } })
+    }
+    Card("Aspecto") {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            LrText("Color", modifier = Modifier.weight(1f))
+            Accent.entries.forEach { a ->
+                Box(
+                    Modifier.size(40.dp).semantics { contentDescription = a.title }.lrPressable(role = Role.RadioButton) { change { it.copy(accent = a) } }.border(2.dp, if (a == look.accent) Space.Ice else Color.Transparent, CircleShape).padding(5.dp)
+                        .clip(CircleShape).background(Color(a.argb)),
+                )
+            }
+        }
+        Slide("Agujero negro", look.hole, 0f..1f) { v -> change { it.copy(hole = v) } }
+        Slide("Solidez de las tarjetas", look.solid, 0.2f..1f) { v -> change { it.copy(solid = v) } }
+        Slide("Oscuridad del fondo", look.veil, 0.4f..1f) { v -> change { it.copy(veil = v) } }
+        Slide("Velocidad de la animación", look.speed, 0.6f..1.8f) { v -> change { it.copy(speed = v) } }
+        LrSwitchRow("Nombres bajo los botones", look.labels, { v -> change { it.copy(labels = v) } })
+    }
+    Card("Botones") {
+        LrText("Los que no existen en tu teléfono no aparecen en el panel.", style = Lr.type.caption, color = Lr.colors.textTertiary)
+        (look.tiles + Tile.entries.filter { it !in look.tiles }).forEach { t ->
+            key(t) {
+                val on = t in look.tiles
+                Row(Modifier.fillMaxWidth().heightIn(min = 54.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LrIcon(Glyphs.of(t), tint = if (on) Lr.colors.accent else Space.Dim, size = 23.dp)
+                    Spacer(Modifier.width(14.dp))
+                    LrText(t.title, color = if (on) Space.Ice else Space.Dim, modifier = Modifier.weight(1f), maxLines = 1)
+                    if (on) {
+                        Arrow("Subir ${t.title}", true, look.tiles.first() != t) { change { it.copy(tiles = Tile.move(it.tiles, t, -1)) } }
+                        Arrow("Bajar ${t.title}", false, look.tiles.last() != t) { change { it.copy(tiles = Tile.move(it.tiles, t, 1)) } }
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    LrSwitch(on, { v -> change { it.copy(tiles = if (v) it.tiles + t else it.tiles - t) } }, Modifier.semantics { contentDescription = t.title })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Arrow(name: String, up: Boolean, enabled: Boolean, tap: () -> Unit) = Box(
+    Modifier.size(42.dp).semantics { contentDescription = name }.lrPressable(enabled = enabled, role = Role.Button, onClick = tap).drawBehind {
+        val w = size.width
+        val a = if (up) 0.44f else 0.56f
+        val b = if (up) 0.56f else 0.44f
+        val c = Space.Titanium.copy(alpha = if (enabled) 1f else 0.22f)
+        drawLine(c, Offset(w * 0.37f, w * b), Offset(w * 0.5f, w * a), 2.dp.toPx(), StrokeCap.Round)
+        drawLine(c, Offset(w * 0.5f, w * a), Offset(w * 0.63f, w * b), 2.dp.toPx(), StrokeCap.Round)
+    },
+)
+
+@Composable
+private fun Slide(name: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+    val current by rememberUpdatedState(value)
+    val change by rememberUpdatedState(onChange)
+    val span = range.endInclusive - range.start
+    val accent = Lr.colors.accent
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row { LrText(name, modifier = Modifier.weight(1f)); LrText("${(value * 100).roundToInt()} %", style = Lr.type.numeric, color = Lr.colors.textSecondary, textAlign = TextAlign.End) }
+        Box(
+            Modifier.fillMaxWidth().height(36.dp)
+                .pointerInput(range) { detectTapGestures { change((range.start + it.x / size.width * span).coerceIn(range)) } }
+                .pointerInput(range) { detectHorizontalDragGestures { ch, _ -> ch.consume(); change((range.start + ch.position.x / size.width * span).coerceIn(range)) } }
+                .semantics { contentDescription = name; progressBarRangeInfo = ProgressBarRangeInfo(current, range); setProgress { change(it.coerceIn(range)); true } }
+                .drawBehind {
+                    val r = 9.dp.toPx()
+                    val y = size.height / 2
+                    val x = r + (current - range.start) / span * (size.width - 2 * r)
+                    drawLine(Space.Line, Offset(r, y), Offset(size.width - r, y), 4.dp.toPx(), StrokeCap.Round)
+                    drawLine(accent, Offset(r, y), Offset(x, y), 4.dp.toPx(), StrokeCap.Round)
+                    drawCircle(Space.Ice, r, Offset(x, y))
+                },
+        )
+    }
+}
+
+@Composable
+private fun Phone(facts: List<Facts>, onCopy: () -> Unit) {
+    Card {
+        LrText("Lo que este teléfono permite cambiar, leído del propio teléfono. Copiá el informe y pegalo en el chat para decidir los próximos pasos con datos reales.", color = Lr.colors.textSecondary)
+        Spacer(Modifier.height(12.dp))
+        Act("Copiar informe", tap = onCopy)
+    }
+    facts.forEach { s ->
+        Card(s.title) {
+            s.all.forEach { f ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                    LrText(f.name, style = Lr.type.caption, color = Lr.colors.textTertiary)
+                    LrText(f.value)
+                    if (f.note != null) LrText(f.note, style = Lr.type.caption, color = Lr.colors.textSecondary)
+                }
+            }
+        }
+    }
+}

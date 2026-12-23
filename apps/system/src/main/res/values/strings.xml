@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LR System</string>
+    <string name="service_name">Panel de ABSOLUTE LR</string>
+    <string name="service_about">Muestra el panel de ajustes rápidos de ABSOLUTE LR al deslizar desde arriba a la derecha.\n\nAndroid solo deja dibujar ahí a los servicios de accesibilidad. Este no lee la pantalla, no escribe por vos y no tiene acceso a internet.</string>
+    <string name="media_access">Qué está sonando (LR System)</string>
+</resources>

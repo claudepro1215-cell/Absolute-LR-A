@@ -25,4 +25,5 @@ include(
     ":apps:center",
     ":apps:cameraprobe",
     ":apps:camera",
+    ":apps:system",
 )

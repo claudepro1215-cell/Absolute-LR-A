@@ -1,0 +1,90 @@
+package dev.absolutelr.system.link
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.os.IBinder
+import dev.absolutelr.system.BuildConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import rikka.shizuku.Shizuku
+
+enum class LinkState {
+    /** Shizuku is not installed. */ ABSENT,
+    /** Installed, but its service is not running: without root it stops every time the phone restarts. */ STOPPED,
+    /** Running, and the person has not allowed LR System yet. */ DENIED,
+    /** Allowed. The process starts when a button needs it. */ READY,
+}
+
+/** The same bridge as LR Gaming, cut down to turning things on and off. */
+object Link {
+    const val SHIZUKU = "moe.shizuku.privileged.api"
+    private const val KEEP_MS = 30_000L
+
+    private val _state = MutableStateFlow(LinkState.ABSENT)
+    val state: StateFlow<LinkState> = _state
+    val usable: Boolean get() = _state.value == LinkState.READY
+
+    private lateinit var app: Context
+    private val service = MutableStateFlow<ILink?>(null)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var leaving: Job? = null
+
+    private val args by lazy {
+        Shizuku.UserServiceArgs(ComponentName(app.packageName, LinkService::class.java.name)).daemon(false).processNameSuffix("link").debuggable(BuildConfig.DEBUG).version(BuildConfig.VERSION_CODE)
+    }
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) { service.value = if (binder != null && binder.pingBinder()) ILink.Stub.asInterface(binder) else null }
+        override fun onServiceDisconnected(name: ComponentName?) { service.value = null }
+    }
+
+    fun init(context: Context) {
+        app = context.applicationContext
+        Shizuku.addBinderReceivedListenerSticky { refresh() }
+        Shizuku.addBinderDeadListener { service.value = null; refresh() }
+        Shizuku.addRequestPermissionResultListener { _, _ -> refresh() }
+        refresh()
+    }
+
+    fun refresh() {
+        _state.value = when {
+            !alive() -> if (installed()) LinkState.STOPPED else LinkState.ABSENT
+            !granted() -> LinkState.DENIED
+            else -> LinkState.READY
+        }
+    }
+
+    private fun alive() = try { Shizuku.pingBinder() } catch (_: Throwable) { false }
+    private fun granted() = try { !Shizuku.isPreV11() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Throwable) { false }
+    private fun installed() = try { app.packageManager.getPackageInfo(SHIZUKU, 0); true } catch (_: PackageManager.NameNotFoundException) { false }
+
+    fun requestPermission() { try { Shizuku.requestPermission(7) } catch (_: Throwable) { refresh() } }
+
+    /** Runs one of [Orders.ALL]. Starts the process if it is not there, and leaves it a moment in case another one follows. */
+    suspend fun run(order: String): Boolean = withContext(Dispatchers.Main.immediate) {
+        if (!usable) return@withContext false
+        leaving?.cancel()
+        val s = service.value ?: run {
+            try { Shizuku.bindUserService(args, connection) } catch (_: Throwable) { refresh(); return@withContext false }
+            withTimeoutOrNull(5_000) { service.filterNotNull().first() }
+        }
+        val ok = s != null && withContext(Dispatchers.IO) { try { s.run(order) == 0 } catch (_: Exception) { false } }
+        leaving = scope.launch {
+            delay(KEEP_MS)
+            try { Shizuku.unbindUserService(args, connection, true) } catch (_: Throwable) { }
+            service.value = null
+        }
+        ok
+    }
+}
