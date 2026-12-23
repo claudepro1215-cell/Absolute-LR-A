@@ -1,0 +1,14 @@
+# Classes and methods of the first screens, compiled when the app is installed instead of during the first frames.
+HSPLdev/absolutelr/gaming/ui/**->**(**)**
+Ldev/absolutelr/gaming/ui/**;
+HSPLdev/absolutelr/gaming/hole/**->**(**)**
+Ldev/absolutelr/gaming/hole/**;
+HSPLdev/absolutelr/gaming/Hub;->**(**)**
+HSPLdev/absolutelr/gaming/data/**->**(**)**
+HSPLdev/absolutelr/design/**->**(**)**
+Ldev/absolutelr/design/**;
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/**->**(**)**
+HSPLandroidx/compose/foundation/**->**(**)**
+HSPLandroidx/compose/animation/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**

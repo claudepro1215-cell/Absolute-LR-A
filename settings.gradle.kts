@@ -24,4 +24,8 @@ include(
     ":apps:center",
     ":apps:cameraprobe",
     ":apps:camera",
+    ":apps:gaming",
 )
+
+// Only for the emulator tests of LR Gaming.
+if (System.getenv("LR_TESTGAME") != null) include(":tools:testgame")
