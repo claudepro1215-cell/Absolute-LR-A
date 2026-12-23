@@ -12,7 +12,13 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- to tell "not installed" from "turned off": a turned off app is not in the list above -->
+        <package android:name="dev.absolutelr.gaming" />
+        <package android:name="dev.absolutelr.center" />
     </queries>
+
+    <!-- the black hole; without it, the still picture -->
+    <uses-feature android:glEsVersion="0x00030000" android:required="false" />
 
     <application
         android:allowBackup="true"

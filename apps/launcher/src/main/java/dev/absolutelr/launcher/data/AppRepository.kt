@@ -2,19 +2,23 @@ package dev.absolutelr.launcher.data
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.Settings
 import android.util.Log
 import android.util.LruCache
 import androidx.compose.runtime.Immutable
@@ -43,6 +47,9 @@ data class AppEntry(
     val isWorkProfile: Boolean,
     /** Automatic category (see [AppCategories]). */
     val autoCategory: String,
+    /** Came with the phone. */
+    val isSystem: Boolean = false,
+    val installedAt: Long = 0L,
 ) {
     val packageName: String get() = component.packageName
 }
@@ -104,6 +111,8 @@ class AppRepository(private val context: Context) {
                     isGame = info.applicationInfo.category == ApplicationInfo.CATEGORY_GAME,
                     isWorkProfile = user != me,
                     autoCategory = AppCategories.auto(cn.packageName, info.applicationInfo.category),
+                    isSystem = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+                    installedAt = info.firstInstallTime,
                 )
             }
         }
@@ -159,6 +168,32 @@ class AppRepository(private val context: Context) {
         true
     } catch (e: Exception) { // ActivityNotFound, Security (profile paused), etc.
         Log.w(TAG, "Launch failed for ${entry.key}", e)
+        false
+    }
+
+    /** Whether the package is turned on, or null if it is not installed. Needs the package in <queries>. */
+    fun enabled(pkg: String): Boolean? = try {
+        pm.getApplicationInfo(pkg, 0).enabled
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    /** The way every app can open another one, for when the launcher's own way fails or the list is not read yet. */
+    fun launchPackage(pkg: String, options: Bundle?): Boolean = try {
+        val i = pm.getLaunchIntentForPackage(pkg)
+        if (i == null) false else { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options); true }
+    } catch (e: Exception) {
+        Log.w(TAG, "Launch failed for $pkg", e)
+        false
+    }
+
+    fun openPackageInfo(pkg: String): Boolean = start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
+
+    fun start(intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "Nothing opens $intent", e)
         false
     }
 

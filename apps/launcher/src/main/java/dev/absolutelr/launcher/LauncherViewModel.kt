@@ -1,16 +1,21 @@
 package dev.absolutelr.launcher
 
 import android.app.Application
+import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.absolutelr.launcher.data.AppCategories
 import dev.absolutelr.launcher.data.AppEntry
+import dev.absolutelr.launcher.data.AppOrder
 import dev.absolutelr.launcher.data.AppRepository
 import dev.absolutelr.launcher.data.AppSearch
+import dev.absolutelr.launcher.data.AppSort
 import dev.absolutelr.launcher.data.Category
 import dev.absolutelr.launcher.data.DrawerIndex
 import dev.absolutelr.launcher.data.DrawerModel
@@ -19,6 +24,9 @@ import dev.absolutelr.launcher.data.HomeItem
 import dev.absolutelr.launcher.data.HomeLayout
 import dev.absolutelr.launcher.data.HomeStore
 import dev.absolutelr.launcher.data.LauncherSettings
+import dev.absolutelr.launcher.data.LrApp
+import dev.absolutelr.launcher.data.LrAppState
+import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.Organization
 import dev.absolutelr.launcher.data.Section
 import dev.absolutelr.launcher.data.SettingsSnapshot
@@ -28,6 +36,7 @@ import dev.absolutelr.launcher.data.organizationStore
 import dev.absolutelr.launcher.data.usageStore
 import dev.absolutelr.launcher.data.widgetStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -77,6 +86,18 @@ sealed interface DrawerContent {
     @Immutable data class Groups(val groups: List<Group>, val editable: Boolean) : DrawerContent
 }
 
+/** The app box: everything in the chosen view and order, plus the three short sections. */
+@Immutable
+data class BoxModel(
+    val all: DrawerContent = DrawerContent.Alphabetical(DrawerModel(emptyList(), emptyList())),
+    /** A–Z with headers whatever the chosen order: what the letters at the edge lead to. */
+    val letters: DrawerModel<AppEntry> = DrawerModel(emptyList(), emptyList()),
+    val favorites: List<AppEntry> = emptyList(),
+    val recents: List<AppEntry> = emptyList(),
+    val games: List<AppEntry> = emptyList(),
+    val total: Int = 0,
+)
+
 @Immutable
 data class Group(val id: String, val title: String, val apps: List<AppEntry>, val isUserGroup: Boolean)
 
@@ -106,6 +127,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val settings: StateFlow<LauncherSettings> = settingsStore.settings
     val snapshots: StateFlow<List<SettingsSnapshot>> = settingsStore.snapshots
     val layout: StateFlow<HomeLayout> = homeStore.layout
+
+    /** An LR app could not be opened: what to tell the person. */
+    private val _lrProblem = MutableSharedFlow<LrProblem>(extraBufferCapacity = 1)
+    val lrProblem: SharedFlow<LrProblem> = _lrProblem.asSharedFlow()
     val organization: StateFlow<Organization> = orgStore.value
     val usage: StateFlow<Usage> = usageStore.value
     val widgetIds: StateFlow<List<Int>> = widgets.value
@@ -139,33 +164,72 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         list.groupBy { DrawerIndex.letterOf(it.searchKey) }.toList().sortedBy { if (it.first == '#') '~' else it.first }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val drawer: StateFlow<DrawerContent> = combine(
-        apps, orgStore.value, settingsStore.settings.map { it.drawerStyle }.distinctUntilChanged(),
-    ) { list, org, style ->
-        when (style) {
-            DrawerStyle.LIST, DrawerStyle.GRID -> DrawerContent.Alphabetical(DrawerIndex.sectioned(list, { it.searchKey }, { it.key }))
+    /** The settings that change the app box; the rest (sizes, colours…) must not rebuild it. */
+    private val boxSettings = settingsStore.settings.map { Triple(it.drawerStyle, it.sort, it.filter) }.distinctUntilChanged()
+
+    /** Uses only matter for one order: with any other, opening an app must not rebuild the list. */
+    private val usesForOrder: Flow<Map<String, Int>> =
+        combine(usageStore.value, boxSettings) { u, b -> if (b.second == AppSort.MOST_USED) u.counts else emptyMap() }.distinctUntilChanged()
+
+    private val everything: Flow<Everything> = combine(apps, orgStore.value, boxSettings, usesForOrder) { list, org, (style, sort, filter), uses ->
+        val shown = AppOrder.filter(list, filter) { it.isSystem }
+        val az = DrawerIndex.sectioned(shown, { it.searchKey }, { it.key })
+        val content = when (style) {
+            DrawerStyle.LIST, DrawerStyle.GRID -> DrawerContent.Alphabetical(
+                if (sort == AppSort.AZ) az else {
+                    val o = AppOrder.sort(shown, sort, { uses[it.key] ?: 0 }, { it.installedAt })
+                    if (AppOrder.hasLetters(sort)) DrawerIndex.sectioned(o, { it.searchKey }, { it.key }) else DrawerIndex.flat(o) { it.key }
+                },
+            )
             DrawerStyle.CATEGORIES -> DrawerContent.Groups(
-                org.byCategory(list, { it.key }, { it.autoCategory }).map { (c, a) ->
+                org.byCategory(shown, { it.key }, { it.autoCategory }).map { (c, a) ->
                     Group(c.id, c.name, a, org.customCategories.any { it.id == c.id })
                 },
                 editable = false,
             )
             DrawerStyle.CUSTOM -> DrawerContent.Groups(
-                org.bySections(list) { it.key }.map { (s, a) -> Group(s.id, s.name, a, s.id != Organization.UNSORTED_ID) },
+                org.bySections(shown) { it.key }.map { (s, a) -> Group(s.id, s.name, a, s.id != Organization.UNSORTED_ID) },
                 editable = true,
             )
         }
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, DrawerContent.Alphabetical(DrawerModel(emptyList(), emptyList())))
+        Everything(content, az, shown.size)
+    }
 
-    val search: StateFlow<SearchModel> = combine(apps, _query, usageStore.value) { list, q, u ->
+    private class Everything(val content: DrawerContent, val az: DrawerModel<AppEntry>, val total: Int)
+
+    val box: StateFlow<BoxModel> = combine(
+        everything, apps, home, usageStore.value.map { it.recent }.distinctUntilChanged(), orgStore.value,
+    ) { all, list, h, recent, org ->
+        val byKey = list.associateBy { it.key }
+        BoxModel(
+            all = all.content, letters = all.az, total = all.total,
+            favorites = h.favorites.flatMap { c -> when (c) { is HomeCell.AppCell -> listOf(c.entry); is HomeCell.FolderCell -> c.apps } }.distinctBy { it.key },
+            recents = recent.mapNotNull { byKey[it] },
+            games = list.filter { org.categoryOf(it.key, it.autoCategory) == AppCategories.GAMES },
+        )
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, BoxModel())
+
+    val search: StateFlow<SearchModel> = combine(
+        allApps, orgStore.value, _query, usageStore.value,
+        settingsStore.settings.map { it.searchFuzzy to it.searchHidden }.distinctUntilChanged(),
+    ) { every, org, q, u, (fuzzy, withHidden) ->
+        val list = if (withHidden) every else every.filter { it.key !in org.hidden }
         val byKey = list.associateBy { it.key }
         SearchModel(
             query = q,
-            apps = if (q.isBlank()) emptyList() else AppSearch.rank(q, list, { it.searchKey }) { u.count(it.key) }.take(24),
+            apps = if (q.isBlank()) emptyList() else AppSearch.rank(q, list, { it.searchKey }, { u.count(it.key) }, fuzzy).take(24),
             history = u.queries,
             recents = u.recent.mapNotNull { byKey[it] },
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, SearchModel())
+
+    /** LR Gaming and LR Center as they are right now. Android says when something is installed, updated or removed. */
+    val lrApps: StateFlow<List<LrSlot>> = combine(allApps, _loaded) { list, loaded ->
+        LrApp.entries.map { app ->
+            val entry = list.firstOrNull { it.packageName == app.packageName && !it.isWorkProfile }
+            LrSlot(app, LrAppState.of(loaded, entry, if (entry == null && loaded) repo.enabled(app.packageName) else true))
+        }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, LrApp.entries.map { LrSlot(it, LrAppState.Reading) })
 
     private val _events = MutableSharedFlow<LauncherEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<LauncherEvent> = _events.asSharedFlow()
@@ -199,6 +263,32 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Opens an LR app, or says exactly why not. Returns true if Android accepted to open it: only then the interface
+     * answers with its animation.
+     */
+    fun openLr(slot: LrSlot, bounds: Rect?, options: Bundle?): Boolean {
+        val pkg = slot.app.packageName
+        val opened = when (val s = slot.state) {
+            is LrAppState.Ready -> repo.launch(s.entry, bounds, options) || repo.launchPackage(pkg, options)
+            LrAppState.Reading -> repo.launchPackage(pkg, options)
+            else -> false
+        }
+        if (opened) {
+            (slot.state as? LrAppState.Ready)?.let { r -> usageStore.update { it.launched(r.entry.key) } }
+            return true
+        }
+        // asked again now: it may have been removed or turned off a moment ago
+        _lrProblem.tryEmit(LrProblem(slot.app, when (repo.enabled(pkg)) { null -> LrAppState.Missing; false -> LrAppState.Off; true -> slot.state }))
+        return false
+    }
+
+    fun openLrInfo(app: LrApp) { if (!repo.openPackageInfo(app.packageName)) toast("No se pudo abrir la información de ${app.title}") }
+
+    fun openLrDownloads() {
+        if (!repo.start(Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOADS)))) toast("No hay un navegador para abrir las descargas")
+    }
+
     fun openAppInfo(entry: AppEntry) {
         if (!repo.openAppInfo(entry)) toast("No se pudo abrir la información de ${entry.label}")
     }
@@ -214,6 +304,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearSearchHistory() = usageStore.update { it.clearHistory() }
+    fun clearRecents() = usageStore.update { it.clearRecents() }
 
     // ---------------------------------------------------------- favourites / folders / dock
 
@@ -313,5 +404,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         _events.tryEmit(LauncherEvent.Reset)
     }
 
+    fun resetSettings() {
+        settingsStore.snapshot("Antes de restablecer")
+        settingsStore.update { LauncherSettings() }
+    }
+
     fun toast(msg: String) = Toast.makeText(getApplication<Application>(), msg, Toast.LENGTH_SHORT).show()
+
+    private companion object {
+        /** Where the builds of the project are published. The repository is private: it asks to sign in to GitHub. */
+        const val DOWNLOADS = "https://github.com/lunoproyt-design/Absolute-LR-M/releases"
+    }
 }
+
+/** [state]: what Android said when it was asked again. */
+data class LrProblem(val app: LrApp, val state: LrAppState)

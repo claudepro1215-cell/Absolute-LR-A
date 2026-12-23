@@ -1,6 +1,5 @@
 package dev.absolutelr.launcher.ui
 
-import dev.absolutelr.launcher.data.RowSpacing
 import dev.absolutelr.launcher.data.IconSide
 import dev.absolutelr.launcher.data.FloatingSide
 import androidx.activity.compose.BackHandler
@@ -30,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrButton
@@ -51,30 +53,50 @@ import dev.absolutelr.design.LrIconButton
 import dev.absolutelr.design.LrIcons
 import dev.absolutelr.design.LrSettingRow
 import dev.absolutelr.design.LrSpacing
-import dev.absolutelr.design.LrSwitch
+import dev.absolutelr.design.LrSwitchRow
 import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
 import dev.absolutelr.launcher.HomeModel
 import dev.absolutelr.launcher.data.AccentPreset
 import dev.absolutelr.launcher.data.AppEntry
+import dev.absolutelr.launcher.BoxModel
+import dev.absolutelr.launcher.DrawerContent
+import dev.absolutelr.hole.Brake
+import dev.absolutelr.hole.HoleStatus
+import dev.absolutelr.launcher.data.AppFilter
 import dev.absolutelr.launcher.data.AppRepository
+import dev.absolutelr.launcher.data.AppRow
+import dev.absolutelr.launcher.data.AppSort
+import dev.absolutelr.launcher.data.Backdrop
+import dev.absolutelr.launcher.data.BoxTab
+import dev.absolutelr.launcher.data.BoxTransition
 import dev.absolutelr.launcher.data.Category
+import dev.absolutelr.launcher.data.ClockAlign
 import dev.absolutelr.launcher.data.ClockStyle
 import dev.absolutelr.launcher.data.DrawerStyle
+import dev.absolutelr.launcher.data.EcoStyle
 import dev.absolutelr.launcher.data.FavoritesAlign
 import dev.absolutelr.launcher.data.FontChoice
 import dev.absolutelr.launcher.data.GestureAction
+import dev.absolutelr.launcher.data.Hand
+import dev.absolutelr.launcher.data.HoleFrame
+import dev.absolutelr.launcher.data.HolePower
+import dev.absolutelr.launcher.data.HoleTone
 import dev.absolutelr.launcher.data.HomeStyle
 import dev.absolutelr.launcher.data.IconShape
 import dev.absolutelr.launcher.data.LauncherSettings
+import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.MotionSpeed
+import dev.absolutelr.launcher.data.SearchPlace
 import dev.absolutelr.launcher.data.SettingsSnapshot
+import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class CustomizeTab(val label: String, val showsDrawer: Boolean = false) {
-    HOME("Inicio"), APPS("Apps", true), LOOK("Aspecto"), CLOCK("Reloj e info"), GESTURES("Gestos"), MOTION("Animación"), BACKUPS("Copias"),
+internal enum class CustomizeTab(val label: String, val showsDrawer: Boolean = false) {
+    HOME("Inicio"), BACKDROP("Fondo"), APPS("Caja de apps", true), LOOK("Aspecto"), CLOCK("Reloj"), SEARCH("Búsqueda"), GESTURES("Gestos"),
+    MOTION("Movimiento"), ACCESS("Accesibilidad"), BACKUPS("Copias"),
 }
 
 internal class CustomizeCallbacks(
@@ -92,16 +114,22 @@ internal class CustomizeCallbacks(
     val removeWidget: (Int) -> Unit,
     val wallpaper: () -> Unit,
     val clearHistory: () -> Unit,
+    val clearRecents: () -> Unit,
+    val reset: () -> Unit,
     val close: () -> Unit,
 )
 
 @Composable
 internal fun CustomizeScreen(
+    first: CustomizeTab,
     settings: LauncherSettings,
     home: HomeModel,
     apps: List<AppEntry>,
     letters: List<Pair<Char, List<AppEntry>>>,
     hidden: List<AppEntry>,
+    lrApps: List<LrSlot>,
+    hole: HoleLink,
+    box: BoxModel,
     customCategories: List<Category>,
     snapshots: List<SettingsSnapshot>,
     widgetIds: List<Int>,
@@ -110,7 +138,7 @@ internal fun CustomizeScreen(
     appLabel: (String) -> String?,
     cb: CustomizeCallbacks,
 ) {
-    var tab by rememberSaveable { mutableStateOf(CustomizeTab.HOME) }
+    var tab by rememberSaveable { mutableStateOf(first) }
     BackHandler(onBack = cb.close)
     Column(Modifier.fillMaxSize()) {
         // ---- top bar
@@ -123,7 +151,8 @@ internal fun CustomizeScreen(
         }
         // ---- live preview: the real home/drawer composables, scaled; the wallpaper shows through
         Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
-            LivePreview(tab.showsDrawer, settings, home, apps, letters, repo)
+            // for the backdrop there is no miniature: what is seen is the real one, changing
+            if (tab != CustomizeTab.BACKDROP) LivePreview(tab.showsDrawer, settings, home, apps, letters, lrApps, box, repo)
         }
         // ---- tabs
         Row(
@@ -140,9 +169,15 @@ internal fun CustomizeScreen(
             val u = cb.update
             when (tab) {
                 CustomizeTab.HOME -> {
-                    Choice("Estilo de inicio", HomeStyle.entries, settings.homeStyle, { it.label }) { v -> u { it.copy(homeStyle = v) } }
-                    Choice("Favoritos", FavoritesAlign.entries, settings.favoritesAlign, { it.label }) { v -> u { it.copy(favoritesAlign = v) } }
+                    Choice("Favoritos", HomeStyle.entries, settings.homeStyle, { it.label }) { v -> u { it.copy(homeStyle = v) } }
+                    Choice("Ubicación del contenido", FavoritesAlign.entries, settings.favoritesAlign, { it.label }) { v -> u { it.copy(favoritesAlign = v) } }
+                    Choice("LR Gaming y LR Center", EcoStyle.entries, settings.eco, { it.label }) { v -> u { it.copy(eco = v) } }
+                    Choice("Mano que sostiene el teléfono", Hand.entries, settings.hand, { it.label }) { v -> u { it.copy(hand = v) } }
+                    Caption("El abecedario y el botón de búsqueda van de ese lado.")
                     Toggle("Íconos en la lista de favoritos", settings.showFavoriteIcons) { v -> u { it.copy(showFavoriteIcons = v) } }
+                    Toggle("Abecedario", settings.showAlphabetRail, "Deslizá el dedo por las letras para llegar a cualquier app") { v -> u { it.copy(showAlphabetRail = v) } }
+                    Toggle("Barra inferior", settings.showDock, "Hasta 4 apps abajo de todo") { v -> u { it.copy(showDock = v) } }
+                    Caption("Para sumar u ordenar favoritos, mantené presionada una app.")
                     Header("Columna flotante")
                     Toggle("Mostrar la columna flotante", settings.showFloating, "Hasta 7 apps aparte de favoritos, en su propio borde") { v -> u { it.copy(showFloating = v) } }
                     if (settings.showFloating) {
@@ -151,10 +186,8 @@ internal fun CustomizeScreen(
                         Toggle("Nombres debajo de los íconos", settings.floatingLabels) { v -> u { it.copy(floatingLabels = v) } }
                         Caption("Para sumar o reordenar apps, mantené presionada una app y elegí «Agregar a la columna flotante».")
                     }
-                    Header("Pantalla principal")
-                    Toggle("Barra inferior", settings.showDock, "Hasta 4 apps abajo de todo") { v -> u { it.copy(showDock = v) } }
-                    Toggle("Riel alfabético", settings.showAlphabetRail, "Letras en el borde para llegar a cualquier app") { v -> u { it.copy(showAlphabetRail = v) } }
-                    Toggle("Widgets", settings.showWidgets) { v -> u { it.copy(showWidgets = v) } }
+                    Header("Widgets")
+                    Toggle("Mostrar widgets", settings.showWidgets) { v -> u { it.copy(showWidgets = v) } }
                     val pm = androidx.compose.ui.platform.LocalContext.current.packageManager
                     widgetIds.forEach { id ->
                         val label = runCatching { widgets.manager.getAppWidgetInfo(id)?.loadLabel(pm) }.getOrNull() ?: "Widget $id"
@@ -165,16 +198,45 @@ internal fun CustomizeScreen(
                     }
                     LrButton("Agregar widget", cb.addWidget, Modifier.padding(vertical = LrSpacing.s))
                 }
+                CustomizeTab.BACKDROP -> {
+                    Choice("Detrás de todo", Backdrop.entries, settings.backdrop, { it.label }) { v -> u { it.copy(backdrop = v) } }
+                    when (settings.backdrop) {
+                        Backdrop.HOLE -> {
+                            Choice("Consumo", HolePower.entries, settings.holePower, { it.label }) { v -> u { it.copy(holePower = v) } }
+                            Caption(settings.holePower.detail + ".")
+                            HoleReadout(hole)
+                            Toggle("Bajar solo cuando hace falta", settings.holeAutoSave, "Pasa a bajo consumo con el ahorro de batería o con 20 % o menos") { v -> u { it.copy(holeAutoSave = v) } }
+                            Header("Aspecto")
+                            Slider("Intensidad de la luz", settings.holeIntensity, 0.3f..1.6f, ::pct) { v -> u { it.copy(holeIntensity = step(v)) } }
+                            if (settings.holePower != HolePower.STILL) Slider("Velocidad de giro", settings.holeSpeed, 0.1f..3f, { String.format(Locale.getDefault(), "%.1f×", it) }) { v -> u { it.copy(holeSpeed = step(v)) } }
+                            Choice("Ubicación", HoleFrame.entries, settings.holeFrame, { it.label }) { v -> u { it.copy(holeFrame = v) } }
+                            Caption("Acá arriba se ve centrado para ajustarlo. La ubicación se aplica al volver al inicio.")
+                            Choice("Tono", HoleTone.entries, settings.holeTone, { it.label }) { v -> u { it.copy(holeTone = v) } }
+                            Toggle("Estrellas", settings.holeStars, "Sin ellas el cielo queda negro puro: en esta pantalla, píxeles apagados") { v -> u { it.copy(holeStars = v) } }
+                            if (settings.holePower == HolePower.SMOOTH || settings.holePower == HolePower.BALANCED) Toggle("Polvo que cae", settings.holeDust) { v -> u { it.copy(holeDust = v) } }
+                        }
+                        Backdrop.WALLPAPER -> {
+                            Slider("Oscurecer", settings.wallpaperDim, 0f..0.85f, ::pct) { v -> u { it.copy(wallpaperDim = step(v)) } }
+                            Toggle("Desenfoque detrás de la caja", settings.blur, "Si el sistema lo permite (se desactiva en ahorro de batería)") { v -> u { it.copy(blur = v) } }
+                            LrButton("Cambiar fondo de pantalla", cb.wallpaper, Modifier.padding(vertical = LrSpacing.s))
+                        }
+                        Backdrop.BLACK -> Caption("Lo que menos gasta en una pantalla OLED: los píxeles negros están apagados.")
+                    }
+                }
                 CustomizeTab.APPS -> {
-                    Choice("Organización", DrawerStyle.entries, settings.drawerStyle, { it.label }) { v -> u { it.copy(drawerStyle = v) } }
-                    Caption("Cambiar de estilo no borra nada: carpetas, categorías y secciones se conservan.")
-                    Choice("Ícono en las listas", IconSide.entries, settings.iconSide, { it.label }) { v -> u { it.copy(iconSide = v) } }
-                    Choice("Espacio entre filas", RowSpacing.entries, settings.rowSpacing, { it.label }) { v -> u { it.copy(rowSpacing = v) } }
-                    Stepper("Columnas", settings.gridColumns, 3..6) { v -> u { it.copy(gridColumns = v) } }
-                    Slider("Tamaño de íconos", settings.iconSizeDp.toFloat(), 40f..68f, { "${it.toInt()} dp" }) { v -> u { it.copy(iconSizeDp = v.toInt()) } }
-                    Choice("Separación", listOf(0, 1, 2), settings.gridSpacing, { listOf("Compacta", "Normal", "Amplia")[it] }) { v -> u { it.copy(gridSpacing = v) } }
-                    Toggle("Nombres de las apps", settings.showLabels) { v -> u { it.copy(showLabels = v) } }
-                    Toggle("Recientes arriba del cajón", settings.showRecents) { v -> u { it.copy(showRecents = v) } }
+                    Choice("Orden", AppSort.entries, settings.sort, { it.label }) { v -> u { it.copy(sort = v) } }
+                    Choice("Filtro", AppFilter.entries, settings.filter, { it.label }) { v -> u { it.copy(filter = v) } }
+                    Choice("Vista", DrawerStyle.entries, settings.drawerStyle, { it.label }) { v -> u { it.copy(drawerStyle = v) } }
+                    Caption("El abecedario siempre lleva a la lista A–Z. Cambiar de vista no borra carpetas, categorías ni secciones.")
+                    Choice("Sección al abrir", BoxTab.entries, settings.boxTab, { it.label }) { v -> u { it.copy(boxTab = v) } }
+                    Toggle("Recientes arriba de la lista", settings.showRecents) { v -> u { it.copy(showRecents = v) } }
+                    LrButton("Borrar recientes", cb.clearRecents, style = LrButtonStyle.Quiet)
+                    if (settings.drawerStyle != DrawerStyle.LIST) {
+                        Header("Cuadrícula")
+                        Stepper("Columnas", settings.gridColumns, 3..6) { v -> u { it.copy(gridColumns = v) } }
+                        Choice("Separación", listOf(0, 1, 2), settings.gridSpacing, { listOf("Compacta", "Normal", "Amplia")[it] }) { v -> u { it.copy(gridSpacing = v) } }
+                        Toggle("Nombres de las apps", settings.showLabels) { v -> u { it.copy(showLabels = v) } }
+                    }
                     Header("Categorías propias")
                     customCategories.forEach { c ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -191,6 +253,12 @@ internal fun CustomizeScreen(
                     }
                 }
                 CustomizeTab.LOOK -> {
+                    Slider("Tamaño de los íconos", settings.iconSizeDp.toFloat(), 36f..76f, { "${it.toInt()} dp" }) { v -> u { it.copy(iconSizeDp = v.toInt()) } }
+                    Slider("Tamaño del texto", settings.textScale, 0.8f..1.6f, ::pct) { v -> u { it.copy(textScale = step(v)) } }
+                    Slider("Espacio entre apps", settings.rowPadDp.toFloat(), 2f..22f, { "${it.toInt()} dp" }) { v -> u { it.copy(rowPadDp = v.toInt()) } }
+                    Choice("Tipografía", FontChoice.entries, settings.font, { it.label }) { v -> u { it.copy(font = v) } }
+                    Choice("Forma de los íconos", IconShape.entries, settings.iconShape, { it.label }) { v -> u { it.copy(iconShape = v) } }
+                    Choice("Ícono en las listas", IconSide.entries, settings.iconSide, { it.label }) { v -> u { it.copy(iconSide = v) } }
                     Header("Color de acento")
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = LrSpacing.s), horizontalArrangement = Arrangement.spacedBy(LrSpacing.m)) {
                         AccentPreset.entries.forEach { a ->
@@ -204,20 +272,27 @@ internal fun CustomizeScreen(
                             }
                         }
                     }
-                    Choice("Forma de íconos", IconShape.entries, settings.iconShape, { it.label }) { v -> u { it.copy(iconShape = v) } }
-                    Slider("Tamaño de texto", settings.textScale, 0.85f..1.3f, ::pct) { v -> u { it.copy(textScale = (v * 20).toInt() / 20f) } }
-                    Choice("Tipografía", FontChoice.entries, settings.font, { it.label }) { v -> u { it.copy(font = v) } }
-                    Slider("Oscurecer fondo", settings.wallpaperDim, 0f..0.85f, ::pct) { v -> u { it.copy(wallpaperDim = (v * 20).toInt() / 20f) } }
-                    Toggle("Desenfoque detrás del cajón", settings.blur, "Si el sistema lo permite (se desactiva en ahorro de batería)") { v -> u { it.copy(blur = v) } }
-                    LrButton("Cambiar fondo de pantalla", cb.wallpaper, Modifier.padding(vertical = LrSpacing.s))
+                    Header("Transparencia")
+                    if (settings.lessTransparency) Caption("Está activado «Menos transparencia» en Accesibilidad.")
+                    else Slider("Cuánto tapa la caja de apps", settings.boxOpacity, 0.5f..1f, ::pct) { v -> u { it.copy(boxOpacity = step(v)) } }
                 }
                 CustomizeTab.CLOCK -> {
                     Choice("Reloj", ClockStyle.entries, settings.clockStyle, { it.label }) { v -> u { it.copy(clockStyle = v) } }
+                    Choice("Alineación", ClockAlign.entries, settings.clockAlign, { it.label }) { v -> u { it.copy(clockAlign = v) } }
                     Toggle("Fecha", settings.showDate) { v -> u { it.copy(showDate = v) } }
                     Toggle("Batería", settings.showBattery) { v -> u { it.copy(showBattery = v) } }
                     Toggle("Próxima alarma", settings.showNextAlarm, "Solo si es dentro de las próximas 24 h") { v -> u { it.copy(showNextAlarm = v) } }
-                    Toggle("LR Center y LR Gaming", settings.showEcosystem, "Debajo del reloj. Por ahora son solo visuales") { v -> u { it.copy(showEcosystem = v) } }
                     Caption("Tocá el reloj para abrir las alarmas y la fecha para el calendario.")
+                }
+                CustomizeTab.SEARCH -> {
+                    Choice("Campo de búsqueda", SearchPlace.entries, settings.searchPlace, { it.label }) { v -> u { it.copy(searchPlace = v) } }
+                    Toggle("Abrir la caja con el teclado", settings.searchOnOpen, "Deslizás hacia arriba y ya podés escribir") { v -> u { it.copy(searchOnOpen = v) } }
+                    Toggle("Abrir sola la única coincidencia", settings.searchAutoOpen, "Cuando queda una sola app, se abre sin tocarla") { v -> u { it.copy(searchAutoOpen = v) } }
+                    Toggle("Perdonar errores de tipeo", settings.searchFuzzy, "«watsap» encuentra WhatsApp") { v -> u { it.copy(searchFuzzy = v) } }
+                    Toggle("Buscar también en la web y en Play Store", settings.searchActions, "Aparecen después de las apps") { v -> u { it.copy(searchActions = v) } }
+                    Toggle("Incluir apps ocultas", settings.searchHidden) { v -> u { it.copy(searchHidden = v) } }
+                    Toggle("Guardar búsquedas recientes", settings.searchHistory) { v -> u { it.copy(searchHistory = v) } }
+                    LrButton("Borrar historial", cb.clearHistory, Modifier.padding(vertical = LrSpacing.s), style = LrButtonStyle.Quiet)
                 }
                 CustomizeTab.GESTURES -> {
                     GestureChoice("Deslizar hacia abajo", settings.swipeDown, "", appLabel, cb, allowApp = false) { a, _ -> u { it.copy(swipeDown = a) } }
@@ -225,18 +300,34 @@ internal fun CustomizeScreen(
                     GestureChoice("Deslizar a la derecha", settings.swipeRight, settings.swipeRightApp, appLabel, cb) { a, k -> u { it.copy(swipeRight = a, swipeRightApp = k ?: it.swipeRightApp) } }
                     GestureChoice("Doble toque", settings.doubleTap, settings.doubleTapApp, appLabel, cb) { a, k -> u { it.copy(doubleTap = a, doubleTapApp = k ?: it.doubleTapApp) } }
                     Caption("Deslizar hacia arriba abre todas las apps. Los gestos laterales empiezan lejos de los bordes, así no chocan con el gesto de volver de HyperOS.")
-                    Header("Búsqueda")
-                    Toggle("Guardar búsquedas recientes", settings.searchHistory) { v -> u { it.copy(searchHistory = v) } }
-                    LrButton("Borrar historial", cb.clearHistory, Modifier.padding(vertical = LrSpacing.s), style = LrButtonStyle.Quiet)
                 }
                 CustomizeTab.MOTION -> {
                     Choice("Velocidad de las animaciones", MotionSpeed.entries, settings.motion, { it.label }) { v -> u { it.copy(motion = v) } }
-                    Caption("Rápida acorta todas las transiciones; Reducida las elimina. Los gestos siguen al dedo siempre.")
+                    Caption("Reducida las quita. También se quitan solas si en Android elegiste «Quitar animaciones». Los gestos siguen al dedo siempre.")
+                    Choice("Al abrir la caja de apps", BoxTransition.entries, settings.transition, { it.label }) { v -> u { it.copy(transition = v) } }
+                    Toggle("Filas en cascada", settings.cascade, "Al abrir la caja, las apps llegan una detrás de otra") { v -> u { it.copy(cascade = v) } }
+                    Toggle("Letras que se abren", settings.railWave, "El abecedario se separa alrededor del dedo") { v -> u { it.copy(railWave = v) } }
+                    Toggle(
+                        "Pedir la frecuencia máxima", settings.maxRefresh,
+                        if (settings.holePower == HolePower.SAVER) "Con el fondo en bajo consumo no se pide: decide el teléfono" else "120 Hz mientras el Launcher está a la vista. Sin esto, decide el teléfono y gasta menos",
+                    ) { v -> u { it.copy(maxRefresh = v) } }
+                }
+                CustomizeTab.ACCESS -> {
+                    Toggle("Texto en negrita", settings.boldText) { v -> u { it.copy(boldText = v) } }
+                    Toggle("Contraste alto", settings.highContrast, "Textos más claros y paneles más oscuros") { v -> u { it.copy(highContrast = v) } }
+                    Toggle("Menos transparencia", settings.lessTransparency, "Tarjetas y caja de apps con fondo sólido") { v -> u { it.copy(lessTransparency = v) } }
+                    Toggle("Menos movimiento", settings.motion == MotionSpeed.REDUCED, "Sin animaciones ni viajes de cámara. El disco sigue girando") { v -> u { it.copy(motion = if (v) MotionSpeed.REDUCED else MotionSpeed.NORMAL) } }
+                    Toggle("Vibrar al recorrer el abecedario", settings.haptics) { v -> u { it.copy(haptics = v) } }
+                    Toggle("Letra de lectura fácil", settings.font == FontChoice.READABLE, "Atkinson Hyperlegible, pensada para baja visión") { v -> u { it.copy(font = if (v) FontChoice.READABLE else FontChoice.LR) } }
+                    Slider("Tamaño del texto", settings.textScale, 0.8f..1.6f, ::pct) { v -> u { it.copy(textScale = step(v)) } }
+                    Caption("Con TalkBack, el abecedario ofrece una acción por letra en su menú de acciones.")
                 }
                 CustomizeTab.BACKUPS -> {
                     LrButton("Guardar la configuración actual", { cb.askText("Nombre de la copia", "Mi configuración") { cb.snapshot(it) } },
                         Modifier.fillMaxWidth().padding(vertical = LrSpacing.s), style = LrButtonStyle.Primary)
                     Caption("Al salir de Personalizar se guarda una copia automática si cambiaste algo.")
+                    LrButton("Volver a los valores de fábrica", cb.reset, style = LrButtonStyle.Quiet)
+                    Caption("Antes de restablecer se guarda una copia. Favoritos, carpetas y categorías no se tocan.")
                     snapshots.forEach { s ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -254,8 +345,30 @@ internal fun CustomizeScreen(
     }
 }
 
+/** Values in steps of 5 %: the text next to the slider is what is saved. */
+private fun step(v: Float): Float = Math.round(v * 20f) / 20f
+
+/** What the hole is doing at this moment, measured by the hole itself. */
 @Composable
-private fun LivePreview(drawer: Boolean, settings: LauncherSettings, home: HomeModel, apps: List<AppEntry>, letters: List<Pair<Char, List<AppEntry>>>, repo: AppRepository) {
+private fun HoleReadout(hole: HoleLink) {
+    var now by remember { mutableStateOf<HoleStatus?>(null) }
+    LaunchedEffect(hole) { while (true) { now = hole.status(); delay(500) } }
+    val s = now ?: return
+    if (s.width == 0) return
+    val why = when (s.brake) {
+        Brake.BATTERY -> " Bajó por la batería."
+        Brake.HEAT -> " Bajó porque el teléfono está caliente."
+        Brake.SLOW -> " Bajó porque no llegaba a tiempo."
+        Brake.NONE -> ""
+    }
+    val doing = if (s.resting) "Ahora mismo no dibuja nada" else "Medido ahora: ${s.fps} por segundo, a ${s.width}×${s.height}"
+    LrText("$doing.$why", style = Lr.type.caption, color = Lr.colors.accent, modifier = Modifier.padding(vertical = LrSpacing.xs))
+}
+
+@Composable
+private fun LivePreview(
+    drawer: Boolean, settings: LauncherSettings, home: HomeModel, apps: List<AppEntry>, letters: List<Pair<Char, List<AppEntry>>>, lrApps: List<LrSlot>, box: BoxModel, repo: AppRepository,
+) {
     val conf = LocalConfiguration.current
     val screenW = conf.screenWidthDp.dp
     val screenH = conf.screenHeightDp.dp
@@ -274,10 +387,13 @@ private fun LivePreview(drawer: Boolean, settings: LauncherSettings, home: HomeM
                     .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) },
             ) {
                 LauncherTheme(settings) {
-                    if (drawer) {
-                        PreviewDrawer(settings, apps, repo)
-                    } else {
-                        HomeContent(home, settings, letters, repo, { _, _ -> }, {}, {}, {}, null, preview = true)
+                    Box(Modifier.fillMaxSize()) {
+                        if (drawer) {
+                            PreviewDrawer(settings, (box.all as? DrawerContent.Alphabetical)?.model?.rows?.mapNotNull { (it as? AppRow)?.value } ?: apps, repo)
+                        } else {
+                            HomeContent(home, settings, lrApps, repo, { _, _ -> }, {}, {}, {}, { _, _ -> }, null, preview = true)
+                        }
+                        if (settings.showAlphabetRail) AlphabetRail(letters.map { it.first }, settings.hand, false, screenH, {}, {}, {}, enabled = false)
                     }
                 }
             }
@@ -287,12 +403,12 @@ private fun LivePreview(drawer: Boolean, settings: LauncherSettings, home: HomeM
 
 @Composable
 private fun PreviewDrawer(settings: LauncherSettings, apps: List<AppEntry>, repo: AppRepository) {
-    Column(Modifier.fillMaxSize().background(Lr.colors.background.copy(alpha = 0.92f)).padding(top = 48.dp)) {
-        Box(Modifier.padding(horizontal = LrSpacing.l).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Lr.colors.surface))
-        Spacer(Modifier.height(LrSpacing.l))
+    val m = marginsFor(settings)
+    Column(Modifier.fillMaxSize().background(Space.Void.copy(alpha = if (settings.lessTransparency) 1f else settings.boxOpacity)).padding(top = 90.dp, start = m.start, end = m.end)) {
+        LrText("Aplicaciones", style = Lr.type.numericLarge, modifier = Modifier.padding(start = 16.dp, bottom = LrSpacing.l))
         val sample = apps.take(24)
         if (settings.drawerStyle == DrawerStyle.LIST) {
-            sample.take(14).forEach { AppListRow(it, repo, (settings.iconSizeDp * 0.78f).dp, { _, _ -> }, {}, follow = true) }
+            sample.take(14).forEach { AppListRow(it, repo, listIcon(settings), { _, _ -> }, {}, follow = true) }
         } else {
             if (settings.drawerStyle != DrawerStyle.GRID) LrText(if (settings.drawerStyle == DrawerStyle.CATEGORIES) "Redes sociales" else "Mi sección", style = Lr.type.headline, modifier = Modifier.padding(LrSpacing.m))
             val sp = when (settings.gridSpacing) { 0 -> 0.dp; 1 -> 6.dp; else -> 14.dp }
@@ -313,7 +429,7 @@ private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
     LrText(
         label, style = Lr.type.label, color = if (on) Lr.colors.background else Lr.colors.textSecondary,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Lr.colors.accent else Lr.colors.surface)
-            .lrPressable(role = Role.Tab, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+            .lrPressable(role = Role.Tab, onClick = onClick).semantics { selected = on }.padding(horizontal = 15.dp, vertical = 11.dp),
     )
 }
 
@@ -337,7 +453,7 @@ private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) 
 
 @Composable
 private fun Toggle(title: String, value: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) =
-    LrSettingRow(title, detail = detail) { LrSwitch(value, onChange) }
+    LrSwitchRow(title, value, onChange, detail = detail)
 
 @Composable
 private fun Slider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, format: (Float) -> String, onChange: (Float) -> Unit) {

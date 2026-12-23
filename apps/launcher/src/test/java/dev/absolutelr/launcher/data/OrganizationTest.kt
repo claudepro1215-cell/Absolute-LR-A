@@ -2,19 +2,63 @@ package dev.absolutelr.launcher.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsTest {
-    @Test fun encodeDecodeRoundTrip() {
-        val s = LauncherSettings(
-            homeStyle = HomeStyle.GRID, drawerStyle = DrawerStyle.CATEGORIES, gridColumns = 5, iconSizeDp = 60,
-            accent = AccentPreset.MINT, textScale = 1.15f, swipeLeft = GestureAction.OPEN_APP, swipeLeftApp = "com.a/.Main#0",
-            motion = MotionSpeed.FAST, clockStyle = ClockStyle.STACKED, wallpaperDim = 0.5f,
-            iconSide = IconSide.LEFT, rowSpacing = RowSpacing.AIRY, showFloating = true, floatingSide = FloatingSide.RIGHT,
-            floatingIconDp = 52, floatingLabels = true, iconShape = IconShape.TEARDROP,
-        )
-        assertEquals(s, LauncherSettings.decode(s.encode()))
+    /** Every setting, each with a value that is not its default. */
+    private val everythingChanged = LauncherSettings(
+        homeStyle = HomeStyle.GRID, favoritesAlign = FavoritesAlign.CENTER, eco = EcoStyle.ROWS, hand = Hand.LEFT,
+        showFavoriteIcons = false, showDock = false, showAlphabetRail = false, showWidgets = false,
+        backdrop = Backdrop.BLACK, holeFrame = HoleFrame.HORIZON, holeTone = HoleTone.SILVER, holeIntensity = 0.7f, holeSpeed = 2.2f,
+        holePower = HolePower.STILL, holeAutoSave = false, holeStars = false, holeDust = false,
+        sort = AppSort.NEWEST, filter = AppFilter.MINE, boxTab = BoxTab.RECENTS, boxOpacity = 0.6f,
+        drawerStyle = DrawerStyle.CATEGORIES, gridColumns = 5, iconSizeDp = 60, gridSpacing = 2, showLabels = false, showRecents = false,
+        iconShape = IconShape.TEARDROP, iconSide = IconSide.RIGHT, rowPadDp = 14,
+        showFloating = true, floatingSide = FloatingSide.RIGHT, floatingIconDp = 52, floatingLabels = true,
+        textScale = 1.15f, font = FontChoice.READABLE, accent = AccentPreset.MINT, wallpaperDim = 0.5f, blur = false,
+        clockStyle = ClockStyle.STACKED, clockAlign = ClockAlign.CENTER, showDate = false, showBattery = false, showNextAlarm = false,
+        motion = MotionSpeed.FAST, transition = BoxTransition.FADE, cascade = false, railWave = false, maxRefresh = false,
+        swipeDown = GestureAction.NOTIFICATIONS, swipeLeft = GestureAction.OPEN_APP, swipeRight = GestureAction.DRAWER, doubleTap = GestureAction.CUSTOMIZE,
+        swipeLeftApp = "com.a/.Main#0", swipeRightApp = "com.b/.Main#0", doubleTapApp = "com.c/.Main#0",
+        searchHistory = false, searchPlace = SearchPlace.TOP, searchOnOpen = true, searchAutoOpen = true, searchFuzzy = false, searchActions = false, searchHidden = true,
+        boldText = true, highContrast = true, lessTransparency = true, haptics = false,
+    )
+
+    @Test fun everySettingSurvivesClosingTheLauncher() {
+        // fails if a new setting is added and nobody writes it to disk
+        val d = LauncherSettings()
+        LauncherSettings::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.forEach { f ->
+            f.isAccessible = true
+            assertNotEquals("${f.name} is not in the sample", f.get(d), f.get(everythingChanged))
+        }
+        assertEquals(everythingChanged, LauncherSettings.decode(everythingChanged.encode()))
+        assertEquals(d, LauncherSettings.decode(d.encode()))
+    }
+
+    @Test fun comingFrom12TheLayoutChangesAndChoicesStay() {
+        val saved = "homeStyle=LIST\nfavAlign=BOTTOM\ncolumns=5\niconSize=52\nshape2=TEARDROP\niconSide=RIGHT\nrowSpacing=AIRY\nfont=SYSTEM\naccent=CYAN\neco=false\nclock=STACKED\nswipeDown=NONE\nhistory=false"
+        assertTrue(LauncherSettings.isOld(saved))
+        val before = LauncherSettings.decode(saved)
+        assertEquals(EcoStyle.HIDDEN, before.eco)
+        assertEquals(IconSide.RIGHT, before.iconSide)
+        val s = before.toV2()
+        assertEquals(IconSide.LEFT, s.iconSide)
+        assertEquals(Backdrop.HOLE, s.backdrop)
+        assertEquals(FontChoice.LR, s.font)
+        assertEquals(AccentPreset.ELECTRIC, s.accent)
+        // chosen on purpose
+        assertEquals(IconShape.TEARDROP, s.iconShape); assertEquals(5, s.gridColumns); assertEquals(13, s.rowPadDp); assertEquals(EcoStyle.HIDDEN, s.eco)
+        assertEquals(ClockStyle.STACKED, s.clockStyle); assertEquals(GestureAction.NONE, s.swipeDown); assertFalse(s.searchHistory)
+        // and it happens only once
+        assertFalse(LauncherSettings.isOld(s.encode()))
+        assertEquals(IconSide.RIGHT, LauncherSettings.decode(s.copy(iconSide = IconSide.RIGHT).encode()).iconSide)
+    }
+
+    @Test fun brokenNumbersDoNotBreakTheLauncher() {
+        val s = LauncherSettings.decode("v=2\nholeLight=NaN\nholeSpeed=-4\nboxOpacity=9\nrowPad=900\ntextScale=Infinity")
+        assertEquals(1f, s.holeIntensity); assertEquals(0.1f, s.holeSpeed); assertEquals(1f, s.boxOpacity); assertEquals(22, s.rowPadDp); assertEquals(1f, s.textScale)
     }
 
     @Test fun unknownAndMissingKeysKeepDefaults() {
@@ -136,6 +180,8 @@ class UsageTest {
         var u = Usage()
         listOf("whats", "spo", "Whats", "x").forEach { u = u.searched(it) }
         assertEquals(listOf("Whats", "spo"), u.queries)
-        assertTrue(u.clearHistory().queries.isEmpty())
+        u = u.launched("a")
+        assertTrue(u.clearHistory().queries.isEmpty()); assertEquals(listOf("a"), u.clearHistory().recent)
+        assertTrue(u.clearRecents().recent.isEmpty()); assertEquals(u.queries, u.clearRecents().queries)
     }
 }

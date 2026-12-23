@@ -19,29 +19,17 @@ import android.content.IntentFilter
 import android.graphics.Rect
 import android.os.BatteryManager
 import android.provider.AlarmClock
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -51,36 +39,31 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
@@ -91,109 +74,122 @@ import dev.absolutelr.launcher.HomeCell
 import dev.absolutelr.launcher.HomeModel
 import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRepository
+import dev.absolutelr.launcher.data.Backdrop
+import dev.absolutelr.launcher.data.ClockAlign
 import dev.absolutelr.launcher.data.ClockStyle
+import dev.absolutelr.launcher.data.EcoStyle
 import dev.absolutelr.launcher.data.FavoritesAlign
+import dev.absolutelr.launcher.data.Hand
 import dev.absolutelr.launcher.data.HomeStyle
 import dev.absolutelr.launcher.data.LauncherSettings
+import dev.absolutelr.launcher.data.LrSlot
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** Where the content of home and of the app box starts and ends, leaving the alphabet its own column. */
+internal data class Margins(val start: Dp, val end: Dp)
+
+internal fun marginsFor(settings: LauncherSettings): Margins {
+    val rail = if (settings.showAlphabetRail) RailWidth else 12.dp
+    return if (settings.hand == Hand.RIGHT) Margins(30.dp, rail) else Margins(rail + 4.dp, 14.dp)
+}
+
 /**
- * Home: clock and useful context on top, favourites within thumb reach, optional widgets,
- * a dock, and the alphabet rail on the edge to reach any app without opening the drawer.
+ * Home, laid out like the reference: the time, then a single column with icon and name, close to the left and low enough for
+ * the thumb. LR Gaming and LR Center go between the time and the favourites. Widgets, dock, floating column and grid are
+ * optional. If everything does not fit, the column scrolls.
  */
 @Composable
 internal fun HomeContent(
     home: HomeModel,
     settings: LauncherSettings,
-    letters: List<Pair<Char, List<AppEntry>>>,
+    lrApps: List<LrSlot>,
     repo: AppRepository,
     onOpen: (AppEntry, Rect?) -> Unit,
     onAppMenu: (AppEntry) -> Unit,
     onOpenFolder: (String) -> Unit,
     onFolderMenu: (String) -> Unit,
+    onOpenLr: (LrSlot, Rect?) -> Unit,
     widgets: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
     preview: Boolean = false,
+    /** Where scrolling goes when the column has nothing left to scroll: opening the app box. */
+    overscroll: NestedScrollConnection? = null,
 ) {
-    var railLetter by remember { mutableStateOf<Char?>(null) }
-    var railY by remember { mutableFloatStateOf(0f) }
-    var popupOpen by remember { mutableStateOf(false) }
-
+    val m = marginsFor(settings)
     Box(modifier.fillMaxSize()) {
-        if (settings.wallpaperDim > 0f) Box(Modifier.fillMaxSize().background(Color(0xFF080B10).copy(alpha = settings.wallpaperDim)))
-        val railPad = if (settings.showAlphabetRail && settings.homeStyle != HomeStyle.GRID) 30.dp else 0.dp
+        if (settings.backdrop == Backdrop.WALLPAPER && settings.wallpaperDim > 0f) Box(Modifier.fillMaxSize().background(Space.Void.copy(alpha = settings.wallpaperDim)))
         Column(
             Modifier
                 .fillMaxSize()
                 .then(if (preview) Modifier.padding(top = 36.dp, bottom = 20.dp) else Modifier.windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)),
         ) {
-            // header: centred clock, date and context, then the two ecosystem cards
-            Spacer(Modifier.height(28.dp))
-            ClockHeader(settings, preview)
-            InfoLine(settings, preview)
-            if (settings.showEcosystem) {
-                Spacer(Modifier.height(22.dp))
-                EcosystemCards(Modifier.padding(horizontal = 20.dp), interactive = !preview)
-            }
-            if (settings.showWidgets && widgets != null && !preview) {
-                Spacer(Modifier.height(LrSpacing.l))
-                widgets()
-            }
-            val align = settings.favoritesAlign
-            Spacer(Modifier.weight(1f))
-            // favourites, with the optional floating column on its own edge
-            val floating = settings.showFloating
-            Row(Modifier.fillMaxWidth().padding(end = railPad), verticalAlignment = Alignment.Bottom) {
-                if (floating && settings.floatingSide == FloatingSide.LEFT) FloatingColumn(home.floating, repo, settings, onOpen, onAppMenu)
-                Box(Modifier.weight(1f)) {
-                    when (settings.homeStyle) {
-                        HomeStyle.LIST -> FavoritesList(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
-                        HomeStyle.GRID -> FavoritesGrid(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
-                        HomeStyle.MINIMAL -> Unit
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val viewport = constraints.maxHeight
+                var tooTall by remember { mutableStateOf(false) }
+                val scroll = rememberScrollState()
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (tooTall && !preview) Modifier.then(if (overscroll != null) Modifier.nestedScroll(overscroll) else Modifier).verticalScroll(scroll) else Modifier)
+                        .rest(viewport, settings.favoritesAlign) { tooTall = it }
+                        .padding(start = m.start, end = m.end, bottom = LrSpacing.m),
+                ) {
+                    ClockHeader(settings, preview)
+                    InfoLine(settings, preview)
+                    if (settings.eco == EcoStyle.CARDS) {
+                        Spacer(Modifier.height(18.dp))
+                        LrCards(lrApps, repo, onOpenLr, Modifier.padding(start = 6.dp, end = 12.dp))
+                    }
+                    if (settings.showWidgets && widgets != null && !preview) {
+                        Spacer(Modifier.height(LrSpacing.m))
+                        widgets()
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    val floating = settings.showFloating
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                        if (floating && settings.floatingSide == FloatingSide.LEFT) FloatingColumn(home.floating, repo, settings, onOpen, onAppMenu)
+                        Column(Modifier.weight(1f)) {
+                            if (settings.eco == EcoStyle.ROWS) LrRows(lrApps, repo, listIcon(settings), settings.showFavoriteIcons, onOpenLr)
+                            when (settings.homeStyle) {
+                                HomeStyle.LIST -> FavoritesList(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
+                                HomeStyle.GRID -> FavoritesGrid(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
+                                HomeStyle.MINIMAL -> Unit
+                            }
+                        }
+                        if (floating && settings.floatingSide == FloatingSide.RIGHT) FloatingColumn(home.floating, repo, settings, onOpen, onAppMenu)
                     }
                 }
-                if (floating && settings.floatingSide == FloatingSide.RIGHT) FloatingColumn(home.floating, repo, settings, onOpen, onAppMenu)
             }
-            if (align == FavoritesAlign.CENTER) Spacer(Modifier.weight(1f))
             if (settings.showDock && home.dock.isNotEmpty()) {
+                Box(Modifier.padding(start = m.start - 14.dp, end = m.end)) { Dock(home.dock, repo, settings, onOpen, onAppMenu) }
                 Spacer(Modifier.height(LrSpacing.m))
-                Box(Modifier.padding(end = railPad)) { Dock(home.dock, repo, settings, onOpen, onAppMenu) }
             }
-            Spacer(Modifier.height(LrSpacing.m))
         }
-
-        if (settings.showAlphabetRail && settings.homeStyle != HomeStyle.GRID && letters.isNotEmpty()) {
-            AlphabetRail(
-                letters = letters.map { it.first },
-                selected = railLetter,
-                enabled = !preview,
-                onTouch = { l, y -> railLetter = l; railY = y; popupOpen = true },
-                onRelease = { },
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .then(if (preview) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))
-                    // the rail serves the list: it starts below the clock and the ecosystem cards
-                    .padding(top = if (settings.showEcosystem) 320.dp else 230.dp, bottom = 110.dp),
-            )
-        }
-        val apps = letters.firstOrNull { it.first == railLetter }?.second.orEmpty()
-        if (popupOpen && railLetter != null) {
-            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { popupOpen = false; railLetter = null } })
-        }
-        LetterPopup(
-            visible = popupOpen && railLetter != null,
-            letter = railLetter,
-            apps = apps,
-            y = railY,
-            repo = repo,
-            onOpen = { e, r -> popupOpen = false; railLetter = null; onOpen(e, r) },
-            onLongPress = { popupOpen = false; railLetter = null; onAppMenu(it) },
-        )
     }
+}
+
+/** Icons in lists are a little smaller than in grids: 50 dp there are 39 here, as in the reference. */
+internal fun listIcon(settings: LauncherSettings): Dp = (settings.iconSizeDp * 0.78f).dp
+
+/**
+ * Lets the column take the height it needs and places it: at the top (a sixth of the way down, like the reference), in the
+ * middle or at the bottom. When it is taller than the screen it starts at the top and [onTooTall] turns scrolling on.
+ */
+private fun Modifier.rest(viewport: Int, align: FavoritesAlign, onTooTall: (Boolean) -> Unit) = layout { measurable, c ->
+    val p = measurable.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val free = viewport - p.height
+    onTooTall(free < 0)
+    val y = when {
+        free <= 0 -> 0
+        align == FavoritesAlign.TOP -> minOf(free, (viewport * 0.17f).roundToInt())
+        align == FavoritesAlign.CENTER -> free / 2
+        else -> free
+    }
+    layout(p.width, maxOf(viewport, p.height)) { p.place(0, y) }
 }
 
 // ============================================================================ clock & info
@@ -202,10 +198,14 @@ internal fun HomeContent(
 private fun rememberNow(preview: Boolean): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     if (!preview) {
-        LaunchedEffect(Unit) {
-            while (true) {
-                now = System.currentTimeMillis()
-                delay(60_000L - now % 60_000L + 50L) // wake right after the minute changes
+        val owner = LocalLifecycleOwner.current
+        LaunchedEffect(owner) {
+            // out of sight it does not wake up the phone every minute; on return it is right at once
+            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    now = System.currentTimeMillis()
+                    delay(60_000L - now % 60_000L + 50L) // wake right after the minute changes
+                }
             }
         }
     }
@@ -221,27 +221,29 @@ private fun ClockHeader(settings: LauncherSettings, preview: Boolean) {
     val time = remember(now, is24) { SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now)) }
     val date = remember(now) { SimpleDateFormat("EEEE d 'de' MMMM", Locale("es")).format(Date(now)).replaceFirstChar { it.uppercase() } }
     ClockFace(
-        time = time, date = date.takeIf { settings.showDate }, style = settings.clockStyle,
+        time = time, date = date.takeIf { settings.showDate }, style = settings.clockStyle, centered = settings.clockAlign == ClockAlign.CENTER,
         onTime = { safeStart(context, Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
         onDate = { safeStart(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)) },
     )
 }
 
 /**
- * The clock, always on one line and centred. Digits are tabular, and the size is fitted to the width
+ * The clock, always on one line. Digits are tabular, and the size is fitted to the width
  * this screen gives it, measured on the widest time ("00:00") so the clock never jumps or wraps as
  * the minutes change, in 12 h or 24 h.
  */
 @Composable
-internal fun ClockFace(time: String, date: String?, style: ClockStyle, onTime: () -> Unit, onDate: () -> Unit) {
+internal fun ClockFace(time: String, date: String?, style: ClockStyle, onTime: () -> Unit, onDate: () -> Unit, centered: Boolean = false) {
     val base = Lr.type.display
-    val digits = base.copy(fontFeatureSettings = "tnum", shadow = LabelShadow, textAlign = TextAlign.Center)
-    val dateStyle = Lr.type.headline.copy(fontWeight = FontWeight.Normal, shadow = LabelShadow, textAlign = TextAlign.Center)
-    Column(Modifier.fillMaxWidth().padding(horizontal = LrSpacing.xl), horizontalAlignment = Alignment.CenterHorizontally) {
+    val digits = base.copy(fontFeatureSettings = "tnum", shadow = LabelShadow)
+    val dateStyle = Lr.type.headline.copy(fontWeight = FontWeight.Normal, shadow = LabelShadow)
+    val side = if (centered) Alignment.CenterHorizontally else Alignment.Start
+    val place = if (centered) Alignment.Center else Alignment.CenterStart
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = side) {
         when (style) {
             ClockStyle.LARGE -> {
-                FitLine(time, digits.copy(fontSize = base.fontSize * 1.3f, fontWeight = FontWeight.Light, letterSpacing = (-1).sp), "00:00",
-                    Modifier.lrPressable(role = Role.Button, onClick = onTime))
+                FitLine(time, digits.copy(fontSize = base.fontSize * 1.06f, letterSpacing = (-1).sp), "00:00",
+                    Modifier.lrPressable(role = Role.Button, onClick = onTime), place)
                 if (date != null) {
                     LrText(date, style = dateStyle, color = Lr.colors.textSecondary, maxLines = 1,
                         modifier = Modifier.padding(top = 2.dp).lrPressable(role = Role.Button, onClick = onDate))
@@ -250,16 +252,16 @@ internal fun ClockFace(time: String, date: String?, style: ClockStyle, onTime: (
             ClockStyle.STACKED -> {
                 val parts = time.split(':')
                 val big = digits.copy(fontSize = base.fontSize * 1.5f)
-                Column(Modifier.lrPressable(role = Role.Button, onClick = onTime), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FitLine(parts.getOrElse(0) { "" }.padStart(2, '0'), big.copy(fontWeight = FontWeight.Medium), "00")
-                    FitLine(parts.getOrElse(1) { "" }, big.copy(fontWeight = FontWeight.Light, color = Lr.colors.accent), "00")
+                Column(Modifier.lrPressable(role = Role.Button, onClick = onTime), horizontalAlignment = side) {
+                    FitLine(parts.getOrElse(0) { "" }.padStart(2, '0'), big.copy(fontWeight = FontWeight.Medium), "00", align = place)
+                    FitLine(parts.getOrElse(1) { "" }, big.copy(fontWeight = FontWeight.Light, color = Lr.colors.accent), "00", align = place)
                 }
                 if (date != null) {
                     LrText(date, style = dateStyle, color = Lr.colors.textSecondary, maxLines = 1,
                         modifier = Modifier.padding(top = LrSpacing.s).lrPressable(role = Role.Button, onClick = onDate))
                 }
             }
-            ClockStyle.COMPACT -> Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center) {
+            ClockStyle.COMPACT -> Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start) {
                 BasicText(time, style = Lr.type.title.copy(fontSize = 34.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum", shadow = LabelShadow, color = Lr.colors.textPrimary),
                     softWrap = false, maxLines = 1, modifier = Modifier.lrPressable(role = Role.Button, onClick = onTime))
                 if (date != null) {
@@ -278,10 +280,10 @@ internal fun ClockFace(time: String, date: String?, style: ClockStyle, onTime: (
  * stable for every value the line can show. Never wraps.
  */
 @Composable
-internal fun FitLine(text: String, style: TextStyle, sample: String, modifier: Modifier = Modifier) {
+internal fun FitLine(text: String, style: TextStyle, sample: String, modifier: Modifier = Modifier, align: Alignment = Alignment.Center) {
     val color = if (style.color.isSpecified) style.color else Lr.colors.textPrimary
     val measurer = rememberTextMeasurer(cacheSize = 8)
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = align) {
         val available = constraints.maxWidth.toFloat()
         val fitted = remember(style, sample, text.length, available) {
             fun w(s: String) = measurer.measure(s, style, softWrap = false, maxLines = 1).size.width.toFloat()
@@ -304,7 +306,7 @@ private fun rememberBattery(enabled: Boolean): BatteryInfo? {
     val context = LocalContext.current
     var info by remember { mutableStateOf<BatteryInfo?>(null) }
     if (enabled) {
-        DisposableEffect(Unit) {
+        LifecycleStartEffect(Unit) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) {
                     val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
@@ -315,7 +317,7 @@ private fun rememberBattery(enabled: Boolean): BatteryInfo? {
                 }
             }
             context.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { receiver.onReceive(context, it) }
-            onDispose { runCatching { context.unregisterReceiver(receiver) } }
+            onStopOrDispose { runCatching { context.unregisterReceiver(receiver) } }
         }
     }
     return info
@@ -340,8 +342,8 @@ private fun InfoLine(settings: LauncherSettings, preview: Boolean) {
     }
     if (items.isEmpty()) return
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = LrSpacing.xl, vertical = LrSpacing.s),
-        horizontalArrangement = Arrangement.spacedBy(LrSpacing.l, Alignment.CenterHorizontally),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = LrSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(LrSpacing.l, if (settings.clockAlign == ClockAlign.CENTER) Alignment.CenterHorizontally else Alignment.Start),
     ) {
         items.forEach { (icon, text) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -364,12 +366,12 @@ private fun FavoritesList(
         LrText(
             "Mantené presionada una app en el cajón para sumarla a favoritos",
             style = Lr.type.body.copy(shadow = LabelShadow), color = Lr.colors.textSecondary,
-            modifier = Modifier.padding(horizontal = LrSpacing.xl),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = LrSpacing.s),
         )
         return
     }
-    val icon = (settings.iconSizeDp * 0.78f).dp
-    Column(Modifier.padding(horizontal = LrSpacing.s)) {
+    val icon = listIcon(settings)
+    Column {
         cells.forEach { c ->
             when (c) {
                 is HomeCell.AppCell -> AppListRow(c.entry, repo, icon, onOpen, onAppMenu, large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true)
@@ -386,7 +388,7 @@ private fun FavoritesGrid(
     onOpen: (AppEntry, Rect?) -> Unit, onAppMenu: (AppEntry) -> Unit, onOpenFolder: (String) -> Unit, onFolderMenu: (String) -> Unit,
 ) {
     val cols = settings.gridColumns
-    Column(Modifier.padding(horizontal = LrSpacing.m)) {
+    Column {
         cells.chunked(cols).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { c ->
@@ -421,7 +423,7 @@ private fun FloatingColumn(
             .padding(start = if (settings.floatingSide == FloatingSide.LEFT) 14.dp else 4.dp, end = if (settings.floatingSide == FloatingSide.RIGHT) 10.dp else 4.dp, bottom = 6.dp)
             .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(shape)
-            .background(Lr.colors.surface.copy(alpha = 0.58f))
+            .background(Lr.colors.surface.copy(alpha = if (LocalFeel.current.solid) 1f else 0.62f))
             .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -448,125 +450,13 @@ private fun FloatingColumn(
 private fun Dock(apps: List<AppEntry>, repo: AppRepository, settings: LauncherSettings, onOpen: (AppEntry, Rect?) -> Unit, onAppMenu: (AppEntry) -> Unit) {
     Row(
         Modifier
-            .padding(horizontal = LrSpacing.l)
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(Lr.colors.surface.copy(alpha = 0.36f))
+            .background(Lr.colors.surface.copy(alpha = if (LocalFeel.current.solid) 1f else 0.5f))
             .padding(horizontal = LrSpacing.s, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         apps.forEach { AppTile(it, repo, (settings.iconSizeDp * 0.92f).dp, false, onOpen, onAppMenu, Modifier.weight(1f)) }
-    }
-}
-
-// ============================================================================ alphabet rail
-
-/**
- * Letters on the screen edge. Touch or slide: the letter under the finger grows and its apps
- * appear next to it. Haptic tick on every change. Starts inside the screen, away from the
- * system back-gesture edge.
- */
-@Composable
-internal fun AlphabetRail(
-    letters: List<Char>,
-    selected: Char?,
-    enabled: Boolean,
-    onTouch: (Char, Float) -> Unit,
-    onRelease: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val haptics = LocalHapticFeedback.current
-    var heightPx by remember { mutableIntStateOf(1) }
-    var topPx by remember { mutableFloatStateOf(0f) }
-    val touch by rememberUpdatedState(onTouch)
-    val release by rememberUpdatedState(onRelease)
-    val list by rememberUpdatedState(letters)
-    Column(
-        modifier
-            .width(30.dp)
-            .fillMaxHeight()
-            .onSizeChanged { heightPx = it.height.coerceAtLeast(1) }
-            .onGloballyPositioned { topPx = it.positionInRoot().y }
-            .then(
-                if (!enabled) Modifier else Modifier.pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        var last: Char? = null
-                        fun pick(y: Float) {
-                            val l = list
-                            if (l.isEmpty()) return
-                            val i = (y / heightPx * l.size).toInt().coerceIn(0, l.size - 1)
-                            if (l[i] != last) {
-                                last = l[i]
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                touch(l[i], topPx + y)
-                            }
-                        }
-                        pick(down.position.y)
-                        down.consume()
-                        while (true) {
-                            val e = awaitPointerEvent()
-                            val c = e.changes.firstOrNull() ?: break
-                            if (!c.pressed) break
-                            pick(c.position.y)
-                            c.consume()
-                        }
-                        release()
-                    }
-                },
-            ),
-        verticalArrangement = Arrangement.SpaceEvenly,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        letters.forEach { l ->
-            val on = l == selected
-            val scale by animateFloatAsState(if (on) 1.7f else 1f, LocalMotion.current.quick(), label = "railLetter")
-            LrText(
-                l.toString(),
-                style = Lr.type.caption.copy(fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, shadow = LabelShadow),
-                color = if (on) Lr.colors.accent else Lr.colors.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale; translationX = if (on) -18f else 0f },
-            )
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.LetterPopup(
-    visible: Boolean, letter: Char?, apps: List<AppEntry>, y: Float, repo: AppRepository,
-    onOpen: (AppEntry, Rect?) -> Unit, onLongPress: (AppEntry) -> Unit,
-) {
-    val density = LocalDensity.current
-    val motion = LocalMotion.current
-    var panelH by remember { mutableIntStateOf(0) }
-    var boxH by remember { mutableIntStateOf(0) }
-    Box(Modifier.matchParentSize().onSizeChanged { boxH = it.height })
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(motion.quick()) + scaleIn(motion.quick(), initialScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0.5f)),
-        exit = fadeOut(motion.quick()) + scaleOut(motion.quick(), targetScale = 0.96f),
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            .offset { IntOffset(-with(density) { 40.dp.roundToPx() }, (y - panelH / 2f).roundToInt().coerceIn(with(density) { 60.dp.roundToPx() }, (boxH - panelH - with(density) { 60.dp.roundToPx() }).coerceAtLeast(0))) },
-    ) {
-        Column(
-            Modifier
-                .width(250.dp)
-                .onSizeChanged { panelH = it.height }
-                .shadow(20.dp, RoundedCornerShape(22.dp), ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(RoundedCornerShape(22.dp))
-                .background(Lr.colors.surface.copy(alpha = 0.96f))
-                .padding(vertical = LrSpacing.s),
-        ) {
-            LrText(
-                letter?.toString().orEmpty(), style = Lr.type.title, color = Lr.colors.accent,
-                modifier = Modifier.padding(horizontal = LrSpacing.l, vertical = LrSpacing.xs),
-            )
-            Column(Modifier.height((apps.size.coerceAtMost(7) * 50).dp).verticalScroll(rememberScrollState())) {
-                apps.forEach { AppListRow(it, repo, 34.dp, onOpen, onLongPress) }
-            }
-        }
     }
 }
 

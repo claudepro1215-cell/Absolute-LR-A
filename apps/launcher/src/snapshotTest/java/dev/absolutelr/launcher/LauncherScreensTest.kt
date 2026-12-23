@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,26 +32,45 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
 import com.android.resources.NightMode
-import dev.absolutelr.design.CenterMark
-import dev.absolutelr.design.GamingMark
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrText
 import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRepository
+import dev.absolutelr.launcher.data.AccentPreset
+import dev.absolutelr.launcher.data.Backdrop
+import dev.absolutelr.launcher.data.BoxTab
+import dev.absolutelr.launcher.data.ClockAlign
 import dev.absolutelr.launcher.data.ClockStyle
+import dev.absolutelr.launcher.data.DrawerStyle
+import dev.absolutelr.launcher.data.EcoStyle
+import dev.absolutelr.launcher.data.FontChoice
+import dev.absolutelr.launcher.data.Hand
+import dev.absolutelr.launcher.data.LrApp
+import dev.absolutelr.launcher.data.LrAppState
+import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.DrawerIndex
 import dev.absolutelr.launcher.data.FloatingSide
 import dev.absolutelr.launcher.data.IconShape
 import dev.absolutelr.launcher.data.IconShaper
 import dev.absolutelr.launcher.data.LauncherSettings
+import dev.absolutelr.launcher.ui.AlphabetRail
+import dev.absolutelr.launcher.ui.AppBox
+import dev.absolutelr.launcher.ui.BoxActions
+import dev.absolutelr.launcher.ui.BoxState
 import dev.absolutelr.launcher.ui.ClockFace
-import dev.absolutelr.launcher.ui.DrawerActions
+import dev.absolutelr.launcher.ui.CustomizeCallbacks
+import dev.absolutelr.launcher.ui.CustomizeScreen
+import dev.absolutelr.launcher.ui.CustomizeTab
 import dev.absolutelr.launcher.ui.DrawerController
-import dev.absolutelr.launcher.ui.DrawerView
-import dev.absolutelr.launcher.ui.EcosystemCards
+import dev.absolutelr.launcher.ui.HoleLink
+import dev.absolutelr.launcher.ui.HoleStill
 import dev.absolutelr.launcher.ui.HomeContent
 import dev.absolutelr.launcher.ui.LauncherTheme
+import dev.absolutelr.launcher.ui.LauncherWidgets
+import dev.absolutelr.launcher.ui.LrTroubleContent
+import dev.absolutelr.launcher.ui.Space
 import org.junit.Rule
 import org.junit.Test
 
@@ -62,14 +82,15 @@ import org.junit.Test
 class LauncherScreensTest {
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_6.copy(nightMode = NightMode.NIGHT, softButtons = false),
+        // the Xiaomi 12T Pro: 1220 × 2712 at 480 dpi
+        deviceConfig = DeviceConfig.PIXEL_6.copy(screenWidth = 1220, screenHeight = 2712, xdpi = 446, ydpi = 446, density = Density.XXHIGH, nightMode = NightMode.NIGHT, softButtons = false),
         theme = "android:Theme.Material.NoActionBar",
         maxPercentDifference = 100.0,
     )
 
     private val me = Process.myUserHandle()
     private fun app(label: String) = AppEntry(
-        key = "test/.$label#0", label = label, searchKey = label.lowercase(), component = ComponentName("test", ".$label"),
+        key = "test/.$label#0", label = label, searchKey = dev.absolutelr.launcher.data.AppSearch.normalize(label), component = ComponentName("test", ".$label"),
         user = me, isGame = false, isWorkProfile = false, autoCategory = "other",
     )
 
@@ -78,9 +99,11 @@ class LauncherScreensTest {
         "Clash Royale" to 0xFF2C6BD8, "Configuración" to 0xFF5F6B76, "Fotos" to 0xFFFFFFFF, "Gmail" to 0xFFFFFFFF,
         "Instagram" to 0xFFC13584, "LR Camera" to 0xFF0E1318, "Maps" to 0xFF34A853, "Mensajes" to 0xFF1E88E5,
         "Spotify" to 0xFF191414, "Teléfono" to 0xFF0F9D58, "WhatsApp" to 0xFF25D366, "YouTube" to 0xFFFF0000,
+        "Administrador de archivos" to 0xFFFFC107, "AnTuTu Benchmark" to 0xFFD32F2F, "AliExpress" to 0xFFFF2850, "Brave" to 0xFFFB542B, "Billetera" to 0xFF34A853,
+        "Batería: Vida y Salud" to 0xFF50D0A0, "Mercado Pago" to 0xFF00B1EA, "TikTok" to 0xFF111111,
     )
     private val legacy = listOf("Galería", "Notas", "Reloj")
-    private val apps = (palette.keys + legacy + "LR Center").sortedBy { it.lowercase() }.map(::app)
+    private val apps = (palette.keys + legacy + "LR Center" + "LR Gaming").sortedBy { it.lowercase() }.map(::app)
     private fun byName(n: String) = apps.first { it.label == n }
 
     /** A glyph for a synthetic icon: the initial, or a simple disc if text can't be drawn here. */
@@ -130,9 +153,18 @@ class LauncherScreensTest {
         return b
     }
 
+    private fun vectors(vararg ids: Int, px: Int = 288): Bitmap {
+        val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b); val inset = px / 4
+        ids.forEach { id -> paparazzi.context.getDrawable(id)!!.apply { setBounds(-inset, -inset, px + inset, px + inset); draw(c) } }
+        return b
+    }
+
     private fun drawableFor(e: AppEntry): Drawable {
         val res = paparazzi.context.resources
         return when (e.label) {
+            // the real vectors, cropped like the platform does
+            "LR Gaming" -> BitmapDrawable(res, vectors(R.drawable.lr_gaming_ground, R.drawable.lr_gaming_mark))
             "LR Center" -> BitmapDrawable(res, adaptive(0xFF1A1A1A.toInt(), hexagon()))
             // legacy, full-bleed square artwork
             "Galería" -> BitmapDrawable(res, Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also {
@@ -168,48 +200,119 @@ class LauncherScreensTest {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B2430), Color(0xFF0B0F14), Color(0xFF05070A))))) { content() }
     }
 
-    private val favorites = listOf("Teléfono", "Mensajes", "LR Camera", "WhatsApp", "Spotify", "Chrome", "Clash Royale")
+    private val favorites = listOf("WhatsApp", "Mercado Pago", "Spotify", "TikTok", "Chrome", "LR Camera")
+    private val both = listOf(LrSlot(LrApp.GAMING, LrAppState.Ready(byName("LR Gaming"))), LrSlot(LrApp.CENTER, LrAppState.Ready(byName("LR Center"))))
+    private val letters = apps.groupBy { DrawerIndex.letterOf(it.searchKey) }.toList().sortedBy { it.first }
+    private val az = DrawerIndex.sectioned(apps, { it.searchKey }, { it.key })
+    private val model = HomeModel(
+        favorites = favorites.map { HomeCell.AppCell(byName(it)) },
+        dock = listOf("Cámara", "Fotos", "Maps", "Configuración").map(::byName),
+        floating = listOf("Gmail", "Calendario", "YouTube", "Instagram", "Notas").map(::byName),
+    )
+    private val box = BoxModel(
+        all = DrawerContent.Alphabetical(az), letters = az, total = apps.size,
+        favorites = favorites.map(::byName), recents = listOf("Brave", "WhatsApp", "LR Gaming", "Fotos", "Maps", "Gmail").map(::byName), games = listOf(byName("Clash Royale")),
+    )
 
-    private fun home(settings: LauncherSettings) {
+    /** What is behind: the still picture of the hole (the live one needs a GPU) or the stand-in for a wallpaper. */
+    @Composable
+    private fun Behind(settings: LauncherSettings) = when (settings.backdrop) {
+        Backdrop.HOLE -> HoleStill()
+        Backdrop.BLACK -> Box(Modifier.fillMaxSize().background(Color.Black))
+        Backdrop.WALLPAPER -> Wallpaper { }
+    }
+
+    private fun home(settings: LauncherSettings, slots: List<LrSlot> = both, cells: HomeModel = model.copy(dock = emptyList()), pinned: Int = -1) {
         val r = repo()
-        val model = HomeModel(
-            favorites = favorites.map { HomeCell.AppCell(byName(it)) },
-            dock = listOf("Cámara", "Fotos", "Maps", "Configuración").map(::byName),
-            floating = listOf("Gmail", "Calendario", "YouTube", "Instagram", "Notas").map(::byName),
-        )
-        val letters = apps.groupBy { DrawerIndex.letterOf(it.searchKey) }.toList().sortedBy { it.first }
         paparazzi.snapshot {
             LauncherTheme(settings) {
-                Wallpaper {
-                    HomeContent(model, settings, letters, r, { _, _ -> }, {}, {}, {}, null, preview = true)
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    Behind(settings)
+                    HomeContent(cells, settings, slots, r, { _, _ -> }, {}, {}, {}, { _, _ -> }, null, preview = true)
+                    if (settings.showAlphabetRail) AlphabetRail(letters.map { it.first }, settings.hand, settings.railWave, maxHeight, {}, {}, {}, enabled = false, pinned = pinned)
                 }
             }
         }
     }
 
-    @Test fun home_niagaraList() = home(LauncherSettings())
+    @Test fun home_default() = home(LauncherSettings())
 
-    @Test fun home_floatingColumnLeft() = home(LauncherSettings(showFloating = true))
+    @Test fun home_leftHand_rows_dock() = home(LauncherSettings(hand = Hand.LEFT, eco = EcoStyle.ROWS, font = FontChoice.ROUND), cells = model)
 
-    @Test fun home_floatingRightLabels_iconsLeft() = home(
-        LauncherSettings(showFloating = true, floatingSide = FloatingSide.RIGHT, floatingLabels = true, iconSide = dev.absolutelr.launcher.data.IconSide.LEFT),
-    )
+    @Test fun home_lrAppsMissingAndOff() = home(LauncherSettings(accent = AccentPreset.AMBER), slots = listOf(LrSlot(LrApp.GAMING, LrAppState.Missing), LrSlot(LrApp.CENTER, LrAppState.Off)))
 
-    @Test fun drawer_list() {
+    @Test fun home_bigTextContrast() = home(LauncherSettings(textScale = 1.4f, boldText = true, highContrast = true, lessTransparency = true, font = FontChoice.READABLE, backdrop = Backdrop.BLACK))
+
+    @Test fun home_floating_wallpaper() = home(LauncherSettings(showFloating = true, floatingSide = FloatingSide.RIGHT, backdrop = Backdrop.WALLPAPER, clockAlign = ClockAlign.CENTER, clockStyle = ClockStyle.STACKED))
+
+    private fun box(settings: LauncherSettings, search: SearchModel = SearchModel(), content: BoxModel = box, pinned: Int = -1, set: BoxState.() -> Unit = {}) {
         val r = repo()
-        val settings = LauncherSettings()
-        val model = DrawerIndex.sectioned(apps, { it.searchKey }, { it.key })
-        val actions = DrawerActions({}, { _, _, _ -> }, {}, {}, {}, {}, { emptyList() }, { _, _ -> null }, {}, {})
         paparazzi.snapshot {
             LauncherTheme(settings) {
                 val scope = rememberCoroutineScope()
                 val drawer = remember { DrawerController(scope).also { it.snapOpen() } }
-                Box(Modifier.fillMaxSize().background(Color(0xFF0B0F14))) {
-                    DrawerView(DrawerContent.Alphabetical(model), SearchModel(), settings, r, drawer, remember { FocusRequester() }, actions, loaded = true)
+                val state = remember { BoxState(settings.boxTab).also(set) }
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    Behind(settings)
+                    Box(Modifier.fillMaxSize().background(Space.Void.copy(alpha = if (settings.lessTransparency) 1f else settings.boxOpacity)))
+                    AppBox(content, search, settings, r, drawer, state, remember { FocusRequester() }, BoxActions(), loaded = true)
+                    if (!state.searching) AlphabetRail(letters.map { it.first }, settings.hand, settings.railWave, maxHeight, {}, {}, {}, enabled = false, pinned = pinned)
                 }
             }
         }
     }
+
+    @Test fun box_all() = box(LauncherSettings())
+
+    @Test fun box_letterUnderTheFinger() = box(LauncherSettings(), pinned = 3) { focus = 'C' }
+
+    @Test fun box_favorites_leftHand() = box(LauncherSettings(hand = Hand.LEFT)) { tab = BoxTab.FAVORITES }
+
+    @Test fun box_games_empty() = box(LauncherSettings(), content = box.copy(games = emptyList())) { tab = BoxTab.GAMES }
+
+    @Test fun box_grid() = box(LauncherSettings(drawerStyle = DrawerStyle.GRID, iconShape = IconShape.LR))
+
+    @Test fun box_search() = box(LauncherSettings(), SearchModel("ca", listOf("Calculadora", "Calendario", "Cámara", "LR Camera").map(::byName))) { searching = true }
+
+    @Test fun box_searchBefore() = box(LauncherSettings(), SearchModel(history = listOf("whats", "banco"), recents = box.recents)) { searching = true }
+
+    private fun sheet(content: @Composable androidx.compose.foundation.layout.ColumnScope.(AppRepository) -> Unit) {
+        val r = repo()
+        paparazzi.snapshot {
+            LauncherTheme(LauncherSettings()) {
+                Column(Modifier.fillMaxSize().background(Space.Marine).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content(r) }
+            }
+        }
+    }
+
+    @Test fun lr_whenItDoesNotOpen() = sheet { r ->
+        listOf(LrAppState.Missing, LrAppState.Off, both[0].state).forEach { st ->
+            LrTroubleContent(LrProblem(LrApp.GAMING, st), LrSlot(LrApp.GAMING, st), r, {}, {}, {})
+        }
+    }
+
+    private fun customize(first: CustomizeTab, settings: LauncherSettings = LauncherSettings()) {
+        val r = repo()
+        paparazzi.snapshot {
+            LauncherTheme(settings) {
+                Box(Modifier.fillMaxSize()) {
+                    HoleStill()
+                    CustomizeScreen(
+                        first, settings, model, apps, letters, emptyList(), both, HoleLink(), box, emptyList(), emptyList(), emptyList(), LauncherWidgets(paparazzi.context), r, { null },
+                        CustomizeCallbacks({}, { _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test fun customize_home() = customize(CustomizeTab.HOME)
+
+    @Test fun customize_backdrop() = customize(CustomizeTab.BACKDROP)
+
+    @Test fun customize_look() = customize(CustomizeTab.LOOK)
+
+    @Test fun customize_access() = customize(CustomizeTab.ACCESS)
 
     @Test fun clock_formatsAndWidths() {
         paparazzi.snapshot {
@@ -226,26 +329,6 @@ class LauncherScreensTest {
                     Row {
                         Box(Modifier.width(200.dp).background(Color(0xFF16202A))) { ClockFace("08:41", null, ClockStyle.STACKED, {}, {}) }
                         Box(Modifier.width(200.dp).background(Color(0xFF16202A))) { ClockFace("21:47", "Domingo 20", ClockStyle.COMPACT, {}, {}) }
-                    }
-                }
-            }
-        }
-    }
-
-    @Test fun ecosystem_cardsAndMarks() {
-        paparazzi.snapshot {
-            LauncherTheme(LauncherSettings()) {
-                Column(Modifier.fillMaxSize().background(Color(0xFF0B0F14)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    EcosystemCards(interactive = false)
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        listOf(0f, 0.35f, 0.7f).forEach { t ->
-                            Box(Modifier.size(110.dp).background(Color(0xFF161616))) { CenterMark(Modifier.fillMaxSize().padding(8.dp), turn = t) }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        listOf(0f, 0.5f, 1f).forEach { a ->
-                            Box(Modifier.size(110.dp).background(Color(0xFF0A0838))) { GamingMark(Modifier.fillMaxSize().padding(8.dp), advance = a) }
-                        }
                     }
                 }
             }

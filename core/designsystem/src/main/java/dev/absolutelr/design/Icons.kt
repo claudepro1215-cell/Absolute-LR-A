@@ -209,4 +209,44 @@ object LrIcons {
             moveTo(15.5f, 10.5f); lineTo(21f, 7.5f); lineTo(21f, 16.5f); lineTo(15.5f, 13.5f)
         }
     }
+
+    val List by lazy {
+        icon("list") {
+            circle(5f, 6.5f, 1.1f); circle(5f, 12f, 1.1f); circle(5f, 17.5f, 1.1f)
+            moveTo(9.5f, 6.5f); lineTo(20f, 6.5f); moveTo(9.5f, 12f); lineTo(20f, 12f); moveTo(9.5f, 17.5f); lineTo(20f, 17.5f)
+        }
+    }
+
+    val Star by lazy {
+        icon("star") {
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) 8.8f else 4.1f
+                val a = Math.toRadians(-90.0 + i * 36.0)
+                val x = 12f + r * kotlin.math.cos(a).toFloat(); val y = 12.4f + r * kotlin.math.sin(a).toFloat()
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+            close()
+        }
+    }
+
+    val Clock by lazy { icon("clock") { circle(12f, 12f, 8.3f); moveTo(12f, 7.2f); lineTo(12f, 12.3f); lineTo(15.4f, 14.2f) } }
+
+    val Gamepad by lazy {
+        icon("gamepad") {
+            roundRect(3f, 7.5f, 21f, 17f, 4.7f)
+            moveTo(8f, 10.4f); lineTo(8f, 14.1f); moveTo(6.15f, 12.25f); lineTo(9.85f, 12.25f)
+            circle(15f, 13.4f, 0.55f); circle(17.4f, 11.1f, 0.55f)
+        }
+    }
+
+    /** The black hole of the house: shadow, and the disk that crosses in front. */
+    val Hole by lazy {
+        icon("hole") {
+            circle(12f, 12f, 4.4f)
+            moveTo(2.6f, 12.4f); curveTo(5.5f, 15.6f, 18.5f, 15.6f, 21.4f, 12.4f)
+            moveTo(5.6f, 9.4f); curveTo(7.6f, 4.8f, 16.4f, 4.8f, 18.4f, 9.4f)
+        }
+    }
+
+    val Person by lazy { icon("person") { circle(12f, 5.2f, 1.9f); moveTo(5f, 9f); lineTo(19f, 9f); moveTo(12f, 9f); lineTo(12f, 14f); lineTo(8.6f, 20.4f); moveTo(12f, 14f); lineTo(15.4f, 20.4f) } }
 }

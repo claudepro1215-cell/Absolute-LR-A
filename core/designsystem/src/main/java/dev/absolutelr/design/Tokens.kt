@@ -103,14 +103,3 @@ object LrCenterPalette {
     val Mist = Color(0xFF8FE0CC)
     val ColdWhite = Color(0xFFEDF2F0)
 }
-
-/** LR Gaming: performance, speed. The reference's violet → crimson → orange on deep navy. */
-object LrGamingPalette {
-    val Ground = Color(0xFF07061F)
-    val Navy = Color(0xFF0C0A4A)
-    val Violet = Color(0xFF3A1BCB)
-    val Crimson = Color(0xFFD40008)
-    val Orange = Color(0xFFF08A00)
-    val Ember = Color(0xFFE85400)
-    val Warm = Color(0xFFFFF3EA)
-}

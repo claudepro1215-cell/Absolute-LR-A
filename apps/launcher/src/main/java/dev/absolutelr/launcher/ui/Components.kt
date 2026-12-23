@@ -34,10 +34,17 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrSpacing
 import dev.absolutelr.design.LrText
@@ -83,6 +90,8 @@ internal fun AppTile(
     Column(
         modifier = modifier
             .lrPressable(role = Role.Button, onLongClick = { onLongPress(entry) }, onClick = { onOpen(entry, coords[0]?.toRect()) })
+            // an icon alone says nothing to a screen reader
+            .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = entry.label })
             .padding(vertical = LrSpacing.s),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -101,10 +110,17 @@ internal fun AppTile(
     }
 }
 
+/** The name of an app in a list: the most read text of the launcher. */
+@Composable
+internal fun rowStyle(): TextStyle = Lr.type.title.let { it.copy(fontSize = it.fontSize * 0.73f, lineHeight = it.lineHeight * 0.76f, letterSpacing = 0.sp) }
+
+/** Space between an icon and its name in the lists that follow the person's style. */
+internal val RowGap = 22.dp
+
 /**
  * List row (drawer list, favourites list, search): icon + name, generous touch target.
- * With [follow] the row takes the person's list style: by default the Niagara layout, icon at the right
- * edge and the name right-aligned just to its left; the row rhythm comes from the spacing setting.
+ * With [follow] the row takes the person's list style: icon on the left and the name next to it, as in the
+ * reference, or mirrored; the row rhythm comes from the spacing setting.
  */
 @Composable
 internal fun AppListRow(
@@ -136,9 +152,9 @@ internal fun AppListRow(
         if (right) trailing?.invoke()
         if (showIcon && !right) {
             AppIconImage(entry, repo, iconSize)
-            Spacer(Modifier.width(if (large) 16.dp else 14.dp))
+            Spacer(Modifier.width(if (follow) RowGap else 14.dp))
         }
-        val style = if (large) Lr.type.title.copy(fontSize = Lr.type.title.fontSize * 0.86f) else Lr.type.body.copy(fontSize = Lr.type.body.fontSize * 1.08f)
+        val style = if (follow || large) rowStyle() else Lr.type.body.copy(fontSize = Lr.type.body.fontSize * 1.08f)
         LrText(
             entry.label,
             style = if (shadow) style.copy(shadow = LabelShadow) else style,
@@ -147,7 +163,7 @@ internal fun AppListRow(
             modifier = Modifier.weight(1f),
         )
         if (showIcon && right) {
-            Spacer(Modifier.width(if (large) 16.dp else 14.dp))
+            Spacer(Modifier.width(RowGap))
             AppIconImage(entry, repo, iconSize)
         }
         if (!right) trailing?.invoke()
@@ -208,20 +224,20 @@ internal fun FolderRow(
             .padding(horizontal = LrSpacing.l, vertical = if (follow) list.rowPad else if (large) 9.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val style = if (large) Lr.type.title.copy(fontSize = Lr.type.title.fontSize * 0.86f) else Lr.type.body
+        val style = if (follow || large) rowStyle() else Lr.type.body
         val count = @Composable { LrText("${apps.size}", style = Lr.type.caption.copy(shadow = if (shadow) LabelShadow else null), color = Lr.colors.textTertiary) }
         if (right) {
             count()
             Spacer(Modifier.width(10.dp))
             LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             if (showIcon) {
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(RowGap))
                 FolderPlate(apps, repo, iconSize)
             }
         } else {
             if (showIcon) {
                 FolderPlate(apps, repo, iconSize)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(RowGap))
             }
             LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, modifier = Modifier.weight(1f))
             count()
@@ -245,10 +261,15 @@ internal fun LrSlider(value: Float, range: ClosedFloatingPointRange<Float>, onCh
                     detectTapGestures { p -> change((range.start + p.x / size.width * span).coerceIn(range)) }
                 }
                 .pointerInput(range) {
-                    detectHorizontalDragGestures { ch, dx ->
+                    // by position, not by adding up steps: with a value that is rounded, small steps would never get anywhere
+                    detectHorizontalDragGestures { ch, _ ->
                         ch.consume()
-                        change((current + dx / size.width * span).coerceIn(range))
+                        change((range.start + ch.position.x / size.width * span).coerceIn(range))
                     }
+                }
+                .semantics {
+                    progressBarRangeInfo = ProgressBarRangeInfo(current, range, 19)
+                    setProgress { v -> change(v.coerceIn(range)); true }
                 },
         ) {
             val y = size.height / 2

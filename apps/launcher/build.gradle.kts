@@ -14,8 +14,8 @@ android {
         applicationId = "dev.absolutelr.launcher"
         minSdk = 33
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4 // the real one: minutes since 2026, in the root build file
+        versionName = "2.0.0"
     }
 
     buildTypes {
@@ -49,6 +49,7 @@ if (providers.gradleProperty("snapshots").isPresent) {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:hole"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -19,7 +19,7 @@ object AppSearch {
             .trim()
 
     /** Higher is better; negative means no match. Both arguments must be normalised. */
-    fun score(query: String, key: String): Int {
+    fun score(query: String, key: String, fuzzy: Boolean = true): Int {
         if (query.isEmpty()) return 0
         if (key == query) return 1000
         if (key.startsWith(query)) return 900 - (key.length - query.length).coerceAtMost(99)
@@ -28,6 +28,7 @@ object AppSearch {
         if (query.length >= 2 && words.joinToString("") { it.take(1) }.startsWith(query)) return 600
         val idx = key.indexOf(query)
         if (idx >= 0) return 500 - idx.coerceAtMost(99)
+        if (!fuzzy) return -1
         // typos: one edit (two for long queries) against the start of the name or of a word
         if (query.length >= 4) {
             val maxD = if (query.length >= 7) 2 else 1
@@ -44,11 +45,14 @@ object AppSearch {
     }
 
     /** Ranked with usage: among matches, apps used more often move up (never above a better kind of match). */
-    fun <T> rank(query: String, items: List<T>, key: (T) -> String, usage: (T) -> Int): List<T> {
+    fun <T> rank(query: String, items: List<T>, key: (T) -> String, usage: (T) -> Int): List<T> = rank(query, items, key, usage, true)
+
+    /** Without [fuzzy], only what is written as such: start of the name, of a word, initials, or inside. */
+    fun <T> rank(query: String, items: List<T>, key: (T) -> String, usage: (T) -> Int, fuzzy: Boolean): List<T> {
         val q = normalize(query)
         if (q.isEmpty()) return items
         return items
-            .mapNotNull { item -> score(q, key(item)).takeIf { it >= 0 }?.let { item to it + minOf(usage(item), 40) * 2 } }
+            .mapNotNull { item -> score(q, key(item), fuzzy).takeIf { it >= 0 }?.let { item to it + minOf(usage(item), 40) * 2 } }
             .sortedByDescending { it.second }
             .map { it.first }
     }

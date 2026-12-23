@@ -12,7 +12,8 @@ enum class IconShape(val label: String) { CIRCLE("Círculo"), LR("LR"), ROUNDED(
 
 enum class ClockStyle(val label: String) { LARGE("Grande"), STACKED("Apilado"), COMPACT("Compacto"), HIDDEN("Oculto") }
 
-enum class FontChoice(val label: String) { SYSTEM("Sistema"), MONO("Mono"), SERIF("Serif") }
+/** SYSTEM, MONO and SERIF come from the phone; the other three travel inside the app (SIL Open Font License). */
+enum class FontChoice(val label: String) { LR("LR"), ROUND("Redonda"), READABLE("Lectura fácil"), SYSTEM("Sistema"), SERIF("Serif"), MONO("Mono") }
 
 enum class MotionSpeed(val label: String, val stiffnessScale: Float) { NORMAL("Normal", 1f), FAST("Rápida", 1.7f), REDUCED("Reducida", 0f) }
 
@@ -21,19 +22,51 @@ enum class GestureAction(val label: String) {
     CUSTOMIZE("Personalizar"), OPEN_APP("Abrir una app"),
 }
 
-enum class FavoritesAlign(val label: String) { BOTTOM("Abajo"), CENTER("Centro") }
+enum class FavoritesAlign(val label: String) { TOP("Arriba"), CENTER("Centro"), BOTTOM("Abajo") }
 
-/** Which side of a list row holds the icon. RIGHT is the Niagara layout: icon at the edge, name just to its left. */
-enum class IconSide(val label: String) { RIGHT("Derecha"), LEFT("Izquierda") }
+/** Which side of a list row holds the icon. LEFT is the reference: icon, then name. */
+enum class IconSide(val label: String) { LEFT("Izquierda"), RIGHT("Derecha") }
 
-/** Vertical rhythm of list rows. */
-enum class RowSpacing(val label: String, val padDp: Int) { COMPACT("Compacta", 8), COMFORT("Cómoda", 12), AIRY("Amplia", 16) }
+/** The hand that holds the phone: the alphabet and the search button go on its side. */
+enum class Hand(val label: String) { RIGHT("Derecha"), LEFT("Izquierda") }
+
+enum class ClockAlign(val label: String) { LEFT("Izquierda"), CENTER("Centro") }
+
+/** What is behind everything. */
+enum class Backdrop(val label: String) { HOLE("Agujero negro"), WALLPAPER("Fondo del teléfono"), BLACK("Negro puro") }
+
+enum class HoleFrame(val label: String) { SIDE("Lateral"), CENTER("Central"), HORIZON("Horizonte") }
+
+enum class HoleTone(val label: String) { ULTRAMARINE("Ultramarino"), MARINE("Marino"), SILVER("Plata") }
+
+enum class HolePower(val label: String, val detail: String) {
+    SMOOTH("Fluido", "60 cuadros por segundo"),
+    BALANCED("Equilibrado", "30 cuadros por segundo"),
+    SAVER("Bajo consumo", "12 cuadros por segundo, menos resolución y sin polvo"),
+    STILL("Quieto", "Se dibuja una vez y no gasta nada más"),
+}
+
+/** How LR Gaming and LR Center appear on home. */
+enum class EcoStyle(val label: String) { CARDS("Tarjetas"), ROWS("En la lista"), HIDDEN("Ocultos") }
+
+enum class AppSort(val label: String) { AZ("A–Z"), ZA("Z–A"), MOST_USED("Más usadas"), NEWEST("Más nuevas") }
+
+/** Which apps the "Todas" section shows. */
+enum class AppFilter(val label: String) { ALL("Todas"), MINE("Las que instalé"), SYSTEM("Las del teléfono") }
+
+/** The sections of the app box. */
+enum class BoxTab(val label: String) { ALL("Todas"), FAVORITES("Favoritas"), RECENTS("Recientes"), GAMES("Juegos") }
+
+enum class BoxTransition(val label: String) { APPROACH("Acercarse"), RISE("Subir"), FADE("Fundido") }
+
+enum class SearchPlace(val label: String) { BOTTOM("Abajo, junto al pulgar"), TOP("Arriba") }
 
 /** Which edge the floating column sits on. */
 enum class FloatingSide(val label: String) { LEFT("Izquierda"), RIGHT("Derecha") }
 
-/** Accent presets that sit well on graphite. Cyan stays the identity default. */
+/** Accent presets that sit well on space black. The first is the light of the hole. */
 enum class AccentPreset(val label: String, val argb: Long) {
+    ELECTRIC("Eléctrico", 0xFF55A8FF), ULTRAMARINE("Ultramarino", 0xFF7C88FF),
     CYAN("Cian LR", 0xFF56CFE1), ICE("Hielo", 0xFF8FB8FF), MINT("Menta", 0xFF6FE3B5), AMBER("Ámbar", 0xFFF2B35E),
     CORAL("Coral", 0xFFF07167), LAVENDER("Lavanda", 0xFFB9A6FF), WHITE("Blanco frío", 0xFFEAF3F8),
 }
@@ -42,42 +75,69 @@ enum class AccentPreset(val label: String, val argb: Long) {
 data class LauncherSettings(
     // home
     val homeStyle: HomeStyle = HomeStyle.LIST,
-    val favoritesAlign: FavoritesAlign = FavoritesAlign.BOTTOM,
+    val favoritesAlign: FavoritesAlign = FavoritesAlign.TOP,
+    val eco: EcoStyle = EcoStyle.CARDS,
+    val hand: Hand = Hand.RIGHT,
     val showFavoriteIcons: Boolean = true,
     val showDock: Boolean = true,
     val showAlphabetRail: Boolean = true,
     val showWidgets: Boolean = true,
-    // drawer
+    // backdrop
+    val backdrop: Backdrop = Backdrop.HOLE,
+    val holeFrame: HoleFrame = HoleFrame.SIDE,
+    val holeTone: HoleTone = HoleTone.ULTRAMARINE,
+    /** Brightness: 1 = as designed. */
+    val holeIntensity: Float = 1f,
+    /** How fast matter turns: 1 = as designed. */
+    val holeSpeed: Float = 1f,
+    val holePower: HolePower = HolePower.BALANCED,
+    /** Goes down to low consumption by itself with battery saver on or 20 % or less. */
+    val holeAutoSave: Boolean = true,
+    val holeStars: Boolean = true,
+    val holeDust: Boolean = true,
+    // app box
+    val sort: AppSort = AppSort.AZ,
+    val filter: AppFilter = AppFilter.ALL,
+    val boxTab: BoxTab = BoxTab.ALL,
+    /** How much the app box covers what is behind it. */
+    val boxOpacity: Float = 0.82f,
     val drawerStyle: DrawerStyle = DrawerStyle.LIST,
     val gridColumns: Int = 4,
-    val iconSizeDp: Int = 52,
+    val iconSizeDp: Int = 50,
     val gridSpacing: Int = 1, // 0 compact … 2 airy
     val showLabels: Boolean = true,
     val showRecents: Boolean = true,
     // look
     val iconShape: IconShape = IconShape.CIRCLE,
     // lists (home favourites and the A–Z drawer)
-    val iconSide: IconSide = IconSide.RIGHT,
-    val rowSpacing: RowSpacing = RowSpacing.COMFORT,
+    val iconSide: IconSide = IconSide.LEFT,
+    /** Air above and below each row. 9 with 39 dp icons gives the 57 dp rhythm of the reference. */
+    val rowPadDp: Int = 9,
     // floating column
     val showFloating: Boolean = false,
     val floatingSide: FloatingSide = FloatingSide.LEFT,
     val floatingIconDp: Int = 46,
     val floatingLabels: Boolean = false,
     val textScale: Float = 1f,
-    val font: FontChoice = FontChoice.SYSTEM,
-    val accent: AccentPreset = AccentPreset.CYAN,
+    val font: FontChoice = FontChoice.LR,
+    val accent: AccentPreset = AccentPreset.ELECTRIC,
     val wallpaperDim: Float = 0.25f,
     val blur: Boolean = true,
     // clock & info
     val clockStyle: ClockStyle = ClockStyle.LARGE,
+    val clockAlign: ClockAlign = ClockAlign.LEFT,
     val showDate: Boolean = true,
     val showBattery: Boolean = true,
     val showNextAlarm: Boolean = true,
-    /** LR Center / LR Gaming entry points beside the clock (visual only for now). */
-    val showEcosystem: Boolean = true,
     // motion & gestures
     val motion: MotionSpeed = MotionSpeed.NORMAL,
+    val transition: BoxTransition = BoxTransition.APPROACH,
+    /** Rows arrive one after another when the app box opens. */
+    val cascade: Boolean = true,
+    /** The letters open up around the finger. */
+    val railWave: Boolean = true,
+    /** Ask for the fastest refresh rate of the screen while the launcher is in front. */
+    val maxRefresh: Boolean = true,
     val swipeDown: GestureAction = GestureAction.SEARCH,
     val swipeLeft: GestureAction = GestureAction.NONE,
     val swipeRight: GestureAction = GestureAction.NONE,
@@ -87,50 +147,103 @@ data class LauncherSettings(
     val doubleTapApp: String = "",
     // search
     val searchHistory: Boolean = true,
+    val searchPlace: SearchPlace = SearchPlace.BOTTOM,
+    /** The app box opens with the keyboard ready. */
+    val searchOnOpen: Boolean = false,
+    /** When only one app is left, it opens by itself. */
+    val searchAutoOpen: Boolean = false,
+    /** Finds "watsap" and "clsh". */
+    val searchFuzzy: Boolean = true,
+    /** Web, Play Store and phone below the results. */
+    val searchActions: Boolean = true,
+    val searchHidden: Boolean = false,
+    // accessibility
+    val boldText: Boolean = false,
+    val highContrast: Boolean = false,
+    val lessTransparency: Boolean = false,
+    val haptics: Boolean = true,
 ) {
     fun encode(): String = listOf(
-        "homeStyle" to homeStyle.name, "favAlign" to favoritesAlign.name, "favIcons" to showFavoriteIcons,
+        "v" to VERSION,
+        "homeStyle" to homeStyle.name, "favAlign" to favoritesAlign.name, "favIcons" to showFavoriteIcons, "eco" to eco.name, "hand" to hand.name,
         "dock" to showDock, "rail" to showAlphabetRail, "widgets" to showWidgets,
+        "backdrop" to backdrop.name, "holeFrame" to holeFrame.name, "holeTone" to holeTone.name, "holeLight" to holeIntensity, "holeSpeed" to holeSpeed,
+        "holePower" to holePower.name, "holeAuto" to holeAutoSave, "holeStars" to holeStars, "holeDust" to holeDust,
+        "sort" to sort.name, "filter" to filter.name, "boxTab" to boxTab.name, "boxOpacity" to boxOpacity,
         "drawerStyle" to drawerStyle.name, "columns" to gridColumns, "iconSize" to iconSizeDp, "spacing" to gridSpacing,
         "labels" to showLabels, "recents" to showRecents,
-        "shape2" to iconShape.name, "iconSide" to iconSide.name, "rowSpacing" to rowSpacing.name,
-        "floating" to showFloating, "floatSide" to floatingSide.name, "floatIcon" to floatingIconDp, "floatLabels" to floatingLabels, "textScale" to textScale, "font" to font.name, "accent" to accent.name,
-        "dim" to wallpaperDim, "blur" to blur,
-        "clock" to clockStyle.name, "date" to showDate, "battery" to showBattery, "alarm" to showNextAlarm, "eco" to showEcosystem,
-        "motion" to motion.name, "swipeDown" to swipeDown.name, "swipeLeft" to swipeLeft.name, "swipeRight" to swipeRight.name,
+        "shape2" to iconShape.name, "iconSide" to iconSide.name, "rowPad" to rowPadDp,
+        "floating" to showFloating, "floatSide" to floatingSide.name, "floatIcon" to floatingIconDp, "floatLabels" to floatingLabels,
+        "textScale" to textScale, "font" to font.name, "accent" to accent.name, "dim" to wallpaperDim, "blur" to blur,
+        "clock" to clockStyle.name, "clockAlign" to clockAlign.name, "date" to showDate, "battery" to showBattery, "alarm" to showNextAlarm,
+        "motion" to motion.name, "transition" to transition.name, "cascade" to cascade, "railWave" to railWave, "maxRefresh" to maxRefresh,
+        "swipeDown" to swipeDown.name, "swipeLeft" to swipeLeft.name, "swipeRight" to swipeRight.name,
         "doubleTap" to doubleTap.name, "swipeLeftApp" to swipeLeftApp, "swipeRightApp" to swipeRightApp, "doubleTapApp" to doubleTapApp,
-        "history" to searchHistory,
+        "history" to searchHistory, "searchPlace" to searchPlace.name, "searchOnOpen" to searchOnOpen, "searchAuto" to searchAutoOpen,
+        "searchFuzzy" to searchFuzzy, "searchActions" to searchActions, "searchHidden" to searchHidden,
+        "bold" to boldText, "contrast" to highContrast, "solid" to lessTransparency, "haptics" to haptics,
     ).joinToString("\n") { (k, v) -> "$k=${v.toString().replace("\n", " ")}" }
 
+    /**
+     * What changes once when coming from 1.x: the layout the person asked for in 2.0 (icon on the left, content at the top, the hole
+     * behind). Everything they had chosen on purpose stays: icon shape, sizes, columns, clock, gestures, search history.
+     */
+    fun toV2(): LauncherSettings {
+        val d = LauncherSettings()
+        return copy(
+            backdrop = d.backdrop, iconSide = d.iconSide, favoritesAlign = d.favoritesAlign,
+            font = if (font == FontChoice.SYSTEM) d.font else font, accent = if (accent == AccentPreset.CYAN) d.accent else accent,
+            iconSizeDp = if (iconSizeDp == 52) d.iconSizeDp else iconSizeDp,
+        )
+    }
+
     companion object {
+        const val VERSION = 2
+
+        /** True for what 1.x saved. */
+        fun isOld(text: String): Boolean = text.lineSequence().none { it.startsWith("v=") }
+
         /** Unknown or missing keys keep their defaults, so old saves and snapshots always load. */
         fun decode(text: String): LauncherSettings {
             val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
             val d = LauncherSettings()
             fun b(k: String, def: Boolean) = m[k]?.toBooleanStrictOrNull() ?: def
             fun i(k: String, def: Int, r: IntRange) = (m[k]?.toIntOrNull() ?: def).coerceIn(r)
-            fun f(k: String, def: Float, lo: Float, hi: Float) = (m[k]?.toFloatOrNull() ?: def).coerceIn(lo, hi)
+            fun f(k: String, def: Float, lo: Float, hi: Float) = (m[k]?.toFloatOrNull()?.takeIf { it.isFinite() } ?: def).coerceIn(lo, hi)
             return LauncherSettings(
                 homeStyle = enumOr(m["homeStyle"], d.homeStyle), favoritesAlign = enumOr(m["favAlign"], d.favoritesAlign),
+                // 1.x: "eco" was true or false
+                eco = if (m["eco"] == "false") EcoStyle.HIDDEN else enumOr(m["eco"], d.eco), hand = enumOr(m["hand"], d.hand),
                 showFavoriteIcons = b("favIcons", d.showFavoriteIcons), showDock = b("dock", d.showDock),
                 showAlphabetRail = b("rail", d.showAlphabetRail), showWidgets = b("widgets", d.showWidgets),
+                backdrop = enumOr(m["backdrop"], d.backdrop), holeFrame = enumOr(m["holeFrame"], d.holeFrame), holeTone = enumOr(m["holeTone"], d.holeTone),
+                holeIntensity = f("holeLight", d.holeIntensity, 0.3f, 1.6f), holeSpeed = f("holeSpeed", d.holeSpeed, 0.1f, 3f),
+                holePower = enumOr(m["holePower"], d.holePower), holeAutoSave = b("holeAuto", d.holeAutoSave),
+                holeStars = b("holeStars", d.holeStars), holeDust = b("holeDust", d.holeDust),
+                sort = enumOr(m["sort"], d.sort), filter = enumOr(m["filter"], d.filter), boxTab = enumOr(m["boxTab"], d.boxTab),
+                boxOpacity = f("boxOpacity", d.boxOpacity, 0.5f, 1f),
                 drawerStyle = enumOr(m["drawerStyle"], d.drawerStyle), gridColumns = i("columns", d.gridColumns, 3..6),
-                iconSizeDp = i("iconSize", d.iconSizeDp, 40..68), gridSpacing = i("spacing", d.gridSpacing, 0..2),
+                iconSizeDp = i("iconSize", d.iconSizeDp, 36..76), gridSpacing = i("spacing", d.gridSpacing, 0..2),
                 showLabels = b("labels", d.showLabels), showRecents = b("recents", d.showRecents),
                 // "shape2": icons became circular by default in 1.2; earlier saves move to the circle once.
-                iconShape = enumOr(m["shape2"], d.iconShape),
-                iconSide = enumOr(m["iconSide"], d.iconSide), rowSpacing = enumOr(m["rowSpacing"], d.rowSpacing),
+                iconShape = enumOr(m["shape2"], d.iconShape), iconSide = enumOr(m["iconSide"], d.iconSide),
+                // 1.x: three names instead of a measure
+                rowPadDp = when (m["rowSpacing"]) { "COMPACT" -> 6; "AIRY" -> 13; else -> i("rowPad", d.rowPadDp, 2..22) },
                 showFloating = b("floating", d.showFloating), floatingSide = enumOr(m["floatSide"], d.floatingSide),
-                floatingIconDp = i("floatIcon", d.floatingIconDp, 38..60), floatingLabels = b("floatLabels", d.floatingLabels), textScale = f("textScale", d.textScale, 0.85f, 1.3f),
-                font = enumOr(m["font"], d.font), accent = enumOr(m["accent"], d.accent),
+                floatingIconDp = i("floatIcon", d.floatingIconDp, 38..60), floatingLabels = b("floatLabels", d.floatingLabels),
+                textScale = f("textScale", d.textScale, 0.8f, 1.6f), font = enumOr(m["font"], d.font), accent = enumOr(m["accent"], d.accent),
                 wallpaperDim = f("dim", d.wallpaperDim, 0f, 0.85f), blur = b("blur", d.blur),
-                clockStyle = enumOr(m["clock"], d.clockStyle), showDate = b("date", d.showDate),
-                showBattery = b("battery", d.showBattery), showNextAlarm = b("alarm", d.showNextAlarm), showEcosystem = b("eco", d.showEcosystem),
-                motion = enumOr(m["motion"], d.motion), swipeDown = enumOr(m["swipeDown"], d.swipeDown),
-                swipeLeft = enumOr(m["swipeLeft"], d.swipeLeft), swipeRight = enumOr(m["swipeRight"], d.swipeRight),
+                clockStyle = enumOr(m["clock"], d.clockStyle), clockAlign = enumOr(m["clockAlign"], d.clockAlign), showDate = b("date", d.showDate),
+                showBattery = b("battery", d.showBattery), showNextAlarm = b("alarm", d.showNextAlarm),
+                motion = enumOr(m["motion"], d.motion), transition = enumOr(m["transition"], d.transition), cascade = b("cascade", d.cascade),
+                railWave = b("railWave", d.railWave), maxRefresh = b("maxRefresh", d.maxRefresh),
+                swipeDown = enumOr(m["swipeDown"], d.swipeDown), swipeLeft = enumOr(m["swipeLeft"], d.swipeLeft), swipeRight = enumOr(m["swipeRight"], d.swipeRight),
                 doubleTap = enumOr(m["doubleTap"], d.doubleTap), swipeLeftApp = m["swipeLeftApp"] ?: "",
                 swipeRightApp = m["swipeRightApp"] ?: "", doubleTapApp = m["doubleTapApp"] ?: "",
-                searchHistory = b("history", d.searchHistory),
+                searchHistory = b("history", d.searchHistory), searchPlace = enumOr(m["searchPlace"], d.searchPlace), searchOnOpen = b("searchOnOpen", d.searchOnOpen),
+                searchAutoOpen = b("searchAuto", d.searchAutoOpen), searchFuzzy = b("searchFuzzy", d.searchFuzzy), searchActions = b("searchActions", d.searchActions),
+                searchHidden = b("searchHidden", d.searchHidden),
+                boldText = b("bold", d.boldText), highContrast = b("contrast", d.highContrast), lessTransparency = b("solid", d.lessTransparency), haptics = b("haptics", d.haptics),
             )
         }
 

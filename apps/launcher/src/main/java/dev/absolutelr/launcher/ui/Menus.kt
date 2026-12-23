@@ -61,10 +61,13 @@ import dev.absolutelr.design.LrTone
 import dev.absolutelr.design.lrPressable
 import dev.absolutelr.launcher.Group
 import dev.absolutelr.launcher.HomeCell
+import dev.absolutelr.launcher.LrProblem
 import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRepository
 import dev.absolutelr.launcher.data.Category
 import dev.absolutelr.launcher.data.HomeItem
+import dev.absolutelr.launcher.data.LrAppState
+import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.Section
 
 /** Bottom-sheet contents of the launcher. Kept during the exit animation by the caller. */
@@ -79,6 +82,7 @@ internal sealed interface LauncherSheet {
     data class TextInput(val title: String, val initial: String, val onDone: (String) -> Unit) : LauncherSheet
     data class PickApp(val title: String, val onPick: (AppEntry) -> Unit) : LauncherSheet
     data object HomeMenu : LauncherSheet
+    data class LrTrouble(val problem: LrProblem) : LauncherSheet
 }
 
 @Composable
@@ -247,13 +251,22 @@ internal fun ColumnScope.PickAppContent(title: String, apps: List<AppEntry>, rep
 
 @Composable
 internal fun ColumnScope.HomeMenuContent(
-    onCustomize: () -> Unit, onWallpaper: () -> Unit, onWidget: () -> Unit, onCenter: (() -> Unit)?, onSystemSettings: () -> Unit,
+    onCustomize: () -> Unit, onWallpaper: () -> Unit, onWidget: () -> Unit, lrApps: List<LrSlot>, repo: AppRepository, onOpenLr: (LrSlot) -> Unit, onSystemSettings: () -> Unit,
 ) {
     SheetHeader("LR Launcher")
     LrActionRow("Personalizar", LrIcons.Sliders, onCustomize, tone = LrTone.Accent)
     LrActionRow("Fondo de pantalla", LrIcons.Image, onWallpaper)
     LrActionRow("Agregar widget", LrIcons.Plus, onWidget)
-    onCenter?.let { LrActionRow("LR Center", LrIcons.Pulse, it) }
+    lrApps.filter { it.state is LrAppState.Ready }.forEach { slot ->
+        Row(
+            Modifier.fillMaxWidth().lrPressable(role = Role.Button) { onOpenLr(slot) }.heightIn(min = 52.dp).padding(horizontal = LrSpacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LrAppIcon(slot, repo, 36.dp)
+            Spacer(Modifier.width(LrSpacing.m))
+            LrText(slot.label, style = Lr.type.body, maxLines = 1)
+        }
+    }
     LrActionRow("Ajustes del sistema", LrIcons.Chip, onSystemSettings)
 }
 
@@ -267,6 +280,47 @@ internal fun ColumnScope.FolderActionsContent(name: String, onOpen: () -> Unit, 
         LrActionRow("Bajar", LrIcons.ChevronRight, { onMove(1) }, Modifier.weight(1f))
     }
     LrActionRow("Deshacer carpeta", LrIcons.Trash, onDissolve, tone = LrTone.Critical)
+}
+
+/** An LR app that did not open: why, and the real way out. */
+@Composable
+internal fun ColumnScope.LrTroubleContent(
+    problem: LrProblem, slot: LrSlot, repo: AppRepository, onDownloads: () -> Unit, onInfo: () -> Unit, onOpen: (LrSlot) -> Unit,
+) {
+    val name = slot.label
+    // it may have been installed while this was on screen
+    val arrived = slot.state is LrAppState.Ready && problem.state !is LrAppState.Ready
+    Row(Modifier.padding(bottom = LrSpacing.m), verticalAlignment = Alignment.CenterVertically) {
+        LrAppIcon(slot, repo, 48.dp)
+        Spacer(Modifier.width(LrSpacing.m))
+        LrText(
+            when {
+                arrived -> "$name ya está lista"
+                problem.state == LrAppState.Missing -> "$name no está instalada"
+                problem.state == LrAppState.Off -> "$name está desactivada"
+                else -> "Android no dejó abrir $name"
+            },
+            style = Lr.type.headline,
+        )
+    }
+    LrText(
+        when {
+            arrived -> "Se instaló recién. Podés abrirla desde acá."
+            problem.state == LrAppState.Missing -> "Instalá su APK y esta tarjeta empieza a funcionar sola: el Launcher se entera sin reiniciarse."
+            problem.state == LrAppState.Off -> "Se activa desde la información de la app, en los ajustes del teléfono."
+            else -> "Está instalada, pero el sistema rechazó la apertura. Mirá en su información si está bloqueada o suspendida."
+        },
+        style = Lr.type.body, color = Lr.colors.textSecondary, modifier = Modifier.padding(bottom = LrSpacing.s),
+    )
+    when {
+        arrived -> LrActionRow("Abrir $name", LrIcons.ChevronRight, { onOpen(slot) }, tone = LrTone.Accent)
+        problem.state == LrAppState.Missing -> LrActionRow("Ver las descargas en GitHub", LrIcons.Share, onDownloads, tone = LrTone.Accent)
+        problem.state == LrAppState.Off -> LrActionRow("Abrir la información de la app", LrIcons.Info, onInfo, tone = LrTone.Accent)
+        else -> {
+            LrActionRow("Reintentar", LrIcons.Rotate, { onOpen(slot) }, tone = LrTone.Accent)
+            LrActionRow("Información de la app", LrIcons.Info, onInfo)
+        }
+    }
 }
 
 /** Open folder: a glass card that grows from the centre over a dimmed home. */

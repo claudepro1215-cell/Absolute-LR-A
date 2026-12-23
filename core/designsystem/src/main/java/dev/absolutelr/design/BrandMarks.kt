@@ -20,7 +20,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The three brand marks, drawn from the same geometry as tools/brand (512-unit space) so they can be
+ * The brand marks of ABSOLUTE LR and LR Center, drawn from the same geometry as tools/brand (512-unit space) so they can be
  * animated part by part. Static uses (app icons) use the generated vector drawables.
  */
 private fun p(d: String): Path = PathParser().parsePathString(d).toPath()
@@ -122,46 +122,6 @@ fun CenterMark(modifier: Modifier = Modifier, turn: Float = 0f, color: Color = L
             scale(1f - 0.07f * pulse, 1f - 0.07f * pulse, pivot = c) { drawPath(HexGeo.paths[0], color) }
             rotate(60f * turn, pivot = c) { drawPath(HexGeo.paths[1], color) }
             rotate(-60f * turn, pivot = c) { drawPath(HexGeo.paths[2], color, alpha = 1f - 0.25f * pulse) }
-        }
-    }
-}
-
-/** Chevron shield, traced from the LR Gaming reference (512 units). */
-private object ShieldGeo {
-    private const val S = 0.65f
-    private fun poly(vararg p: Int): Path = Path().apply {
-        for (i in p.indices step 2) {
-            val x = 256f + (p[i] - 576f) * S; val y = 256f + (p[i + 1] - 1257.5f) * S
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
-    }
-    val top = poly(386, 965, 576, 1152, 765, 965, 765, 1070, 576, 1260, 386, 1070)
-    val shield = poly(361, 1113, 452, 1205, 452, 1370, 576, 1462, 700, 1370, 700, 1205, 791, 1113, 791, 1197, 774, 1213, 774, 1400, 576, 1550, 378, 1400, 378, 1210, 361, 1195)
-    val inner = poly(505, 1237, 578, 1308, 652, 1237, 652, 1328, 578, 1392, 505, 1328)
-    val x0 = 256f + (361 - 576) * S
-    val x1 = 256f + (791 - 576) * S
-}
-
-/** The reference's sweep: blue-violet → crimson → orange, left to right. */
-val LrGamingSweep: List<Pair<Float, Color>> = listOf(
-    0f to Color(0xFF3A1BCB), 0.2f to Color(0xFF6A0C7C), 0.33f to Color(0xFF9A0550), 0.5f to Color(0xFFD40008),
-    0.7f to Color(0xFFE23A02), 0.88f to Color(0xFFEA6400), 1f to Color(0xFFF08A00),
-)
-
-/**
- * LR Gaming — chevron shield. [advance] 0→1 drives the chevrons forward (up, toward the point of the
- * shield): the top chevron leads, the inner one follows; the shield stays planted. [mono] draws it flat.
- */
-@Composable
-fun GamingMark(modifier: Modifier = Modifier, advance: Float = 0f, mono: Color? = null) {
-    val sweep = remember { Brush.horizontalGradient(*LrGamingSweep.toTypedArray(), startX = ShieldGeo.x0, endX = ShieldGeo.x1) }
-    Canvas(modifier) {
-        inUnits {
-            fun fill(p: Path) = if (mono != null) drawPath(p, mono) else drawPath(p, sweep)
-            fill(ShieldGeo.shield)
-            translate(top = -16f * advance) { fill(ShieldGeo.top) }
-            translate(top = -9f * advance) { fill(ShieldGeo.inner) }
         }
     }
 }

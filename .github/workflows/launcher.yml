@@ -1,0 +1,107 @@
+# LR Launcher alone: a few minutes instead of the ten of the whole ecosystem, and without touching its releases.
+name: launcher
+
+on:
+  push:
+    branches: ["launcher-*"]
+    paths: ["apps/launcher/**", "core/hole/**", "core/designsystem/**", "build.gradle.kts", "settings.gradle.kts", ".github/workflows/launcher.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # pre-release of LR Launcher and the ci-launcher branch
+
+concurrency:
+  group: launcher-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: false
+
+      # The same key as the rest of the ecosystem (docs/BUILD.md). It is only read here: if it is missing, the build says so
+      # and uses a throwaway one, and never replaces it.
+      - name: Restore CI signing key
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.lr-ci-key
+          key: lr-ci-key-v1
+      - name: Select signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
+        run: |
+          dir="$HOME/.lr-ci-key"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lr.keystore"
+            { echo "LR_KEYSTORE_PATH=$RUNNER_TEMP/lr.keystore"; echo "LR_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"; echo "LR_KEY_ALIAS=$KEY_ALIAS"; echo "LR_KEY_PASSWORD=$KEY_PASSWORD"; echo "LR_SIGNING=project-key"; } >> "$GITHUB_ENV"
+          elif [ -f "$dir/key.p12" ]; then
+            pass="$(cat "$dir/pass")"; echo "::add-mask::$pass"
+            { echo "LR_KEYSTORE_PATH=$dir/key.p12"; echo "LR_KEYSTORE_PASSWORD=$pass"; echo "LR_KEY_ALIAS=lrci"; echo "LR_KEY_PASSWORD=$pass"; echo "LR_SIGNING=ci-cache-key"; } >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/tmp.p12" -storetype PKCS12 -storepass throwaway -alias tmp -keyalg RSA -keysize 2048 -validity 30 -dname "CN=throwaway"
+            { echo "LR_KEYSTORE_PATH=$RUNNER_TEMP/tmp.p12"; echo "LR_KEYSTORE_PASSWORD=throwaway"; echo "LR_KEY_ALIAS=tmp"; echo "LR_KEY_PASSWORD=throwaway"; echo "LR_SIGNING=throwaway"; } >> "$GITHUB_ENV"
+          fi
+
+      - name: Tests and APK
+        id: build
+        shell: bash
+        run: gradle --no-daemon --console=plain --continue :core:hole:testDebugUnitTest :apps:launcher:testDebugUnitTest :apps:launcher:assembleRelease 2>&1 | tee build.log
+
+      - name: Verify the APK
+        if: steps.build.outcome == 'success'
+        shell: bash
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=apps/launcher/build/outputs/apk/release/launcher-release.apk
+          mkdir -p dist && cp $APK "dist/LR-Launcher-2.0-b${GITHUB_RUN_NUMBER}.apk"
+          { echo "signing: $LR_SIGNING"; "$BT/apksigner" verify --print-certs $APK | grep -E "SHA-256 digest" | sort -u; ls -l dist; "$BT/aapt2" dump badging $APK | grep -E "^package|sdkVersion|uses-permission|launchable"; } | tee verify.txt
+
+      - name: Screens (Paparazzi)
+        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[sin capturas]')
+        continue-on-error: true
+        shell: bash
+        run: |
+          gradle --no-daemon --console=plain -Psnapshots --continue :apps:launcher:recordPaparazziDebug 2>&1 | tee shots.log | tail -60
+          (cd apps/launcher/src/test/snapshots && zip -qr "$GITHUB_WORKSPACE/launcher-screens.zip" images) || true
+
+      - name: Publish
+        if: steps.build.outcome == 'success' && env.LR_SIGNING != 'throwaway'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete launcher-build --cleanup-tag -y 2>/dev/null || true
+          gh release create launcher-build dist/*.apk $(ls launcher-screens.zip shots.log 2>/dev/null) --prerelease --target "$GITHUB_SHA" --title "LR Launcher (#${GITHUB_RUN_NUMBER})" \
+            --notes "Compilación de la rama ${GITHUB_REF_NAME}. Se instala encima de la anterior. Las capturas usan apps de ejemplo y una imagen fija del agujero negro."
+
+      - name: Summary on the ci-launcher branch
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/s" && cd "$RUNNER_TEMP/s"
+          {
+            echo "# launcher ${{ github.run_number }} · ${GITHUB_SHA} · ${{ steps.build.outcome }}"
+            grep -E "^e: |error:|What went wrong|FAILED|Execution failed|Missing class|R8:|BUILD" "$GITHUB_WORKSPACE/build.log" | head -150 || true
+            for f in $(find "$GITHUB_WORKSPACE/apps/launcher/build/test-results" "$GITHUB_WORKSPACE/core/hole/build/test-results" -name "TEST-*.xml" 2>/dev/null); do grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" || true; done
+            cat "$GITHUB_WORKSPACE/verify.txt" 2>/dev/null || true
+            grep -E "FAILED|Exception|Error|^e: |Caused by|at dev.absolutelr" "$GITHUB_WORKSPACE/shots.log" 2>/dev/null | head -80 || true
+            echo "## warnings"; grep -E "^w: .*(launcher|hole)" "$GITHUB_WORKSPACE/build.log" | sort -u | head -40 || true
+            echo "## tail"; tail -40 "$GITHUB_WORKSPACE/build.log"
+          } > run.md
+          git init -q -b ci-launcher && git add run.md && git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "launcher ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-launcher

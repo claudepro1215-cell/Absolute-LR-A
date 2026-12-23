@@ -97,20 +97,9 @@ CENTER_TEAL = "#FF0DBD97"
 center = [path(" ".join(hex_rings()), fill=CENTER_TEAL)]
 center_mono = [path(" ".join(hex_rings()), fill="#FFFFFFFF")]
 
-# ---------------- LR Gaming: chevron shield, traced from the user's reference image
-GS, GC = 0.65, (576, 1257.5)
-def gp(pts): return "M" + " L".join(f"{256 + (x - GC[0]) * GS:.1f},{256 + (y - GC[1]) * GS:.1f}" for x, y in pts) + " Z"
-TOPV = [(386, 965), (576, 1152), (765, 965), (765, 1070), (576, 1260), (386, 1070)]
-SHIELD = [(361, 1113), (452, 1205), (452, 1370), (576, 1462), (700, 1370), (700, 1205), (791, 1113), (791, 1197), (774, 1213), (774, 1400), (576, 1550), (378, 1400), (378, 1210), (361, 1195)]
-INNER = [(505, 1237), (578, 1308), (652, 1237), (652, 1328), (578, 1392), (505, 1328)]
-GAMING_STOPS = [(0, "#FF3A1BCB"), (0.2, "#FF6A0C7C"), (0.33, "#FF9A0550"), (0.5, "#FFD40008"), (0.7, "#FFE23A02"), (0.88, "#FFEA6400"), (1, "#FFF08A00")]
-gx0, gx1 = 256 + (361 - 576) * GS, 256 + (791 - 576) * GS
-gaming_d = " ".join(gp(p) for p in (TOPV, SHIELD, INNER))
-gaming = [path(gaming_d, fill=lin(f"{gx0:.1f}", 0, f"{gx1:.1f}", 0, GAMING_STOPS))]
-gaming_mono = [path(gaming_d, fill="#FFFFFFFF")]
+# LR Gaming has no drawing here: its icon is the black hole in ultramarine and lives in its own app (apps/gaming, ic_mark.xml).
 
 for name, p, size in [("lr_mark_absolute", absolute, 70), ("lr_mark_absolute_mono", absolute_mono, 70),
-                      ("lr_mark_center", center, 64), ("lr_mark_center_mono", center_mono, 64),
-                      ("lr_mark_gaming", gaming, 66), ("lr_mark_gaming_mono", gaming_mono, 66)]:
+                      ("lr_mark_center", center, 64), ("lr_mark_center_mono", center_mono, 64)]:
     open(f"{OUT}/{name}.xml", "w").write(vector(p, size))
 print("ok")

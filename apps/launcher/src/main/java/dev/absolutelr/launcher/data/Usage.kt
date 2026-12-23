@@ -29,7 +29,9 @@ data class Usage(
         return copy(queries = (listOf(q) + queries.filterNot { it.equals(q, true) }).take(MAX_QUERIES))
     }
 
-    fun clearHistory() = copy(queries = emptyList(), recent = emptyList())
+    fun clearHistory() = copy(queries = emptyList())
+
+    fun clearRecents() = copy(recent = emptyList())
 
     fun forget(key: String) = copy(counts = counts - key, recent = recent - key)
 
@@ -40,7 +42,7 @@ data class Usage(
     }
 
     companion object {
-        const val MAX_RECENT = 8
+        const val MAX_RECENT = 24
         const val MAX_QUERIES = 8
 
         fun decode(text: String): Usage {

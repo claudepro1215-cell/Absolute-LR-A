@@ -23,8 +23,13 @@ import kotlinx.coroutines.launch
  */
 @Stable
 class DrawerController(private val scope: CoroutineScope) {
-    var progress by mutableFloatStateOf(0f)
-        private set
+    private var travel by mutableFloatStateOf(0f)
+    var progress: Float
+        get() = travel
+        private set(v) { travel = v; onProgress(v) }
+
+    /** The hole behind follows the gesture. Called on every step: it must not touch composition. */
+    var onProgress: (Float) -> Unit = {}
 
     /** Screen height in px; the drag distance that maps to a full open. */
     var heightPx: Float = 1f

@@ -67,7 +67,15 @@ class SettingsStore(context: Context) {
     }
 
     private fun load(): LauncherSettings {
-        prefs.getString(KEY, null)?.let { return LauncherSettings.decode(it) }
+        prefs.getString(KEY, null)?.let { saved ->
+            val s = LauncherSettings.decode(saved)
+            if (!LauncherSettings.isOld(saved)) return s
+            // first start of 2.0: the new layout, and what there was before as a copy to go back to
+            val snaps = SettingsSnapshot.push(SettingsSnapshot.decodeAll(prefs.getString(SNAPS, "") ?: ""), SettingsSnapshot(System.currentTimeMillis(), "Antes de la 2.0", s.copy(backdrop = Backdrop.WALLPAPER)))
+            val next = s.toV2()
+            prefs.edit().putString(SNAPS, SettingsSnapshot.encodeAll(snaps)).putString(KEY, next.encode()).apply()
+            return next
+        }
         if (!prefs.contains("columns")) return LauncherSettings()
         val migrated = LauncherSettings.fromLegacy(
             columns = prefs.getInt("columns", 4),

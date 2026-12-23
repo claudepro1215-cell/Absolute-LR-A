@@ -4,6 +4,8 @@
 HSPLdev/absolutelr/launcher/**->**(**)**
 Ldev/absolutelr/launcher/**;
 HSPLdev/absolutelr/design/**->**(**)**
+HSPLdev/absolutelr/hole/**->**(**)**
+Ldev/absolutelr/hole/**;
 Ldev/absolutelr/design/**;
 HSPLandroidx/compose/runtime/**->**(**)**
 HSPLandroidx/compose/ui/**->**(**)**
