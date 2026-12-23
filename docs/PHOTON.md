@@ -145,11 +145,24 @@ Cada hilo de trabajo suma unos 20 MB (antes 26 a 30). El teléfono usa de 6 a 8 
 
 ### 3.4 Emulador
 
-@EMU@
+Corrida 67 (Android 15), lanzada sobre el código final. **Al escribir esto no se había leído su resultado: no hay nada que informar.**
+Lo último que se sabe del emulador es de 1.3.0, con 5 fallas en los motores y la barra que acá se retiraron.
+El emulador dice si la app funciona y guarda archivos válidos; no dice nada de la calidad de las fotos.
 
 ### 3.5 Xiaomi 12T Pro
 
 **Sin datos.** Ver §6.
+
+### 3.6 Pruebas automáticas
+
+| Prueba | Resultado |
+|---|---|
+| Motor, 83 pruebas | pasan |
+| Motor con ASan + UBSan, 83 pruebas | pasan |
+| Motor con ThreadSanitizer, 83 pruebas | **no terminaron** en el límite de 10 minutos: no cuentan como pasadas |
+| ThreadSanitizer, tres revelados completos (noche, ×2, contraluz) | terminaron sin avisos |
+| Kotlin en la PC, 76 pruebas | pasan |
+| CI: compilación, firma y 211 pruebas | pasó la corrida 63, sobre una versión anterior de esta rama. La 67, sobre el código final, sin leer |
 
 ### No medido
 
