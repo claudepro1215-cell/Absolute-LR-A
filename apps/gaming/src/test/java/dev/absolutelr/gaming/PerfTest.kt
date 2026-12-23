@@ -66,6 +66,9 @@ class PerfTest {
         assertEquals(20f, h.low()!!, 0.2f)
         assertEquals(0.97f, h.steadiness()!!, 0.01f)
         assertNull(FrameHistogram().low())
+        val slow = FrameHistogram().apply { repeat(200) { add(250f) } }
+        assertEquals("a game at 4 FPS cannot have a 1 % of 8", 4f, slow.low()!!, 0.01f)
+        assertEquals(250f, slow.quantile(0.5f)!!, 0.01f)
     }
 
     @Test fun cpuLoadNeedsTwoReadings() {
@@ -96,8 +99,13 @@ class PerfTest {
         assertEquals(61f, Adreno.percent("61 %")!!, 0f)
         assertNull(Adreno.percent("Permission denied"))
         assertEquals(25f, Adreno.ratio("250 1000")!!, 0f)
-        val s = GameModes.parse("Package com.game current mode: standard, available modes: [standard,performance,custom]")
+        val s = GameModes.parse("com.game current mode: standard, available game modes: [standard,performance,custom]")
         assertEquals("standard", s.current); assertTrue("performance" in s.available); assertFalse("battery" in s.available)
+    }
+
+    @Test fun doesNotTalkAboutAGpuItCouldNotSee() {
+        val b = Analysis.bottleneck(track(60) { mapOf(Metric.FPS to 41f + it % 9, Metric.CPU_PEAK to 99f) })
+        assertEquals(Limit.CPU, b.limit); assertTrue(b.detail, b.detail.contains("Sin datos de la GPU"))
     }
 
     private fun track(n: Int, f: (Int) -> Map<Metric, Float>) = Track(4).apply { repeat(n) { add(f(it)) } }

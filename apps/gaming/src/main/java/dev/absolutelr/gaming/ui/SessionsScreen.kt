@@ -48,7 +48,7 @@ fun SessionsScreen(ui: Ui, o: Orders) {
     var pairing by remember { mutableStateOf(false) }
     LaunchedEffect(ui.heads.firstOrNull()?.id) { if (ui.opened == null) ui.heads.firstOrNull()?.let { o.open(it.id) } }
     Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
-        Column(Modifier.width(236.dp).fillMaxHeight()) {
+        Column(Modifier.width(224.dp).fillMaxHeight()) {
             Say(if (pairing) "Comparar con" else "Sesiones", style = Type.place)
             Spacer(Modifier.height(8.dp))
             if (ui.heads.isEmpty()) {
@@ -90,8 +90,14 @@ private fun Numbers(s: Summary) = FlowRow(Modifier.fillMaxWidth().padding(vertic
     n("Mínimo y máximo", if (s.minFps == null) "—" else "${number(s.minFps)} a ${number(s.maxFps)}")
     n("Estabilidad", s.steadiness?.let { "${number(it * 100)} %" } ?: "—")
     n("Caídas", if (s.avgFps == null) "—" else "${s.drops}", if (s.drops > 0) Horizon.Red else Horizon.Ice)
-    n("Temp. máxima", s.maxTemp?.let { "${number(it, 1)} °C" } ?: "—")
-    if (s.batteryUsed != null) n("Batería", "${s.batteryUsed} %")
+}
+
+@Composable
+private fun Costs(s: Summary) {
+    val said = listOfNotNull(
+        s.maxTemp?.let { "Llegó a ${number(it, 1)} °C en la ${if (s.maxTempFrom == Metric.T_BATTERY) "batería" else "carcasa"}" }, s.batteryUsed?.let { "usó $it % de batería" }, s.avgPowerW?.let { "consumo medio de unos ${number(it, 1)} W" },
+    )
+    if (said.isNotEmpty()) Say(said.joinToString(", ").replaceFirstChar(Char::uppercase) + ".", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(bottom = 6.dp))
 }
 
 private val Shown = listOf(Metric.FPS, Metric.GPU, Metric.CPU, Metric.T_SKIN, Metric.T_BATTERY, Metric.GPU_MHZ, Metric.CPU_MHZ, Metric.RAM_USED, Metric.POWER)
@@ -101,6 +107,7 @@ private fun One(a: Opened, heads: List<SessionHead>, o: Orders) {
     val t = a.data.track
     val s = a.data.head.summary
     Numbers(s)
+    Costs(s)
     if (s.avgFps == null) Say("Esta sesión se jugó sin el enlace avanzado: Android no dejó medir los cuadros del juego.", style = Type.small, color = Horizon.Titanium)
     val there = remember(a) { Shown.filter { t.has(it) } }
     var metric by remember(a) { mutableStateOf(there.firstOrNull() ?: Metric.FPS) }

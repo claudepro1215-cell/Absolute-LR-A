@@ -74,7 +74,7 @@ class Telemetry(context: Context) {
             // the convention is microamperes, but some drivers give milliamperes: with the screen on, 15 mA is not possible
             else -> { val amps = abs(raw) / if (abs(raw) < 15_000) 1_000f else 1_000_000f; Reading.estimated(volts / 1000f * amps, "Tensión × corriente de todo el teléfono, no solo del juego") }
         }
-        val mhz = cpus.read().clusters.value?.mapNotNull { it.curMhz }?.maxOrNull()
+        val mhz = cpus.read().clusters.value?.mapNotNull { it.curMhz }?.maxOrNull()?.takeIf { it > 0 }
         val status = power?.currentThermalStatus?.let { ThermalLevel.entries.getOrNull(it) }
         val hz = displays?.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate
         val gpu = gpu()

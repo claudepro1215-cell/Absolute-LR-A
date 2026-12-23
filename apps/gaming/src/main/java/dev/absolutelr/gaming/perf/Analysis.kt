@@ -86,7 +86,7 @@ object Analysis {
         cap(t)?.let { (fps, share) -> return Bottleneck(Limit.CAP, "Se mantuvo en $fps FPS el ${pct(share)} del tiempo, sin exigir la GPU al máximo.", share) }
         val withCore = on.filter { t[Metric.CPU_PEAK, it].isFinite() }
         val cpu = if (withCore.size < on.size / 2) null else withCore.count { t[Metric.CPU_PEAK, it] >= BUSY && !(t[Metric.GPU, it] >= 85f) }.toFloat() / withCore.size
-        if (cpu != null && cpu >= 0.3f) return Bottleneck(Limit.CPU, "Un núcleo de la CPU estuvo lleno durante el ${pct(cpu)} del juego, con la GPU esperando.", cpu)
+        if (cpu != null && cpu >= 0.3f) return Bottleneck(Limit.CPU, "Un núcleo de la CPU estuvo lleno durante el ${pct(cpu)} del juego" + (if (gpu != null) ", con la GPU esperando." else ". Sin datos de la GPU, puede no ser lo único."), cpu)
         if (gpu == null && cpu == null) return Bottleneck(Limit.UNKNOWN, "Esta sesión no tiene datos de CPU ni de GPU.", null)
         return Bottleneck(Limit.MIXED, "Ni la CPU ni la GPU estuvieron al máximo de forma sostenida.", null)
     }

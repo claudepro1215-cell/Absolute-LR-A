@@ -70,15 +70,20 @@ def alive(what):
     return False
 
 
+RAIL = [0]
 def place(i, name):
+    if not RAIL[0]:  # the rail starts after the camera of the screen: it is found by its text once
+        for e in nodes():
+            if e.get('text') == 'Biblioteca': a = list(map(int, re.findall(r'-?\d+', e['bounds']))); RAIL[0] = (a[0] + a[2]) // 2
     top, bottom = 10 * D, H - 10 * D
-    sh(f'input tap {int(42 * D)} {int(top + (i + 0.5) * (bottom - top) / 7)}'); time.sleep(2.2)
+    sh(f'input tap {RAIL[0] or int(90 * D)} {int(top + (i + 0.5) * (bottom - top) / 7)}'); time.sleep(2.2)
     shot(name); alive(name)
 
 
-def threads(): return [l for l in sh(f'ps -T -p $(pidof {PKG}) -o NAME,TID').split('\n') if 'lr-' in l]
+def threads(): return [l for l in sh(f'ps -T -o NAME,TID -p $(pidof {PKG})').split('\n') + sh(f'cat /proc/$(pidof {PKG})/task/*/comm').split('\n') if 'lr-' in l]
 def pss():
-    m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo {PKG}')) or re.search(r'TOTAL\s+(\d+)', sh(f'dumpsys meminfo {PKG}'))
+    open(os.path.join(OUT, f'memoria_{n[0]:02d}.txt'), 'w').write(sh(f'dumpsys meminfo $(pidof {PKG})'))
+    m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo $(pidof {PKG})')) or re.search(r'TOTAL\s+(\d+)', sh(f'dumpsys meminfo $(pidof {PKG})'))
     return int(m.group(1)) / 1024 if m else -1
 
 
@@ -86,7 +91,9 @@ note(adb('install', '-r', '-g', APK).strip().split('\n')[-1])
 note(adb('install', '-r', GAME_APK).strip().split('\n')[-1])
 sh('settings put system screen_off_timeout 1800000; settings put global window_animation_scale 1')
 sh('logcat -c')
-D = int(re.findall(r'\d+', sh('wm density'))[-1]) / 160
+# the same size in dp with a quarter of the pixels: this machine draws with the CPU
+sh('wm size 540x1200; wm density 210; settings put secure show_ime_with_hard_keyboard 0'); time.sleep(8)
+D = 210 / 160
 
 # ---------------------------------------------------------------- first time: nothing allowed
 time.sleep(20)  # a phone that has just started is busy with its own things
@@ -127,10 +134,10 @@ place(0, 'nucleo_con_todo')
 
 # ---------------------------------------------------------------- a session with "Máxima estabilidad"
 place(1, 'biblioteca_con_todo')
-tap_text('Máxima estabilidad', needed=True); shot('perfil_elegido')
+tap_text('Máxima estabilidad'); shot('perfil_elegido')
 place(0, 'nucleo_listo')
 sh('logcat -c')
-sh(f'input tap {int(W * 0.535)} {int(H * 0.36)}')
+sh(f'input tap {int(W * 0.535)} {int(H * 0.36)}')  # the core of the hole
 time.sleep(0.45); shot('cayendo'); time.sleep(0.5); shot('negro')
 time.sleep(9); shot('en_juego')
 ok(GAME in sh('dumpsys activity activities | grep topResumedActivity'), 'el juego quedó al frente', 'el juego no se abrió')
@@ -145,14 +152,13 @@ note(f'memoria durante el juego: {pss():.0f} MB; hilos: ' + ', '.join(sorted({x.
 cpu = sh(f'top -b -n 3 -d 2 -o PID,%CPU,ARGS | grep {PKG}')
 note('CPU de LR Gaming durante el juego (% de un núcleo): ' + ', '.join(f"{l.split()[1]} {l.split()[2].replace(PKG, 'app')}" for l in cpu.strip().split('\n')[-2:] if len(l.split()) > 2))
 # the panel, from the edge
-sh(f'input swipe 8 {int(H * 0.3 + 38 * D)} {int(W * 0.12)} {int(H * 0.3 + 38 * D)} 160'); time.sleep(1.8); shot('panel')
+sh(f'input swipe 8 {int((H - 76 * D) * 0.3 + 38 * D)} {int(W * 0.12)} {int((H - 76 * D) * 0.3 + 38 * D)} 160'); time.sleep(1.8); shot('panel')
 ok(GAME in sh('dumpsys activity activities | grep topResumedActivity'), 'el panel no le saca el frente al juego', 'el panel sacó el juego del frente')
 if tap_text('Bordes', needed=False): shot('panel_bordes')
 tap_text('Bloqueo', needed=False); time.sleep(0.6); shot('toques_bloqueados')
 sh(f'input swipe {W // 2} {int(H - 58 * D)} {W // 2} {int(H - 58 * D)} 1300'); time.sleep(1); shot('desbloqueado')
 time.sleep(25)
-sh(f'am startservice -n {PKG}/.session.SessionService -a stop > /dev/null 2>&1')
-sh(f'input swipe 8 {int(H * 0.3 + 38 * D)} {int(W * 0.12)} {int(H * 0.3 + 38 * D)} 160'); time.sleep(1.8)
+sh(f'input swipe 8 {int((H - 76 * D) * 0.3 + 38 * D)} {int(W * 0.12)} {int((H - 76 * D) * 0.3 + 38 * D)} 160'); time.sleep(1.8)
 tap_text('Terminar sesión'); time.sleep(5); shot('terminada')
 truth = [int(x) for x in re.findall(r'drawn=(\d+)', sh('logcat -d -s TestGame:I'))]
 

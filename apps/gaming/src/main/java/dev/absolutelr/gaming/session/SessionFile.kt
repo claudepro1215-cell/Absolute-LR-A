@@ -42,6 +42,7 @@ object SessionFile {
                 for (v in d.track.column(m)) b.writeShort(if (v.isFinite()) (v * m.scale).roundToInt().coerceIn(-32767, 32767) else NONE)
             }
             for (n in d.frames.toArray()) b.writeInt(n)
+            b.writeDouble(d.frames.longMs)
             b.flush(); z.finish()
         }
         if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
@@ -63,9 +64,10 @@ object SessionFile {
                 if (m != null) cols[m] = v
             }
             val hist = IntArray(FrameHistogram.SIZE) { b.readInt() }
+            val long = b.readDouble()
             val t = Track(n.coerceAtLeast(1))
             for (k in 0 until n) t.add(cols.mapValues { it.value[k] })
-            SessionData(h, t, FrameHistogram(hist))
+            SessionData(h, t, FrameHistogram(hist, long))
         }
     } catch (_: Exception) { null }
 

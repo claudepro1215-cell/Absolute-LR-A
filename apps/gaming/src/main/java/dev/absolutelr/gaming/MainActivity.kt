@@ -24,6 +24,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.absolutelr.gaming.hole.Mood
 import dev.absolutelr.gaming.link.Link
 import dev.absolutelr.gaming.link.LinkState
+import dev.absolutelr.gaming.session.SessionService
 import dev.absolutelr.gaming.ui.Backdrop
 import dev.absolutelr.gaming.ui.Cockpit
 import dev.absolutelr.gaming.ui.HorizonTheme
@@ -64,7 +65,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() { hub.hidden(); super.onStop() }
     // also when coming back from the permissions of Android
-    override fun onResume() { super.onResume(); hub.visible() }
+    override fun onResume() { super.onResume(); SessionService.ownFront(true); hub.visible() }
+    override fun onPause() { SessionService.ownFront(false); super.onPause() }
 
     private fun open(i: Intent) {
         try { startActivity(i, ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()) } catch (_: Exception) { }

@@ -70,6 +70,9 @@ fun CoreScreen(ui: Ui, o: Orders) {
 @Composable
 private fun Heart(ui: Ui, o: Orders, modifier: Modifier) {
     val live = ui.live
+    // what is leaving the screen keeps its last value
+    var clock by remember { mutableStateOf(0) }
+    if (live != null) clock = live.seconds
     val label = when { live != null -> "Volver a ${live.label}"; ui.chosen != null -> "Iniciar ${ui.chosen.label}"; else -> "Elegir un juego" }
     Box(
         modifier.clip(CircleShape).semantics { contentDescription = label }.lrPressable(role = Role.Button) { when { live != null -> o.back(); ui.chosen != null -> o.start(); else -> o.go(Place.LIBRARY) } },
@@ -79,7 +82,7 @@ private fun Heart(ui: Ui, o: Orders, modifier: Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(y = if (ui.live == null) (-14).dp else (-24).dp)) {
             AnimatedContent(Triple(live != null, ui.chosen?.pkg, ui.chosen == null), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "heart") { (running, _, empty) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (running) { Figure(HudText.clock(live?.seconds ?: 0), style = Type.big); Say("Volver al juego", style = Type.small, color = Horizon.Electric, lines = 1) } else if (empty) Say("Elegir juego", style = Type.title) else Say("Iniciar", style = Type.name)
+                    if (running) { Figure(HudText.clock(clock), style = Type.big); Say("Volver al juego", style = Type.small, color = Horizon.Electric, lines = 1) } else if (empty) Say("Elegir juego", style = Type.title) else Say("Iniciar", style = Type.name)
                 }
             }
         }
@@ -160,8 +163,8 @@ private fun Right(ui: Ui, modifier: Modifier) {
         Datum("CPU", v.cpu, v.cpu.value?.let { "${it.roundToInt()} %" }, share = v.cpu.value?.div(100f))
         if (!v.cpu.isAvailable) Datum("Frecuencia CPU", v.cpuMhz, v.cpuMhz.value?.let { "$it MHz" })
         Datum("GPU", v.gpu, v.gpu.value?.let { "${it.roundToInt()} %" }, share = v.gpu.value?.div(100f))
-        Datum("RAM en uso", v.ramUsed, v.ramUsed.value?.let { gb(it) }, share = v.ramTotal.value?.let { t -> v.ramUsed.value?.toFloat()?.div(t) })
-        Datum("RAM disponible", v.ramFree, v.ramFree.value?.let { gb(it) })
+        Datum("RAM en uso", v.ramUsed, v.ramUsed.value?.let { gb(it) }, share = v.ramTotal.value?.let { t -> v.ramUsed.value?.toFloat()?.div(t) }, suffix = if (live != null) v.ramFree.value?.let { "quedan ${gb(it)}" } else null)
+        if (live == null) Datum("RAM disponible", v.ramFree, v.ramFree.value?.let { gb(it) })
         val (t, where) = v.temperature
         Datum("Temperatura", t, t.value?.let { "${number(it, 1)} °C" }, suffix = where, tone = when (v.thermal.value?.ordinal ?: 0) { 0 -> Horizon.Ice; 1 -> Horizon.Warm; else -> Horizon.Red })
         Datum("Batería", v.level, v.level.value?.let { "$it %" }, suffix = if (v.charging) "cargando" else null)

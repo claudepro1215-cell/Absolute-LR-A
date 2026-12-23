@@ -54,13 +54,13 @@ object Adreno {
     }
 }
 
-/** `cmd game list-modes`: "… current mode: standard, available modes: [standard,performance,battery,custom]". */
+/** `cmd game list-modes`: "… current mode: standard, available game modes: [standard,performance,battery,custom]". */
 object GameModes {
     class State(val current: String?, val available: Set<String>)
 
     fun parse(text: String): State {
         val cur = Regex("current mode:\\s*([a-z]+)", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.lowercase()
-        val all = Regex("available modes:\\s*\\[([^]]*)]", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+        val all = Regex("available (?:game )?modes:\\s*\\[([^]]*)]", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
             ?.split(',')?.map { it.trim().lowercase() }?.filter { it.isNotEmpty() }?.toSet().orEmpty()
         return State(cur, all)
     }

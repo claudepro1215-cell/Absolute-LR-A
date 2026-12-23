@@ -99,7 +99,7 @@ class Overlays(service: Context) {
         live = l
         if (!canDrawOverlays(context)) { close(); return }
         val s = app.store.settings.value
-        if (!l.inGame) { hideAll(); return }
+        if (!l.inGame) { hide(); return }
         if (applied != s) { applied = s; hud?.let { remove(it) }; hud = null; remove(handle); handle = null }
         if (l.seconds >= nextNotice && nextNotice > 0) { notice = "${nextNotice / 60} min jugando"; noticeUntil = l.seconds + 7; nextNotice += tools.timer.value * 60 }
         if (l.seconds > noticeUntil) notice = null
@@ -111,13 +111,13 @@ class Overlays(service: Context) {
         tools.live.value = l
     }
 
-    private fun hideAll() {
+    fun hide() {
         closePanel(); unlock()
         remove(hud); hud = null; remove(handle); handle = null; applied = null
         guard(false); showDot(false)
     }
 
-    fun close() { hideAll(); anchor.close(); live = null }
+    fun close() { hide(); anchor.close(); live = null }
 
     fun setTimer(minutes: Int) { nextNotice = if (minutes == 0) 0 else ((live?.seconds ?: 0) / (minutes * 60) + 1) * minutes * 60 }
 
@@ -261,6 +261,9 @@ class Overlays(service: Context) {
 private class HandleView(context: Context, private val left: Boolean) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     var lit = false; set(v) { field = v; invalidate() }
+
+    // swiping from here must open the panel, not go back
+    override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(c, l, t, r, b); systemGestureExclusionRects = listOf(Rect(0, 0, width, height)) }
 
     override fun onDraw(c: Canvas) {
         val d = resources.displayMetrics.density

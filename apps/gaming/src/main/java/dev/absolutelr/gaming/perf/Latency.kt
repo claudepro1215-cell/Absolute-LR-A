@@ -79,8 +79,8 @@ class FrameMeter {
     private companion object { const val WINDOW_NS = 1_000_000_000L }
 }
 
-/** Every frame time of a session in constant memory: quarter-millisecond bins up to 125 ms, and one for anything longer. */
-class FrameHistogram(private val bins: IntArray = IntArray(SIZE)) {
+/** Every frame time of a session in constant memory: quarter-millisecond bins up to 125 ms, and the sum of anything longer. */
+class FrameHistogram(private val bins: IntArray = IntArray(SIZE), /** ms of the frames of the last bin */ var longMs: Double = 0.0) {
     init { require(bins.size == SIZE) }
 
     val count: Int get() = bins.sum()
@@ -88,12 +88,14 @@ class FrameHistogram(private val bins: IntArray = IntArray(SIZE)) {
     fun add(ms: Float) {
         // over a second is not a slow frame, it is a pause
         if (ms <= 0f || ms > PAUSE_MS) return
-        bins[(ms / STEP).toInt().coerceAtMost(SIZE - 1)]++
+        val i = (ms / STEP).toInt().coerceAtMost(SIZE - 1)
+        bins[i]++
+        if (i == SIZE - 1) longMs += ms
     }
 
     fun toArray(): IntArray = bins.copyOf()
 
-    private fun mid(i: Int) = (i + 0.5f) * STEP
+    private fun mid(i: Int) = if (i == SIZE - 1 && bins[i] > 0) (longMs / bins[i]).toFloat() else (i + 0.5f) * STEP
 
     fun quantile(q: Float): Float? {
         val n = count

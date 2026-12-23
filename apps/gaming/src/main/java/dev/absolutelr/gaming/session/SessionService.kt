@@ -46,6 +46,7 @@ class SessionService : Service() {
     override fun onCreate() {
         super.onCreate()
         overlays = Overlays(this)
+        scope.launch(Dispatchers.Main) { own.collect { if (it) overlays.hide() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -111,8 +112,8 @@ class SessionService : Service() {
             val on = screen.isInteractive
             val inFront = if (canSee) front.now() else first.pkg
             // still opening: the last thing Android saw is LR Gaming itself
-            if (inFront == packageName && rec.track.size == 0 && System.currentTimeMillis() - first.start < 60_000) { delay(500); continue }
-            val here = on && (inFront == null || inFront == first.pkg)
+            if ((own.value || inFront == packageName) && rec.track.size == 0 && System.currentTimeMillis() - first.start < 60_000) { delay(500); continue }
+            val here = on && !own.value && (inFront == null || inFront == first.pkg)
             if (here) {
                 // twice per second: Android only keeps the last 128 frames, and at 120 Hz that is one second
                 telemetry.frames(first.pkg).let { rec.frames(it.second) }
@@ -186,6 +187,10 @@ class SessionService : Service() {
         fun start(c: Context, pkg: String): Boolean = try { c.startForegroundService(Intent(c, SessionService::class.java).setAction(START).putExtra(PKG, pkg)); true } catch (e: Exception) { Log.w("LrSession", "start: ${e.message}"); false }
         fun stop(c: Context) { if (_live.value != null) try { c.startService(Intent(c, SessionService::class.java).setAction(STOP)) } catch (_: Exception) { } }
         fun panel(c: Context) { if (_live.value != null) try { c.startService(Intent(c, SessionService::class.java).setAction(PANEL)) } catch (_: Exception) { } }
+
+        private val own = MutableStateFlow(false)
+        /** LR Gaming itself is on screen. It is known at once, while Android's usage record takes a moment. */
+        fun ownFront(on: Boolean) { own.value = on }
 
         /** For the panel: a change of profile without leaving the game. */
         fun retune(p: Profile, outcomes: List<dev.absolutelr.gaming.profile.Outcome>?) { _live.value = _live.value?.copy(profile = p, outcomes = outcomes) }
