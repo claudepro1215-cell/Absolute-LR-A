@@ -224,6 +224,48 @@ void localNoise(const std::vector<float>& d, const float* model, int W, int H, i
 
 }  // namespace
 
+/**
+ * Blots of colour wider than a block of the fine stage (32 px of the sensor), which are the ones that show when a dark photo is lifted.
+ * Solved on the whole picture at a quarter of its size, where a block covers 64 px and there are no tiles to join. The size of the
+ * noise is read from the finest detail of this small colour plane itself: at this size it is almost only noise.
+ */
+WideColour wideColour(const Guide& g, const FrameMeta& m, float strength) {
+    WideColour o;
+    const int w = g.rgb.g.w / 2, h = g.rgb.g.h / 2;
+    if (w < 4 * N || h < 4 * N || strength <= 0.01f) return o;
+    std::vector<float> C[2], nv((size_t) w * h), model((size_t) w * h), tmp;
+    for (auto& c : C) c.resize((size_t) w * h);
+    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
+        float r = 0, gg = 0, b = 0, k = 0;
+        for (int j = 0; j < 2; ++j) for (int i = 0; i < 2; ++i) { const int X = 2 * x + i, Y = 2 * y + j; const float G = g.rgb.g.row(Y)[X]; gg += G; r += g.rgb.r.row(Y)[X] - G; b += g.rgb.b.row(Y)[X] - G; k += g.weight.row(Y)[X]; }
+        const size_t i = (size_t) y * w + x;
+        C[0][i] = 0.25f * r; C[1][i] = 0.25f * b;
+        model[i] = (m.noiseS * std::max(0.25f * gg, 0.f) + m.noiseO) / std::max(0.25f * k, 0.5f);
+    }
+    blur(model.data(), nv.data(), w, h, 3, tmp);
+    for (float& v : nv) v = 1.f / std::sqrt(std::max(v, 1e-12f));
+    Pool::get().run(2, [&](int c, int) {
+        std::vector<float> bands[N];
+        collect(C[c].data(), nv.data(), w, h, 0, bands);
+        std::vector<float> top;
+        for (int k = 9; k < N; ++k) top.insert(top.end(), bands[k].begin(), bands[k].end());
+        if (top.size() < 500) return;
+        std::nth_element(top.begin(), top.begin() + (long) (top.size() / 2), top.end());
+        const float level = top[top.size() / 2] / 0.4549f;
+        float psd[NN];
+        std::fill(psd, psd + NN, level * LRF_KNOB("WLEV", 1.f));
+        std::vector<float> was = C[c];
+        Work k;
+        clean(C[c].data(), nv.data(), psd, w, h, 0, 0, 5, strength * LRF_KNOB("WSTR", 1.15f), nullptr, k);
+        Plane& p = c ? o.d1 : o.d0;
+        p.resize(w, h);
+        for (size_t i = 0; i < was.size(); ++i) was[i] = C[c][i] - was[i];
+        blur(was.data(), p.d.data(), w, h, 1, k.tmp);
+    });
+    if (o.d0.empty() || o.d1.empty()) return WideColour();
+    return o;
+}
+
 /** How the noise of this photo is, by frequency and against its model, pooled from some tiles spread over it. */
 NoiseShape measureNoise(const std::vector<Tile>& tiles) {
     NoiseShape o;
@@ -256,7 +298,7 @@ NoiseShape measureNoise(const std::vector<Tile>& tiles) {
     return o;
 }
 
-void denoiseTile(Tile& t, float strength, const NoiseShape* shared) {
+void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideColour* wide) {
     if (strength <= 0.01f) return;
     thread_local Work k;
     const int S = t.scale, w = t.r.w, h = t.r.h, cw = w / (2 * S), ch = h / (2 * S);
@@ -293,10 +335,21 @@ void denoiseTile(Tile& t, float strength, const NoiseShape* shared) {
         c0[o] = a * ia; c1[o] = b * ia;
     }
     const std::vector<float> r0 = c0, r1 = c1;
+    const bool wider = wide && !wide->d0.empty();
+    if (wider)   // the blots that are wider than these blocks, already found in the whole picture
+        for (int c = 0; c < 2; ++c) {
+            const Plane& D = c ? wide->d1 : wide->d0;
+            std::vector<float>& C = c ? c1 : c0;
+            for (int y = 0; y < ch; ++y) {
+                const float v = clampf((t.y + 2 * y + 1.f) / 4.f - 0.5f, 0.f, (float) (D.h - 1)); const int yi = (int) v, yj = std::min(yi + 1, D.h - 1); const float fy = v - yi, *a = D.row(yi), *b = D.row(yj);
+                for (int x = 0; x < cw; ++x) { const float u = clampf((t.x + 2 * x + 1.f) / 4.f - 0.5f, 0.f, (float) (D.w - 1)); const int xi = (int) u, xj = std::min(xi + 1, D.w - 1); const float fx = u - xi; C[(size_t) y * cw + x] += (a[xi] * (1 - fx) + a[xj] * fx) * (1 - fy) + (b[xi] * (1 - fx) + b[xj] * fx) * fy; }
+            }
+        }
     for (int c = 0; c < 2; ++c) {
         std::vector<float>& C = c ? c1 : c0;
         if (told) { localNoise(gr.d[c + 1], gr.half.data(), cw, ch, 8, shared->size[c + 1], nc.data(), k.tmp); spread(shared->band[c + 1], psd); }
         else { for (size_t i = 0; i < cn; ++i) nc[i] = 1.f / std::sqrt(gr.half[i] + 1e-14f); expected(kColour, 0.16f * (c ? t.noiseB : t.noiseR) + 0.68f, psd); }
+        if (wider) for (int i = 0; i < NN; ++i) { const int b = dct().band[i]; psd[i] *= b <= 2 ? LRF_KNOB("WLOW", 0.35f) : b == 3 ? 0.6f : 1.f; }   // what is left of them
         clean(C.data(), nc.data(), psd, cw, ch, t.x >> 1, t.y >> 1, (int) LRF_KNOB("DSTEPC", 6.f), strength * LRF_KNOB("DCHR", 1.08f), nullptr, k);
     }
     // back to every pixel: the clean colour, plus what each pixel had beyond it as far as it exceeds what the halves differ in the same

@@ -55,6 +55,7 @@ struct Finish {
     float clarity;
     bool regions;
     NoiseShape noise;
+    WideColour wide;
 };
 
 struct Scratch {
@@ -111,7 +112,7 @@ void detailPass(Tile& t, const Finish& f, Scratch& sc) {
         }
         amount = sc.amount.data();
     }
-    denoiseTile(t, f.p.denoise, &f.noise);
+    denoiseTile(t, f.p.denoise, &f.noise, &f.wide);
     deconvolveTile(t, amount, f.p.sharpen, sc.planes);
 }
 
@@ -231,7 +232,7 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
     st->noiseMerged = st->noiseRaw / std::sqrt(std::max(1.f, st->mergeWeight));
     for (int i = 0; i < n; ++i) st->used += i == ref || st->mergeWeight > 1.02f ? 1 : 0;
     st->outW = geo.ow; st->outH = geo.oh;
-    Finish f{b, g, tone, reg, p, lut, {}, p.clarity, p.regions && p.look != kNeutral, {}};
+    Finish f{b, g, tone, reg, p, lut, {}, p.clarity, p.regions && p.look != kNeutral, {}, {}};
     renderMatrix(s, p, f.m);
     st->msAnalyse = (int) (nowMs() - t2);
 
@@ -315,6 +316,8 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
         }
     };
 
+    // ---- blots of colour, only where they can be seen: a dark or very amplified photo
+    if (p.denoise > 0.01f && st->noiseMerged * p.exposureGain * st->aeGain > 5.0f) f.wide = wideColour(g, rm, p.denoise);
     // ---- how the noise of this photo is, on a dozen places spread over it
     if (p.denoise > 0.01f && n > 1) {
         std::vector<Tile> some;

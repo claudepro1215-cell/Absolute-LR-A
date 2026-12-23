@@ -329,8 +329,11 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
 /** How the noise of a photo is: its share in each of 16 bands of frequency and its size against the model, for brightness and two colours. */
 struct NoiseShape { bool known = false; float band[3][16] = {}; float size[3] = {1, 1, 1}; };
 NoiseShape measureNoise(const std::vector<Tile>& tiles);
+/** Correction of the colour differences at a quarter of the raw size: blots wider than the blocks of the tiles. */
+struct WideColour { Plane d0, d1; };
+WideColour wideColour(const Guide& g, const FrameMeta& ref, float strength);
 /** noise: that of the photo, or null to measure it on the tile itself. */
-void denoiseTile(Tile& t, float strength, const NoiseShape* noise);
+void denoiseTile(Tile& t, float strength, const NoiseShape* noise, const WideColour* wide = nullptr);
 void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);
 
 // ------------------------------------------------------------------ the phone's own photo
