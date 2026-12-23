@@ -61,10 +61,11 @@ fun LibraryScreen(ui: Ui, o: Orders) {
         val pose = Place.LIBRARY.pose
         val icon = maxHeight * pose.shadow * 1.24f
         val split = maxWidth * 0.365f
+        val under = maxHeight * 0.52f
         ui.chosen?.let { g -> GameIcon(g.pkg, g.label, icon, Modifier.offset(maxWidth * pose.cx - icon / 2, maxHeight * pose.cy - icon / 2)) }
         Row(Modifier.fillMaxSize().padding(end = 28.dp)) {
             Column(Modifier.width(split).fillMaxHeight().padding(start = 98.dp, end = 26.dp, bottom = 12.dp)) {
-                Spacer(Modifier.height(maxHeight * 0.52f))
+                Spacer(Modifier.height(under))
                 Detail(ui, o)
             }
             Column(Modifier.weight(1f).fillMaxHeight().padding(top = 16.dp)) {

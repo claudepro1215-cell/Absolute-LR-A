@@ -107,9 +107,9 @@ jobs:
           {
             echo "# gaming ${{ github.run_number }} · ${GITHUB_SHA} · ${{ steps.build.outcome }}"
             grep -E "^e: |^w: .*gaming|error:|What went wrong|FAILED|Execution failed|Missing class|R8:|BUILD" "$GITHUB_WORKSPACE/build.log" | head -150 || true
-            for f in $(find "$GITHUB_WORKSPACE/apps/gaming/build/test-results" -name "TEST-*.xml" 2>/dev/null); do grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*"' "$f"; done
-            cat "$GITHUB_WORKSPACE/verify.txt" 2>/dev/null
-            grep -E "FAILED|Exception|Error|^e: |Caused by|at dev.absolutelr" "$GITHUB_WORKSPACE/shots.log" 2>/dev/null | head -60
+            for f in $(find "$GITHUB_WORKSPACE/apps/gaming/build/test-results" -name "TEST-*.xml" 2>/dev/null); do grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*"' "$f" || true; done
+            cat "$GITHUB_WORKSPACE/verify.txt" 2>/dev/null || true
+            grep -E "FAILED|Exception|Error|^e: |Caused by|at dev.absolutelr" "$GITHUB_WORKSPACE/shots.log" 2>/dev/null | head -60 || true
             echo "## tail"; tail -40 "$GITHUB_WORKSPACE/build.log"
           } > run.md
           git init -q -b ci-gaming && git add run.md && git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "gaming ${{ github.run_number }}"

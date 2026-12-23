@@ -41,6 +41,7 @@ fun LabScreen(ui: Ui, o: Orders) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pose = Place.LAB.pose
         val r = maxHeight * pose.shadow
+        val side = maxWidth * 0.34f
         // the result goes to the core
         Box(Modifier.offset(maxWidth * pose.cx - r, maxHeight * pose.cy - r).size(r * 2), contentAlignment = Alignment.Center) {
             Column(Modifier.offset(y = (-12).dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -52,7 +53,7 @@ fun LabScreen(ui: Ui, o: Orders) {
             }
         }
         Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
-            Column(Modifier.width(maxWidth * 0.34f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            Column(Modifier.width(side).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 Say("Laboratorio", style = Type.place)
                 Say("Exige el teléfono al máximo y mide cuánto rendimiento conserva cuando se calienta. Sirve para comparar tu teléfono con él mismo: con y sin funda, cargando o no, antes y después de una actualización.", color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(12.dp))
