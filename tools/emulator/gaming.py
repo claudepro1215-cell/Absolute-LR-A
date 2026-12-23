@@ -89,10 +89,14 @@ sh('logcat -c')
 D = int(re.findall(r'\d+', sh('wm density'))[-1]) / 160
 
 # ---------------------------------------------------------------- first time: nothing allowed
-sh(f'am start -W -n {PKG}/.MainActivity', timeout=90); time.sleep(6)
+time.sleep(20)  # a phone that has just started is busy with its own things
+sh(f'am start -W -n {PKG}/.MainActivity', timeout=90); time.sleep(12)
 W, H = size()
 note(f'pantalla {W}×{H}, densidad {D}')
-shot('primera_vez'); alive('primer inicio')
+shot('primera_vez')
+if 'device' not in adb('get-state'):
+    note('el emulador murió al dibujar el agujero'); open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes)); sys.exit(3)
+alive('primer inicio')
 for i, p in enumerate(['nucleo', 'biblioteca', 'perfiles', 'hud', 'sesiones', 'laboratorio', 'sistema']): place(i, 'sin_permisos_' + p)
 note('hilos con la app a la vista: ' + ', '.join(x.split()[0] for x in threads()))
 note(f'memoria con el agujero dibujándose: {pss():.0f} MB')

@@ -130,7 +130,7 @@ class HoleView(context: Context, private val control: HoleControl, private val q
             if (!drawing) return
             // the display may go at 120: draw only when it is this level's turn
             val idle = now - lastTouch
-            val fps = when { control.modest -> 15; !rig.still -> maxOf(governor.tier.fps, 30); idle > 90_000_000_000L -> 20; idle > 15_000_000_000L -> minOf(governor.tier.fps, 30); else -> governor.tier.fps }
+            val fps = when { governor.exhausted && rig.still -> 2; control.modest -> 15; !rig.still -> maxOf(governor.tier.fps, 30); idle > 90_000_000_000L -> 20; idle > 15_000_000_000L -> minOf(governor.tier.fps, 30); else -> governor.tier.fps }
             val period = 1_000_000_000L / fps
             if (now + 2_000_000L < due) { again(); return }
             val gap = if (last == 0L) period else now - last

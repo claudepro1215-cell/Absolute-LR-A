@@ -40,7 +40,17 @@ class RigTest {
         assertTrue(b.spin - 60 > (a.spin - 60) * 1.5f)
     }
 
-    private fun Governor.window(late: Int) = (0 until 90).map { frame(it < late) }.any { it }
+    /** 90 frames with [late] of them out of time, never many together. */
+    private fun Governor.window(late: Int) = (0 until 90).map { frame(it % (90 / maxOf(late, 1)) == 0 && late > 0) }.any { it }
+
+    @Test fun reactsAtOnceWhenItIsFarTooMuch() {
+        val g = Governor(HoleQuality.AUTO)
+        repeat(12) { g.frame(true) }; assertEquals(Tier.LOW, g.tier)
+        repeat(12) { g.frame(true) }; assertEquals(Tier.SAVER, g.tier)
+        assertFalse(g.exhausted)
+        repeat(12) { g.frame(true) }; assertTrue(g.exhausted)
+        repeat(40) { g.window(0) }; assertEquals("does not go back to what was impossible", Tier.SAVER, g.tier)
+    }
 
     @Test fun degradesWhenFramesAreMissed() {
         val g = Governor(HoleQuality.AUTO)

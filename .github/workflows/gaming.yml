@@ -129,17 +129,23 @@ jobs:
           path: apks
       - name: Make room
         run: sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost "$ANDROID_HOME"/ndk || true
-      - name: Boot
-        timeout-minutes: 12
-        run: tools/emulator/boot.sh 35
       - name: Use the app
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LR_EMU_MEM: "3584"
         run: |
+          free -m; nproc
           # Shizuku's official release, a fixed version, only inside this throwaway emulator
           URL=$(gh api repos/RikkaApps/Shizuku/releases/tags/v13.6.0 --jq '[.assets[].browser_download_url | select(endswith(".apk"))][0]') && curl -fsSL -o shizuku.apk "$URL" || rm -f shizuku.apk
-          python3 tools/emulator/gaming.py "$(find apks -name 'LR-Gaming*.apk')" "$(find apks -name 'testgame*.apk')" shizuku.apk emu
+          # the emulator draws with the CPU, and not all of its ways of doing it survive a heavy shader
+          for gpu in swangle_indirect swiftshader_indirect; do
+            LR_EMU_GPU=$gpu timeout 700 tools/emulator/boot.sh 35 || continue
+            code=0; python3 tools/emulator/gaming.py "$(find apks -name 'LR-Gaming*.apk')" "$(find apks -name 'testgame*.apk')" shizuku.apk emu || code=$?
+            { echo "gpu: $gpu, salida $code"; free -m; sudo dmesg | grep -iE "oom|killed process|segfault|qemu" | tail -5; tail -5 emulator.log; } | tee -a emu/anfitrion.txt
+            [ $code = 3 ] || break
+            pkill -9 -f qemu-system || true; sleep 5
+          done
       - name: Publish what happened
         if: always()
         env:

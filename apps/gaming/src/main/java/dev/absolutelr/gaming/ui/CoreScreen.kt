@@ -60,7 +60,7 @@ fun CoreScreen(ui: Ui, o: Orders) {
         val r = maxHeight * pose.shadow
         Heart(ui, o, Modifier.offset(maxWidth * pose.cx - r, maxHeight * pose.cy - r).size(r * 2))
         Box(Modifier.fillMaxSize().padding(edges)) {
-            Left(ui, o, Modifier.align(Alignment.CenterStart).width(side))
+            Left(ui, o, tight, Modifier.align(Alignment.CenterStart).width(side))
             Right(ui, Modifier.align(Alignment.CenterEnd).width(minOf(side, 250.dp)))
         }
         Quick(ui, o, tight, if (maxWidth < 960.dp) 18.dp else 26.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).offset(x = maxWidth * (pose.cx - 0.5f)))
@@ -87,7 +87,7 @@ private fun Heart(ui: Ui, o: Orders, modifier: Modifier) {
 }
 
 @Composable
-private fun Left(ui: Ui, o: Orders, modifier: Modifier) {
+private fun Left(ui: Ui, o: Orders, tight: Boolean, modifier: Modifier) {
     val game = ui.chosen
     val live = ui.live
     var picking by remember { mutableStateOf(false) }
@@ -104,10 +104,10 @@ private fun Left(ui: Ui, o: Orders, modifier: Modifier) {
             Say(if (ui.games == null) "" else "Agregá uno desde la biblioteca.", color = Horizon.Titanium)
         } else {
             Row(Modifier.lrPressable(role = Role.Button) { o.go(Place.LIBRARY) }, verticalAlignment = Alignment.CenterVertically) {
-                GameIcon(live?.pkg ?: game!!.pkg, name, 46.dp)
+                GameIcon(live?.pkg ?: game!!.pkg, name, if (tight) 34.dp else 46.dp)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Say(name, style = Type.name.copy(fontSize = if (name.length > 14) Type.title.fontSize else Type.name.fontSize), lines = 2)
+                    Say(name, style = Type.name.copy(fontSize = if (name.length > 14 || tight) Type.title.fontSize else Type.name.fontSize, lineHeight = if (name.length > 14 || tight) Type.title.lineHeight else Type.name.lineHeight), lines = 2)
                     Say(when { live != null -> if (live.inGame) "En juego" else "En pausa: el juego no está en pantalla"; game?.last != null -> "Último juego, ${ago(game.last)}"; else -> "Listo para jugar" }, style = Type.small, color = Horizon.Titanium, lines = 2)
                 }
             }

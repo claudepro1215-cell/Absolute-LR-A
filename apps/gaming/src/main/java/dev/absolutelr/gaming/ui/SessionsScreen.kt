@@ -90,8 +90,8 @@ private fun Numbers(s: Summary) = FlowRow(Modifier.fillMaxWidth().padding(vertic
     n("Mínimo y máximo", if (s.minFps == null) "—" else "${number(s.minFps)} a ${number(s.maxFps)}")
     n("Estabilidad", s.steadiness?.let { "${number(it * 100)} %" } ?: "—")
     n("Caídas", if (s.avgFps == null) "—" else "${s.drops}", if (s.drops > 0) Horizon.Red else Horizon.Ice)
-    n(if (s.maxTempFrom == Metric.T_BATTERY) "Batería" else "Carcasa", s.maxTemp?.let { "${number(it, 1)} °C" } ?: "—")
-    if (s.batteryUsed != null) n("Gasto", "${s.batteryUsed} %")
+    n("Temp. máxima", s.maxTemp?.let { "${number(it, 1)} °C" } ?: "—")
+    if (s.batteryUsed != null) n("Batería", "${s.batteryUsed} %")
 }
 
 private val Shown = listOf(Metric.FPS, Metric.GPU, Metric.CPU, Metric.T_SKIN, Metric.T_BATTERY, Metric.GPU_MHZ, Metric.CPU_MHZ, Metric.RAM_USED, Metric.POWER)

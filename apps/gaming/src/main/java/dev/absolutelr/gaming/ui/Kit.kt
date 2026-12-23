@@ -251,8 +251,8 @@ fun Datum(label: String, reading: Reading<*>, text: String?, modifier: Modifier 
     Column(modifier.fillMaxWidth().lrPressable { open = !open }.padding(vertical = 5.dp).semantics(mergeDescendants = true) { }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Say(label, style = Type.body, color = Horizon.Titanium, lines = 1)
-            if (suffix != null) Say(suffix, style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.padding(start = 6.dp))
-            Spacer(Modifier.weight(1f))
+            // the explanation is what gives way if there is no room, never the number
+            Box(Modifier.weight(1f)) { if (suffix != null) Say(suffix, style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.padding(horizontal = 6.dp)) }
             if (there) Figure((if (reading.quality == Quality.ESTIMATED) "≈ " else "") + text, color = tone) else Say("—", style = Type.figure, color = Horizon.Dim)
         }
         if (share != null && there) {

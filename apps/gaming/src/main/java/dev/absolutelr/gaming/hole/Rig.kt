@@ -116,6 +116,9 @@ class Governor(private val mode: HoleQuality) {
     private var frames = 0
     private var late = 0
     private var calm = 0
+    private var streak = 0
+    /** Not even the lowest level keeps up: the hole moves only now and then, so as not to take anything from the rest. */
+    var exhausted = false; private set
     private val failed = IntArray(Tier.entries.size)
     private var ceiling = Tier.HIGH
 
@@ -128,7 +131,15 @@ class Governor(private val mode: HoleQuality) {
     /** One frame drawn, [late] if it missed its turn. Returns true when the level changed. */
     fun frame(wasLate: Boolean): Boolean {
         frames++
-        if (wasLate) late++
+        if (wasLate) { late++; streak++ } else streak = 0
+        // far too much for this phone: a fifth of a second is enough to know, there is no need for a second and a half
+        if (streak >= 12 && mode != HoleQuality.HIGH) {
+            streak = 0
+            if (tier == Tier.SAVER) { exhausted = true; return false }
+            failed[tier.ordinal] = 2
+            change(Tier.entries[tier.ordinal - 1])
+            return true
+        }
         if (frames < 90) return false
         val bad = late.toFloat() / frames
         frames = 0; late = 0
@@ -144,5 +155,5 @@ class Governor(private val mode: HoleQuality) {
         return false
     }
 
-    private fun change(t: Tier) { tier = t; frames = 0; late = 0 }
+    private fun change(t: Tier) { tier = t; frames = 0; late = 0; streak = 0 }
 }

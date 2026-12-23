@@ -183,10 +183,7 @@ private fun Controls(t: Deck, leave: () -> Unit) {
     Column(Modifier.fillMaxHeight().padding(vertical = 14.dp)) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Say("Brillo", color = Horizon.Titanium, modifier = Modifier.weight(1f))
-            Say(light?.let { "${(it * 100).roundToInt()} %, fijo" } ?: "Automático", style = Type.small, color = Horizon.Titanium)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.width(76.dp)) { Say("Brillo", color = Horizon.Titanium); Say(light?.let { "${(it * 100).roundToInt()} %" } ?: "Automático", style = Type.small, color = Horizon.Dim, lines = 1) }
             Slide(light ?: 0.5f, { t.setBrightness(it) }, "Brillo", Modifier.weight(1f), 0.01f..1f)
             if (light != null) Act("Soltar", { t.setBrightness(null) }, weight = Weight.QUIET)
         }
