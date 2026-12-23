@@ -54,6 +54,12 @@ object Survey {
         out += Finding("Procesadores", "Uso de CPU", "Todos los núcleos", gpu.cpu.value?.let { "${it.toInt()} %" }, gpu.cpu.quality, gpu.cpu.note ?: "", gpu.cpu.value)
         out += Finding("Procesadores", "Frecuencia de la CPU", "Núcleo más rápido", gpu.cpuMhz.value?.let { "$it MHz" }, gpu.cpuMhz.quality, gpu.cpuMhz.note ?: "", gpu.cpuMhz.value?.toFloat())
 
+        val possible = if (linked) Captain.limitPossible() else null
+        val works = app.vault.phone.value.limitWorks
+        out += Finding("Ajustes", "Límite de FPS en vivo", "Modo de juego de Android", when { works == true -> "Funciona"; works == false || possible == false -> null; linked -> "Se comprueba jugando"; else -> null }, if (works == true) Quality.MEASURED else if (works == false || possible == false || !linked) Quality.UNAVAILABLE else Quality.ESTIMATED,
+            when { works == true -> "Comprobado en este teléfono: el juego cumplió el límite."; works == false -> "Android lo acepta y el juego no lo cumple. LR AI usa la frecuencia de pantalla en su lugar."; possible == false -> "El fabricante lo apagó en este sistema. LR AI usa la frecuencia de pantalla en su lugar."; linked -> "La primera vez que LR AI lo use va a medir si el juego lo cumple."; else -> "Hace falta el enlace avanzado." })
+        out += Finding("Ajustes", "Frecuencias de pantalla", "Las que se pueden pedir", app.engine.rates().joinToString(", ") + " Hz", Quality.MEASURED, "HyperOS puede no hacer caso en algunos juegos: durante la sesión se ve la real.")
+
         if (linked) {
             val zones = Link.zones().lines().map { it.split('\t') }.filter { it.size == 3 }
             val open = zones.filter { z -> z[2].toFloatOrNull() != null }

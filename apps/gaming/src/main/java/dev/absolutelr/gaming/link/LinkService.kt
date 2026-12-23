@@ -105,6 +105,6 @@ class LinkService() : ILink.Stub() {
     private companion object {
         const val MAX = 400_000 // under the size limit of one Binder call
         val READABLE = setOf("SurfaceFlinger", "thermalservice")
-        val PROGRAMS = setOf("settings", "cmd", "am", "input", "pidof", "dumpsys")
+        val PROGRAMS = setOf("settings", "cmd", "am", "input", "pidof", "dumpsys", "getprop")
     }
 }

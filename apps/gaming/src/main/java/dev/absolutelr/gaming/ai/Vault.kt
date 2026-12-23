@@ -24,7 +24,10 @@ internal object AiCodec {
 
     fun write(d: Decision): JSONObject = JSONObject().put("at", d.at).put("second", d.second).put("goal", d.goal.name).put("from", write(d.from)).put("to", write(d.to)).put("why", d.why).put("before", d.before?.let(::write) ?: JSONObject.NULL).put("after", d.after?.let(::write) ?: JSONObject.NULL)
         .put("verdict", d.verdict.name).set("trust", d.trust).put("result", d.result).put("kept", d.kept)
-    private fun decision(o: JSONObject): Decision? = Decision(o.getLong("at"), o.optInt("second"), o.pick<Goal>("goal") ?: return null, tune(o.optJSONObject("from")), tune(o.optJSONObject("to")), o.optString("why"), shot(o.optJSONObject("before")), shot(o.optJSONObject("after")), o.pick<Verdict>("verdict") ?: Verdict.UNCLEAR, o.f("trust").let { if (it.isFinite()) it else 0f }, o.optString("result"), o.optBoolean("kept", true))
+    private fun decision(o: JSONObject): Decision? {
+        val goal = o.pick<Goal>("goal") ?: return null
+        return Decision(o.getLong("at"), o.optInt("second"), goal, tune(o.optJSONObject("from")), tune(o.optJSONObject("to")), o.optString("why"), shot(o.optJSONObject("before")), shot(o.optJSONObject("after")), o.pick<Verdict>("verdict") ?: Verdict.UNCLEAR, o.f("trust").let { if (it.isFinite()) it else 0f }, o.optString("result"), o.optBoolean("kept", true))
+    }
 
     fun write(v: Visit): JSONObject = JSONObject().put("start", v.start).put("seconds", v.seconds).put("cap", v.cap).set("avg", v.avg).set("stable", v.stable).set("low", v.low).set("hitches", v.hitches).put("source", v.source?.name ?: JSONObject.NULL).set("t0", v.tempStart).set("tMax", v.tempMax)
         .put("limit", v.limit.name).set("limitTrust", v.limitTrust).put("fadeAt", v.fadeAt ?: JSONObject.NULL).set("fadeTemp", v.fadeTemp).put("fadeHeat", v.fadeHeat).put("decisions", v.decisions).put("assisted", v.assisted).put("scale", v.scale)

@@ -3,6 +3,7 @@ package dev.absolutelr.gaming.ai
 import android.content.pm.PackageManager
 import android.os.Build
 import dev.absolutelr.gaming.App
+import dev.absolutelr.gaming.link.Link
 import dev.absolutelr.gaming.overlay.Anchor
 import dev.absolutelr.gaming.profile.Need
 import dev.absolutelr.gaming.profile.Profile
@@ -42,11 +43,11 @@ class Captain(private val app: App, val pkg: String, private val start: Long, pr
         else -> null
     }
 
-    private fun create(v: Vitals) {
+    private suspend fun create(v: Vitals) {
         val memory = app.vault.of(pkg)
         val rates = app.engine.rates()
         val able = buildSet {
-            if (Need.LINK in have) add(Lever.LIMIT)
+            if (Need.LINK in have && limitPossible() != false) add(Lever.LIMIT)
             if (Need.OVERLAY in have && rates.size > 1) add(Lever.SCREEN)
             if (Need.OVERLAY in have && anchor.brightness != null) add(Lever.LIGHT)
         }
@@ -59,8 +60,8 @@ class Captain(private val app: App, val pkg: String, private val start: Long, pr
     /** One second of game. */
     suspend fun beat(v: Vitals, frames: FloatArray, telemetry: Telemetry): PilotView? = lock.withLock {
         // the first readings of the maker's sensors take a moment
-        if (pilot == null) { if (Need.LINK in have && !v.tSkin.isAvailable && !v.fps.isAvailable && waited++ < 12) return null; create(v) }
-        val p = pilot ?: return null
+        if (pilot == null) { if (Need.LINK in have && !v.tSkin.isAvailable && !v.fps.isAvailable && waited++ < 12) return@withLock null; create(v) }
+        val p = pilot ?: return@withLock null
         second++
         check(v, p)
         val total = v.ramTotal.value
@@ -75,11 +76,9 @@ class Captain(private val app: App, val pkg: String, private val start: Long, pr
         v.gameRam.value?.let { ram = maxOf(ram, (it / 1_048_576).toInt()) }
         if (second == 45 || second == 600) withContext(Dispatchers.IO) { telemetry.picture() }?.let { picture = "${it.width} × ${it.height}" + when (it.direct) { true -> ", directo a la pantalla"; false -> ", mezclado por la GPU"; null -> "" } }
         if (order != null) carry(p, order)
-        if (second % 60 == 0 && p.tune.cap > 0 && p.tune != base(p)) watch(p)
+        if (second % 60 == 0 && p.tune.cap > 0 && p.tune.cap != profile.cap) watch(p)
         p.view()
     }
-
-    private fun base(p: Pilot) = p.view().let { v -> if (v.phase == Phase.MANUAL) p.tune else Tune(profile.cap) }
 
     private suspend fun carry(p: Pilot, o: Order) {
         val (ok, note) = app.engine.tune(profile, pkg, p.tune, o.tune, anchor)
@@ -112,6 +111,12 @@ class Captain(private val app: App, val pkg: String, private val start: Long, pr
 
     companion object {
         /** Another engine that moves the same things: public, with this name in the store of its author. */ const val VOID = "com.voidadb.gpu"
+        /**
+         * The maker can turn off the part of Android that slows a game down; then the order is accepted and does nothing (and in
+         * some systems it is not even safe to give it). false = it is off; null = the system does not say, and it has to be measured.
+         */
+        suspend fun limitPossible(): Boolean? = withContext(Dispatchers.IO) { when (Link.run("getprop", "ro.surface_flinger.enable_frame_rate_override").text.trim()) { "false" -> false; "true" -> true; else -> null } }
+
         fun rival(app: App): Boolean = try { app.packageManager.getPackageInfo(VOID, PackageManager.PackageInfoFlags.of(0)); true } catch (_: PackageManager.NameNotFoundException) { false }
     }
 }
