@@ -2,11 +2,13 @@ package dev.absolutelr.system
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
@@ -48,6 +50,7 @@ class SystemScreensTest {
         override fun original() = Unit; override fun customize() = Unit; override fun settings() = Unit
     }
 
+    private val bars = PaddingValues(top = 36.dp, bottom = 48.dp)
     private val clock = Clock("19:42", "Miércoles 23 de diciembre")
     private fun now(how: How, ask: How = How.DIRECT) = Now(
         wifi = Face(true, how, "Wi‑Fi 6 · 5 GHz"), data = Face(false, how, "Desactivado"),
@@ -68,15 +71,15 @@ class SystemScreensTest {
     @Composable
     private fun Behind(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF6A4638), Color(0xFF3B4650), Color(0xFF6E7F8A))))) { content() }
 
-    @Test fun panel() = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), Playing("Interstellar Main Theme", "Hans Zimmer", true, null, "Spotify", ""), Look(), emptySet(), null, clock, true, { 1f }, Nothing) } } }
+    @Test fun panel() = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), Playing("Interstellar Main Theme", "Hans Zimmer", true, null, "Spotify", ""), Look(), emptySet(), null, clock, true, bars, { 1f }, Nothing) } } }
 
     @Test fun panel_without_permissions() = paparazzi.snapshot {
-        Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.OPENS, How.ASKS).copy(battery = 9, charging = false), null, Look(), setOf("wifi"), "HyperOS no aceptó el cambio. Mantené apretado el botón para hacerlo en su pantalla.", clock, false, { 1f }, Nothing) } }
+        Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.OPENS, How.ASKS).copy(battery = 9, charging = false), null, Look(), setOf("wifi"), "HyperOS no aceptó el cambio. Mantené apretado el botón para hacerlo en su pantalla.", clock, false, bars, { 1f }, Nothing) } }
     }
 
-    @Test fun panel_half_way() = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), null, Look(), emptySet(), null, clock, true, { 0.55f }, Nothing) } } }
+    @Test fun panel_half_way() = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), null, Look(), emptySet(), null, clock, true, bars, { 0.55f }, Nothing) } } }
 
-    @Test fun panel_all_buttons_marine() = paparazzi.snapshot { Behind { SystemTheme(Accent.MARINE) { PanelScreen(now(How.DIRECT), null, Look(accent = Accent.MARINE, tiles = Tile.entries, labels = false, hole = 0.9f, solid = 0.4f), emptySet(), null, clock, true, { 1f }, Nothing) } } }
+    @Test fun panel_all_buttons_marine() = paparazzi.snapshot { Behind { SystemTheme(Accent.MARINE) { PanelScreen(now(How.DIRECT), null, Look(accent = Accent.MARINE, tiles = Tile.entries, labels = false, hole = 0.9f, solid = 0.4f), emptySet(), null, clock, true, bars, { 1f }, Nothing) } } }
 
     private val steps = listOf(
         Step("Accesibilidad", "Es lo único que Android acepta para dibujar sobre la barra de estado. El servicio no lee la pantalla.", false, true, "Activar") { },

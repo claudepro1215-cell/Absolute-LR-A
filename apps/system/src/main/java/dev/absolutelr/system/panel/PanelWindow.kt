@@ -108,6 +108,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         val old = strip
         strip = null
         if (old != null) try { wm.removeViewImmediate(old) } catch (_: Exception) { }
+        watchBar(wanted())
         if (!wanted()) { shut(); if (!upright()) forget(); return }
         val m = wm.currentWindowMetrics
         val high = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top.coerceAtLeast((24 * density).toInt())
@@ -126,16 +127,16 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
 
         init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
-        /** With the bar hidden (a video, a game) the top of the screen belongs to the app. */
-        override fun onApplyWindowInsets(i: WindowInsets): WindowInsets {
-            val through = !i.isVisible(WindowInsets.Type.statusBars())
+        fun let(through: Boolean) {
             val flags = if (through) place.flags or LayoutParams.FLAG_NOT_TOUCHABLE else place.flags and LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-            if (flags != place.flags) { place.flags = flags; post { if (isAttachedToWindow) try { wm.updateViewLayout(this, place) } catch (_: Exception) { } } }
-            return super.onApplyWindowInsets(i)
+            if (flags == place.flags || !isAttachedToWindow) return
+            place.flags = flags
+            try { wm.updateViewLayout(this, place) } catch (_: Exception) { }
         }
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && !barVisible()) { step(); return false }
             // in coordinates of the screen: the strip does not move, but the finger leaves it at once
             val copy = MotionEvent.obtain(e).apply { setLocation(e.rawX, e.rawY) }
             when (e.actionMasked) {
@@ -156,6 +157,36 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
             copy.recycle()
             return true
         }
+    }
+
+    // ------------------------------------------------------------ out of the way
+
+    /** What Android says of the whole screen, and not of this window: one that is above the status bar is never told about it. */
+    private fun barVisible() = wm.currentWindowMetrics.windowInsets.isVisible(WindowInsets.Type.statusBars())
+
+    private var probe: Pair<WindowManager, View>? = null
+
+    /**
+     * With the bar hidden (a video, a game) the top of the screen belongs to the app. One point, transparent and below the bar,
+     * is told the moment it hides. Android asks for its own permission for that; without it, see [step].
+     */
+    private fun watchBar(on: Boolean) {
+        if (!on) { probe?.let { (w, v) -> try { w.removeViewImmediate(v) } catch (_: Exception) { } }; probe = null; return }
+        if (probe != null || !Settings.canDrawOverlays(app)) return
+        val c = app.createDisplayContext(app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val w = c.getSystemService(WindowManager::class.java)
+        val v = object : View(c) {
+            override fun onApplyWindowInsets(i: WindowInsets): WindowInsets { post { strip?.let(through = !barVisible()) }; return super.onApplyWindowInsets(i) }
+        }
+        val p = LayoutParams(1, 1, LayoutParams.TYPE_APPLICATION_OVERLAY, HIDDEN or LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT).apply { fitInsetsTypes = 0; gravity = Gravity.TOP or Gravity.START; title = "LR Panel aviso" }
+        try { w.addView(v, p); probe = w to v } catch (_: Exception) { }
+    }
+
+    /** Nobody said that the bar had hidden: this touch is lost, but the ones that follow reach the app. */
+    private fun step() {
+        val s = strip ?: return
+        s.let(through = true)
+        if (probe == null) scope.launch { do delay(2500) while (strip === s && !barVisible()); s.let(through = false) }
     }
 
     // ------------------------------------------------------------ the panel
@@ -274,6 +305,9 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         }
     }
 
+    /** The person may have given a permission since the last time. */
+    fun refresh() { if (wanted()) watchBar(true) }
+
     fun open() { if (awake && !lock.isKeyguardLocked) { show(); settle(true, 0f) } }
 
     /** At once, without movement: the screen went off, or the phone was turned. */
@@ -300,7 +334,10 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         shut()
         scope.cancel()
         wm.removeCrossWindowBlurEnabledListener(blurNews)
-        strip?.let { try { wm.removeViewImmediate(it) } catch (_: Exception) { } }; strip = null
+        watchBar(false)
+        val s = strip
+        strip = null
+        if (s != null) try { wm.removeViewImmediate(s) } catch (_: Exception) { }
         forget()
     }
 

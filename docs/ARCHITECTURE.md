@@ -53,6 +53,8 @@ System y el `DrawerController`. Ver `RESEARCH.md §4`.
 
 ## LR Control: decisión
 
+> Reemplazada el 23-dic-2026: ver [`SYSTEM.md`](SYSTEM.md).
+
 Se descarta una app flotante que imite el panel de notificaciones: duplicaría la
 SystemUI, necesitaría permisos de superposición o accesibilidad y nunca se integraría
 bien. Plan en dos pasos:

@@ -53,6 +53,8 @@ class PanelService : AccessibilityService() {
         /** From the app itself. False if the service is off. */
         fun open(): Boolean { val w = live?.window ?: return false; w.open(); return true }
 
+        fun refresh() { live?.window?.refresh() }
+
         /** Turned on in the settings of Android, even if it has not started yet. */
         fun enabled(c: Context): Boolean {
             val me = ComponentName(c, PanelService::class.java)

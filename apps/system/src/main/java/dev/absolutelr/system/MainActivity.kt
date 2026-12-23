@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableIntStateOf
 import dev.absolutelr.system.link.Link
+import dev.absolutelr.system.panel.PanelService
 import dev.absolutelr.system.ui.Home
 
 class MainActivity : ComponentActivity() {
@@ -23,7 +24,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.hasExtra(PAGE)) page.intValue = i.getIntExtra(PAGE, 0) }
-    override fun onResume() { super.onResume(); Link.refresh(); visits.intValue++ }
+    override fun onResume() { super.onResume(); Link.refresh(); PanelService.refresh(); visits.intValue++ }
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putInt(PAGE, page.intValue) }
 
     companion object {

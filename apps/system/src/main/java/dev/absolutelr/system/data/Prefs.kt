@@ -17,7 +17,7 @@ data class Look(
     val zone: Zone = Zone.RIGHT,
     val accent: Accent = Accent.ULTRAMARINE,
     /** Light of the black hole behind the controls; 0 = none. */
-    val hole: Float = 0.55f,
+    val hole: Float = 0.72f,
     /** How solid the cards are. */
     val solid: Float = 0.62f,
     /** How much of what is behind is let through. */

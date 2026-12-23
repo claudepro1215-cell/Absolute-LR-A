@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <!-- Do Not Disturb and silent mode -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- one transparent point, to know when an app hides the status bar -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- no INTERNET: nothing of this app leaves the phone -->
 
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />

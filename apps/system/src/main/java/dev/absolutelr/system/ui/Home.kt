@@ -161,6 +161,7 @@ private class Steps(private val c: Context, private val app: App) {
         })
         add(Step("Modificar ajustes del sistema", "Brillo y giro de pantalla.", app.phone.canWrite, true, "Permitir") { open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, self)) })
         add(Step("No molestar", "No molestar y modo silencio.", app.phone.canQuiet, false, "Permitir") { open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
+        add(Step("Mostrar sobre otras apps", "Para apartarse cuando un video o un juego oculta la barra de estado. Sin esto, ahí se pierde el primer toque arriba a la derecha.", Settings.canDrawOverlays(c), false, "Permitir") { open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, self)) })
         if (Build.MANUFACTURER.equals("Xiaomi", true)) add(Step("Ventanas en segundo plano", "Permiso de HyperOS para abrir Ajustes y las apps LR desde el panel.", popup(), false, "Abrir") {
             open(Intent("miui.intent.action.APP_PERM_EDITOR").setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")).putExtra("extra_pkgname", c.packageName), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
         })

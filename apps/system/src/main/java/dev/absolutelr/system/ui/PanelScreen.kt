@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,23 +20,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -72,7 +69,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
@@ -89,6 +88,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
@@ -121,7 +121,19 @@ fun LivePanel(app: App, actions: PanelActions, progress: () -> Float, blurred: (
     val busy by app.phone.busy.collectAsState()
     val message by app.phone.message.collectAsState()
     val playing by app.media.now.collectAsState()
-    SystemTheme(look.accent) { PanelScreen(now, playing, look, busy, message, rememberClock(), blurred(), progress, actions) }
+    SystemTheme(look.accent) { PanelScreen(now, playing, look, busy, message, rememberClock(), blurred(), rememberBars(), progress, actions) }
+}
+
+/** The bars of the system, asked to the screen: a window above them is not told that they are there. */
+@Composable
+private fun rememberBars(): PaddingValues {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val screen = LocalConfiguration.current
+    return remember(screen, density) {
+        val i = context.getSystemService(WindowManager::class.java).currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+        with(density) { PaddingValues(top = i.top.toDp(), bottom = i.bottom.toDp()) }
+    }
 }
 
 @Composable
@@ -134,10 +146,12 @@ private fun rememberClock(): Clock {
         return Clock(t.format(DateTimeFormatter.ofPattern(pattern, es)), t.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", es)).replaceFirstChar { it.uppercase(es) })
     }
     var clock by remember { mutableStateOf(read()) }
-    DisposableEffect(context) {
+    // only while the panel is seen
+    LifecycleStartEffect(context) {
+        clock = read()
         val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { clock = read() } }
         context.registerReceiver(r, IntentFilter().apply { addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) }, Context.RECEIVER_NOT_EXPORTED)
-        onDispose { context.unregisterReceiver(r) }
+        onStopOrDispose { context.unregisterReceiver(r) }
     }
     return clock
 }
@@ -155,7 +169,7 @@ private fun Modifier.arrive(order: Int, progress: () -> Float) = graphicsLayer {
 
 @Composable
 fun PanelScreen(
-    now: Now, playing: Playing?, look: Look, busy: Set<String>, message: String?, clock: Clock, blurred: Boolean, progress: () -> Float, actions: PanelActions, modifier: Modifier = Modifier,
+    now: Now, playing: Playing?, look: Look, busy: Set<String>, message: String?, clock: Clock, blurred: Boolean, bars: PaddingValues, progress: () -> Float, actions: PanelActions, modifier: Modifier = Modifier,
 ) {
     val accent = Color(look.accent.argb)
     val solid = if (blurred) look.solid else (look.solid + 0.16f).coerceAtMost(1f)
@@ -172,7 +186,7 @@ fun PanelScreen(
         Box(Modifier.fillMaxSize().drawBehind { drawRect(Space.Void, alpha = (progress() * veil).coerceIn(0f, 1f)) }.pointerInput(actions) { detectTapGestures { actions.close() } })
         if (look.hole > 0.01f) Hole(look.hole, progress)
         Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).nestedScroll(pull).verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().padding(bars).nestedScroll(pull).verticalScroll(rememberScrollState())
                 .pointerInput(actions) { detectTapGestures { actions.close() } }.padding(horizontal = Side),
             verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
@@ -199,7 +213,7 @@ fun PanelScreen(
             Foot(solid, accent, actions, Modifier.arrive(6, progress))
             Spacer(Modifier.height(4.dp))
         }
-        AnimatedVisibility(message != null, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = Side, vertical = 18.dp), fadeIn(), fadeOut()) {
+        AnimatedVisibility(message != null, Modifier.align(Alignment.BottomCenter).padding(bars).padding(horizontal = Side, vertical = 18.dp), fadeIn(), fadeOut()) {
             val last = remember { mutableStateOf("") }
             if (message != null) last.value = message
             Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Space.Abyss).glass(20.dp, 1f, accent).padding(horizontal = 18.dp, vertical = 14.dp)) { LrText(last.value, style = Lr.type.label.copy(lineHeight = 18.sp), textAlign = TextAlign.Center) }
@@ -208,7 +222,7 @@ fun PanelScreen(
 }
 
 /** Only the light of the picture: how bright each point is becomes how much it covers, and what is dark lets the phone through. */
-private val OnlyLight = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0.2f, 0.5f, 1.15f, 0f, -8f)))
+private val OnlyLight = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(0.74f, 0f, 0f, 0f, 0f, 0f, 0.86f, 0f, 0f, 0f, 0f, 0f, 1.1f, 0f, 0f, 0.2f, 0.5f, 1.15f, 0f, -8f)))
 
 /** The hole of the house, still: it comes in with the panel and then costs nothing. */
 @Composable
@@ -396,7 +410,7 @@ private fun Player(p: Playing?, solid: Float, accent: Color, actions: PanelActio
         }
         Column {
             LrText(p?.title ?: "Nada sonando", style = Lr.type.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, modifier = if (p?.on == true) Modifier.basicMarquee(iterations = 2) else Modifier)
-            LrText(p?.artist?.ifEmpty { " " } ?: "Los botones siguen la última app", style = Lr.type.caption, color = Lr.colors.textSecondary, maxLines = 1)
+            LrText(p?.artist?.ifEmpty { " " } ?: "Controla la última app", style = Lr.type.caption, color = Lr.colors.textSecondary, maxLines = 1)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Key(Glyphs.Previous, "Anterior", 21.dp, actions::previous)
