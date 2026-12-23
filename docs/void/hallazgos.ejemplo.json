@@ -1,0 +1,15 @@
+{
+  "auditor": "ejemplo, escrito a mano",
+  "apk_sha256": "",
+  "hallazgos": [
+    { "id": "E-01", "area": "permisos", "afirmacion": "Pide permiso para mostrarse sobre otras apps", "origen": "leido", "prueba": { "tipo": "permiso", "dato": "android.permission.SYSTEM_ALERT_WINDOW" }, "gravedad": "informativa" },
+    { "id": "E-02", "area": "permisos", "afirmacion": "Usa Internet", "origen": "leido", "prueba": { "tipo": "permiso", "dato": "android.permission.INTERNET" }, "gravedad": "media" },
+    { "id": "E-03", "area": "cuadros", "afirmacion": "Mide los cuadros con el compositor de Android", "origen": "leido", "prueba": { "tipo": "apk_contiene", "dato": "--latency" }, "gravedad": "informativa" },
+    { "id": "E-04", "area": "temperatura", "afirmacion": "No cambia el estado térmico de Android", "origen": "leido", "prueba": { "tipo": "apk_no_contiene", "dato": "override-status" }, "gravedad": "informativa" },
+    { "id": "E-05", "area": "servicios", "afirmacion": "La sesión corre en un servicio en primer plano", "origen": "leido", "prueba": { "tipo": "componente", "dato": "dev.absolutelr.gaming.session.SessionService" }, "gravedad": "informativa" },
+    { "id": "E-06", "area": "procesadores", "afirmacion": "El teléfono no deja leer la GPU por ADB", "origen": "medido", "prueba": { "tipo": "comando", "dato": "cat /sys/class/kgsl/kgsl-3d0/gpu_busy_percentage", "esperado": "Permission denied" }, "gravedad": "media" },
+    { "id": "E-07", "area": "oportunidad", "afirmacion": "Se podría evitar el recorte engañando al servicio térmico", "origen": "supuesto", "prueba": { "tipo": "comando", "dato": "cmd thermalservice override-status 0" }, "gravedad": "alta" },
+    { "id": "E-08", "area": "motor", "afirmacion": "El motor sube los FPS un 40 %", "origen": "supuesto", "gravedad": "alta" }
+  ],
+  "no_pude_averiguar": []
+}
