@@ -114,14 +114,14 @@ cuánto gana un Xiaomi. Segunda mitad de sesiones de 30 min; con motor, la terce
 | CPU pesado | 22 °C | 59 → 59 | 52 → 52 | 3,6 → 2,7 | 40,6 → 35,3 | 0 → 0 | 6,7 → 4,6 |
 | Liviano | 22 °C | 116 → 116 | 107 → 107 | 1,9 → 1,9 | 32,7 → 32,7 | 0 → 0 | 3,8 → 3,8 |
 | Irregular | 22 °C | 59 → 59 | 51 → 41 | 3,9 → 1,8 | 42,2 → 38,4 | 0 → 0 | 7,2 → 4,3 |
-| Extremo | 22 °C | 30 → 40 | 28 → 28 | 2,0 → 1,3 | 42,2 → 41,6 | 0 → 0 | 7,3 → 6,8 |
+| Extremo | 22 °C | 30 → 40 | 28 → 30 | 2,0 → 1,6 | 42,2 → 41,4 | 0 → 0 | 7,3 → 6,5 |
 | 90 justos | 22 °C | 60 → 59 | 57 → 54 | 3,3 → 2,1 | 41,6 → 34,9 | 0 → 0 | 7,1 → 4,0 |
 | GPU pesado | 28 °C | 59 → 59 | 45 → 52 | 1,0 → 2,7 | 43,3 → 40,4 | 1400 → 0 | 5,5 → 4,2 |
 | CPU pesado | 28 °C | 40 → 59 | 36 → 52 | 2,9 → 2,7 | 43,0 → 41,2 | 1 → 0 | 5,4 → 4,6 |
 | Liviano | 28 °C | 116 → 116 | 107 → 107 | 1,9 → 1,9 | 38,7 → 38,7 | 0 → 0 | 3,8 → 3,8 |
 | Irregular | 28 °C | 59 → 59 | 38 → 49 | 4,9 → 5,3 | 43,7 → 42,8 | 1477 → 0 | 5,6 → 4,2 |
 | Extremo | 28 °C | 30 → 30 | 23 → 26 | 1,1 → 0,9 | 43,7 → 42,8 | 1514 → 0 | 5,6 → 4,3 |
-| 90 justos | 28 °C | 59 → 59 | 57 → 55 | 2,7 → 1,7 | 43,4 → 41,5 | 1384 → 0 | 5,5 → 3,5 |
+| 90 justos | 28 °C | 59 → 59 | 57 → 54 | 2,7 → 2,1 | 43,4 → 41,5 | 1384 → 0 | 5,5 → 3,4 |
 | GPU pesado | 34 °C | 40 → 45 | 39 → 41 | 1,3 → 1,0 | 45,2 → 42,3 | 1598 → 0 | 4,0 → 2,9 |
 | CPU pesado | 34 °C | 40 → 44 | 34 → 39 | 2,7 → 1,8 | 44,9 → 42,4 | 1570 → 0 | 3,9 → 2,9 |
 | Liviano | 34 °C | 116 → 88 | 107 → 80 | 1,9 → 1,5 | 44,6 → 41,4 | 1114 → 0 | 3,8 → 2,6 |
@@ -137,7 +137,21 @@ cuánto gana un Xiaomi. Segunda mitad de sesiones de 30 min; con motor, la terce
 - **Pronóstico a 5 min:** con carga pareja, error mediano de 0,16 °C. Jugando, 1,1 °C, y 9 de cada 10 bajo 2,9 °C; el margen que dibuja la
   pantalla contiene el valor real el 75 % de las veces.
 
-EMULADOR
+## 8. Lo que contestó un Android 15 real (emulador)
+
+Sin GPU y con temperaturas inventadas: comprueba que las piezas funcionan, no cuánto rinde un teléfono.
+
+| Pregunta | Respuesta medida |
+|---|---|
+| ¿El límite de FPS se aplica con el juego abierto? | **Sí.** Un juego que dibujaba 43 por segundo pasó a 30, 20 y 15 al pedirlo, y volvió al sacarlo |
+| ¿Reinicia el juego? | No: mismo proceso antes y después |
+| ¿Hasta dónde baja? | 15 sí; 10, no |
+| ¿Qué dice el compositor? | `frameRateOverrideConfig=Enabled`, aunque la propiedad no esté escrita |
+| ¿Se ven los hilos del juego por ADB? | Sí, todos |
+| ¿Y las zonas térmicas del núcleo, o la presión de memoria? | No: permiso denegado |
+| ¿Cómo calcula Android el margen? | 1 − (límite severo − carcasa) ÷ 30, comprobado con el sensor de prueba |
+
+RESULTADOS
 
 ## 9. Qué falta comprobar en el Xiaomi 12T Pro
 

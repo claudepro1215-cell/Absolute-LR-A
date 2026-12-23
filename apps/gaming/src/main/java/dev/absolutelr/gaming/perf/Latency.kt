@@ -64,6 +64,8 @@ class FrameMeter {
     /** [now] on the same clock as the frames (CLOCK_MONOTONIC). Returns the frame times (ms) that are new. */
     fun push(presents: LongArray, now: Long): Pulse {
         val fresh = ArrayList<Float>()
+        // all of what Android remembers is new: it was looked at too late and some frames were lost in between. The gap is ours, not a hitch of the game
+        if (last != 0L && presents.size >= FULL && presents.first() > last) { last = presents.first(); recent.clear(); recent += last }
         for (t in presents) {
             if (t <= last) continue
             if (last != 0L) fresh += (t - last) / 1e6f
@@ -81,7 +83,7 @@ class FrameMeter {
         return Pulse(fps, fresh.toFloatArray())
     }
 
-    private companion object { const val WINDOW_NS = 1_000_000_000L }
+    private companion object { const val WINDOW_NS = 1_000_000_000L; /** of 128; one or two can still be on their way to the screen */ const val FULL = 120 }
 }
 
 /** Every frame time of a session in constant memory: quarter-millisecond bins up to 125 ms, and the sum of anything longer. */

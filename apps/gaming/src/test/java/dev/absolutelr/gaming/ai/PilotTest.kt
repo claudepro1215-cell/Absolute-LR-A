@@ -45,6 +45,19 @@ class PilotTest {
         assertEquals(report.toString(), 0, worse)
     }
 
+    /** Three hours in a row: it has to settle, not to go up and down for ever. */
+    @Test fun `it settles down in long sessions`() {
+        val said = StringBuilder()
+        for (g in games) {
+            val p = Match.play(g, 180, 5, AiSettings(), GameMemory("x", visits = listOf(visit())), body = FakePhone(g, 5, 28f))
+            fun changes(from: Int, to: Int) = (from + 1 until to).count { p.tunes[it] != p.tunes[it - 1] }
+            val first = changes(0, 3600); val last = changes(7200, 10800)
+            said.append("${g.name}: cambios en la primera hora $first, en la tercera $last; máxima ${p.hottest} °C, sobre 43: ${p.above(43f)} s\n")
+            assertTrue("$said", last <= 6 && first <= 16)
+        }
+        println(said)
+    }
+
     @Test fun `the first session only looks, unless it gets hot`() {
         val p = Match.play(uneven, 12, 1, AiSettings(), body = FakePhone(uneven, 1, 18f))
         assertTrue(p.say(), p.decisions.none { it.goal == Goal.SMOOTH })

@@ -1,5 +1,8 @@
 # LR Gaming (Project Event Horizon)
 
+> **2.0** suma [LR AI](LR-AI.md), el motor térmico y de rendimiento adaptativo (Project Void), y el material para que lo
+> audite otra herramienta ([`void/`](void/README.md)).
+
 Centro de control gaming, horizontal, con el agujero negro de ABSOLUTE LR en ultramar. Módulo `apps/gaming`, app
 independiente `dev.absolutelr.gaming`. No depende de las otras apps ni las modifica. Frame Generation queda afuera.
 
@@ -27,6 +30,7 @@ Hub (un estado, órdenes) ──► ui/        Compose. Una sola escena: cambiar
    ├─► link/                 proceso con permisos de ADB o root que presta Shizuku, solo mientras alguien lo necesita
    ├─► capture/              captura y grabación
    ├─► lab/                  prueba sostenida de GPU y CPU
+   ├─► ai/                   LR AI: pronóstico del calor, diagnóstico, pruebas antes y después, memoria por juego ([detalle](LR-AI.md))
    └─► perf/                 Kotlin puro, sin Android: cuadros, caídas, cuellos de botella, comparación. Probado en JVM
 ```
 
@@ -58,7 +62,9 @@ Hub (un estado, órdenes) ──► ui/        Compose. Una sola escena: cambiar
 | HUD, panel, bloqueo de toques, bordes | | ✔ | | |
 | Brillo, orientación y frecuencia de pantalla durante el juego | | ✔ | además ajusta las claves del sistema | |
 | No molestar | permiso propio de Android | | | |
-| Límite de FPS, resolución, modo de juego | ✘ | | ✔ solo en apps declaradas como juego | ✔ |
+| Límite de FPS, resolución, modo de juego | ✘ | | ✔ solo en apps declaradas como juego, y si el fabricante no lo apagó | ✔ |
+| Hilos del juego, su RAM, tamaño real de la imagen | ✘ | | ✔ | ✔ |
+| Margen térmico de Android | ✔ (estimado por Android) | | ✔ | ✔ |
 | Cerrar apps en caché | ✘ (Android 14 lo cerró) | | ✔ | ✔ |
 | Ahorro de batería, filtros de color | ✘ | | ✔ con «Depuración USB (ajustes de seguridad)» | ✔ |
 | Rendimiento fijo | ✘ | | ✔ si Xiaomi lo incluye | ✔ |
@@ -96,7 +102,12 @@ la sesión o, si algo salió mal, la próxima vez que se abre la app con el enla
 - `[emulador]` en el mensaje del commit: `tools/emulator/gaming.py` usa la app en Android 15 con un juego falso de ritmo
   conocido (`tools/testgame`), con Shizuku, y compara lo medido con lo dibujado.
 
-### Resultado de la compilación 8 (23-dic-2026)
+- `[motor]`: `tools/emulator/motor.py` prueba LR AI de punta a punta en una pantalla chica, donde un límite de FPS se nota.
+- `[sonda]`: `tools/emulator/probe.py` le pregunta a Android qué le deja hacer a ADB. Con `[solo sonda]` no se compila la app.
+
+Los resultados de LR AI están en [`LR-AI.md`](LR-AI.md#8-lo-que-contestó-un-android-15-real-emulador).
+
+### Resultado de la compilación 8, versión 1.0 (23-dic-2026)
 
 48 pruebas unitarias y de pantallas, sin fallas. En el emulador (Android 15, sin GPU, enlace por ADB con Shizuku 13.6), sin problemas:
 

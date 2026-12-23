@@ -203,4 +203,16 @@ Temperature static thresholds from HAL:
         assertEquals(30, GameModes.fps("dev.absolutelr.testgame interventions: \n[Name:dev.absolutelr.testgame Modes: {4=[Game Mode:4,Scaling:-1.0,Use Angle:false,Fps:30,Loading Boost Duration:-1]}]"))
         assertEquals(null, GameModes.fps("No interventions found for x"))
     }
+
+    @Test fun `looking late is not a hitch of the game`() {
+        val m = FrameMeter(); val step = 8_333_333L
+        fun window(end: Int) = LongArray(128) { (end - 127 + it) * step }
+        m.push(window(200), 200 * step)
+        // two seconds without looking: 240 frames, and only the last 128 are left
+        val late = m.push(window(440), 440 * step)
+        assertTrue(late.frames.all { it < 9f }); assertEquals(127, late.frames.size); assertEquals(120f, late.fps!!, 1f)
+        // a real stop of the game is still seen: the window overlaps with the last one
+        val stop = window(440).drop(3).toLongArray() + longArrayOf(500 * step, 501 * step, 502 * step)
+        assertEquals(500f, m.push(stop, 502 * step).frames.max(), 1f)
+    }
 }

@@ -7,7 +7,7 @@ It says NOTHING about how much a phone heats up or gains.
 
 usage: motor.py GAMING.apk TESTGAME.apk SHIZUKU.apk OUTDIR
 """
-import json, time
+import json, sys, time
 
 from emu import *
 
@@ -23,12 +23,15 @@ alone = drawn(20); note(f'el juego solo dibuja {mid(alone)} por segundo ({min(al
 sh(f'am force-stop {GAME}')
 
 linked = link(); ok(linked, 'el servicio de Shizuku está corriendo', 'no se pudo iniciar Shizuku')
-sh(f'am start -W -n {PKG}/.MainActivity', timeout=90); time.sleep(12); sh(f'am force-stop {PKG}')
+# the interface is not opened: its hole brings down this way of drawing, and here only the engine is being tested
+sh(f'mkdir -p /data/data/{PKG}/shared_prefs && chown $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/shared_prefs && chmod 771 /data/data/{PKG}/shared_prefs && restorecon /data/data/{PKG}/shared_prefs')
 prefs('balanced', json.dumps({'ai': {'mode': 'AUTO', 'target': 40, 'source': 'BATTERY', 'floor': 30, 'levers': ['LIMIT', 'SCREEN']}}))
 sh('dumpsys battery unplug; dumpsys battery set level 80; dumpsys battery set temp 350')
-sh(f'am start -W -a {PKG}.START -n {PKG}/.MainActivity --es pkg {GAME}', timeout=90)
+note('sesión: ' + sh(f'am start-foreground-service -n {PKG}/.session.SessionService -a start --es pkg {GAME}').strip()[:200]); time.sleep(4)
+sh(f'am start -W -n {GAME}/.GameActivity', timeout=90)
 ok(until(on_top, 60) is not None, 'el juego quedó al frente', 'el juego no se abrió'); time.sleep(10)
 pid = sh(f'pidof {GAME}').strip()
+if 'device' not in adb('get-state'): bad('se perdió el emulador'); sys.exit(3)
 before = drawn(20); note(f'con la sesión y LR AI mirando dibuja {mid(before)} por segundo ({min(before or [0])} a {max(before or [0])})')
 
 # two and a half degrees a minute, until it does something

@@ -51,6 +51,7 @@ class Pilot(
     private var trial: Trial? = null
     private var asked: Order? = null
     private var wait = CALM
+    /** Last time that going up seemed to work. */ private var raised = -1
     private var phase = if (ai.autonomy == Autonomy.OFF) Phase.OFF else if (memory.lessons == 0) Phase.LEARNING else Phase.WATCHING
     private var said = ""
     private var advice: Order? = null
@@ -129,6 +130,8 @@ class Pilot(
             phase = if (o.goal == Goal.GUARD) Phase.GUARDING else Phase.TRYING
             said = o.why
         }
+        // it went up and has to come down again: next time it waits longer, or it would go up and down for ever
+        if (!o.back && (o.goal == Goal.COOL || o.goal == Goal.SMOOTH) && raised >= 0) { wait = if (second - raised < LASTING) (wait * 2).coerceAtMost(LONGEST) else CALM; raised = -1 }
         since = second
         heat.turn()
         calm = 0
@@ -384,7 +387,7 @@ class Pilot(
         }
         teach(t)
         close(r.verdict, r.trust, r.text, keep)
-        if (t.goal == Goal.RAISE) wait = if (keep) CALM else (wait * 2).coerceAtMost(LONGEST)
+        if (t.goal == Goal.RAISE) { if (keep) raised = second else wait = (wait * 2).coerceAtMost(LONGEST) }
         if (!keep && t.goal != Goal.RAISE && t.goal != Goal.OPEN) banned += t.to
         since = if (keep) t.start else second
         if (keep) { phase = resting(); said = r.text; return null }
@@ -455,5 +458,6 @@ class Pilot(
         const val BEFORE = 60; const val SETTLE = 8; const val REST = 60
         /** Before judging whether a game is uneven: menus and loading screens are at the beginning. */ const val WARM = 150
         /** How long a limit stays on before trying without it, and the most that it can become after failing. */ const val CALM = 240; const val LONGEST = 1920
+        /** A rise that lasts this much was a good one. */ const val LASTING = 1200
     }
 }
