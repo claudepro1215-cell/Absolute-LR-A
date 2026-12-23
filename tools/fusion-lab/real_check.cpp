@@ -52,8 +52,6 @@ int main(int argc, char** argv) {
         for (int h = 0; h < 2; ++h) { t[h].x = T + (q % nx) * T - 32; t[h].y = T + (q / nx) * T - 32; t[h].w = t[h].h = T + 64; t[h].scale = 1; auto m = makeMerger(); mergeTile(*m, b, s, flows, half[h], ref, &t[h]); }
         Tile d; d = t[0];
         std::vector<Plane> sc;
-        std::vector<float> tex((size_t) d.r.w * d.r.h);
-        if (!g.texture.empty()) for (int y = 0; y < d.r.h; ++y) { std::vector<float> line((size_t) g.rgb.g.w); qualityRow(g.texture, (d.y + y) >> 1, g.rgb.g.w, line.data()); for (int x = 0; x < d.r.w; ++x) tex[(size_t) y * d.r.w + x] = line[(size_t) clampi((d.x + x) >> 1, 0, g.rgb.g.w - 1)]; }
         const long long t0 = nowMs();
 #ifdef LRF_NN
         static LrNet net; static std::once_flag once; static std::mutex one;
@@ -66,11 +64,11 @@ int main(int argc, char** argv) {
             const size_t m = (size_t) d.r.w * d.r.h; const float gn = 5.f;
             std::vector<float> in(m * 3), sg(m); for (size_t i = 0; i < m; ++i) { in[3 * i] = d.r.d[i] * gn; in[3 * i + 1] = d.g.d[i] * gn; in[3 * i + 2] = d.b.d[i] * gn; sg[i] = d.sigma.d[i] * gn; }
             { std::lock_guard<std::mutex> lk(one); net.run(in.data(), sg.data(), d.r.w, d.r.h, s.wb[0], s.wb[3]); }
-            Tile e = d; denoiseTile(e, 1.f, nullptr, sc);
+            Tile e = d; denoiseTile(e, 1.f, nullptr);
             for (size_t i = 0; i < m; ++i) { const float dy = (0.229f * in[3 * i] + 0.692f * in[3 * i + 1] + 0.079f * in[3 * i + 2]) / gn - (0.229f * e.r.d[i] + 0.692f * e.g.d[i] + 0.079f * e.b.d[i]); d.r.d[i] = e.r.d[i] + dy; d.g.d[i] = e.g.d[i] + dy; d.b.d[i] = e.b.d[i] + dy; }
         }
 #else
-        denoiseTile(d, 1.f, g.texture.empty() ? nullptr : tex.data(), sc);
+        denoiseTile(d, 1.f, nullptr);
 #endif
         if (sharpen > 0) deconvolveTile(d, nullptr, sharpen, sc);
         { std::lock_guard<std::mutex> lk(mu); ms += (double) (nowMs() - t0); }

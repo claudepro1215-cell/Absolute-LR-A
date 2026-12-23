@@ -54,13 +54,14 @@ struct Finish {
     float m[9];
     float clarity;
     bool regions;
+    NoiseShape noise;
 };
 
 struct Scratch {
     std::unique_ptr<TileMerger, void (*)(TileMerger*)> merger = makeMerger();
     std::vector<Plane> planes;
     Tile tile;
-    std::vector<float> rgb, line, amount, texture;
+    std::vector<float> rgb, line, amount;
     std::vector<int> ix;
     std::vector<float> fx;
 };
@@ -110,21 +111,7 @@ void detailPass(Tile& t, const Finish& f, Scratch& sc) {
         }
         amount = sc.amount.data();
     }
-    const float* texture = nullptr;
-    if (!f.g.texture.empty()) {
-        constexpr float cell = 32.f;
-        sc.texture.resize((size_t) w * h); sc.ix.resize((size_t) w); sc.fx.resize((size_t) w);
-        for (int x = 0; x < w; ++x) {
-            const float u = clampf((t.x + (x + 0.5f) / t.scale) / cell - 0.5f, 0.f, (float) (f.g.texture.w - 1));
-            sc.ix[(size_t) x] = (int) u; sc.fx[(size_t) x] = u - (int) u;
-        }
-        for (int y = 0; y < h; ++y) {
-            float* o = &sc.texture[(size_t) y * w];
-            sampleLow(f.g.texture, (t.y + (y + 0.5f) / t.scale) / cell - 0.5f, sc.ix.data(), sc.fx.data(), w, o);
-        }
-        texture = sc.texture.data();
-    }
-    denoiseTile(t, f.p.denoise, texture, sc.planes);
+    denoiseTile(t, f.p.denoise, &f.noise);
     deconvolveTile(t, amount, f.p.sharpen, sc.planes);
 }
 
@@ -244,7 +231,7 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
     st->noiseMerged = st->noiseRaw / std::sqrt(std::max(1.f, st->mergeWeight));
     for (int i = 0; i < n; ++i) st->used += i == ref || st->mergeWeight > 1.02f ? 1 : 0;
     st->outW = geo.ow; st->outH = geo.oh;
-    Finish f{b, g, tone, reg, p, lut, {}, p.clarity, p.regions && p.look != kNeutral};
+    Finish f{b, g, tone, reg, p, lut, {}, p.clarity, p.regions && p.look != kNeutral, {}};
     renderMatrix(s, p, f.m);
     st->msAnalyse = (int) (nowMs() - t2);
 
@@ -327,6 +314,15 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
                 }
         }
     };
+
+    // ---- how the noise of this photo is, on a dozen places spread over it
+    if (p.denoise > 0.01f && n > 1) {
+        std::vector<Tile> some;
+        const int cols = std::max(1, std::min(4, b.w / 256)), lines = std::max(1, std::min(3, b.h / 256));
+        for (int y = 0; y < lines; ++y) for (int x = 0; x < cols; ++x) { Tile t; t.w = t.h = 192; t.scale = S; t.x = (int) ((x + 0.5f) * b.w / cols - 96) & ~15; t.y = (int) ((y + 0.5f) * b.h / lines - 96) & ~15; some.push_back(std::move(t)); }
+        pool.run((int) some.size(), [&](int j, int id) { mergeTile(*sc[(size_t) id]->merger, b, s, flows, g, ref, &some[(size_t) j]); });
+        f.noise = measureNoise(some);
+    }
 
     std::atomic<int> done{0};
     std::atomic<bool> cancelled{false};

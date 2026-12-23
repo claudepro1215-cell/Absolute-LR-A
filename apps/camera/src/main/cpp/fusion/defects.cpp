@@ -120,8 +120,8 @@ int fixDefects(Burst& b, const SensorMeta& s) {
                     const float sigma = std::sqrt((S * level + O) / k) * range;
                     if (e < 3.f * sigma + 0.02f * level * range + 0.5f) continue;
                     int notice = 0;   // light spreads to the pixels that touch it
-                    for (ptrdiff_t d : {(ptrdiff_t) -1, (ptrdiff_t) 1, -(ptrdiff_t) w, (ptrdiff_t) w}) notice += ((float) pa[d] + (float) pb[d] - (float) pa[3 * d] - (float) pb[3 * d]) / k > 0.15f * e + 1.5f * sigma;
-                    if (notice >= 2) continue;
+                    for (ptrdiff_t d : {(ptrdiff_t) -1, (ptrdiff_t) 1, -(ptrdiff_t) w, (ptrdiff_t) w}) notice += ((float) pa[d] + (float) pb[d] - (float) pa[3 * d] - (float) pb[3 * d]) / k > 0.12f * e + 1.5f * sigma;
+                    if (notice >= 1) continue;
                     bool have = false;
                     for (size_t q = 0; q < before && !have; ++q) have = known[q].first == x;
                     if (!have) known.emplace_back(x, 1);

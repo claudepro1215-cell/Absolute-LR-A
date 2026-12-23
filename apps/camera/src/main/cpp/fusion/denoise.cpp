@@ -96,29 +96,30 @@ struct Work {
     std::vector<float> v, x, pilot, sum, wt, nd, m1, m2, tmp;
 };
 
-/** Noise of each frequency in the difference of the halves, already divided by the local size of the noise. */
-bool measure(const float* d, const float* nv, int w, int h, float* psd) {
-    std::vector<float> s[N];
+/** Adds to [o], by frequency, the energy of the difference of the halves, divided by the local size of the noise. */
+void collect(const float* d, const float* nv, int w, int h, int margin, std::vector<float>* o) {
     alignas(32) float b[NN], c[NN];
-    int blocks = 0;
-    for (int y = 0; y + N <= h; y += N)
-        for (int x = 0; x + N <= w; x += N) {
+    for (int y = margin; y + N <= h - margin; y += N)
+        for (int x = margin; x + N <= w - margin; x += N) {
             float z = 0, e = 0;
             for (int j = 0; j < N; ++j) for (int i = 0; i < N; ++i) { const size_t q = (size_t) (y + j) * w + x + i; const float f = d[q] * nv[q]; b[j * N + i] = f; z += f == 0.f; e += f * f; }
             if (z > 0.1f * NN || e <= 0) continue;   // one of the halves is missing here
-            forward(b, c); ++blocks;
-            for (int k = 0; k < NN; ++k) s[dct().band[k]].push_back(c[k] * c[k]);
+            forward(b, c);
+            for (int k = 1; k < NN; ++k) o[dct().band[k]].push_back(c[k] * c[k]);
         }
-    if (blocks < 24) return false;
-    float r[N];
-    for (int k = 0; k < N; ++k) {   // the median does not notice the few blocks where something moved between the halves
+}
+/** The usual energy of each band. The median does not notice the few blocks where something moved between the halves. */
+bool shapeOf(std::vector<float>* s, float* band) {
+    if (s[2].size() < 24 * 6) return false;
+    for (int k = 0; k < N; ++k) {
         auto& q = s[k];
+        if (q.empty()) { band[k] = k ? band[k - 1] : 1.f; continue; }
         std::nth_element(q.begin(), q.begin() + (long) (q.size() / 2), q.end());
-        r[k] = q[q.size() / 2] / 0.4549f;
+        band[k] = std::max(q[q.size() / 2] / 0.4549f, 0.004f);
     }
-    for (int k = 0; k < NN; ++k) psd[k] = std::max(r[dct().band[k]], 0.004f);
     return true;
 }
+void spread(const float* band, float* psd) { for (int k = 0; k < NN; ++k) psd[k] = band[dct().band[k]]; }
 
 /**
  * Cleans the plane [p] (w×h). nv: 1 / size of the noise at each pixel. psd: its share in each frequency. keep: how much of what is
@@ -179,71 +180,123 @@ void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, in
     for (size_t i = 0; i < n; ++i) { const float q = keep ? keep[i] : 0.f; p[i] = (q * k.x[i] + (1.f - q) * k.pilot[i]) / nv[i]; }
 }
 
+constexpr float kr = 0.229f, kb = 0.079f;   // brightness as it is seen (P3), not an average where a very amplified blue would weigh too much
+
+/** What both the measure and the cleaning need of a tile: the noise expected at each pixel and, if there are halves, their difference. */
+struct Ground {
+    int w = 0, h = 0, cw = 0, ch = 0;
+    std::vector<float> model, half;     // variance by the noise model, for brightness and at the resolution of colour
+    std::vector<float> d[3];            // difference of the halves: brightness, red − green, blue − green
+    std::vector<float> tmp;
+};
+void prepare(const Tile& t, Ground* o) {
+    const int S = t.scale, q = 2 * S, w = t.r.w, h = t.r.h, cw = w / q, ch = h / q;
+    const size_t n = (size_t) w * h, cn = (size_t) cw * ch;
+    o->w = w; o->h = h; o->cw = cw; o->ch = ch;
+    std::vector<float>& z = o->d[0];
+    z.resize(n); o->model.resize(n); o->half.resize(cn);
+    for (size_t i = 0; i < n; ++i) z[i] = t.sigma.d[i] * t.sigma.d[i];
+    blur(z.data(), o->model.data(), w, h, 2, o->tmp);                              // without its own noise
+    for (size_t i = 0; i < n; ++i) o->model[i] = std::max(o->model[i], 1e-10f);   // the running sum can leave a trace below zero
+    const float ia = 1.f / (float) (q * q);
+    for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) {
+        float m = 0;
+        for (int j = 0; j < q; ++j) for (int i = 0; i < q; ++i) m += o->model[(size_t) (y * q + j) * w + x * q + i];
+        o->half[(size_t) y * cw + x] = m * ia;
+    }
+    if (!t.halves) return;
+    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) { const size_t i = (size_t) y * w + x, p = (size_t) (y / S) * t.d0.w + x / S; z[i] = t.dg.d[i] == 0.f ? 0.f : t.dg.d[i] + kr * t.d0.d[p] + kb * t.d1.d[p]; }
+    for (int c = 0; c < 2; ++c) {
+        const Plane& D = c ? t.d1 : t.d0;
+        o->d[c + 1].resize(cn);
+        for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) o->d[c + 1][(size_t) y * cw + x] = 0.25f * (D.row(2 * y)[2 * x] + D.row(2 * y)[2 * x + 1] + D.row(2 * y + 1)[2 * x] + D.row(2 * y + 1)[2 * x + 1]);
+    }
+}
+
+/** 1 / the size that the noise really has around each point. usual: how the noise of the whole photo compares with its model. */
+void localNoise(const std::vector<float>& d, const float* model, int W, int H, int r, float usual, float* inv, std::vector<float>& tmp) {
+    const size_t m = (size_t) W * H;
+    std::vector<float> a(m), b(m), A(m), B(m);
+    for (size_t i = 0; i < m; ++i) { a[i] = d[i] * d[i]; b[i] = d[i] != 0.f ? model[i] : 0.f; }
+    blur(a.data(), A.data(), W, H, r, tmp); blur(b.data(), B.data(), W, H, r, tmp);
+    for (size_t i = 0; i < m; ++i) { const float q = B[i] > 0.3f * model[i] ? std::max(A[i], 0.f) / B[i] : usual; inv[i] = 1.f / std::sqrt(model[i] * clampf(q, 0.5f * usual, 2.5f * usual) + 1e-14f); }
+}
+
 }  // namespace
 
-void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plane>&) {
+/** How the noise of this photo is, by frequency and against its model, pooled from some tiles spread over it. */
+NoiseShape measureNoise(const std::vector<Tile>& tiles) {
+    NoiseShape o;
+    std::vector<float> bands[3][N];
+    double got[3] = {0, 0, 0}, said[3] = {0, 0, 0};
+    std::mutex mu;
+    const auto one = [&](int j, int) {
+        const Tile& t = tiles[(size_t) j];
+        if (!t.halves) return;
+        Ground q;
+        prepare(t, &q);
+        std::vector<float> mine[3][N];
+        double a[3] = {0, 0, 0}, b[3] = {0, 0, 0};
+        for (int c = 0; c < 3; ++c) {
+            const std::vector<float>&d = q.d[c], &m = c ? q.half : q.model;
+            const int w = c ? q.cw : q.w, h = c ? q.ch : q.h;
+            for (size_t i = 0; i < d.size(); ++i) if (d[i] != 0.f) { a[c] += d[i] * d[i]; b[c] += m[i]; }
+            if (b[c] <= 0) continue;
+            std::vector<float> inv(d.size());
+            localNoise(d, m.data(), w, h, c ? 8 : 12, (float) (a[c] / b[c]), inv.data(), q.tmp);
+            collect(d.data(), inv.data(), w, h, 0, mine[c]);
+        }
+        std::lock_guard<std::mutex> l(mu);
+        for (int c = 0; c < 3; ++c) { got[c] += a[c]; said[c] += b[c]; for (int k = 0; k < N; ++k) bands[c][k].insert(bands[c][k].end(), mine[c][k].begin(), mine[c][k].end()); }
+    };
+    if (tiles.size() == 1) one(0, 0);   // may be called from a job of the pool, which cannot wait for itself
+    else Pool::get().run((int) tiles.size(), one);
+    o.known = true;
+    for (int c = 0; c < 3; ++c) { o.known = o.known && said[c] > 0 && shapeOf(bands[c], o.band[c]); o.size[c] = said[c] > 0 ? (float) (got[c] / said[c]) : 1.f; }
+    return o;
+}
+
+void denoiseTile(Tile& t, float strength, const NoiseShape* shared) {
     if (strength <= 0.01f) return;
     thread_local Work k;
     const int S = t.scale, w = t.r.w, h = t.r.h, cw = w / (2 * S), ch = h / (2 * S);
     const size_t n = (size_t) w * h, cn = (size_t) cw * ch;
     float *R = t.r.d.data(), *G = t.g.d.data(), *B = t.b.d.data();
-    const float* Z = t.sigma.d.data();
-    constexpr float kr = 0.229f, kb = 0.079f;   // brightness as it is seen (P3), not an average where a very amplified blue would weigh too much
-    std::vector<float> Y(n), nv(n), dif(n), c0(cn), c1(cn), y2(cn);
-    for (size_t i = 0; i < n; ++i) { Y[i] = G[i] + kr * (R[i] - G[i]) + kb * (B[i] - G[i]); dif[i] = Z[i] * Z[i]; }
-    k.m1.resize(n); k.m2.resize(n);
-    blur(dif.data(), k.m1.data(), w, h, 2, k.tmp);                    // variance that the noise model expects, without its own noise
-    for (size_t i = 0; i < n; ++i) k.m1[i] = std::max(k.m1[i], 1e-10f);   // the running sum can leave a trace below zero
+    thread_local Ground gr;
+    prepare(t, &gr);
+    const std::vector<float>& m1 = gr.model;
+    std::vector<float> Y(n), nv(n), c0(cn), c1(cn);
+    for (size_t i = 0; i < n; ++i) Y[i] = G[i] + kr * (R[i] - G[i]) + kb * (B[i] - G[i]);
+    k.m2.resize(n);
     // Nothing is asked for where the merge already left it clean: noise that nobody sees is not worth a grain of texture
     std::vector<float> keep(n);
     float most = 0;
     const float grain = LRF_KNOB("DKEEP", 0.10f);
-    for (size_t i = 0; i < n; ++i) { const float a = std::min(1.f, strength) * smoothstep(LRF_KNOB("AMA", 0.003f), LRF_KNOB("AMB", 0.010f), std::sqrt(k.m1[i]) / (std::max(Y[i], 0.f) + 0.02f)); most = std::max(most, a); keep[i] = 1.f - a * (1.f - grain); }
+    for (size_t i = 0; i < n; ++i) { const float a = std::min(1.f, strength) * smoothstep(LRF_KNOB("AMA", 0.003f), LRF_KNOB("AMB", 0.010f), std::sqrt(m1[i]) / (std::max(Y[i], 0.f) + 0.02f)); most = std::max(most, a); keep[i] = 1.f - a * (1.f - grain); }
     if (most < 0.02f) return;
     float psd[NN];
-    auto local = [&](std::vector<float>& d, const float* model, int W, int H, int r, float* inv) {
-        // the size that the noise really has around each point, against the one expected
-        const size_t m = (size_t) W * H;
-        std::vector<float> a(m), b(m);
-        for (size_t i = 0; i < m; ++i) { const bool on = d[i] != 0.f; a[i] = d[i] * d[i]; b[i] = on ? model[i] : 0.f; }
-        std::vector<float> A(m), Bm(m);
-        blur(a.data(), A.data(), W, H, r, k.tmp); blur(b.data(), Bm.data(), W, H, r, k.tmp);
-        double sa = 0, sb = 0; for (size_t i = 0; i < m; ++i) { sa += a[i]; sb += b[i]; }
-        const float all = sb > 0 ? (float) (sa / sb) : 1.f;
-        for (size_t i = 0; i < m; ++i) { const float q = Bm[i] > 0.3f * model[i] ? std::max(A[i], 0.f) / Bm[i] : all; inv[i] = 1.f / std::sqrt(model[i] * clampf(q, 0.5f * all, 2.5f * all) + 1e-14f); }
-        return all;
-    };
-    (void) texture;
-    if (t.halves) {
-        for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) { const size_t i = (size_t) y * w + x, q = (size_t) (y / S) * t.d0.w + x / S; dif[i] = t.dg.d[i] == 0.f ? 0.f : t.dg.d[i] + kr * t.d0.d[q] + kb * t.d1.d[q]; }
-        local(dif, k.m1.data(), w, h, 12, nv.data());
-        if (!measure(dif.data(), nv.data(), w, h, psd)) expected(kLight, 1.f, psd);
-    } else { for (size_t i = 0; i < n; ++i) nv[i] = 1.f / std::sqrt(k.m1[i] + 1e-14f); expected(kLight, 1.f, psd); }
-    if (LRF_KNOB("DSHOW", 0.f) > 0) { static std::mutex mu; std::lock_guard<std::mutex> l(mu); std::printf("psd luz"); for (int i = 0; i < N; ++i) std::printf(" %.2f", psd[i]); std::printf("\n"); }
+    NoiseShape own;
+    if (!shared && t.halves) { std::vector<Tile> one(1); one[0] = t; own = measureNoise(one); shared = &own; }   // on its own (tests, small pictures)
+    const bool told = t.halves && shared && shared->known;
+    if (told) { localNoise(gr.d[0], m1.data(), w, h, 12, shared->size[0], nv.data(), k.tmp); spread(shared->band[0], psd); }
+    else { for (size_t i = 0; i < n; ++i) nv[i] = 1.f / std::sqrt(m1[i] + 1e-14f); expected(kLight, 1.f, psd); }
     clean(Y.data(), nv.data(), psd, w, h, t.x * S, t.y * S, (int) LRF_KNOB("DSTEP", 5.f), strength, keep.data(), k);
 
     // ---- colour, at half the resolution of the sensor
     const int q = 2 * S;
-    std::vector<float> mo(cn), dc(cn), nc(cn);
+    std::vector<float> nc(cn);
     const float ia = 1.f / (q * q);
     for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) {
-        float a = 0, b = 0, m = 0;
-        for (int j = 0; j < q; ++j) for (int i = 0; i < q; ++i) { const size_t o = (size_t) (y * q + j) * w + x * q + i; a += R[o] - G[o]; b += B[o] - G[o]; m += k.m1[o]; }
+        float a = 0, b = 0;
+        for (int j = 0; j < q; ++j) for (int i = 0; i < q; ++i) { const size_t o = (size_t) (y * q + j) * w + x * q + i; a += R[o] - G[o]; b += B[o] - G[o]; }
         const size_t o = (size_t) y * cw + x;
-        c0[o] = a * ia; c1[o] = b * ia; mo[o] = m * ia;
+        c0[o] = a * ia; c1[o] = b * ia;
     }
     const std::vector<float> r0 = c0, r1 = c1;
     for (int c = 0; c < 2; ++c) {
         std::vector<float>& C = c ? c1 : c0;
-        const float ratio = 0.16f * (c ? t.noiseB : t.noiseR) + 0.68f;
-        expected(kColour, ratio, psd);
-        if (t.halves) {
-            const Plane& D = c ? t.d1 : t.d0;
-            for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) dc[(size_t) y * cw + x] = 0.25f * (D.row(2 * y)[2 * x] + D.row(2 * y)[2 * x + 1] + D.row(2 * y + 1)[2 * x] + D.row(2 * y + 1)[2 * x + 1]);
-            local(dc, mo.data(), cw, ch, 8, nc.data());
-            if (!measure(dc.data(), nc.data(), cw, ch, psd)) expected(kColour, ratio, psd);
-        } else for (size_t i = 0; i < cn; ++i) nc[i] = 1.f / std::sqrt(mo[i] + 1e-14f);
-        if (LRF_KNOB("DSHOW", 0.f) > 0) { static std::mutex mu; std::lock_guard<std::mutex> l(mu); std::printf("psd c%d", c); for (int i = 0; i < N; ++i) std::printf(" %.2f", psd[i]); std::printf("\n"); }
+        if (told) { localNoise(gr.d[c + 1], gr.half.data(), cw, ch, 8, shared->size[c + 1], nc.data(), k.tmp); spread(shared->band[c + 1], psd); }
+        else { for (size_t i = 0; i < cn; ++i) nc[i] = 1.f / std::sqrt(gr.half[i] + 1e-14f); expected(kColour, 0.16f * (c ? t.noiseB : t.noiseR) + 0.68f, psd); }
         clean(C.data(), nc.data(), psd, cw, ch, t.x >> 1, t.y >> 1, (int) LRF_KNOB("DSTEPC", 6.f), strength * LRF_KNOB("DCHR", 1.08f), nullptr, k);
     }
     // back to every pixel: the clean colour, plus what each pixel had beyond it as far as it exceeds what the halves differ in the same
@@ -265,12 +318,11 @@ void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plan
         // noise of that detail
         if (t.halves) {
             const Plane& D = c ? t.d1 : t.d0;
-            for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) dc[(size_t) y * cw + x] = 0.25f * (D.row(2 * y)[2 * x] + D.row(2 * y)[2 * x + 1] + D.row(2 * y + 1)[2 * x] + D.row(2 * y + 1)[2 * x + 1]);
-            enlarge(dc);
+            enlarge(gr.d[c + 1]);
             for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) { const size_t i = (size_t) y * w + x; const float d = D.row(y / S)[x / S], f = d == 0.f ? 0.f : d - up[i]; z[i] = f * f; }
             blur(z.data(), e.data(), w, h, 8 * S, k.tmp);
-            for (size_t i = 0; i < n; ++i) e[i] = std::max(e[i], 0.15f * k.m1[i]);
-        } else for (size_t i = 0; i < n; ++i) e[i] = 0.35f * (0.5f + 0.5f * (c ? t.noiseB : t.noiseR)) * k.m1[i];
+            for (size_t i = 0; i < n; ++i) e[i] = std::max(e[i], 0.15f * m1[i]);
+        } else for (size_t i = 0; i < n; ++i) e[i] = 0.35f * (0.5f + 0.5f * (c ? t.noiseB : t.noiseR)) * m1[i];
         enlarge(c ? r1 : r0);   // against the colour as it came, not the clean one: the blots would come back
         for (size_t i = 0; i < n; ++i) { fine[i] = P[i] - G[i] - up[i]; z[i] = fine[i] * fine[i]; }
         enlarge(c ? c1 : c0);
@@ -282,7 +334,7 @@ void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plan
     }
     for (size_t i = 0; i < n; ++i) {
         // where the signal sinks into the noise its colour cannot be known: it fades out instead of showing as blots
-        const float l = std::max(Y[i], 0.f), f = l * l / (l * l + LRF_KNOB("DFADE", 2.5f) * k.m1[i] + 1e-14f);
+        const float l = std::max(Y[i], 0.f), f = l * l / (l * l + LRF_KNOB("DFADE", 2.5f) * m1[i] + 1e-14f);
         const float q = (keep[i] - grain) / (1.f - grain), a0 = R[i] - G[i], b0 = B[i] - G[i];
         const float a = out[0][i] * f + q * (a0 - out[0][i] * f), b = out[1][i] * f + q * (b0 - out[1][i] * f), g = Y[i] - kr * a - kb * b;
         G[i] = g; R[i] = g + a; B[i] = g + b;

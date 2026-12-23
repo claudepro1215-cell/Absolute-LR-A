@@ -326,8 +326,11 @@ private:
 float lightFaces(const Rgb& low, const Regions& reg, float most, ToneMap* t);
 ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const FrameMeta& ref, const Params& p, const LookLut& lut, const int* faces, int faceCount, Stats* st);
 
-/** texture: how sure it is that there is real texture at each pixel, 0..1 (may be null). */
-void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plane>& scratch);
+/** How the noise of a photo is: its share in each of 16 bands of frequency and its size against the model, for brightness and two colours. */
+struct NoiseShape { bool known = false; float band[3][16] = {}; float size[3] = {1, 1, 1}; };
+NoiseShape measureNoise(const std::vector<Tile>& tiles);
+/** noise: that of the photo, or null to measure it on the tile itself. */
+void denoiseTile(Tile& t, float strength, const NoiseShape* noise);
 void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);
 
 // ------------------------------------------------------------------ the phone's own photo
