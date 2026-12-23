@@ -139,9 +139,9 @@ jobs:
         run: |
           gradle --no-daemon --console=plain -q :tools:testgame:assembleDebug
           sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL "$ANDROID_HOME"/ndk || true
-          # whether a limit of FPS works can only be seen if the emulator draws fast enough: several ways of drawing are tried
-          for gpu in swiftshader_indirect guest swangle_indirect; do
-            LR_EMU_GPU=$gpu LR_EMU_MEM=3584 timeout 420 tools/emulator/boot.sh 35 || { pkill -9 -f qemu-system || true; sleep 5; continue; }
+          # Android 15 does not limit a game under 30 FPS: the screen has to be small for this machine to draw more than that
+          for gpu in swiftshader_indirect swangle_indirect; do
+            LR_EMU_LCD=240x480 LR_EMU_DPI=120 LR_EMU_GPU=$gpu LR_EMU_MEM=3584 timeout 420 tools/emulator/boot.sh 35 || { pkill -9 -f qemu-system || true; sleep 5; continue; }
             LR_SHORT=1 timeout 240 python3 tools/emulator/probe.py tools/testgame/build/outputs/apk/debug/testgame-debug.apk "sonda/$gpu" || true
             pkill -9 -f qemu-system || true; sleep 8
           done

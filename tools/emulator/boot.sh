@@ -19,6 +19,11 @@ yes | "$TOOLS/sdkmanager" --licenses > /dev/null 2>&1 || true
 echo no | "$TOOLS/avdmanager" create avd -n lr -k "$IMAGE" --device pixel_6 --force > /dev/null
 AVD="$ANDROID_AVD_HOME/lr.avd"
 { echo "hw.camera.back=emulated"; echo "hw.camera.front=emulated"; echo "hw.ramSize=$MEM"; echo "disk.dataPartition.size=6G"; echo "vm.heapSize=512"; } >> "$AVD/config.ini"
+# a small screen (LR_EMU_LCD=240x480) lets a machine with no GPU draw at a real rhythm
+if [ -n "$LR_EMU_LCD" ]; then
+    sed -i '/^hw.lcd\./d; /^skin\./d; /^showDeviceFrame/d; /^hw.device\./d' "$AVD/config.ini"
+    { echo "hw.lcd.width=${LR_EMU_LCD%x*}"; echo "hw.lcd.height=${LR_EMU_LCD#*x}"; echo "hw.lcd.density=${LR_EMU_DPI:-160}"; echo "skin.dynamic=yes"; } >> "$AVD/config.ini"
+fi
 "$ANDROID_HOME/emulator/emulator" -accel-check || true
 nohup "$ANDROID_HOME/emulator/emulator" -avd lr -no-window -no-audio -no-boot-anim -no-snapshot -gpu $GPU \
     -camera-back emulated -camera-front emulated -memory $MEM -cores 4 > emulator.log 2>&1 &

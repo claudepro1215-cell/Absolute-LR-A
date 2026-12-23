@@ -17,7 +17,8 @@ def keep(name, text): open(os.path.join(OUT, name), 'w').write(text)
 def ask(title, c, lines=12): out = sh(c); say(f'\n## {title}\n$ {c}\n' + '\n'.join(out.split('\n')[:lines])); return out
 
 adb('install', '-r', APK)
-sh('wm size 360x800; wm density 160; settings put system screen_off_timeout 1800000'); time.sleep(20)
+if not os.environ.get('LR_SHORT'): sh('wm size 360x800; wm density 160')
+sh('settings put system screen_off_timeout 1800000'); time.sleep(20)
 ask('quién soy', 'id; getprop ro.build.version.release; getprop ro.build.version.sdk')
 
 def rate(sec=6):
@@ -36,7 +37,8 @@ def shown(name):
 def fps(rows): return 0 if len(rows) < 3 else (len(rows) - 1) * 1e9 / (rows[-1][1] - rows[0][1])
 
 play(fps=0, px=160)
-say(sh('getprop debug.sf.enable_gl_backpressure; dumpsys display | grep -m3 -iE "renderFrameRate|refreshRate"')[:400])
+say('propiedades: ' + sh('getprop | grep -iE "frame_rate|surface_flinger"').replace(chr(10), ' ')[:1500])
+say('compositor: ' + sh('dumpsys SurfaceFlinger | grep -iE "override|refresh-rate|FrameRate" | head -20')[:1500])
 sh(f'am start -W -n {GAME}/.GameActivity'); time.sleep(8)
 pid0 = sh(f'pidof {GAME}')
 say(f'\n## ritmo libre\npid {pid0}, dibujados por segundo: {rate()}')
@@ -49,11 +51,12 @@ if names:
 
 say('\n## límite de FPS con el juego abierto')
 base = (lambda v: sorted(v)[len(v) // 2] if v else 1)(rate(8))
-caps = [c for c in (30, 20, 15, 10, 6, 4, 3, 2, 1) if c <= base * 0.7][:3]  # only a limit under what this machine draws can be seen
+caps = [c for c in (40, 30, 20, 15, 10, 6, 4, 3, 2, 1) if c <= base * 0.75][:4]  # only a limit under what this machine draws can be seen
 say(f'sin límite dibuja {base}; se prueban {caps}')
 for cap in caps + [0] + caps[:1] + [0]:
     sh(f'cmd game set --downscale disable --fps {cap} {GAME}; cmd game mode custom {GAME}'); time.sleep(5)
     r = rate(); rows = shown(layer()[0]) if layer() else []
+    if cap: say('   ' + sh('dumpsys SurfaceFlinger | grep -iE "override|GameMode" | head -6').replace(chr(10), ' | ')[:400])
     say(f'fps={cap}: dibujados {r}, mostrados {fps(rows[-60:]):.1f}; pid {sh(f"pidof {GAME}")}; {sh(f"cmd game list-configs {GAME}")[:160]}')
 sh(f'cmd game reset {GAME}; cmd game mode standard {GAME}')
 if os.environ.get('LR_SHORT'): say('fin'); sys.exit(0)
