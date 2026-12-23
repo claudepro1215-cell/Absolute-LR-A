@@ -38,8 +38,9 @@ def shot(name):
 
 
 def size():
-    m = re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1]
-    a, b = sorted(map(int, m))
+    m = re.findall(r'(\d+)x(\d+)', sh('wm size'))
+    if not m: note('se perdió el emulador'); sys.exit(3)
+    a, b = sorted(map(int, m[-1]))
     return b, a  # lying down
 
 
@@ -87,6 +88,10 @@ def pss():
     return int(m.group(1)) / 1024 if m else -1
 
 
+import atexit
+@atexit.register
+def summary(): open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(problems)} problemas\n' + '\n'.join(problems))
+
 note(adb('install', '-r', '-g', APK).strip().split('\n')[-1])
 note(adb('install', '-r', GAME_APK).strip().split('\n')[-1])
 sh('settings put system screen_off_timeout 1800000; settings put global window_animation_scale 1')
@@ -103,7 +108,7 @@ W, H = size()
 note(f'pantalla {W}×{H}, densidad {D}')
 shot('primera_vez')
 if 'device' not in adb('get-state'):
-    note('el emulador murió al dibujar el agujero'); open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes)); sys.exit(3)
+    note('el emulador murió al dibujar el agujero'); sys.exit(3)
 alive('primer inicio')
 for i, p in enumerate(['nucleo', 'biblioteca', 'perfiles', 'hud', 'sesiones', 'laboratorio', 'sistema']): place(i, 'sin_permisos_' + p)
 note('hilos con la app a la vista: ' + ', '.join(x.split()[0] for x in threads()))
@@ -208,5 +213,4 @@ crash = sh('logcat -d -b crash')
 open(os.path.join(OUT, 'crash.txt'), 'w').write(crash)
 open(os.path.join(OUT, 'log.txt'), 'w').write(sh('logcat -d -s LrHole LrSession LrCapture AndroidRuntime Shizuku ShizukuServer ShizukuUserService GameManagerService'))
 ok(PKG not in crash, 'ningún cierre', 'hubo cierres:\n' + '\n'.join(crash.split('\n')[:40]))
-open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(problems)} problemas\n' + '\n'.join(problems))
 print(f'\n{len(problems)} problemas')

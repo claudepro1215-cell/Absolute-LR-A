@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -123,14 +124,14 @@ private fun Card(g: Game, profile: String, on: Boolean, share: Float, onClick: (
 }
 
 @Composable
-private fun Detail(ui: Ui, o: Orders) {
+private fun ColumnScope.Detail(ui: Ui, o: Orders) {
     val g = ui.chosen ?: return
     val conf = ui.configs[g.pkg]
     val mine = ui.heads.filter { it.pkg == g.pkg }
     var more by remember(g.pkg) { mutableStateOf(false) }
     Say(g.label, style = Type.title, lines = 1)
     Say(listOfNotNull(g.last?.let { "Jugado ${ago(it)}" }, if (mine.isNotEmpty()) (if (mine.size == 1) "1 sesión medida" else "${mine.size} sesiones medidas") else null).joinToString(", ").ifEmpty { "Todavía sin sesiones" }, style = Type.small, color = Horizon.Titanium, lines = 1)
-    Column(Modifier.fillMaxWidth().height(116.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
         if (!more) {
             ui.profiles.forEach { p ->
                 val on = p.id == ui.profileOf(g.pkg).id
