@@ -7,6 +7,7 @@ uniform sampler2D uWide;
 uniform sampler2D uCover;
 uniform float uGain;
 uniform vec4 uShade;    // darkening at the left, right, top, bottom
+uniform float uReach;   // how far the left shade goes, as a fraction of the width
 uniform float uBlack;   // 0 … 1 swallowed by the horizon
 in vec2 vUv;
 out vec4 oColor;
@@ -19,7 +20,7 @@ void main() {
     vec3 c = texture(uScene, vUv).rgb + (texture(uGlow, vUv).rgb * 0.38 + soft(uWide, vUv) * 0.30) * (1.0 - 0.80 * texture(uCover, vUv).z);   // nothing shines from inside the horizon
     c *= uGain;
     vec2 q = vUv;
-    float s = uShade.x * smoothstep(0.42, 0.0, q.x) + uShade.y * smoothstep(0.58, 1.0, q.x) + uShade.z * smoothstep(0.72, 1.0, q.y) + uShade.w * smoothstep(0.36, 0.0, q.y);
+    float s = uShade.x * smoothstep(uReach, uReach - 0.42, q.x) + uShade.y * smoothstep(0.58, 1.0, q.x) + uShade.z * smoothstep(0.72, 1.0, q.y) + uShade.w * smoothstep(0.36, 0.0, q.y);
     c *= 1.0 - clamp(s, 0.0, 0.94);
     c = c * (1.0 + c * 0.14) / (1.0 + c * 0.92);       // soft shoulder
     c = pow(c, vec3(1.0 / 1.9));

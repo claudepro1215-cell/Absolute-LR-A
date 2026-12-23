@@ -82,7 +82,7 @@ class GamingScreensTest {
     private fun icon(pkg: String): Bitmap {
         val b = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
-        val hue = (pkg.hashCode() and 0xFFFF) % 360
+        val hue = (pkg.hashCode() * 97 and 0xFFFF) % 360
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.shader = LinearGradient(0f, 0f, 144f, 144f, android.graphics.Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.6f, 0.85f)), android.graphics.Color.HSVToColor(floatArrayOf((hue + 40f) % 360, 0.8f, 0.35f)), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, 144f, 144f, p)
@@ -143,7 +143,7 @@ class GamingScreensTest {
     @Test fun system() = shoot("sistema", base.copy(place = Place.SYSTEM, allowed = Allowed(overlay = true, usage = true, xiaomi = true, popup = null, link = LinkState.STOPPED)))
 
     @Test fun otherScreens() {
-        for ((name, w, h, dpi) in listOf(Quad("16x9-chico", 1920, 1080, 480), Quad("tableta", 2560, 1600, 320), Quad("plegable", 2208, 1840, 420), Quad("angosto", 2400, 1080, 440))) {
+        for ((name, w, h, dpi) in listOf(Quad("16x9-chico", 1920, 1080, 480), Quad("tableta", 2560, 1600, 320), Quad("plegable", 2208, 1840, 420), Quad("angosto", 2400, 1080, 440), Quad("12t-pro-480", 2712, 1220, 480))) {
             paparazzi.unsafeUpdateConfig(device(w, h, dpi))
             shoot("$name-nucleo", base.copy(live = if (name == "tableta") live else null))
             shoot("$name-biblioteca", base.copy(place = Place.LIBRARY))

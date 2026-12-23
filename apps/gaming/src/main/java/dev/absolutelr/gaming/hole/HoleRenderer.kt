@@ -239,7 +239,7 @@ internal class HoleRenderer(private val context: Context) {
         blur(wide[1].textures[0], wide[0], 1.35f, 0f); blur(wide[0].textures[0], wide[1], 0f, 1.35f)
         programs.getValue("final").run {
             glUseProgram(id)
-            f("uGain", pose.gain); f("uBlack", rig.black)
+            f("uGain", pose.gain); f("uBlack", rig.black); f("uReach", pose.reach)
             glUniform4f(at("uShade"), pose.left, pose.right, pose.top, pose.bottom)
             bind(this, "uScene" to s.textures[0], "uGlow" to glow[1].textures[0], "uWide" to wide[1].textures[0], "uCover" to p.textures[2])
         }

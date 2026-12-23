@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.absolutelr.design.LrIconButton
 import dev.absolutelr.design.LrIcons
 import dev.absolutelr.gaming.overlay.HudText
@@ -82,15 +83,15 @@ fun SessionsScreen(ui: Ui, o: Orders) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Numbers(s: Summary) = FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(26.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    @Composable fun n(name: String, value: String, tone: Color = Horizon.Ice) = Column { Figure(value, style = Type.big, color = tone); Say(name, style = Type.small, color = Horizon.Titanium) }
+private fun Numbers(s: Summary) = FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    @Composable fun n(name: String, value: String, tone: Color = Horizon.Ice) = Column { Figure(value, style = Type.big.copy(fontSize = 28.sp, lineHeight = 32.sp), color = tone); Say(name, style = Type.small, color = Horizon.Titanium) }
     n("FPS promedio", number(s.avgFps))
     n("1 % más lento", number(s.lowFps))
     n("Mínimo y máximo", if (s.minFps == null) "—" else "${number(s.minFps)} a ${number(s.maxFps)}")
     n("Estabilidad", s.steadiness?.let { "${number(it * 100)} %" } ?: "—")
     n("Caídas", if (s.avgFps == null) "—" else "${s.drops}", if (s.drops > 0) Horizon.Red else Horizon.Ice)
-    n(if (s.maxTempFrom == Metric.T_BATTERY) "Batería, máxima" else "Carcasa, máxima", s.maxTemp?.let { "${number(it, 1)} °C" } ?: "—")
-    if (s.batteryUsed != null) n("Batería usada", "${s.batteryUsed} %")
+    n(if (s.maxTempFrom == Metric.T_BATTERY) "Batería" else "Carcasa", s.maxTemp?.let { "${number(it, 1)} °C" } ?: "—")
+    if (s.batteryUsed != null) n("Gasto", "${s.batteryUsed} %")
 }
 
 private val Shown = listOf(Metric.FPS, Metric.GPU, Metric.CPU, Metric.T_SKIN, Metric.T_BATTERY, Metric.GPU_MHZ, Metric.CPU_MHZ, Metric.RAM_USED, Metric.POWER)

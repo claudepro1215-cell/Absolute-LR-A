@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Uses LR Gaming on a booted emulator, over a fake game whose rhythm is known (30 fps, and 12 for five seconds of every thirty).
+
+It checks that the app works on a real Android: that nothing crashes, that what it measures is what the game draws, that a
+profile really changes the system and that everything goes back. It says NOTHING about speed or heat on the phone.
+
+usage: gaming.py GAMING.apk TESTGAME.apk SHIZUKU.apk OUTDIR
+"""
+import gzip, os, re, struct, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+APK, GAME_APK, SHIZUKU, OUT = sys.argv[1:5]
+PKG, GAME, SHI = 'dev.absolutelr.gaming', 'dev.absolutelr.testgame', 'moe.shizuku.privileged.api'
+ADB = os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
+os.makedirs(OUT, exist_ok=True)
+notes, problems, n = [], [], [0]
+
+
+def adb(*a, timeout=60, text=True):
+    try:
+        r = subprocess.run([ADB, *a], capture_output=True, timeout=timeout)
+        return (r.stdout + r.stderr).decode('utf-8', 'replace') if text else r.stdout
+    except subprocess.TimeoutExpired:
+        note(f'sin respuesta en {timeout} s: adb {" ".join(a)[:80]}')
+        return '' if text else b''
+
+
+def sh(c, timeout=60): return adb('shell', c, timeout=timeout)
+def note(s): notes.append(s); print(s, flush=True)
+def bad(s): problems.append(s); note('PROBLEMA: ' + s)
+def ok(cond, good, wrong): note('bien: ' + good) if cond else bad(wrong)
+
+
+def shot(name):
+    n[0] += 1
+    b = adb('exec-out', 'screencap', '-p', text=False)
+    if b[:4] == b'\x89PNG': open(os.path.join(OUT, f'{n[0]:02d}_{name}.png'), 'wb').write(b)
+
+
+def size():
+    m = re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1]
+    a, b = sorted(map(int, m))
+    return b, a  # lying down
+
+
+def nodes():
+    for _ in range(3):
+        sh('rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml', timeout=30)
+        x = sh('cat /sdcard/w.xml 2>/dev/null')
+        if '<hierarchy' in x:
+            try: return [e.attrib for e in ET.fromstring(x[x.index('<?xml'):x.rindex('>') + 1]).iter('node')]
+            except (ET.ParseError, ValueError): pass
+        time.sleep(0.6)
+    return []
+
+
+def tap_text(label, wait=1.2, needed=True):
+    for e in nodes():
+        if label.lower() in (e.get('text', '') + '|' + e.get('content-desc', '')).lower():
+            a = list(map(int, re.findall(r'-?\d+', e['bounds'])))
+            sh(f'input tap {(a[0] + a[2]) // 2} {(a[1] + a[3]) // 2}'); time.sleep(wait)
+            return True
+    if needed: bad(f'no aparece «{label}»')
+    return False
+
+
+def alive(what):
+    if sh(f'pidof {PKG}').strip(): return True
+    bad(f'la app se cerró: {what}')
+    return False
+
+
+def place(i, name):
+    top, bottom = 10 * D, H - 10 * D
+    sh(f'input tap {int(42 * D)} {int(top + (i + 0.5) * (bottom - top) / 7)}'); time.sleep(2.2)
+    shot(name); alive(name)
+
+
+def threads(): return [l for l in sh(f'ps -T -p $(pidof {PKG}) -o NAME,TID').split('\n') if 'lr-' in l]
+def pss():
+    m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo {PKG}')) or re.search(r'TOTAL\s+(\d+)', sh(f'dumpsys meminfo {PKG}'))
+    return int(m.group(1)) / 1024 if m else -1
+
+
+note(adb('install', '-r', '-g', APK).strip().split('\n')[-1])
+note(adb('install', '-r', GAME_APK).strip().split('\n')[-1])
+sh('settings put system screen_off_timeout 1800000; settings put global window_animation_scale 1')
+sh('logcat -c')
+D = int(re.findall(r'\d+', sh('wm density'))[-1]) / 160
+
+# ---------------------------------------------------------------- first time: nothing allowed
+sh(f'am start -W -n {PKG}/.MainActivity', timeout=90); time.sleep(6)
+W, H = size()
+note(f'pantalla {W}×{H}, densidad {D}')
+shot('primera_vez'); alive('primer inicio')
+for i, p in enumerate(['nucleo', 'biblioteca', 'perfiles', 'hud', 'sesiones', 'laboratorio', 'sistema']): place(i, 'sin_permisos_' + p)
+note('hilos con la app a la vista: ' + ', '.join(x.split()[0] for x in threads()))
+note(f'memoria con el agujero dibujándose: {pss():.0f} MB')
+sh('input keyevent HOME'); time.sleep(3)
+ok(not any('lr-hole' in t for t in threads()), 'fuera de la app no queda ningún hilo dibujando', 'el agujero sigue dibujando en segundo plano')
+note(f'memoria en segundo plano: {pss():.0f} MB')
+
+# ---------------------------------------------------------------- permissions and link
+for op in ('SYSTEM_ALERT_WINDOW', 'GET_USAGE_STATS'): sh(f'appops set {PKG} {op} allow')
+sh(f'cmd notification allow_dnd {PKG}')
+linked = False
+if os.path.exists(SHIZUKU):
+    note('shizuku: ' + adb('install', '-r', SHIZUKU).strip().split('\n')[-1])
+    sh(f'pm grant {PKG} moe.shizuku.manager.permission.API_V23')
+    base = os.path.dirname(sh(f'pm path {SHI}').strip().split(':', 1)[-1])
+    sh(f'am start -W -n {SHI}/moe.shizuku.manager.MainActivity'); time.sleep(4)
+    out = sh(f'{base}/lib/x86_64/libshizuku.so', timeout=30)
+    note('shizuku: ' + (out.strip().split('\n') or ['?'])[-1][:120]); time.sleep(3)
+    linked = 'shizuku_server' in sh('ps -A -o NAME')
+ok(linked, 'el servicio de Shizuku está corriendo', 'no se pudo iniciar Shizuku: el enlace queda sin probar')
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(5)
+if linked and not re.search(r'link', sh(f'ps -A -o NAME | grep {PKG}')):
+    shot('permiso_shizuku'); place(6, 'sistema_enlace')
+    if tap_text('Autorizar', needed=False): time.sleep(2); shot('dialogo_shizuku'); tap_text('Allow all the time', needed=False) or tap_text('Allow', needed=False)
+    time.sleep(3)
+ok(not linked or 'link' in sh(f'ps -A -o NAME | grep {PKG}'), 'el proceso del enlace está corriendo', 'el proceso del enlace no arrancó')
+place(0, 'nucleo_con_todo')
+
+# ---------------------------------------------------------------- a session with "Máxima estabilidad"
+place(1, 'biblioteca_con_todo')
+tap_text('Máxima estabilidad', needed=True); shot('perfil_elegido')
+place(0, 'nucleo_listo')
+sh('logcat -c')
+sh(f'input tap {int(W * 0.535)} {int(H * 0.36)}')
+time.sleep(0.45); shot('cayendo'); time.sleep(0.5); shot('negro')
+time.sleep(9); shot('en_juego')
+ok(GAME in sh('dumpsys activity activities | grep topResumedActivity'), 'el juego quedó al frente', 'el juego no se abrió')
+modes = sh(f'cmd game list-modes {GAME}').strip(); note('modo de juego: ' + modes)
+note('ajustes del modo: ' + sh(f'cmd game list-configs {GAME}').strip().replace('\n', ' ')[:200])
+if linked: ok('custom' in modes.split('available')[0], 'Android aceptó el modo personalizado', 'el modo de juego no cambió')
+note('no molestar: ' + sh('settings get global zen_mode').strip())
+ok(sh('settings get global zen_mode').strip() != '0', 'No molestar quedó activado', 'No molestar no se activó')
+note('peak_refresh_rate: ' + sh('settings get system peak_refresh_rate').strip())
+time.sleep(40); shot('en_juego_50s')
+note(f'memoria durante el juego: {pss():.0f} MB; hilos: ' + ', '.join(sorted({x.split()[0] for x in threads()})))
+cpu = sh(f'top -b -n 3 -d 2 -o PID,%CPU,ARGS | grep {PKG}')
+note('CPU de LR Gaming durante el juego (% de un núcleo): ' + ', '.join(f"{l.split()[1]} {l.split()[2].replace(PKG, 'app')}" for l in cpu.strip().split('\n')[-2:] if len(l.split()) > 2))
+# the panel, from the edge
+sh(f'input swipe 8 {int(H * 0.3 + 38 * D)} {int(W * 0.12)} {int(H * 0.3 + 38 * D)} 160'); time.sleep(1.8); shot('panel')
+ok(GAME in sh('dumpsys activity activities | grep topResumedActivity'), 'el panel no le saca el frente al juego', 'el panel sacó el juego del frente')
+if tap_text('Bordes', needed=False): shot('panel_bordes')
+tap_text('Bloqueo', needed=False); time.sleep(0.6); shot('toques_bloqueados')
+sh(f'input swipe {W // 2} {int(H - 58 * D)} {W // 2} {int(H - 58 * D)} 1300'); time.sleep(1); shot('desbloqueado')
+time.sleep(25)
+sh(f'am startservice -n {PKG}/.session.SessionService -a stop > /dev/null 2>&1')
+sh(f'input swipe 8 {int(H * 0.3 + 38 * D)} {int(W * 0.12)} {int(H * 0.3 + 38 * D)} 160'); time.sleep(1.8)
+tap_text('Terminar sesión'); time.sleep(5); shot('terminada')
+truth = [int(x) for x in re.findall(r'drawn=(\d+)', sh('logcat -d -s TestGame:I'))]
+
+# ---------------------------------------------------------------- everything back
+modes = sh(f'cmd game list-modes {GAME}').strip()
+if linked: ok('standard' in modes.split('available')[0], 'el modo de juego volvió a estándar', 'el modo de juego quedó cambiado: ' + modes)
+ok(sh('settings get global zen_mode').strip() == '0', 'No molestar volvió a como estaba', 'No molestar quedó activado')
+note('peak_refresh_rate: ' + sh('settings get system peak_refresh_rate').strip())
+ok('SessionService' not in sh(f'dumpsys activity services {PKG} | grep ServiceRecord'), 'no queda ningún servicio', 'el servicio de la sesión sigue vivo')
+
+# ---------------------------------------------------------------- what was measured, against what was drawn
+adb('root'); time.sleep(3); adb('wait-for-device')
+d = f'/data/data/{PKG}/files/sessions'
+for f in sh(f'ls {d}').split():
+    if not f.endswith('.lrs'): continue
+    raw = adb('exec-out', 'cat', f'{d}/{f}', text=False)
+    open(os.path.join(OUT, f), 'wb').write(raw)
+    body = gzip.decompress(raw[raw.index(b'\x1f\x8b\x08'):])
+    size_, cols = struct.unpack('>ii', body[:8]); p = 8; got = {}
+    for _ in range(cols):
+        k = struct.unpack('>H', body[p:p + 2])[0]; name = body[p + 2:p + 2 + k].decode(); p += 2 + k
+        got[name] = struct.unpack(f'>{size_}h', body[p:p + 2 * size_]); p += 2 * size_
+    note(f'sesión de {size_} s con: ' + ', '.join(got))
+    fps = [v / 10 for v in got.get('FPS', []) if v != -32768]
+    if fps:
+        note('medido:  ' + ' '.join(f'{v:.0f}' for v in fps[:80])); note('dibujado: ' + ' '.join(map(str, truth[:80])))
+        a, b = sorted(fps)[len(fps) // 2], sorted(truth)[len(truth) // 2] if truth else 0
+        ok(abs(a - b) <= 1.5, f'la mediana medida ({a:.1f}) coincide con la real ({b})', f'mediana medida {a:.1f}, real {b}')
+        ok(min(v for v in fps if v > 1) < 18 or min(truth or [30]) > 18, 'se ve la caída del juego falso', 'no se detectó la caída del juego falso')
+    elif linked: bad('no se midió ningún FPS')
+
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(4); place(4, 'sesiones'); sh(f'input swipe {W * 2 // 3} {int(H * 0.8)} {W * 2 // 3} {int(H * 0.2)} 300'); time.sleep(1); shot('sesiones_abajo')
+place(5, 'laboratorio'); tap_text('1 min', needed=False); tap_text('Empezar'); time.sleep(35); shot('laboratorio_midiendo'); time.sleep(32); shot('laboratorio_resultado'); alive('laboratorio')
+place(2, 'perfiles'); tap_text('Crear a partir'); shot('editor')
+place(3, 'hud'); place(6, 'sistema'); place(0, 'nucleo_final')
+note('fotogramas de la interfaz: ' + ' | '.join(l.strip() for l in sh(f'dumpsys gfxinfo {PKG}').split('\n') if re.search(r'Total frames|Janky frames:|50th|90th|99th', l))[:300])
+note('calidad del agujero: ' + ', '.join(re.findall(r'quality: (\w+)', sh('logcat -d -s LrHole:I'))) or 'sin cambios')
+sh(f'monkey -p {PKG} --throttle 60 --pct-syskeys 0 --pct-appswitch 0 -s 7 1500 > /dev/null 2>&1', timeout=240); time.sleep(2); shot('despues_del_mono')
+crash = sh('logcat -d -b crash')
+open(os.path.join(OUT, 'crash.txt'), 'w').write(crash)
+open(os.path.join(OUT, 'log.txt'), 'w').write(sh('logcat -d -s LrHole LrSession LrCapture AndroidRuntime Shizuku ShizukuServer ShizukuUserService GameManagerService'))
+ok(PKG not in crash, 'ningún cierre', 'hubo cierres:\n' + '\n'.join(crash.split('\n')[:40]))
+open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(problems)} problemas\n' + '\n'.join(problems))
+print(f'\n{len(problems)} problemas')

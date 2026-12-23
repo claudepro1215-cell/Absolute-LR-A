@@ -10,7 +10,7 @@ import kotlin.math.pow
  */
 data class Pose(
     val cx: Float = 0.5f, val cy: Float = 0.5f, val shadow: Float = 0.17f, val elev: Float = 0.16f, val roll: Float = -0.05f, val outer: Float = 13f,
-    val gain: Float = 1f, val left: Float = 0f, val right: Float = 0f, val top: Float = 0f, val bottom: Float = 0f, val sky: Float = 1f,
+    val gain: Float = 1f, val left: Float = 0f, val right: Float = 0f, val top: Float = 0f, val bottom: Float = 0f, val sky: Float = 1f, val reach: Float = 0.42f,
 )
 
 /** How fast matter turns and how bright it is, by what is going on. */
@@ -81,7 +81,7 @@ class Rig(start: Pose = Pose()) {
             fun ease(a: Float, b: Float) = a + (b - a) * (1 - exp(-d * 5f))
             pose = pose.copy(
                 cx = go(0, pose.cx, target.cx), cy = go(1, pose.cy, target.cy), shadow = go(2, pose.shadow, target.shadow), elev = go(3, pose.elev, target.elev), roll = go(4, pose.roll, target.roll), outer = go(5, pose.outer, target.outer),
-                gain = ease(pose.gain, target.gain), left = ease(pose.left, target.left), right = ease(pose.right, target.right), top = ease(pose.top, target.top), bottom = ease(pose.bottom, target.bottom), sky = ease(pose.sky, target.sky),
+                gain = ease(pose.gain, target.gain), left = ease(pose.left, target.left), right = ease(pose.right, target.right), top = ease(pose.top, target.top), bottom = ease(pose.bottom, target.bottom), sky = ease(pose.sky, target.sky), reach = ease(pose.reach, target.reach),
             )
             val far = maxOf(abs(pose.cx - target.cx), abs(pose.cy - target.cy), abs(pose.shadow - target.shadow), maxOf(abs(pose.elev - target.elev), abs(pose.roll - target.roll), abs(pose.outer - target.outer) * 0.02f))
             if (far < 0.0004f && v.all { abs(it) < 0.002f }) { pose = pose.copy(cx = target.cx, cy = target.cy, shadow = target.shadow, elev = target.elev, roll = target.roll, outer = target.outer); v.fill(0f) }

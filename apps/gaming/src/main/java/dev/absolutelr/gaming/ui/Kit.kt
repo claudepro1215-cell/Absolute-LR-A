@@ -116,7 +116,7 @@ fun Act(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, weight
  * read by shape and light, not only by colour. [locked]: what is missing for it to work; it is still touchable, to explain it.
  */
 @Composable
-fun Orb(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 50.dp, locked: Boolean = false, busy: Boolean = false, note: String? = null) {
+fun Orb(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 50.dp, locked: Boolean = false, busy: Boolean = false, note: String? = null, bare: Boolean = false, room: Dp = 26.dp) {
     val calm = LocalCalm.current
     val lit = remember { Animatable(if (on) 1f else 0f) }
     val turn = remember { Animatable(-50f) }
@@ -124,7 +124,7 @@ fun Orb(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit, modi
     LaunchedEffect(on) { if (on && !calm) { turn.snapTo(-190f); turn.animateTo(-50f, spring(0.9f, 60f)) } }
     LaunchedEffect(busy) { if (busy && !calm) while (true) turn.animateTo(turn.value + 360f, tween(1100, easing = androidx.compose.animation.core.LinearEasing)) }
     Column(
-        modifier.width(size + 26.dp).semantics(mergeDescendants = true) { toggleableState = ToggleableState(on); if (locked) stateDescription = "Falta un permiso" }.lrPressable(role = Role.Switch, onClick = onClick),
+        modifier.width(size + room).semantics(mergeDescendants = true) { if (bare) contentDescription = label; toggleableState = ToggleableState(on); if (locked) stateDescription = "Falta un permiso" }.lrPressable(role = Role.Switch, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
@@ -139,6 +139,7 @@ fun Orb(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit, modi
             }
             LrIcon(icon, tint = when { locked -> Horizon.Dim; on -> Horizon.Ice; else -> Horizon.Titanium }, size = size * 0.42f)
         }
+        if (bare) return@Column
         Spacer(Modifier.height(5.dp))
         Say(label, style = Type.small, color = if (on) Horizon.Ice else if (locked) Horizon.Dim else Horizon.Titanium, lines = if (note == null) 2 else 1, align = TextAlign.Center)
         if (note != null) Say(note, style = Type.small, color = Horizon.Electric, lines = 1, align = TextAlign.Center)
@@ -250,7 +251,7 @@ fun Datum(label: String, reading: Reading<*>, text: String?, modifier: Modifier 
     Column(modifier.fillMaxWidth().lrPressable { open = !open }.padding(vertical = 5.dp).semantics(mergeDescendants = true) { }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Say(label, style = Type.body, color = Horizon.Titanium, lines = 1)
-            if (suffix != null) Say(" $suffix", style = Type.small, color = Horizon.Dim, lines = 1)
+            if (suffix != null) Say(suffix, style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.padding(start = 6.dp))
             Spacer(Modifier.weight(1f))
             if (there) Figure((if (reading.quality == Quality.ESTIMATED) "≈ " else "") + text, color = tone) else Say("—", style = Type.figure, color = Horizon.Dim)
         }

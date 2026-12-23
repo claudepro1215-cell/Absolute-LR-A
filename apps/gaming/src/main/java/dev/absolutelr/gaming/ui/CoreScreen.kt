@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
@@ -54,14 +55,15 @@ fun CoreScreen(ui: Ui, o: Orders) {
     val edges = LocalEdges.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pose = Place.CORE.pose
-        val side = maxOf(maxWidth * 0.245f, 200.dp)
+        val side = maxWidth * 0.245f
+        val tight = maxWidth < 760.dp
         val r = maxHeight * pose.shadow
         Heart(ui, o, Modifier.offset(maxWidth * pose.cx - r, maxHeight * pose.cy - r).size(r * 2))
         Box(Modifier.fillMaxSize().padding(edges)) {
             Left(ui, o, Modifier.align(Alignment.CenterStart).width(side))
             Right(ui, Modifier.align(Alignment.CenterEnd).width(minOf(side, 250.dp)))
         }
-        Quick(ui, o, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).offset(x = maxWidth * (pose.cx - 0.5f)))
+        Quick(ui, o, tight, if (maxWidth < 960.dp) 18.dp else 26.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).offset(x = maxWidth * (pose.cx - 0.5f)))
     }
 }
 
@@ -74,7 +76,7 @@ private fun Heart(ui: Ui, o: Orders, modifier: Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         // over the disk, which crosses the lower half of the core
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(y = (-14).dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(y = if (ui.live == null) (-14).dp else (-24).dp)) {
             AnimatedContent(Triple(live != null, ui.chosen?.pkg, ui.chosen == null), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "heart") { (running, _, empty) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (running) { Figure(HudText.clock(live?.seconds ?: 0), style = Type.big); Say("Volver al juego", style = Type.small, color = Horizon.Electric, lines = 1) } else if (empty) Say("Elegir juego", style = Type.title) else Say("Iniciar", style = Type.name)
@@ -167,17 +169,19 @@ private fun Right(ui: Ui, modifier: Modifier) {
 }
 
 @Composable
-private fun Quick(ui: Ui, o: Orders, modifier: Modifier) {
+private fun Quick(ui: Ui, o: Orders, tight: Boolean, room: Dp, modifier: Modifier) {
     val s = ui.settings
+    val size = if (tight) 38.dp else 50.dp
+    val space = if (tight) 2.dp else room
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         val over = !ui.allowed.overlay
         fun need(then: () -> Unit) { if (over) o.allow(Permit.OVERLAY) else then() }
-        Orb(Glyphs.Hud, "HUD", s.hud.enabled && !over, { need { o.hud { it.copy(enabled = !it.enabled) } } }, locked = over)
-        Orb(Glyphs.Hole, "Acceso lateral", s.handle && !over, { need { o.settings { it.copy(handle = !it.handle) } } }, locked = over)
-        Orb(Glyphs.Edges, "Cuidar bordes", s.edges && !over, { need { o.settings { it.copy(edges = !it.edges) } } }, locked = over)
+        Orb(Glyphs.Hud, "HUD", s.hud.enabled && !over, { need { o.hud { it.copy(enabled = !it.enabled) } } }, locked = over, size = size, bare = tight, room = space)
+        Orb(Glyphs.Hole, "Panel", s.handle && !over, { need { o.settings { it.copy(handle = !it.handle) } } }, locked = over, size = size, bare = tight, room = space)
+        Orb(Glyphs.Edges, "Bordes", s.edges && !over, { need { o.settings { it.copy(edges = !it.edges) } } }, locked = over, size = size, bare = tight, room = space)
         val steps = listOf(0, 30, 45, 60, 90, 120)
-        Orb(LrIcons.Timer, "Aviso", s.timer > 0, { o.settings { it.copy(timer = steps[(steps.indexOf(it.timer) + 1) % steps.size]) } }, note = if (s.timer > 0) "${s.timer} min" else null)
+        Orb(LrIcons.Timer, "Aviso", s.timer > 0, { o.settings { it.copy(timer = steps[(steps.indexOf(it.timer) + 1) % steps.size]) } }, note = if (s.timer > 0) "${s.timer} min" else null, size = size, bare = tight, room = space)
         val linked = Need.LINK in ui.allowed.have
-        Orb(LrIcons.Bolt, "Enlace", linked, { o.go(Place.SYSTEM) }, note = if (linked) (if (ui.allowed.root) "root" else "ADB") else null)
+        Orb(LrIcons.Bolt, "Enlace", linked, { o.go(Place.SYSTEM) }, note = if (linked) (if (ui.allowed.root) "root" else "ADB") else null, size = size, bare = tight, room = space)
     }
 }

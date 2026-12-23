@@ -24,11 +24,11 @@ import dev.absolutelr.gaming.session.Vitals
 enum class Place(val title: String, val icon: ImageVector, val pose: Pose) {
     CORE("Núcleo", Glyphs.Hole, Pose(cx = 0.535f, cy = 0.415f, shadow = 0.178f, left = 0.72f, right = 0.80f, bottom = 0.55f)),
     LIBRARY("Biblioteca", Glyphs.Library, Pose(cx = 0.215f, cy = 0.285f, shadow = 0.115f, elev = 0.19f, roll = -0.10f, right = 0.90f, bottom = 0.85f, gain = 0.92f)),
-    PROFILES("Perfiles", LrIcons.Sliders, Pose(cx = 1.0f, cy = 0.40f, shadow = 0.40f, elev = 0.12f, roll = 0.16f, left = 0.9f, right = 0f, gain = 0.52f)),
-    HUD("HUD", Glyphs.Hud, Pose(cx = 0.73f, cy = 0.42f, shadow = 0.155f, elev = 0.22f, roll = 0.10f, left = 0.85f, bottom = 0.2f, gain = 0.85f)),
-    SESSIONS("Sesiones", LrIcons.Pulse, Pose(cx = 0.80f, cy = -0.10f, shadow = 0.26f, elev = 0.10f, roll = 0.05f, left = 0.75f, bottom = 0.94f, gain = 0.50f)),
-    LAB("Laboratorio", Glyphs.Lab, Pose(cx = 0.71f, cy = 0.41f, shadow = 0.21f, elev = 0.13f, roll = -0.16f, left = 0.80f, bottom = 0.55f, gain = 0.95f)),
-    SYSTEM("Sistema", Glyphs.Shield, Pose(cx = 1.04f, cy = 1.02f, shadow = 0.44f, elev = 0.14f, roll = -0.12f, left = 0.90f, top = 0.5f, gain = 0.42f)),
+    PROFILES("Perfiles", LrIcons.Sliders, Pose(cx = 1.04f, cy = 0.40f, shadow = 0.38f, elev = 0.12f, roll = 0.16f, left = 0.92f, reach = 0.93f, gain = 0.60f)),
+    HUD("HUD", Glyphs.Hud, Pose(cx = 0.73f, cy = 0.42f, shadow = 0.155f, elev = 0.22f, roll = 0.10f, left = 0.92f, reach = 0.58f, bottom = 0.2f, gain = 0.85f)),
+    SESSIONS("Sesiones", LrIcons.Pulse, Pose(cx = 0.90f, cy = -0.22f, shadow = 0.26f, elev = 0.10f, roll = 0.05f, left = 0.90f, reach = 0.95f, bottom = 0.90f, gain = 0.62f)),
+    LAB("Laboratorio", Glyphs.Lab, Pose(cx = 0.71f, cy = 0.35f, shadow = 0.195f, elev = 0.13f, roll = -0.10f, left = 0.88f, reach = 0.55f, bottom = 0.90f, gain = 0.95f)),
+    SYSTEM("Sistema", Glyphs.Shield, Pose(cx = 1.06f, cy = 1.10f, shadow = 0.44f, elev = 0.14f, roll = -0.12f, left = 0.90f, reach = 1.18f, gain = 0.50f)),
 }
 
 /** What Android has allowed, at this moment. */

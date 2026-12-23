@@ -61,7 +61,7 @@ fun LibraryScreen(ui: Ui, o: Orders) {
         val pose = Place.LIBRARY.pose
         val icon = maxHeight * pose.shadow * 1.24f
         val split = maxWidth * 0.365f
-        val under = maxHeight * 0.52f
+        val under = maxHeight * 0.505f
         ui.chosen?.let { g -> GameIcon(g.pkg, g.label, icon, Modifier.offset(maxWidth * pose.cx - icon / 2, maxHeight * pose.cy - icon / 2)) }
         Row(Modifier.fillMaxSize().padding(end = 28.dp)) {
             Column(Modifier.width(split).fillMaxHeight().padding(start = 98.dp, end = 26.dp, bottom = 12.dp)) {
@@ -126,11 +126,11 @@ private fun Detail(ui: Ui, o: Orders) {
     var more by remember(g.pkg) { mutableStateOf(false) }
     Say(g.label, style = Type.title, lines = 1)
     Say(listOfNotNull(g.last?.let { "Jugado ${ago(it)}" }, if (mine.isNotEmpty()) (if (mine.size == 1) "1 sesión medida" else "${mine.size} sesiones medidas") else null).joinToString(", ").ifEmpty { "Todavía sin sesiones" }, style = Type.small, color = Horizon.Titanium, lines = 1)
-    Column(Modifier.fillMaxWidth().height(112.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxWidth().height(116.dp).verticalScroll(rememberScrollState())) {
         if (!more) {
             ui.profiles.forEach { p ->
                 val on = p.id == ui.profileOf(g.pkg).id
-                Say(p.name, style = Type.label, color = if (on) Horizon.Electric else Horizon.Titanium, lines = 1, modifier = Modifier.fillMaxWidth().semantics { selected = on }.lrPressable(role = Role.RadioButton) { o.assign(g.pkg, p.id) }.padding(vertical = 7.dp))
+                Say(p.name, style = Type.label, color = if (on) Horizon.Electric else Horizon.Titanium, lines = 1, modifier = Modifier.fillMaxWidth().semantics { selected = on }.lrPressable(role = Role.RadioButton) { o.assign(g.pkg, p.id) }.padding(vertical = 5.dp))
             }
         } else {
             Toggle("HUD", conf?.hud ?: ui.settings.hud.enabled, { v -> o.game(g.pkg) { it.copy(hud = v) } })

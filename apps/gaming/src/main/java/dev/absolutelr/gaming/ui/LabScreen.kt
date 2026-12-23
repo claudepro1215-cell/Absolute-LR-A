@@ -44,7 +44,7 @@ fun LabScreen(ui: Ui, o: Orders) {
         val side = maxWidth * 0.34f
         // the result goes to the core
         Box(Modifier.offset(maxWidth * pose.cx - r, maxHeight * pose.cy - r).size(r * 2), contentAlignment = Alignment.Center) {
-            Column(Modifier.offset(y = (-12).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.offset(y = (-20).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val res = lab.result
                 when {
                     lab.running != null -> { Figure(lab.series.lastOrNull()?.let { number(it) } ?: "—", style = Type.big); Say(HudText.clock((lab.total - lab.series.size).coerceAtLeast(0)), style = Type.label, color = Horizon.Electric) }
@@ -83,7 +83,7 @@ fun LabScreen(ui: Ui, o: Orders) {
                 val res = lab.result
                 if (res != null && lab.running == null) { Say(verdict(res), style = Type.title); Say(detail(res), color = Horizon.Titanium) }
                 if (lab.series.size > 2) {
-                    Trace(lab.series, Modifier.fillMaxWidth().height(84.dp).padding(top = 8.dp))
+                    Trace(lab.series, Modifier.fillMaxWidth().height(66.dp).padding(top = 8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Say("0:00", style = Type.small, color = Horizon.Dim); Say(HudText.clock(lab.series.size), style = Type.small, color = Horizon.Dim) }
                 } else if (lab.running == null && res == null) Row(verticalAlignment = Alignment.CenterVertically) { LrIcon(LrIcons.Info, tint = Horizon.Dim, size = 18.dp); Spacer(Modifier.width(8.dp)); Say("La GPU traza la luz alrededor del agujero: la misma cuenta que lo dibuja, sin parar.", style = Type.small, color = Horizon.Titanium) }
             }

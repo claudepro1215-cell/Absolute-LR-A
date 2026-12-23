@@ -103,7 +103,7 @@ private fun Preview(h: HudConfig, modifier: Modifier, onMove: (Float, Float) -> 
         val k = w / LocalContext.current.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }
         var x by remember(h.x) { mutableStateOf(h.x) }
         var y by remember(h.y) { mutableStateOf(h.y) }
-        val big = h.copy(scale = h.scale * k * 1.25f)
+        val big = h.copy(scale = h.scale * k * 1.45f)
         AndroidView(
             { HudView(it, big) },
             Modifier.alpha(h.effectiveOpacity).semantics { contentDescription = "Vista previa del HUD" }

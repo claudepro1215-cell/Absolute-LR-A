@@ -121,7 +121,7 @@ class HoleView(context: Context, private val control: HoleControl, private val q
             }
         }
 
-        private fun rescale() { val t = governor.tier; main.post { if (loop === this) scaled(t).let { holder.setFixedSize(it.first, it.second) } } }
+        private fun rescale() { val t = governor.tier; android.util.Log.i("LrHole", "quality: $t"); main.post { if (loop === this) scaled(t).let { holder.setFixedSize(it.first, it.second) } } }
 
         fun wake() { stillFrames = 0; if (!scheduled && drawing) { scheduled = true; last = 0L; Choreographer.getInstance().postFrameCallback(this) } }
 

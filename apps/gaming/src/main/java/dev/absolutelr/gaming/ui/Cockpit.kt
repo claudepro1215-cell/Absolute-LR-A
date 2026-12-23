@@ -13,6 +13,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -29,10 +30,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,6 +44,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -63,7 +68,10 @@ fun Cockpit(ui: Ui, o: Orders, hole: @Composable () -> Unit) {
             .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); o.touched() } } },
     ) {
         hole()
-        val seen by animateFloatAsState(if (ui.launching) 0f else 1f, tween(if (ui.launching) 260 else 420), label = "seen")
+        // first the hole, then the instruments
+        var arrived by remember { mutableStateOf(calm) }
+        LaunchedEffect(Unit) { arrived = true }
+        val seen by animateFloatAsState(if (ui.launching || !arrived) 0f else 1f, if (ui.launching) tween(260) else tween(700, 260), label = "seen")
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = seen }) {
             CompositionLocalProvider(LocalEdges provides PaddingValues(start = start + RailWidth + 14.dp, end = cut.calculateEndPadding(dir) + 28.dp, top = 16.dp, bottom = 14.dp)) {
                 AnimatedContent(
@@ -97,15 +105,15 @@ val RailWidth = 84.dp
 
 @Composable
 private fun Rail(ui: Ui, o: Orders, modifier: Modifier) {
-    Column(
-        modifier.fillMaxHeight().width(RailWidth).background(Brush.horizontalGradient(listOf(Horizon.Void.copy(alpha = 0.8f), Color.Transparent))).padding(vertical = 10.dp),
+    BoxWithConstraints(modifier.fillMaxHeight().width(RailWidth)) { val names = maxHeight >= 385.dp; Column(
+        Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Horizon.Void.copy(alpha = 0.8f), Color.Transparent))).padding(vertical = 10.dp),
         verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Place.entries.forEach { p ->
             val on = p == ui.place
             val lit by animateFloatAsState(if (on) 1f else 0f, tween(260), label = "rail")
             Column(
-                Modifier.weight(1f).width(RailWidth).semantics(mergeDescendants = true) { selected = on }.lrPressable(role = Role.Tab) { o.go(p) },
+                Modifier.weight(1f).width(RailWidth).semantics(mergeDescendants = true) { selected = on; if (!names) contentDescription = p.title }.lrPressable(role = Role.Tab) { o.go(p) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
@@ -116,9 +124,8 @@ private fun Rail(ui: Ui, o: Orders, modifier: Modifier) {
                     // something is missing, or something is running
                     if (p == Place.SYSTEM && ui.allowed.missing > 0 && !on) Canvas(Modifier.align(Alignment.TopEnd).padding(4.dp).size(6.dp)) { drawCircle(Horizon.Electric) }
                 }
-                Spacer(Modifier.height(2.dp))
-                Say(p.title, style = Type.small, color = if (on) Horizon.Ice else Horizon.Dim, lines = 1, modifier = Modifier.alpha(0.9f + 0.1f * lit))
+                if (names) { Spacer(Modifier.height(2.dp)); Say(p.title, style = Type.small, color = if (on) Horizon.Ice else Horizon.Dim, lines = 1) }
             }
         }
-    }
+    } }
 }

@@ -152,16 +152,16 @@ private fun Readings(l: Live) {
         Spacer(Modifier.height(4.dp))
         Datum("CPU", v.cpu, v.cpu.value?.let { "${it.roundToInt()} %" }, share = v.cpu.value?.div(100f))
         Datum("GPU", v.gpu, v.gpu.value?.let { "${it.roundToInt()} %" }, share = v.gpu.value?.div(100f))
-        Datum("RAM en uso", v.ramUsed, v.ramUsed.value?.let { gb(it) }, share = v.ramTotal.value?.let { tot -> v.ramUsed.value?.toFloat()?.div(tot) })
         val (temp, where) = v.temperature
-        Datum("Temperatura", temp, temp.value?.let { "${number(it, 1)} °C" }, suffix = where, tone = if ((v.thermal.value?.ordinal ?: 0) >= 2) Horizon.Red else Horizon.Ice)
-        Datum("Pantalla", v.hz, v.hz.value?.let { "${it.roundToInt()} Hz" })
-        Datum("Batería", v.level, v.level.value?.let { "$it %" }, suffix = v.power.value?.let { "≈ ${number(it, 1)} W" })
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Small("RAM en uso", v.ramUsed.value?.let { gb(it) } ?: "—"); Small(where.replaceFirstChar(Char::uppercase), temp.value?.let { "${number(it, 1)} °C" } ?: "—", if ((v.thermal.value?.ordinal ?: 0) >= 2) Horizon.Red else Horizon.Ice)
+            Small("Pantalla", v.hz.value?.let { "${it.roundToInt()} Hz" } ?: "—"); Small(v.power.value?.let { "≈ ${number(it, 1)} W" } ?: "Carga", v.level.value?.let { "$it %" } ?: "—")
+        }
     }
 }
 
 @Composable
-private fun Small(name: String, value: String) = Column(horizontalAlignment = Alignment.Start) { Figure(value, style = Type.figure); Say(name, style = Type.small, color = Horizon.Titanium) }
+private fun Small(name: String, value: String, tone: Color = Horizon.Ice) = Column(horizontalAlignment = Alignment.Start) { Figure(value, style = Type.figure, color = tone); Say(name, style = Type.small, color = Horizon.Titanium) }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -180,7 +180,8 @@ private fun Controls(t: Deck, leave: () -> Unit) {
     val message by t.message.collectAsState()
     val live by t.live.collectAsState()
     val profiles by t.profiles.collectAsState()
-    Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 18.dp)) {
+    Column(Modifier.fillMaxHeight().padding(vertical = 14.dp)) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Say("Brillo", color = Horizon.Titanium, modifier = Modifier.weight(1f))
             Say(light?.let { "${(it * 100).roundToInt()} %, fijo" } ?: "Automático", style = Type.small, color = Horizon.Titanium)
@@ -192,11 +193,11 @@ private fun Controls(t: Deck, leave: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(10.dp), maxItemsInEachRow = 4) {
             Orb(Glyphs.Moon, "No molestar", quiet, t::toggleQuiet, size = 46.dp, locked = Need.QUIET !in have)
-            Orb(Glyphs.Hud, "Datos", hud, t::toggleHud, size = 46.dp)
+            Orb(Glyphs.Hud, "HUD", hud, t::toggleHud, size = 46.dp)
             Orb(Glyphs.Shot, "Captura", false, t::shot, size = 46.dp)
             Orb(Glyphs.Record, if (rec != null) "Detener" else "Grabar", rec != null, t::record, size = 46.dp, note = rec?.let { HudText.clock(it) })
-            Orb(Glyphs.NoTouch, "Bloquear toques", false, t::lock, size = 46.dp)
-            Orb(Glyphs.Edges, "Cuidar bordes", edges, t::toggleEdges, size = 46.dp)
+            Orb(Glyphs.NoTouch, "Bloqueo", false, t::lock, size = 46.dp)
+            Orb(Glyphs.Edges, "Bordes", edges, t::toggleEdges, size = 46.dp)
             Orb(Glyphs.Landscape, "Horizontal", land, t::toggleLandscape, size = 46.dp)
             Orb(LrIcons.Timer, "Aviso", timer > 0, t::nextTimer, size = 46.dp, note = if (timer > 0) "$timer min" else null)
             Orb(LrIcons.Memory, "Cerrar apps", false, t::closeCached, size = 46.dp, locked = Need.LINK !in have, busy = busy)
@@ -211,8 +212,8 @@ private fun Controls(t: Deck, leave: () -> Unit) {
             profiles.forEach { p -> Choice(listOf(p.id to p.name), live?.profile?.id, { t.use(p) }) }
         }
         live?.outcomes?.filter { it.result != Result.DONE }?.forEach { Say("${it.step.title}: ${it.note.replaceFirstChar(Char::lowercase)}", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp)) }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    }
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Act("Seguir jugando", leave, weight = Weight.MAIN)
             Act("Terminar sesión", t::end, icon = Glyphs.Stop)
         }
