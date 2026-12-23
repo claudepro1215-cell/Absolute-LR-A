@@ -96,6 +96,12 @@ Plane up(const Plane& s, int w, int h) {
 inline float display(float v) { return std::pow(clampf(v, 0.f, 1.f), 1.f / 2.2f); }
 
 /** Exposure fusion (Mertens) of virtual exposures of one linear luminance plane; display-encoded result. */
+/**
+ * Where the brightest part of a scene should land before the curve (0.88 of the screen, which still tells a cloud from another). What is
+ * above asks for a shorter exposure, only there. With 1.8, which the curve allows, a picture burnt twice as much as those of the cameras.
+ */
+constexpr float kLit = 0.9f;
+
 Plane fuse(const Plane& Y, float gain, const std::vector<float>& stops, bool photo) {
     const size_t n = (size_t) Y.w * Y.h, K = stops.size();
     std::vector<Plane> E(K, Plane(Y.w, Y.h)), W(K, Plane(Y.w, Y.h));
@@ -309,7 +315,7 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
     const float room = clampf(1.25f - 1.6f * sigLo, 0.25f, 1.f);
 
     auto stopsFor = [&](float gain) {
-        const float upS = clampf(std::log2(std::max(hi * gain, 1e-5f) / (photo ? Film::white : 0.88f)), 0.f, 4.f);
+        const float upS = clampf(std::log2(std::max(hi * gain, 1e-5f) / (photo ? kLit : 0.88f)), 0.f, 4.f);
         // Shadows are part of a photograph: only what would be lost in black is opened, and only if there is a good piece of it
         const float dnS = photo ? clampf(std::log2(0.030f / std::max(p15 * gain, 1e-6f)), 0.f, 2.6f) * clampf(p.hdr, 0.f, 1.f) * room
                                 : clampf(std::log2(0.055f / std::max(lo * gain, 1e-6f)), 0.f, 3.2f) * clampf(p.hdr, 0.f, 1.f) * room;
