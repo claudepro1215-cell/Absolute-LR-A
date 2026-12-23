@@ -75,7 +75,7 @@ jobs:
         shell: bash
         run: |
           gradle --no-daemon --console=plain -Psnapshots --continue :apps:launcher:recordPaparazziDebug 2>&1 | tee shots.log | tail -60
-          (cd apps/launcher/src/test/snapshots && zip -qr "$GITHUB_WORKSPACE/launcher-screens.zip" images) || true
+          (cd apps/launcher/src/test/snapshots 2>/dev/null || cd apps/launcher/build/reports/paparazzi/debug; zip -qr "$GITHUB_WORKSPACE/launcher-screens.zip" images) || true
 
       - name: Publish
         if: steps.build.outcome == 'success' && env.LR_SIGNING != 'throwaway'

@@ -24,8 +24,8 @@ import kotlin.math.roundToInt
 
 /** Standard Android app widgets on home. Ids are allocated here and bound by the system picker. */
 class LauncherWidgets(context: Context) {
-    val host = AppWidgetHost(context.applicationContext, HOST_ID)
-    val manager: AppWidgetManager = AppWidgetManager.getInstance(context.applicationContext)
+    val host by lazy { AppWidgetHost(context.applicationContext, HOST_ID) }
+    val manager: AppWidgetManager by lazy { AppWidgetManager.getInstance(context.applicationContext) }
 
     fun allocate(): Int = host.allocateAppWidgetId()
     fun release(id: Int) = runCatching { host.deleteAppWidgetId(id) }

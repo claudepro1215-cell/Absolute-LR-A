@@ -3,11 +3,13 @@ package dev.absolutelr.launcher
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import dev.absolutelr.launcher.data.Backdrop
 import dev.absolutelr.launcher.ui.LauncherScreen
 import dev.absolutelr.launcher.ui.LauncherWidgets
 
@@ -21,6 +23,8 @@ class LauncherActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // before the first frame: otherwise the wallpaper of the phone would flash behind the hole
+        if (vm.settings.value.backdrop != Backdrop.WALLPAPER) window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         setContent { LauncherScreen(vm, widgets) }
     }
 

@@ -28,8 +28,8 @@ data class HoleStatus(val fps: Int = 0, val width: Int = 0, val height: Int = 0,
  * stutter, nor the opposite, and the display hardware enlarges it: it never redraws the interface.
  *
  * What it costs, by situation:
- *  - out of sight: nothing. The thread sleeps; the context stays, so that coming home does not start again from zero, until
- *    Android asks for memory ([trim]);
+ *  - out of sight: nothing. The thread sleeps; its textures stay for a minute and a half, so that coming home soon does not
+ *    start again from zero, or until Android asks for memory ([trim]);
  *  - at rest with [Power.STILL]: nothing, once the picture is finished;
  *  - otherwise, the frames per second of its [Tier]. Between frames the thread sleeps instead of waking with every refresh.
  */
@@ -151,8 +151,12 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
             if (on == shown) return
             shown = on
             listen(on)
-            if (on) { conditions(); wake() } else rest()
+            handler.removeCallbacks(forget)
+            if (on) { conditions(); wake() } else { rest(); handler.postDelayed(forget, KEEP_MS) }
         }
+
+        /** Someone is playing, or using another app for a while: that memory is worth more to them. */
+        private val forget = Runnable { if (!shown) renderer.stop() }
 
         private fun give() { unsupported = true; rest(); renderer.stop(); main.post(onUnsupported) }
 
@@ -269,5 +273,5 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
         }
     }
 
-    private companion object { const val TAG = "LrHole" }
+    private companion object { const val TAG = "LrHole"; const val KEEP_MS = 90_000L }
 }
