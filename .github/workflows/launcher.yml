@@ -66,7 +66,7 @@ jobs:
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           APK=apps/launcher/build/outputs/apk/release/launcher-release.apk
-          mkdir -p dist && cp $APK "dist/LR-Launcher-2.0-b${GITHUB_RUN_NUMBER}.apk"
+          mkdir -p dist && cp $APK "dist/LR-Launcher-2.0.1-b${GITHUB_RUN_NUMBER}.apk"
           { echo "signing: $LR_SIGNING"; "$BT/apksigner" verify --print-certs $APK | grep -E "SHA-256 digest" | sort -u; ls -l dist; "$BT/aapt2" dump badging $APK | grep -E "^package|sdkVersion|uses-permission|launchable"; } | tee verify.txt
 
       - name: Screens (Paparazzi)

@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -127,12 +126,13 @@ internal fun ColumnScope.AppActionsContent(
     onUninstall: () -> Unit,
 ) {
     SheetHeader(entry.label, if (entry.isWorkProfile) "Perfil de trabajo" else entry.packageName, entry, repo)
-    val shortcuts by produceState(emptyList<ShortcutInfo>(), entry.key) { value = loadShortcuts(entry) }
+    val loaded by loadedFor(entry.key, { null }) { loadShortcuts(entry) }
+    val shortcuts = loaded.orEmpty()
     if (shortcuts.isNotEmpty()) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Lr.colors.surfaceRaised.copy(alpha = 0.6f)).padding(vertical = 4.dp)) {
             shortcuts.forEach { s ->
                 val px = with(LocalDensity.current) { 22.dp.roundToPx() }
-                val icon by produceState<ImageBitmap?>(null, s.id) { value = shortcutIcon(s, px) }
+                val icon by loadedFor(s.`package` to s.id, { null }) { shortcutIcon(s, px) }
                 Row(
                     Modifier.fillMaxWidth().lrPressable(role = Role.Button) { onShortcut(s) }.padding(horizontal = LrSpacing.m, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,

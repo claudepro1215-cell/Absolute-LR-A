@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -60,9 +59,7 @@ internal val LabelShadow = Shadow(color = Color(0x99000000), offset = Offset(0f,
 internal fun AppIconImage(entry: AppEntry, repo: AppRepository, size: Dp, modifier: Modifier = Modifier) {
     val shape = LocalIconShape.current
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bitmap by produceState(initialValue = repo.cachedIcon(entry, px, shape), entry.key, px, shape) {
-        if (value == null) value = repo.icon(entry, px, shape)
-    }
+    val bitmap by loadedFor(repo.iconId(entry, px, shape), { repo.cachedIcon(entry, px, shape) }) { repo.icon(entry, px, shape) }
     Box(modifier.size(size)) {
         val b = bitmap
         if (b != null) {

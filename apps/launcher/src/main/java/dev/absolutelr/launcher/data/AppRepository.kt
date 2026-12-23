@@ -50,6 +50,8 @@ data class AppEntry(
     /** Came with the phone. */
     val isSystem: Boolean = false,
     val installedAt: Long = 0L,
+    /** Goes up when the app is updated while the launcher is running: its icon may be another one. */
+    val revision: Int = 0,
 ) {
     val packageName: String get() = component.packageName
 }
@@ -69,12 +71,15 @@ class AppRepository(private val context: Context) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
+    private val revisions = ConcurrentHashMap<String, Int>()
+    private fun touched(pkg: String) { revisions.merge(pkg, 1, Int::plus) }
+
     /** Emits once immediately and again on every install/update/removal. */
     val changes: Flow<Unit> = callbackFlow {
         val cb = object : LauncherApps.Callback() {
             override fun onPackageRemoved(packageName: String, user: UserHandle) { trySend(Unit) }
-            override fun onPackageAdded(packageName: String, user: UserHandle) { trySend(Unit) }
-            override fun onPackageChanged(packageName: String, user: UserHandle) { trySend(Unit) }
+            override fun onPackageAdded(packageName: String, user: UserHandle) { touched(packageName); trySend(Unit) }
+            override fun onPackageChanged(packageName: String, user: UserHandle) { touched(packageName); trySend(Unit) }
             override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) { trySend(Unit) }
             override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) { trySend(Unit) }
         }
@@ -113,16 +118,18 @@ class AppRepository(private val context: Context) {
                     autoCategory = AppCategories.auto(cn.packageName, info.applicationInfo.category),
                     isSystem = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0,
                     installedAt = info.firstInstallTime,
+                    revision = revisions[cn.packageName] ?: 0,
                 )
             }
         }
         out.sortedWith { a, b -> collator.compare(a.label, b.label) }
     }
 
-    private fun cacheKey(entry: AppEntry, sizePx: Int, shape: IconShape) = "${entry.key}|$sizePx|$shape"
+    /** What makes one icon different from another, in the cache and on screen. */
+    fun iconId(entry: AppEntry, sizePx: Int, shape: IconShape) = "${entry.key}|${entry.revision}|$sizePx|$shape"
 
     fun cachedIcon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? =
-        iconSource?.invoke(entry, sizePx, shape) ?: iconCache.get(cacheKey(entry, sizePx, shape))
+        iconSource?.invoke(entry, sizePx, shape) ?: iconCache.get(iconId(entry, sizePx, shape))
 
     /** Screenshot tests only: supplies icons without PackageManager. Always null in the app. */
     @androidx.annotation.VisibleForTesting
@@ -137,7 +144,7 @@ class AppRepository(private val context: Context) {
      */
     suspend fun icon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? {
         iconSource?.invoke(entry, sizePx, shape)?.let { return it }
-        val ck = cacheKey(entry, sizePx, shape)
+        val ck = iconId(entry, sizePx, shape)
         iconCache.get(ck)?.let { return it }
         return withContext(Dispatchers.IO) {
             val info = infos[entry.key] ?: return@withContext null

@@ -15,7 +15,7 @@ android {
         minSdk = 33
         targetSdk = 35
         versionCode = 4 // the real one: minutes since 2026, in the root build file
-        versionName = "2.0.0"
+        versionName = "2.0.1"
     }
 
     buildTypes {
@@ -30,6 +30,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    testOptions { unitTests.isReturnDefaultValues = true } // the Compose runtime marks trace sections
 }
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }

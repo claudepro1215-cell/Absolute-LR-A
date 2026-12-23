@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -137,7 +136,8 @@ private fun Results(search: SearchModel, settings: LauncherSettings, repo: AppRe
     val context = LocalContext.current
     val m = marginsFor(settings)
     val top = search.apps.firstOrNull()
-    val shortcuts by produceState(emptyList<ShortcutInfo>(), top?.key) { value = top?.let { actions.loadShortcuts(it) }.orEmpty() }
+    val loaded by loadedFor(top?.key.orEmpty(), { null }) { top?.let { actions.loadShortcuts(it) } }
+    val shortcuts = loaded.orEmpty()
     val state = rememberLazyListState()
     LaunchedEffect(search.query) { state.scrollToItem(0) } // the best one is always in sight
     LazyColumn(Modifier.fillMaxSize().nestedScroll(drawer.nestedScroll), state, reverseLayout = below, contentPadding = PaddingValues(vertical = LrSpacing.s)) {
@@ -176,7 +176,7 @@ private fun Results(search: SearchModel, settings: LauncherSettings, repo: AppRe
 @Composable
 private fun ShortcutRow(s: ShortcutInfo, actions: BoxActions) {
     val px = with(LocalDensity.current) { 24.dp.roundToPx() }
-    val icon by produceState<ImageBitmap?>(null, s.id) { value = actions.shortcutIcon(s, px) }
+    val icon by loadedFor(s.`package` to s.id, { null }) { actions.shortcutIcon(s, px) }
     Row(
         Modifier.fillMaxWidth().lrPressable(role = Role.Button) { actions.onShortcut(s) }.padding(start = 24.dp, end = LrSpacing.l, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
