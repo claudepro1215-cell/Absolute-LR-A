@@ -655,8 +655,8 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         }
     }
 
-    /** DNG needs the 16-bit stream. */
-    private fun wants16(p: ProSettings) = p.dng && _ui.value.mode == LrMode.PRO
+    /** DNG needs the 16-bit stream. Also while another photo mode is on: they share the session, and coming back to Pro does not reopen it. */
+    private fun wants16(p: ProSettings) = p.dng
 
     fun setRotation(r: Int) { rotation = r; video?.setRotation(r) }
 
