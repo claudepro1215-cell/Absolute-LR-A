@@ -94,7 +94,7 @@ int main(int argc, char** argv) {
         std::fprintf(f, "P6\n%d %d\n255\n", st.outW, st.outH);
         std::fwrite(rgb.data(), 1, rgb.size(), f);
     } else {
-        r = lrf::develop(*b, m, q, faces, {}, [&](const uint8_t* d, size_t n) { return std::fwrite(d, 1, n, f) == n; }, nullptr, nullptr, nullptr, &st);
+        r = lrf::develop(*b, m, q, faces, {}, [&](const uint8_t* d, size_t n) { return std::fwrite(d, 1, n, f) == n; }, nullptr, nullptr, &st);
     }
     std::fclose(f);
     std::printf("r=%d %dx%d referencia %d, peso %.2f, fantasmas %.1f %%, movimiento %.1f px, quemado %.1f %%, ganancia %.2f, clave %.3f → %.3f (visor %.3f), luces +%.1f pasos, ruido medido/declarado %.2f, parpadeo %.1f %%, %d ms\n",

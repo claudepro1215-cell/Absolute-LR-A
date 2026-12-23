@@ -128,35 +128,12 @@ void loadRows(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const 
     }
 }
 
-void loadQuads(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Shading& sh, const Cfa& c, Quads* q) {
-    const int gw = b.w / 2, gh = b.h / 2;
-    Plane* all[7] = {&q->r, &q->g, &q->b, &q->sat, &q->over[0], &q->over[1], &q->over[2]};
-    for (Plane* p : all) p->resize(gw, gh);
-    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
-        Quads part;
-        std::vector<float> scratch;
-        Plane* from[7] = {&part.r, &part.g, &part.b, &part.sat, &part.over[0], &part.over[1], &part.over[2]};
-        for (Plane* p : from) p->resize(gw, y1 - y0);
-        loadRows(b, f, s, sh, c, y0, y1, &scratch, &part);
-        for (int i = 0; i < 7; ++i) std::memcpy(all[i]->row(y0), from[i]->d.data(), sizeof(float) * (size_t) gw * (size_t) (y1 - y0));
-    });
-}
-
 /** 3×3 mean of the row b, between a and c. */
 void boxRow(const float* a, const float* b, const float* c, int w, float* d) {
     auto col = [&](int x) { return a[x] + b[x] + c[x]; };
     d[0] = (2 * col(0) + col(std::min(1, w - 1))) * (1.f / 9.f);
     for (int x = 1; x < w - 1; ++x) d[x] = (a[x - 1] + b[x - 1] + c[x - 1] + a[x] + b[x] + c[x] + a[x + 1] + b[x + 1] + c[x + 1]) * (1.f / 9.f);
     if (w > 1) d[w - 1] = (2 * col(w - 1) + col(w - 2)) * (1.f / 9.f);
-}
-
-/** 3×3 mean of a plane. */
-void box3(const Plane& s, Plane* o) {
-    const int w = s.w, h = s.h;
-    o->resize(w, h);
-    Pool::get().ranges(h, 16, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y) boxRow(s.row(std::max(y - 1, 0)), s.row(y), s.row(std::min(y + 1, h - 1)), w, o->row(y));
-    });
 }
 
 }  // namespace
@@ -170,24 +147,6 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     Guide g;
     g.mask.resize((size_t) n);
     const Shading sh(s);
-    Quads R;
-    loadQuads(b, b.frames[(size_t) ref], s, sh, cfa, &R);
-
-    Plane mr, mg, mb;
-    box3(R.r, &mr); box3(R.g, &mg); box3(R.b, &mb);
-    // variance inside each 3×3 window: fine texture cannot be interpolated exactly on this grid, which is not movement
-    Plane vr(gw, gh), vg(gw, gh), vb(gw, gh);
-    {
-        Plane q(gw, gh);
-        const Plane *in[3] = {&R.r, &R.g, &R.b}, *me[3] = {&mr, &mg, &mb};
-        Plane* out[3] = {&vr, &vg, &vb};
-        for (int c = 0; c < 3; ++c) {
-            Pool::get().ranges(gh, 16, [&](int y0, int y1) { for (size_t i = (size_t) y0 * gw; i < (size_t) y1 * gw; ++i) q.d[i] = in[c]->d[i] * in[c]->d[i]; });
-            box3(q, out[c]);
-            Pool::get().ranges(gh, 16, [&](int y0, int y1) { for (size_t i = (size_t) y0 * gw; i < (size_t) y1 * gw; ++i) out[c]->d[i] = std::max(0.f, out[c]->d[i] - me[c]->d[i] * me[c]->d[i]); });
-        }
-    }
-
     // accumulators start with the reference (its saturated quads only count when nothing better exists)
     Plane ar(gw, gh), ag(gw, gh), ab(gw, gh), aw(gw, gh);
     Plane8 blown[3] = {Plane8(gw, gh), Plane8(gw, gh), Plane8(gw, gh)};  // 255 = no frame saw this colour here without saturating
@@ -196,44 +155,57 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     const std::vector<Plane>& worth = quality.worth;
     if (st) st->soft = quality.soft;
     g.texture = std::move(quality.texture);
-    g.mask[(size_t) ref] = Plane8(gw, gh, 255);
-    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
-        std::vector<float> q((size_t) gw, 1.f);
-        for (int y = y0; y < y1; ++y) {
-            if (!worth.empty()) { qualityRow(worth[(size_t) ref], y, gw, q.data()); uint8_t* m = g.mask[(size_t) ref].row(y); for (int x = 0; x < gw; ++x) m[x] = (uint8_t) (255.f * q[(size_t) x] + 0.5f); }
-            for (int x = 0; x < gw; ++x) {
-                const float over = R.sat.row(y)[x], w = (1.f - (1.f - satRef) * over) * q[(size_t) x];
-                for (int c = 0; c < 3; ++c) blown[c].row(y)[x] = (uint8_t) (255.f * R.over[c].row(y)[x] + 0.5f);
-                ar.row(y)[x] = w * R.r.row(y)[x]; ag.row(y)[x] = w * R.g.row(y)[x]; ab.row(y)[x] = w * R.b.row(y)[x]; aw.row(y)[x] = w;
-            }
-        }
-    });
-
     // mean shading×WB gain per channel at block level is needed to express noise in the balanced domain
     const float wbR = s.wb[0], wbG = 0.5f * (s.wb[1] + s.wb[2]), wbB = s.wb[3];
     constexpr int B = 8;  // half-res block with one motion vector (16 raw px)
-    // Each worker takes a band of rows through all the steps of a frame (load, warp, compare, accumulate). Only the band
-    // exists in memory, and it stays in the cache.
+    // Each worker takes a band of rows through all the frames and all the steps of each one (load, warp, compare, accumulate). Only
+    // the band exists in memory, reference included, and it stays in the cache: what the guide needs does not grow with the photo.
     constexpr int kBand = 64;
-    struct Work { Quads A; Plane wr, wg, wb, ws, wo[3], d2, d2b; std::vector<float> gain, buf, sg; };
+    struct Work { Quads R, A; Plane mr, mg, mb, vr, vg, vb, sq, wr, wg, wb, ws, wo[3], d2, d2b; std::vector<float> gain, buf, sg; };
     std::vector<Work> work((size_t) Pool::get().size());
-    double kept = 0, total = 0;
-    for (int i = 0; i < n; ++i) {
-        if (i == ref) continue;
-        const Burst::Frame& frame = b.frames[(size_t) i];
-        const FrameMeta& fm = frame.m;
-        const Flow& F = flows[(size_t) i];
-        const float iev = 1.f / fm.ev;
-        const float tol2 = 0.22f * 0.22f, tolV = LRF_KNOB("TOLV", 0.02f);
-        const float t1 = 2.2f / ghost, t2 = 5.5f / ghost, satW = saturatedWeight(fm.ev);
-        Plane8 M(gw, gh);
-        const int bands = (gh + kBand - 1) / kBand;
-        std::vector<double> bandKept((size_t) bands, 0.0);
-        Pool::get().run(bands, [&](int band, int id) {
-            Work& k = work[(size_t) id];
-            const int y0 = band * kBand, y1 = std::min(y0 + kBand, gh);
-            // the 3×3 mean of the differences of 3×3 means reaches two rows further
-            const int d0 = std::max(y0 - 1, 0), d1 = std::min(y1 + 1, gh), w0 = std::max(y0 - 2, 0), w1 = std::min(y1 + 2, gh);
+    const int bands = (gh + kBand - 1) / kBand;
+    std::vector<double> bandKept((size_t) bands, 0.0);
+    for (Plane8& m : g.mask) m = Plane8(gw, gh, 255);
+    Pool::get().run(bands, [&](int band, int id) {
+        Work& k = work[(size_t) id];
+        const int y0 = band * kBand, y1 = std::min(y0 + kBand, gh);
+        // the 3×3 mean of the differences of 3×3 means reaches two rows further, and the means themselves one more
+        const int d0 = std::max(y0 - 1, 0), d1 = std::min(y1 + 1, gh), w0 = std::max(y0 - 2, 0), w1 = std::min(y1 + 2, gh), r0 = std::max(y0 - 3, 0), r1 = std::min(y1 + 3, gh);
+        Quads& R = k.R;
+        for (Plane* q : {&R.r, &R.g, &R.b, &R.sat, &R.over[0], &R.over[1], &R.over[2], &k.sq}) q->resize(gw, r1 - r0);
+        loadRows(b, b.frames[(size_t) ref], s, sh, cfa, r0, r1, &k.gain, &R);
+        {
+            const Plane* in[3] = {&R.r, &R.g, &R.b};
+            Plane *me[3] = {&k.mr, &k.mg, &k.mb}, *out[3] = {&k.vr, &k.vg, &k.vb};
+            for (int c = 0; c < 3; ++c) {
+                me[c]->resize(gw, w1 - w0); out[c]->resize(gw, d1 - d0);
+                auto box = [&](const Plane& from, int y, float* to) { boxRow(from.row(std::max(y - 1, 0) - r0), from.row(y - r0), from.row(std::min(y + 1, gh - 1) - r0), gw, to); };
+                for (int y = w0; y < w1; ++y) box(*in[c], y, me[c]->row(y - w0));
+                // variance inside each 3×3 window: fine texture cannot be interpolated exactly on this grid, which is not movement
+                for (size_t i = 0; i < (size_t) (r1 - r0) * gw; ++i) k.sq.d[i] = in[c]->d[i] * in[c]->d[i];
+                for (int y = d0; y < d1; ++y) { float* o = out[c]->row(y - d0); const float* m = me[c]->row(y - w0); box(k.sq, y, o); for (int x = 0; x < gw; ++x) o[x] = std::max(0.f, o[x] - m[x] * m[x]); }
+            }
+        }
+        k.buf.resize((size_t) gw); k.sg.resize((size_t) gw);
+        for (int y = y0; y < y1; ++y) {
+            float* q = k.buf.data();
+            std::fill(q, q + gw, 1.f);
+            if (!worth.empty()) { qualityRow(worth[(size_t) ref], y, gw, q); uint8_t* m = g.mask[(size_t) ref].row(y); for (int x = 0; x < gw; ++x) m[x] = (uint8_t) (255.f * q[x] + 0.5f); }
+            for (int x = 0; x < gw; ++x) {
+                const float over = R.sat.row(y - r0)[x], w = (1.f - (1.f - satRef) * over) * q[x];
+                for (int c = 0; c < 3; ++c) blown[c].row(y)[x] = (uint8_t) (255.f * R.over[c].row(y - r0)[x] + 0.5f);
+                ar.row(y)[x] = w * R.r.row(y - r0)[x]; ag.row(y)[x] = w * R.g.row(y - r0)[x]; ab.row(y)[x] = w * R.b.row(y - r0)[x]; aw.row(y)[x] = w;
+            }
+        }
+        for (int i = 0; i < n; ++i) {
+            if (i == ref) continue;
+            const Burst::Frame& frame = b.frames[(size_t) i];
+            const FrameMeta& fm = frame.m;
+            const Flow& F = flows[(size_t) i];
+            const float iev = 1.f / fm.ev;
+            const float tol2 = 0.22f * 0.22f, tolV = LRF_KNOB("TOLV", 0.02f);
+            const float t1 = 2.2f / ghost, t2 = 5.5f / ghost, satW = saturatedWeight(fm.ev);
+            Plane8& M = g.mask[(size_t) i];
             const int nbx = (gw + B - 1) / B, by0 = w0 / B, by1 = (w1 - 1) / B + 1;
             float lo = 1e9f, hi = -1e9f;
             for (int by = by0; by < by1; ++by)
@@ -283,12 +255,11 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     }
                 }
             // normalised squared difference of 3×3 means
-            k.buf.resize((size_t) gw); k.sg.resize((size_t) gw);
             for (int y = d0; y < d1; ++y) {
                 const int ya = std::max(y - 1, 0), yc = std::min(y + 1, gh - 1);
                 const Plane* src[3] = {&k.wr, &k.wg, &k.wb};
-                const Plane* mean[3] = {&mr, &mg, &mb};
-                const Plane* var[3] = {&vr, &vg, &vb};
+                const Plane* mean[3] = {&k.mr, &k.mg, &k.mb};
+                const Plane* var[3] = {&k.vr, &k.vg, &k.vb};
                 const float* sg = k.sg.data();
                 sh.row(1, (float) (b.cropY + 2 * y), (float) b.cropX, 2.f, gw, b.srcW, b.srcH, k.sg.data());
                 float* out = k.d2.row(y - w0);
@@ -299,7 +270,7 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     bx[0] = (2 * (p0[0] + p1[0] + p2[0]) + p0[1] + p1[1] + p2[1]) * (1.f / 9.f);
                     for (int x = 1; x < gw - 1; ++x) bx[x] = (p0[x - 1] + p1[x - 1] + p2[x - 1] + p0[x] + p1[x] + p2[x] + p0[x + 1] + p1[x + 1] + p2[x + 1]) * (1.f / 9.f);
                     bx[gw - 1] = (2 * (p0[gw - 1] + p1[gw - 1] + p2[gw - 1]) + p0[gw - 2] + p1[gw - 2] + p2[gw - 2]) * (1.f / 9.f);
-                    const float *m0 = mean[c]->row(ya), *m1 = mean[c]->row(y), *m2 = mean[c]->row(yc), *lv = var[c]->row(y);
+                    const float *m0 = mean[c]->row(ya - w0), *m1 = mean[c]->row(y - w0), *m2 = mean[c]->row(yc - w0), *lv = var[c]->row(y - d0);
                     const float samples = c == 1 ? 18.f : 9.f;
                     const float wbc = c == 0 ? wbR : c == 1 ? wbG : wbB, rel = wbc / s.wb[1];
                     for (int x = 0; x < gw; ++x) {
@@ -321,7 +292,7 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                 float* dd = k.d2b.row(0);
                 boxRow(k.d2.row(std::max(y - 1, 0) - w0), k.d2.row(y - w0), k.d2.row(std::min(y + 1, gh - 1) - w0), gw, dd);
                 const float *xr = k.wr.row(y - w0), *xg = k.wg.row(y - w0), *xb = k.wb.row(y - w0), *sa = k.ws.row(y - w0);
-                const float *sr = R.sat.row(y), *rr = R.r.row(y), *rg = R.g.row(y), *rb = R.b.row(y), *lv = mg.row(y);
+                const float *sr = R.sat.row(y - r0), *rr = R.r.row(y - r0), *rg = R.g.row(y - r0), *rb = R.b.row(y - r0), *lv = k.mg.row(y - w0);
                 const float* ov[3] = {k.wo[0].row(y - w0), k.wo[1].row(y - w0), k.wo[2].row(y - w0)};
                 uint8_t *m = M.row(y), *bl[3] = {blown[0].row(y), blown[1].row(y), blown[2].row(y)};
                 for (int x = 0; x < gw; ++x) {
@@ -355,14 +326,13 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                     or_[x] += w * xr[x]; og[x] += w * xg[x]; ob[x] += w * xb[x]; ow[x] += w;
                 }
             }
-            bandKept[(size_t) band] = keptHere;
-        });
-        for (double v : bandKept) kept += v;
-        total += (double) gw * gh;
-        g.mask[(size_t) i] = std::move(M);
-    }
-    work = {};
-    R = {}; mr = {}; mg = {}; mb = {}; vr = {}; vg = {}; vb = {};  // not needed any more: tens of MB on a full-size photo
+            bandKept[(size_t) band] += keptHere;
+        }
+    });
+    double kept = 0;
+    for (double v : bandKept) kept += v;
+    const double total = (double) (n - 1) * gw * gh;
+    std::vector<Work>().swap(work);
 
     // the limit of what is known, softened: colour fades to white across it instead of flickering
     for (Plane8& c : g.clipped) c = Plane8(gw, gh);
@@ -407,35 +377,32 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
     }
 
     // ---- local structure → kernel shape for the full-resolution merge
-    Plane L(gw, gh), jxx(gw, gh), jxy(gw, gh), jyy(gw, gh);
     const float c0 = rm.noiseO / std::max(rm.noiseS, 1e-9f), sc = 4.f / std::sqrt(std::max(rm.noiseS, 1e-9f));
-    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y)
+    const float kFlat = flat, kDetail = LRF_KNOB("KDET", 0.38f), kAlong = LRF_KNOB("KALONG", 0.65f);
+    const float dLo = LRF_KNOB("DLO", 0.7f), dHi = LRF_KNOB("DHI", 5.7f);
+    for (Plane16* k : {&g.kA, &g.kB, &g.kC}) *k = Plane16(gw, gh);
+    Pool::get().run(bands, [&](int band, int) {
+        const int y0 = band * kBand, y1 = std::min(y0 + kBand, gh), j0 = std::max(y0 - 1, 0), j1 = std::min(y1 + 1, gh), l0 = std::max(y0 - 2, 0), l1r = std::min(y1 + 2, gh);
+        Plane L(gw, l1r - l0), J[3] = {Plane(gw, j1 - j0), Plane(gw, j1 - j0), Plane(gw, j1 - j0)}, S(gw, 3);
+        for (int y = l0; y < l1r; ++y)
             for (int x = 0; x < gw; ++x) {
                 const float v = (g.rgb.r.row(y)[x] / wbR + 2 * g.rgb.g.row(y)[x] / wbG + g.rgb.b.row(y)[x] / wbB) * 0.25f;
-                L.row(y)[x] = sc * std::sqrt(std::max(v, 0.f) + c0);  // σ = 1 for a single frame
+                L.row(y - l0)[x] = sc * std::sqrt(std::max(v, 0.f) + c0);  // σ = 1 for a single frame
             }
-    });
-    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y) {
-            const float *u = L.row(std::max(y - 1, 0)), *c = L.row(y), *d = L.row(std::min(y + 1, gh - 1));
+        for (int y = j0; y < j1; ++y) {
+            const float *u = L.row(std::max(y - 1, 0) - l0), *c = L.row(y - l0), *d = L.row(std::min(y + 1, gh - 1) - l0);
             for (int x = 0; x < gw; ++x) {
                 const int xa = std::max(x - 1, 0), xb = std::min(x + 1, gw - 1);
                 const float gx = 0.5f * (c[xb] - c[xa]), gy = 0.5f * (d[x] - u[x]);
-                jxx.row(y)[x] = gx * gx; jxy.row(y)[x] = gx * gy; jyy.row(y)[x] = gy * gy;
+                J[0].row(y - j0)[x] = gx * gx; J[1].row(y - j0)[x] = gx * gy; J[2].row(y - j0)[x] = gy * gy;
             }
         }
-    });
-    Plane bxx, bxy, byy;
-    const float kFlat = flat, kDetail = LRF_KNOB("KDET", 0.38f), kAlong = LRF_KNOB("KALONG", 0.65f);
-    const float dLo = LRF_KNOB("DLO", 0.7f), dHi = LRF_KNOB("DHI", 5.7f);
-    box3(jxx, &bxx); box3(jxy, &bxy); box3(jyy, &byy);
-    g.kA = Plane(gw, gh); g.kB = Plane(gw, gh); g.kC = Plane(gw, gh);
-    Pool::get().ranges(gh, 16, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y)
+        for (int y = y0; y < y1; ++y) {
+            for (int c = 0; c < 3; ++c) boxRow(J[c].row(std::max(y - 1, 0) - j0), J[c].row(y - j0), J[c].row(std::min(y + 1, gh - 1) - j0), gw, S.row(c));
+            const float *bxx = S.row(0), *bxy = S.row(1), *byy = S.row(2);
             for (int x = 0; x < gw; ++x) {
                 const float nv = 0.5f / g.weight.row(y)[x];  // gradient variance caused by noise after merging
-                const float a = std::max(bxx.row(y)[x] - nv, 0.f), c = std::max(byy.row(y)[x] - nv, 0.f), bb = bxy.row(y)[x];
+                const float a = std::max(bxx[x] - nv, 0.f), c = std::max(byy[x] - nv, 0.f), bb = bxy[x];
                 const float tr = a + c, df = a - c, rt = std::sqrt(df * df + 4 * bb * bb);
                 const float l1 = 0.5f * (tr + rt), l2 = std::max(0.5f * (tr - rt), 0.f);
                 const float detail = clampf((l1 / nv - dLo) / (dHi - dLo), 0.f, 1.f);
@@ -445,10 +412,11 @@ Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& f
                 const float s1 = kFlat + (kDetail - kFlat) * detail;                // across the edge
                 const float s2k = s1 + (kAlong - s1) * coh * coh * detail;          // along the edge
                 const float p1 = 1.f / (s1 * s1), p2 = 1.f / (s2k * s2k);
-                g.kA.row(y)[x] = 0.5f * (p1 + p2) + 0.5f * (p1 - p2) * c2;
-                g.kC.row(y)[x] = 0.5f * (p1 + p2) - 0.5f * (p1 - p2) * c2;
-                g.kB.row(y)[x] = 0.5f * (p1 - p2) * s2;
+                g.kA.row(y)[x] = Plane16::pack(0.5f * (p1 + p2) + 0.5f * (p1 - p2) * c2);
+                g.kC.row(y)[x] = Plane16::pack(0.5f * (p1 + p2) - 0.5f * (p1 - p2) * c2);
+                g.kB.row(y)[x] = Plane16::pack(0.5f * (p1 - p2) * s2);
             }
+        }
     });
     return g;
 }
@@ -577,13 +545,14 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
     const float kscale = t->scale == 2 ? LRF_KNOB("KS2", 2.2f) : 1.f;
     for (int y = 0; y < th; ++y) {
         const int qy = clampi((y0 + y) >> 1, 0, gh - 1);
-        const float *A = gd.kA.row(qy), *B = gd.kB.row(qy), *C = gd.kC.row(qy);
+        const int16_t *A = gd.kA.row(qy), *B = gd.kB.row(qy), *C = gd.kC.row(qy);
+        const float unit = kscale * Plane16::kUnit;
         float *a = &m.kA[(size_t) y * tw], *bb = &m.kB[(size_t) y * tw], *cc = &m.kC[(size_t) y * tw];
         for (int x = 0; x < hw; ++x) {
             const int qx = clampi((x0 >> 1) + x, 0, gw - 1);
-            a[2 * x] = a[2 * x + 1] = A[qx] * kscale * 0.125f;  // the kernel is (1 − d²P/8)⁴ ≈ exp(−d²P/2)
-            bb[2 * x] = bb[2 * x + 1] = B[qx] * kscale * 0.25f;
-            cc[2 * x] = cc[2 * x + 1] = C[qx] * kscale * 0.125f;
+            a[2 * x] = a[2 * x + 1] = (float) A[qx] * unit * 0.125f;  // the kernel is (1 − d²P/8)⁴ ≈ exp(−d²P/2)
+            bb[2 * x] = bb[2 * x + 1] = (float) B[qx] * unit * 0.25f;
+            cc[2 * x] = cc[2 * x + 1] = (float) C[qx] * unit * 0.125f;
         }
     }
 

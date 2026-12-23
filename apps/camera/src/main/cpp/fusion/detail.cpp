@@ -1,7 +1,5 @@
-// Noise and sharpness on merged tiles, driven by the noise that the merge says is left at every pixel.
+// Sharpness of the picture once it is clean, driven by the noise that is left at every pixel (the noise itself: denoise.cpp).
 //
-// Noise: non-local means on luminance (repeated structure is averaged with itself, so texture stays) and a
-// wider joint filter on colour differences, where noise blotches are large and detail is scarce.
 // Sharpness: Richardson-Lucy deconvolution of the blur the capture adds (lens + pixel + merge kernel).
 // It restores contrast that was really there; the part of the correction that noise could explain is dropped
 // and overshoot is limited, so there are no halos.

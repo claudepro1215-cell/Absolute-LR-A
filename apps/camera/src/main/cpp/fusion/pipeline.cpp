@@ -173,7 +173,7 @@ void colourPass(Tile& t, const Finish& f, Scratch& sc) {
 using RowSink = std::function<void(const uint16_t* rgb, int y0, int rows)>;
 
 int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::vector<int>& faces, const RowSink& rows, Plane* gainMap,
-        const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st) {
+        const Progress& progress, const std::function<void(const Preview&)>& preview, Stats* st) {
     const int n = b.count();
     if (n < 1) return -1;
     if (b.w < 128 || b.h < 128) return -2;
@@ -215,8 +215,7 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
     for (const Flow& f : flows) mv = std::max(mv, std::hypot(f.medianX, f.medianY));
     st->motionPx = mv;
     if (!tell(0.12f)) return -100;
-    if (p.scale != 1) neural = nullptr;  // the network was trained on normal-size merges only
-    const Guide g = buildGuide(b, s, flows, ref, p.ghost, st, neural ? 0.60f : 0.90f);
+    Guide g = buildGuide(b, s, flows, ref, p.ghost, st);
     long long t2 = nowMs();
     st->msGuide = (int) (t2 - t1);
     if (!tell(0.24f)) return -100;
@@ -267,6 +266,10 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
     }
     if (!tell(0.28f)) return -100;
 
+    // ---- blots of colour, only where they can be seen: a dark or very amplified photo
+    if (p.denoise > 0.01f && st->noiseMerged * p.exposureGain * st->aeGain > 5.0f) f.wide = wideColour(g, rm, p.denoise);
+    for (Plane* done : {&g.rgb.r, &g.rgb.b, &g.weight}) std::vector<float>().swap(done->d);   // the tiles only ask the guide for its green
+
     // ---- tiles, in bands of output rows
     const int S = geo.S, T = clampi(p.tile & ~1, 64, 1024) * S, apron = 32;
     const int tx = (geo.ow + T - 1) / T, ty = (geo.oh + T - 1) / T;
@@ -275,7 +278,7 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
     std::vector<std::unique_ptr<Scratch>> sc;
     for (int i = 0; i < pool.size(); ++i) sc.push_back(std::make_unique<Scratch>());
     if (gainMap) *gainMap = Plane((geo.ow + kGainStep - 1) / kGainStep, (geo.oh + kGainStep - 1) / kGainStep);
-    st->peakBytes = b.bytes() + (size_t) (g.rgb.g.d.size() * 4 * 7) + (size_t) (n + 3) * g.clipped[0].d.size() + strip.size() * 2 + sc.size() * (size_t) 16 * (T + 2 * apron * S) * (T + 2 * apron * S) * 4;
+    st->peakBytes = b.bytes() + g.rgb.g.d.size() * (4 + 3 * 2) + (size_t) (n + 3) * g.clipped[0].d.size() + strip.size() * 2 + sc.size() * (size_t) 16 * (T + 2 * apron * S) * (T + 2 * apron * S) * 4;
 
     auto place = [&](int j, int row0, Tile* t) {
         const int X0 = (j % tx) * T, Y0 = (row0 + j / tx) * T, X1 = std::min(X0 + T, geo.ow), Y1 = std::min(Y0 + T, geo.oh);
@@ -316,8 +319,6 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
         }
     };
 
-    // ---- blots of colour, only where they can be seen: a dark or very amplified photo
-    if (p.denoise > 0.01f && st->noiseMerged * p.exposureGain * st->aeGain > 5.0f) f.wide = wideColour(g, rm, p.denoise);
     // ---- how the noise of this photo is, on a dozen places spread over it
     if (p.denoise > 0.01f && n > 1) {
         std::vector<Tile> some;
@@ -336,72 +337,18 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
         std::unique_lock<std::mutex> l(tellMutex, std::try_to_lock);
         if (l.owns_lock() && !tell(0.28f + 0.70f * d / total)) cancelled = true;
     };
-    std::vector<Tile> held;
-    std::vector<Plane> light;
-    std::vector<float> nin, nsig;
     for (int row = 0; row < ty; row += band) {
         const int nr = std::min(band, ty - row), jobs = nr * tx;
-        if (!neural) {
-            pool.run(jobs, [&](int j, int id) {
-                if (cancelled) return;
-                Scratch& q = *sc[(size_t) id];
-                place(j, row, &q.tile);
-                mergeTile(*q.merger, b, s, flows, g, ref, &q.tile);
-                detailPass(q.tile, f, q);
-                colourPass(q.tile, f, q);
-                store(j, row, q.tile, q);
-                tick();
-            });
-        } else {
-            held.resize((size_t) jobs); light.resize((size_t) jobs);
-            pool.run(jobs, [&](int j, int id) {
-                if (cancelled) return;
-                place(j, row, &held[(size_t) j]);
-                mergeTile(*sc[(size_t) id]->merger, b, s, flows, g, ref, &held[(size_t) j]);
-            });
-            const long long nt = nowMs();
-            for (int j = 0; j < jobs && !cancelled; ++j) {
-                Tile& t = held[(size_t) j];
-                const int w = t.w * S, h = t.h * S;
-                const size_t k = (size_t) w * h;
-                nin.resize(k * 3); nsig.resize(k);
-                const float gn = tone.gain;
-                pool.ranges(h, 32, [&](int y0, int y1) {
-                    for (size_t i = (size_t) y0 * w; i < (size_t) y1 * w; ++i) {
-                        nin[3 * i] = t.r.d[i] * gn; nin[3 * i + 1] = t.g.d[i] * gn; nin[3 * i + 2] = t.b.d[i] * gn; nsig[i] = t.sigma.d[i] * gn;
-                    }
-                });
-                Plane& y = light[(size_t) j];
-                if (neural->run(nin.data(), nsig.data(), w, h, s.wb[0], s.wb[3])) {
-                    const float ig = 1.f / gn;
-                    y.resize(w, h);
-                    pool.ranges(h, 32, [&](int y0, int y1) {
-                        for (size_t i = (size_t) y0 * w; i < (size_t) y1 * w; ++i) y.d[i] = (0.229f * nin[3 * i] + 0.692f * nin[3 * i + 1] + 0.079f * nin[3 * i + 2]) * ig;
-                    });
-                } else {
-                    y.resize(0, 0);  // the network failed on this tile: classic processing, never a broken picture
-                }
-            }
-            st->msNeural += (int) (nowMs() - nt);
-            st->neural = true;
-            pool.run(jobs, [&](int j, int id) {
-                if (cancelled) return;
-                Scratch& q = *sc[(size_t) id];
-                Tile& t = held[(size_t) j];
-                // The network decides the light (texture and noise); colour comes from the classic stage, which is more
-                // reliable where the signal is almost gone. That way it cannot paint a hue that the sensor did not see.
-                detailPass(t, f, q);
-                const Plane& y = light[(size_t) j];
-                if (!y.empty())
-                    for (size_t i = 0; i < (size_t) y.w * y.h; ++i) {
-                        const float dy = y.d[i] - (0.229f * t.r.d[i] + 0.692f * t.g.d[i] + 0.079f * t.b.d[i]);
-                        t.r.d[i] += dy; t.g.d[i] += dy; t.b.d[i] += dy;
-                    }
-                colourPass(held[(size_t) j], f, q);
-                store(j, row, held[(size_t) j], q);
-                tick();
-            });
-        }
+        pool.run(jobs, [&](int j, int id) {
+            if (cancelled) return;
+            Scratch& q = *sc[(size_t) id];
+            place(j, row, &q.tile);
+            mergeTile(*q.merger, b, s, flows, g, ref, &q.tile);
+            detailPass(q.tile, f, q);
+            colourPass(q.tile, f, q);
+            store(j, row, q.tile, q);
+            tick();
+        });
         if (cancelled) return -100;
         const int y0 = row * T;
         rows(strip.data(), y0, std::min(nr * T, geo.oh - y0));
@@ -420,32 +367,16 @@ void outputSize(const Burst& b, const Params& p, int* w, int* h) {
 }
 
 int develop(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, const FileMeta& file, const Sink& sink,
-            const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st, const PhonePicture* phone, BlendStats* blend) {
+            const Progress& progress, const std::function<void(const Preview&)>& preview, Stats* st) {
     Stats local;
     if (!st) st = &local;
     const long long t0 = nowMs();
     const Geometry g = geometryOf(b, p);
     JpegWriter jpg(g.ow, g.oh, 3, p.jpegQuality, p.chroma444);
     Plane gain;
-    // to be fused with the phone's photo the whole picture is needed at once
-    std::vector<uint16_t> whole;
-    if (phone) whole.resize((size_t) g.ow * g.oh * 3);
-    const int r = run(b, s, p, faces, [&](const uint16_t* rgb, int y0, int rows) {
-                          if (phone) std::memcpy(whole.data() + (size_t) y0 * g.ow * 3, rgb, sizeof(uint16_t) * (size_t) rows * g.ow * 3);
-                          else jpg.encodeRows(rgb, (size_t) g.ow * 3, y0, rows);
-                      },
-                      p.ultraHdr ? &gain : nullptr, progress, preview, neural, st);
+    const int r = run(b, s, p, faces, [&](const uint16_t* rgb, int y0, int rows) { jpg.encodeRows(rgb, (size_t) g.ow * 3, y0, rows); },
+                      p.ultraHdr ? &gain : nullptr, progress, preview, st);
     if (r != 0) { Pool::get().setLimit(0); return r; }
-    if (phone) {
-        b.frames.resize(1);   // the raw frames are not needed any more, and their memory is; the first one stays for the "before"
-        try {
-            const BlendStats q = blendWithPhone(whole.data(), g.ow, g.oh, *phone, {st->noiseMerged, p.exposureGain * st->aeGain});
-            if (blend) *blend = q;
-        } catch (const std::bad_alloc&) {}   // ours is complete: it goes out as it is
-        const int step = jpg.mcuHeight() * 16;
-        for (int y = 0; y < g.oh; y += step) jpg.encodeRows(whole.data() + (size_t) y * g.ow * 3, (size_t) g.ow * 3, y, std::min(step, g.oh - y));
-        std::vector<uint16_t>().swap(whole);
-    }
     // ---- Ultra HDR: only when the scene really had highlights above SDR white
     std::unique_ptr<JpegWriter> gj;
     GainMapMeta gm;
@@ -474,13 +405,13 @@ int develop(Burst& b, const SensorMeta& s, const Params& p, const std::vector<in
     return 0;
 }
 
-int developToRgb(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, std::vector<uint8_t>* rgb, Stats* st, NeuralDenoiser* neural) {
+int developToRgb(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, std::vector<uint8_t>* rgb, Stats* st) {
     const Geometry g = geometryOf(b, p);
     rgb->resize((size_t) g.ow * g.oh * 3);
     return run(b, s, p, faces, [&](const uint16_t* px, int y0, int rows) {
         uint8_t* o = rgb->data() + (size_t) y0 * g.ow * 3;
         for (size_t i = 0; i < (size_t) rows * g.ow * 3; ++i) o[i] = (uint8_t) ((px[i] + 128) / 257);
-    }, nullptr, nullptr, nullptr, neural, st);
+    }, nullptr, nullptr, nullptr, st);
 }
 
 }  // namespace lrf

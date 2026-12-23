@@ -184,9 +184,9 @@ Params neutral() {
 }
 
 struct Img { int w = 0, h = 0; std::vector<uint8_t> px; Stats st; int r = 0; };
-Img dev(Burst& b, const SensorMeta& s, const Params& p, NeuralDenoiser* nn = nullptr) {
+Img dev(Burst& b, const SensorMeta& s, const Params& p) {
     Img o;
-    o.r = developToRgb(b, s, p, {}, &o.px, &o.st, nn);
+    o.r = developToRgb(b, s, p, {}, &o.px, &o.st);
     o.w = o.st.outW; o.h = o.st.outH;
     return o;
 }
@@ -609,7 +609,7 @@ int main() {
         auto c = burstOf(h, mix, 8);
         Stats st;
         const int r = develop(*c, s0, v, {200, 100, 260, 170}, fm, [&](const uint8_t* d, size_t n) { file.assign(d, d + n); return true; },
-                              [&](float f) { mono = mono && f >= last; last = f; return true; }, [&](const Preview& q) { previews += q.w == H / 8 && q.h == W / 8; }, nullptr, &st);
+                              [&](float f) { mono = mono && f >= last; last = f; return true; }, [&](const Preview& q) { previews += q.w == H / 8 && q.h == W / 8; }, &st);
         const std::string txt(file.begin(), file.end());
         check(r == 0 && file.size() > 10000 && file[0] == 0xFF && file[1] == 0xD8, "JPEG", "%.0f KB en %.0f ms", file.size() / 1024.0, st.msTotal);
         check(st.hdrBoostStops > 0.3 && txt.find("hdrgm:GainMapMax") != std::string::npos && txt.find("MPF") != std::string::npos, "mapa de ganancia Ultra HDR", "%.2f pasos sobre el blanco", st.hdrBoostStops);
@@ -621,7 +621,7 @@ int main() {
     {   // ---- cancelling leaves nothing half written
         auto b = burstOf(sc, kHand, 4);
         int sunk = 0;
-        const int r = develop(*b, s0, {}, {}, {}, [&](const uint8_t*, size_t) { ++sunk; return true; }, [](float f) { return f < 0.4f; }, nullptr, nullptr, nullptr);
+        const int r = develop(*b, s0, {}, {}, {}, [&](const uint8_t*, size_t) { ++sunk; return true; }, [](float f) { return f < 0.4f; }, nullptr, nullptr);
         check(r == -100 && sunk == 0, "cancelar", "código %.0f, archivos %.0f", r, sunk);
         Pool::get().setLimit(0);
         check(Pool::get().limit() == Pool::get().size(), "límite de hilos restaurado", "%.0f", Pool::get().limit());
@@ -663,24 +663,6 @@ int main() {
         const Img sr = dev(*b, s0, p);
         const double a = psnr(up(eight), t2, 32), q = psnr(sr, t2, 32);
         check(sr.w == 2 * W && sr.h == 2 * H && q > a + 0.4, "doble resolución multicuadro", "agrandada %.2f dB, multicuadro %.2f dB", a, q);
-    }
-
-    {   // ---- a failing network never breaks the picture; a working one is used
-        struct Nn : NeuralDenoiser {
-            bool ok; int calls = 0;
-            explicit Nn(bool o) : ok(o) {}
-            bool run(float* rgb, const float* sigma, int w, int h, float, float) override {
-                ++calls;
-                for (int i = 0; i < w * h; ++i) if (!(sigma[i] >= 0) || !std::isfinite(rgb[3 * i])) return false;
-                return ok;
-            }
-        } bad(false), good(true);
-        auto b = burstOf(sc, kHand, 4);
-        const Img c = dev(*b, s0, neutral()), x = dev(*b, s0, neutral(), &bad), y = dev(*b, s0, neutral(), &good);
-        double mx, over;
-        diff(c, x, &mx, &over);
-        check(bad.calls > 0 && mx <= 8, "la red falla: proceso clásico", "diferencia máxima %.0f/255 en %.0f bloques", mx, bad.calls);
-        check(good.calls > 0 && y.r == 0, "la red se usa por bloques", "%.0f bloques", good.calls);
     }
 
     {   // ---- frames spoilt by a shake: they must not take the detail of the good ones, nor be thrown away on a wall
@@ -772,65 +754,6 @@ int main() {
             const double got = std::exp(l / ws);
             check(std::fabs(got / o.st.finalKey - 1) < 0.08, "clave medida en chico = foto", "%.3f en la escena reducida, %.3f en la foto", o.st.finalKey, got);
             check(std::fabs(got / key - 1) < 0.07, "la foto iguala el brillo del visor", "visor %.3f, foto %.3f", key, got);
-        }
-    }
-
-    {   // ---- two engines, one photo: the phone's picture is only evidence
-        struct Field { int w, h; std::vector<float> v; float& at(int x, int y) { return v[(size_t) y * w + x]; } };
-        uint32_t seed = 7;
-        auto rnd = [&] { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xffffff) / 16777216.f; };
-        auto gauss = [&] { return std::sqrt(-2 * std::log(rnd() + 1e-7f)) * std::cos(6.2831853f * rnd()); };
-        // shapes and texture in the whole picture, but for a wall without anything (x 40..200, y 40..200)
-        std::vector<std::array<float, 6>> waves;
-        for (int i = 0; i < 60; ++i) { const float f = 0.02f * std::pow(20.f, rnd()), a = 6.2831853f * rnd(); waves.push_back({f * std::cos(a), f * std::sin(a), 6.2831853f * rnd(), 0.028f, 640 * rnd(), 480 * rnd()}); }
-        auto scene = [&](float x, float y) {
-            float v = 0.42f + 0.1f * std::sin(x * 0.011f) * std::cos(y * 0.013f);
-            const float ex = std::max(std::max(40 - x, x - 200), 0.f), ey = std::max(std::max(40 - y, y - 200), 0.f), wall = std::min(1.f, std::max(ex, ey) / 12.f);
-            for (auto& q : waves) v += wall * q[3] * std::sin(q[0] * x + q[1] * y + q[2]) * std::exp(-((x - q[4]) * (x - q[4]) + (y - q[5]) * (y - q[5])) / 90000.f);
-            return v;
-        };
-        const int w = 640, h = 480;
-        auto phone = [&](float dx, float dy, float zoom, float gain, float noise, bool invented, bool visitor, int kind) {
-            std::vector<uint8_t> px((size_t) w * h * 4, 255);
-            for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
-                const float X = (x - w / 2) / zoom + w / 2 + dx, Y = (y - h / 2) / zoom + h / 2 + dy;
-                const float slow = 0.42f + 0.1f * std::sin(X * 0.011f) * std::cos(Y * 0.013f);
-                float v = kind ? 0.5f + 0.2f * std::sin(X * 0.09f) * std::sin(Y * 0.05f + 1) : slow + gain * (scene(X, Y) - slow);
-                if (invented && X > 40 && X < 200 && Y > 40 && Y < 200) v += 0.05f * std::sin(X * 1.1f) * std::sin(Y * 0.9f);
-                if (visitor && X > 420 && X < 520 && Y > 260 && Y < 380) v = 0.15f + 0.1f * (((int) X / 6 + (int) Y / 6) & 1);
-                v += noise * gauss();
-                for (int c = 0; c < 3; ++c) px[((size_t) y * w + x) * 4 + c] = (uint8_t) clampf(v * 255 + 0.5f, 0, 255);
-            }
-            return px;
-        };
-        auto mine = [&](float noise) { std::vector<uint16_t> o((size_t) w * h * 3); for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) { const float v = scene((float) x, (float) y); for (int c = 0; c < 3; ++c) o[((size_t) y * w + x) * 3 + c] = (uint16_t) clampf((v + noise * gauss()) * 65535, 0, 65535); } return o; };
-        auto error = [&](const std::vector<uint16_t>& o, int x0, int y0, int x1, int y1) { double e = 0; for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) { const double d = o[((size_t) y * w + x) * 3 + 1] / 65535.0 - scene((float) x, (float) y); e += d * d; } return -10 * std::log10(e / ((x1 - x0) * (y1 - y0)) + 1e-12); };
-        const BlendNoise dark{60.f, 1.f}, bright{4.f, 1.f};
-        {
-            auto a = mine(0.03f), b = a; const auto p = phone(9.3f, -6.6f, 1.01f, 1.4f, 0.02f, false, false, 0);
-            const BlendStats q = blendWithPhone(b.data(), w, h, {p.data(), w, h, (size_t) w * 4}, dark);
-            const double e0 = error(a, 220, 40, 600, 440), e1 = error(b, 220, 40, 600, 440);
-            check(q.used && e1 > e0 + 1.0, "fusión con poca luz: menos ruido", "solo %.2f dB, con el teléfono %.2f dB, parecido %.2f", e0, e1, q.match);
-            check(std::fabs(q.shiftPx - 11.4f) < 1.5f, "fusión: encuentra el corrimiento", "%.1f de 11.4 px", q.shiftPx);
-        }
-        {
-            auto a = mine(0.0015f), b = a; const auto p = phone(5, 3, 1, 1.6f, 0.02f, true, true, 0);
-            const BlendStats q = blendWithPhone(b.data(), w, h, {p.data(), w, h, (size_t) w * 4}, bright);
-            const double e0 = error(a, 20, 20, 620, 460), e1 = error(b, 20, 20, 620, 460);
-            check(e1 > e0 - 0.3, "fusión con buena luz: no empeora", "solo %.2f dB, con el teléfono %.2f dB (usado %.0f)", e0, e1, q.used);
-        }
-        {
-            auto a = mine(0.02f), b = a; const auto p = phone(4, -3, 1, 1.4f, 0.004f, true, true, 0);
-            blendWithPhone(b.data(), w, h, {p.data(), w, h, (size_t) w * 4}, dark);
-            double fake = 0, n = 0; for (int y = 60; y < 180; ++y) for (int x = 60; x < 180; ++x) { const double r = std::sin((x + 4) * 1.1) * std::sin((y - 3) * 0.9); fake += r * b[((size_t) y * w + x) * 3 + 1] / 65535.0; n += r * r; }
-            check(std::fabs(fake / n) < 0.05 * 0.35, "fusión: la textura inventada no entra", "queda %.0f %% de la que había", 100 * std::fabs(fake / n) / 0.05);
-            const double e0 = error(a, 430, 275, 505, 370), e1 = error(b, 430, 275, 505, 370);
-            check(e1 > e0 - 0.4, "fusión: lo que se movió no deja fantasma", "solo %.2f dB, con el teléfono %.2f dB", e0, e1);
-        }
-        {
-            auto a = mine(0.02f), b = a; const auto p = phone(0, 0, 1, 1, 0.01f, false, false, 1);
-            const BlendStats q = blendWithPhone(b.data(), w, h, {p.data(), w, h, (size_t) w * 4}, dark);
-            check(!q.used && a == b, "fusión: otra escena se descarta", "parecido %.2f", q.match);
         }
     }
 

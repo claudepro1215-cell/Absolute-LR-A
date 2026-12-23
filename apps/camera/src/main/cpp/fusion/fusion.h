@@ -54,6 +54,18 @@ struct Plane8 {
     const uint8_t* row(int y) const { return d.data() + (size_t) y * w; }
 };
 
+/** Small signed numbers (|v| < 8) in two bytes. */
+struct Plane16 {
+    int w = 0, h = 0;
+    std::vector<int16_t> d;
+    static constexpr float kUnit = 1.f / 4096.f;
+    static int16_t pack(float v) { return (int16_t) (std::min(std::max(v, -7.99f), 7.99f) * 4096.f + (v < 0 ? -0.5f : 0.5f)); }
+    Plane16() = default;
+    Plane16(int w_, int h_) : w(w_), h(h_), d((size_t) w_ * h_) {}
+    int16_t* row(int y) { return d.data() + (size_t) y * w; }
+    const int16_t* row(int y) const { return d.data() + (size_t) y * w; }
+};
+
 struct Rgb { Plane r, g, b; };
 
 struct FrameMeta {
@@ -119,10 +131,9 @@ struct Stats {
     float black = 0;            // correction of the declared black level, raw units (the largest of the four)
     float aeGain = 1, sceneKey = 0, finalKey = 0, clippedPct = 0, highlightStops = 0;
     float skyPct = 0, foliagePct = 0, skinPct = 0, detailPct = 0, motionPx = 0;
-    bool neural = false;        // the learned denoiser processed the picture
     float hdrBoostStops = 0;
     float faceStops = 0;        // light added to the faces
-    int msAlign = 0, msGuide = 0, msAnalyse = 0, msTiles = 0, msNeural = 0, msTotal = 0;
+    int msAlign = 0, msGuide = 0, msAnalyse = 0, msTiles = 0, msTotal = 0;
     int outW = 0, outH = 0;
     size_t peakBytes = 0;       // engine working set estimate, raw frames included
 };
@@ -132,14 +143,6 @@ using Progress = std::function<bool(float)>;
 
 /** Receives the compressed file. Return false on error. */
 using Sink = std::function<bool(const uint8_t*, size_t)>;
-
-/** Optional learned denoiser for the merged picture (see neural/). Replaces the classic detail stage on 1× output. */
-struct NeuralDenoiser {
-    virtual ~NeuralDenoiser() = default;
-    /** rgb: interleaved linear RGB tile, sigma: per-pixel noise σ of the green channel, wbR/wbB: white-balance gains
-     *  (they tell how much noisier red and blue are). In place. */
-    virtual bool run(float* rgb, const float* sigma, int w, int h, float wbR, float wbB) = 0;
-};
 
 // ------------------------------------------------------------------ burst
 
@@ -240,11 +243,11 @@ struct Guide {
     Plane weight;               // effective number of merged frames per quad
     Plane8 clipped[3];          // red, green, blue: 255 = every frame was saturated here; in between, near that limit
     std::vector<Plane8> mask;   // per frame: 255 = consistent with the reference, 0 = moved
-    Plane kA, kB, kC;           // merge-kernel precision matrix per quad (raw-pixel units)
+    Plane16 kA, kB, kC;         // merge-kernel precision matrix per quad (raw-pixel units)
     Plane texture;              // see Quality
     float maxLevel = 1.f;       // highest representable level (short exposures raise it)
 };
-/** flat: σ (raw px) of the merge kernel where there is no texture. The learned denoiser prefers a tighter one. */
+/** flat: σ (raw px) of the merge kernel where there is no texture. */
 Guide buildGuide(const Burst& b, const SensorMeta& s, const std::vector<Flow>& flows, int ref, float ghost, Stats* st, float flat = 0.90f);
 
 /** Merged tile in linear white-balanced camera RGB plus the noise σ of its green channel. */
@@ -336,25 +339,6 @@ WideColour wideColour(const Guide& g, const FrameMeta& ref, float strength);
 void denoiseTile(Tile& t, float strength, const NoiseShape* noise, const WideColour* wide = nullptr);
 void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);
 
-// ------------------------------------------------------------------ the phone's own photo
-
-/** A photo of the same scene developed by the phone: RGBA, 8 bits, Display P3, upright like ours. Any size. */
-struct PhonePicture { const uint8_t* px = nullptr; int w = 0, h = 0; size_t stride = 0; };
-/** Noise that our photo can have, by what is known of the sensor: a scene without smooth places cannot tell it by itself. */
-struct BlendNoise {
-    float sigma = 1.f;          // of the merged picture at mid-grey (0.18), linear, 1/1000 of full scale (Stats::noiseMerged)
-    float gain = 1.f;           // from that linear scale to the finished picture
-};
-struct BlendStats {
-    bool used = false;          // false: it did not match and our photo was left as it was
-    float match = 0;            // likeness of the two once aligned, 0..1
-    float share = 0;            // how much of the detail finally came from the phone's photo, 0..1
-    float shiftPx = 0;          // how far apart they were
-    float gain[3] = {1, 1, 1};  // contrast of theirs against ours, from the finest detail to the coarsest
-};
-/** Improves [rgb] (interleaved, 16 bits, display-encoded P3) with what the phone's photo confirms. See blend.cpp. */
-BlendStats blendWithPhone(uint16_t* rgb, int w, int h, const PhonePicture& phone, const BlendNoise& noise);
-
 /** Likeness (0..1) of the detail beyond one frame's resolution between two halves of the burst: evidence that ×2 is worth it. */
 float superEvidence(const Burst& b, const SensorMeta& s);
 
@@ -366,7 +350,7 @@ void outputSize(const Burst& b, const Params& p, int* w, int* h);
 struct Preview { int w = 0, h = 0; std::vector<uint8_t> rgba; };
 
 /**
- * Develops the burst into a JPEG (Display P3, optional Ultra HDR gain map).
+ * Develops the burst into a JPEG (sRGB or Display P3, optional Ultra HDR gain map).
  * faces: x0,y0,x1,y1 per face in raw pixels of the (cropped) frame.
  * preview (optional) receives a small rendering as soon as the scene is analysed.
  * The burst is only read, so a failed attempt can be repeated. Returns 0, or a negative error (−100 = cancelled).
@@ -376,10 +360,9 @@ struct FileMeta {
     std::string xmp;            // extra attributes for the primary image (processing history)
 };
 int develop(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, const FileMeta& file, const Sink& sink,
-            const Progress& progress, const std::function<void(const Preview&)>& preview, NeuralDenoiser* neural, Stats* st, const PhonePicture* phone = nullptr, BlendStats* blend = nullptr);
+            const Progress& progress, const std::function<void(const Preview&)>& preview, Stats* st);
 
 /** Same pipeline into interleaved 8-bit RGB (tests, comparisons). */
-int developToRgb(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, std::vector<uint8_t>* rgb, Stats* st,
-                 NeuralDenoiser* neural = nullptr);
+int developToRgb(Burst& b, const SensorMeta& s, const Params& p, const std::vector<int>& faces, std::vector<uint8_t>* rgb, Stats* st);
 
 }  // namespace lrf
