@@ -4,7 +4,7 @@ name: gaming
 on:
   push:
     branches: ["gaming-*", main]
-    paths: ["apps/gaming/**", "tools/testgame/**", "tools/emulator/gaming.py", ".github/workflows/gaming.yml"]
+    paths: ["apps/gaming/**", "tools/testgame/**", "tools/emulator/gaming.py", "tools/emulator/probe.py", ".github/workflows/gaming.yml"]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: "!contains(github.event.head_commit.message, '[solo sonda]')"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -114,6 +115,35 @@ jobs:
           } > run.md
           git init -q -b ci-gaming && git add run.md && git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "gaming ${{ github.run_number }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-gaming
+
+  # What Android lets ADB do, asked to Android itself. Only when the commit asks for it.
+  probe:
+    if: contains(github.event.head_commit.message, 'sonda]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-read-only: true
+      - name: Ask
+        shell: bash
+        env:
+          LR_TESTGAME: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gradle --no-daemon --console=plain -q :tools:testgame:assembleDebug
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL "$ANDROID_HOME"/ndk || true
+          LR_EMU_GPU=swangle_indirect LR_EMU_MEM=3584 timeout 700 tools/emulator/boot.sh 35
+          python3 tools/emulator/probe.py tools/testgame/build/outputs/apk/debug/testgame-debug.apk sonda || true
+          zip -qr sonda.zip sonda
+          gh release delete gaming-probe --cleanup-tag -y 2>/dev/null || true
+          gh release create gaming-probe sonda.zip --prerelease --target "$GITHUB_SHA" --title "Sonda de Android (#${GITHUB_RUN_NUMBER})" --notes "Lo que Android 15 le permite a ADB, preguntado en un emulador."
 
   # The real app on a real Android, with a fake game whose rhythm is known. Only when the commit asks for it: it is slow.
   emulator:
