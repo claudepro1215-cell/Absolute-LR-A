@@ -7,10 +7,11 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** What the user asked for. Each kind has its own capture strategy and its own development. */
-enum class ShotKind(val label: String) {
-    AUTO("Auto"), NIGHT("Noche"), HDR("HDR"), DETAIL("Detalle"), SUPER("50 MP multicuadro"), PRO("Pro"), LIVE("Live")
-}
+/** What the user asked for. There is one automatic photo: how it is taken is decided by the scene, not by a mode. */
+enum class ShotKind(val label: String) { AUTO("Foto"), LIVE("Live"), PRO("Pro") }
+
+/** What the automatic mode saw. It explains the photo in its history and in the diagnostics; it is not something to choose. */
+enum class Situation(val label: String) { DAY("Luz de día"), INDOOR("Interior"), DUSK("Penumbra"), NIGHT("Noche"), STILL("Noche con el teléfono apoyado"), MANUAL("Exposición manual") }
 
 /** What the camera and the phone's sensors say at the moment of the shot. */
 data class SceneReading(
@@ -25,9 +26,13 @@ data class SceneReading(
     val faces: Int = 0,
     /** Period of the flicker of artificial light: 10 ms where the mains is 50 Hz, 8.3 ms where it is 60 Hz. 0 = ignore it. */
     val flickerNs: Long = 0,
+    /** Speed of what moves in front of the camera apart from the hand, in RAW pixels per second (see SubjectMotion). Null: not measured. */
+    val motion: Float? = null,
 ) {
     /** ISO·seconds that auto-exposure wanted: grows as the scene gets darker. */
     val need: Double get() = iso * (exposureNs / 1e9) * boost
+    /** Something moves enough to leave a trail in a frame of a tenth of a second. */
+    val moving: Boolean get() = (motion ?: 0f) > 25f
 }
 
 data class SensorLimits(
@@ -61,6 +66,7 @@ data class ShotPlan(
     val scale: Int = 1,
     /** Short explanation shown in the history: why these frames. */
     val strategy: String,
+    val situation: Situation = Situation.DAY,
 ) {
     val frames: Int get() = fromRing + fresh.size
     val captureNs: Long get() = fresh.sumOf { it.exposureNs }
@@ -70,54 +76,54 @@ data class ShotPlan(
  * Decides which frames make up a photo. Pure arithmetic, no Android: every rule here is covered by ShotPlannerTest.
  *
  * Principles:
- *  - in good light the photo is the moment of the touch: frames come from the ring;
+ *  - in good light the photo is the moment of the touch: frames come from the ring, and only as many as they are worth (measured: from
+ *    the fifth on, a daylight photo gains 0.2 dB while memory and time go on growing);
  *  - highlights are protected with shorter frames only when something is really burnt;
  *  - with little light there is always one shorter frame: comparing it with the others tells the real black of the sensor,
  *    and an error of one unit there turns the shadows of a night photo purple or green;
- *  - in the dark the exposure is as long as the hand allows, never longer: blur cannot be fixed later;
- *  - people do not stay still: with faces in the picture, or a selfie, each exposure is shorter and there are more of them.
+ *  - in the dark each exposure is as long as the hand and what moves allow, never longer: blur cannot be fixed later. The darker, the
+ *    more time in total; with the phone leaning on something, much more;
+ *  - what moves decides before noise does: a sharp frame with some grain is better than a clean trail.
  */
 object ShotPlanner {
-    /** Movement tolerated inside one exposure, in RAW pixels. */
+    /** Movement of the hand tolerated inside one exposure, in RAW pixels, and movement of what is in front of the camera. */
     private const val BLUR_PX = 1.3f
+    private const val TRAIL_PX = 4f
     /** Share of the shake that an optical stabiliser leaves. Conservative: published figures are better. */
     private const val OIS_LEFT = 0.35f
-    /** Longest exposure of a frame with people in it, seconds: in night mode and in the automatic one. */
-    private const val PEOPLE_NIGHT = 1.0 / 8
-    private const val PEOPLE_AUTO = 1.0 / 20
+    /** Longest exposure of a frame with people in it, seconds: when it was measured that they stay still, and when nobody knows. */
+    private const val PEOPLE_STILL = 1.0 / 8
+    private const val PEOPLE = 1.0 / 20
 
-    fun plan(
-        kind: ShotKind, scene: SceneReading, lim: SensorLimits, ringReady: Int, maxFrames: Int, brackets: Boolean = true,
-        nightSeconds: Int = 4, zoom: Float = 1f,
-        /** Maximum quality: as many frames as fit, and the time they need. */
-        best: Boolean = false,
-    ): ShotPlan {
+    /**
+     * [dense]: the photo may end with more pixels than a frame, so there must be enough frames to prove them.
+     */
+    fun plan(kind: ShotKind, scene: SceneReading, lim: SensorLimits, ringReady: Int, maxFrames: Int, zoom: Float = 1f, dense: Boolean = false): ShotPlan {
         val cap = max(1, maxFrames)
         val need = max(scene.need, 1e-6)
+        if (kind == ShotKind.PRO) return pro(scene, lim, ringReady, cap)
         // zoomed pictures are enlarged from fewer pixels: use the movement between frames instead of interpolation
-        val scale = if (kind == ShotKind.SUPER || (zoom >= 1.7f && kind != ShotKind.PRO)) 2 else 1
-        return when (kind) {
-            ShotKind.NIGHT -> dark(kind, scene, lim, need, min(cap, 16), nightSeconds.toDouble(), 0.5, brackets, scale, true)
-            ShotKind.PRO -> pro(scene, lim, ringReady, cap)
-            else -> {
-                if (best && kind == ShotKind.AUTO && need > DARK) return dark(kind, scene, lim, need, min(cap, 16), nightSeconds.toDouble(), 0.5, brackets, scale, true)
-                if (kind == ShotKind.AUTO && need > DARK) return dark(kind, scene, lim, need, min(cap, 13), 1.3, 1.0 / 12, brackets, scale)
-                val total = when {
-                    kind == ShotKind.LIVE -> if (best) 9 else 6
-                    best -> 16
-                    kind == ShotKind.DETAIL -> 13
-                    kind == ShotKind.SUPER -> 14
-                    kind == ShotKind.HDR -> 7
-                    else -> if (need > DIM) 11 else 7
-                }.coerceAtMost(cap)
-                val short = if (brackets) shorts(kind, scene, lim, total) else emptyList()
-                val same = (total - short.size).coerceAtLeast(1)
-                val ring = min(ringReady, same)
-                val base = Exposure(scene.iso, scene.exposureNs, 1f)
-                val fresh = List(same - ring) { base } + short
-                ShotPlan(kind, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, scale, describe(kind, ring, fresh, scale, kind == ShotKind.HDR || scene.clipped > BURNT))
-            }
-        }
+        val scale = if (zoom >= 1.7f) 2 else 1
+        val quiet = !scene.moving && scene.faces == 0 && !lim.front
+        if (kind == ShotKind.AUTO && (need > DARK || (need > DUSK && quiet))) return dark(scene, lim, need, min(cap, 16), scale)
+        val rescue = if (kind == ShotKind.AUTO) quick(scene, lim, need, cap, scale) else null
+        if (rescue != null) return rescue
+        val burnt = scene.clipped > BURNT
+        val total = when {
+            kind == ShotKind.LIVE -> if (need > DIM) 8 else 5
+            need > DIM -> 11
+            // against the light the shadows are lifted, and they carry their noise with them
+            scene.clipped > 0.03f || need > BRIGHT || lim.front -> 7
+            else -> 5
+        }.let { if (scale == 2 || dense) max(it, 11) else it }
+        val short = shorts(kind, scene, lim, cap)
+        val same = min(total, cap - short.size).coerceAtLeast(1)
+        val ring = min(ringReady, same)
+        val fresh = List(same - ring) { Exposure(scene.iso, scene.exposureNs, 1f) } + short
+        return ShotPlan(
+            kind, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, scale, describe(kind, ring, fresh, scale, burnt),
+            if (need > DARK) Situation.NIGHT else if (need > DUSK) Situation.DUSK else if (need > BRIGHT) Situation.INDOOR else Situation.DAY,
+        )
     }
 
     /** Share of the picture beyond the limit of the sensor that is worth a shorter frame. */
@@ -125,9 +131,43 @@ object ShotPlanner {
     /** Exposure of the frame that measures the black of the sensor: short enough to tell, long enough to add to the photo. */
     private const val BLACK_EV = -2f
 
-    /** ISO·s above which a normal photo behaves like a night photo / uses more frames. */
-    const val DARK = 42.0
+    /** Limits of ISO·s: from [BRIGHT] on it is an interior, from [DIM] on noise shows, [DUSK] is a room with little light, [DARK] is night. */
+    const val BRIGHT = 1.0
     const val DIM = 6.0
+    const val DUSK = 14.0
+    const val DARK = 42.0
+
+    /** Light of the scene as photographers measure it: EV at ISO 100. */
+    fun ev100(need: Double, aperture: Float): Float = (kotlin.math.ln(100.0 * aperture * aperture / max(need, 1e-9)) / kotlin.math.ln(2.0)).toFloat()
+
+    /** Seconds of light that a dark scene deserves: 0.7 in a dim room, 1.2 at nightfall, 3.6 in the dark. */
+    private fun seconds(need: Double) = (1.2 * (need / DARK).pow(0.5)).coerceIn(0.6, 3.6)
+
+    /** Longest exposure in which what moves leaves less than [TRAIL_PX] behind. */
+    private fun trailLimitNs(scene: SceneReading): Long = if (!scene.moving) Long.MAX_VALUE else (TRAIL_PX / scene.motion!! * 1e9).toLong()
+
+    /**
+     * There is light enough, but auto-exposure chose a time in which the subject (or a very shaky hand) leaves a trail: the same light in
+     * less time, with more gain. These frames cannot come from the ring. Null if what the camera is doing is already fine.
+     */
+    private fun quick(scene: SceneReading, lim: SensorLimits, need: Double, cap: Int, scale: Int): ShotPlan? {
+        val limit = min(trailLimitNs(scene), handLimitNs(scene, lim))
+        if (scene.exposureNs <= limit * 5 / 4) return null
+        // below one wave of the lamps the rows of the sensor see different light: not worth it unless there is daylight
+        val floor = if (scene.flickerNs > 0 && need > 0.4) scene.flickerNs else 1_000_000L
+        val top = min(lim.isoMax, 6400)
+        val t = max(max(limit, floor), (need / scene.boost / top * 1e9).toLong()).coerceIn(lim.exposureMinNs, scene.exposureNs)
+        if (t > scene.exposureNs * 3 / 4) return null
+        val iso = (need / scene.boost / (t / 1e9)).roundToInt().coerceIn(lim.isoMin, top)
+        val short = if (scene.clipped > BURNT && cap > 2) listOf(shorter(iso, t, -2f, lim)).filter { it.ev < 0.6f } else emptyList()
+        val n = min(if (scale == 2) 9 else 6, cap - short.size).coerceAtLeast(1)
+        val nominal = iso * (t / 1e9)
+        return ShotPlan(
+            ShotKind.AUTO, 0, List(n) { Exposure(iso, t, 1f) } + short, nominal, (need / nominal).toFloat().coerceIn(0.25f, 32f), scale,
+            "$n cuadros de ${label(t)} a ISO $iso: " + (if (scene.moving) "algo se mueve" else "la mano se mueve") + (if (short.isEmpty()) "" else ", uno corto para las luces") + if (scale == 2) ", superresolución multicuadro" else "",
+            if (need > DUSK) Situation.DUSK else if (need > BRIGHT) Situation.INDOOR else Situation.DAY,
+        )
+    }
 
     /** A whole number of waves of the lamps: any other time leaves dark bands, because each row of the sensor sees another part of the wave. */
     fun steady(ns: Long, period: Long): Long = if (period <= 0 || ns < period) ns else ns / period * period
@@ -142,17 +182,18 @@ object ShotPlanner {
         return (BLUR_PX / speed * 1e9).toLong()
     }
 
-    private fun shorts(kind: ShotKind, scene: SceneReading, lim: SensorLimits, total: Int): List<Exposure> {
+    /** Shorter frames that go with the normal ones; they never leave the photo without a normal one. */
+    private fun shorts(kind: ShotKind, scene: SceneReading, lim: SensorLimits, cap: Int): List<Exposure> {
+        if (cap < 3) return emptyList()
         val evs = when {
-            kind == ShotKind.HDR -> if (scene.clipped > 0.02f) listOf(-2f, -2f, -4f) else listOf(-2f, -3f)
             // one is enough to save the lights, and the movement only misses one frame (short ones never go into the video)
             kind == ShotKind.LIVE && scene.clipped > BURNT -> listOf(-3f)
             scene.clipped > 0.03f -> listOf(-2f, -3.5f)
             scene.clipped > BURNT -> listOf(-2f)
-            scene.need > DIM -> return if (total > 2) listOfNotNull(forBlack(scene.iso, scene.exposureNs, scene.flickerNs, lim)) else emptyList()
+            scene.need > DIM -> return listOfNotNull(forBlack(scene.iso, scene.exposureNs, scene.flickerNs, lim))
             else -> emptyList()
         }
-        return evs.take((total - 2).coerceAtLeast(0)).map { shorter(scene.iso, scene.exposureNs, it, lim) }.filter { it.ev < 0.6f }
+        return evs.take(cap - 2).map { shorter(scene.iso, scene.exposureNs, it, lim) }.filter { it.ev < 0.6f }
     }
 
     /**
@@ -184,33 +225,44 @@ object ShotPlanner {
         return Exposure(i, t, (i * (t / 1e9) / (iso * (exposureNs / 1e9))).toFloat())
     }
 
-    private fun dark(
-        kind: ShotKind, scene: SceneReading, lim: SensorLimits, need: Double, maxFrames: Int, seconds: Double, longest: Double, brackets: Boolean, scale: Int, slow: Boolean = false,
-    ): ShotPlan {
-        val tripod = scene.shake < 0.0018f && slow
-        val hand = handLimitNs(scene, lim)
+    private fun dark(scene: SceneReading, lim: SensorLimits, need: Double, maxFrames: Int, scale: Int): ShotPlan {
         val people = scene.faces > 0 || lim.front
-        val still = if (!people) longest else min(longest, if (slow) PEOPLE_NIGHT else PEOPLE_AUTO)
-        val top = if (tripod && !people) 1_000_000_000L else (still * 1e9).toLong()
-        val t = hand.coerceAtMost(top).coerceIn(min(33_000_000L, lim.exposureMaxNs), lim.exposureMaxNs)
+        val tripod = scene.shake < 0.0018f && !people && !scene.moving
+        val still = scene.motion != null && !scene.moving
+        val longest = when { tripod -> 1.0; !people -> 0.5; still -> PEOPLE_STILL; else -> PEOPLE }
+        val hand = if (tripod) Long.MAX_VALUE else handLimitNs(scene, lim)
+        val trail = trailLimitNs(scene)
+        val shortest = min(if (scene.moving) 16_000_000L else 33_000_000L, lim.exposureMaxNs)
+        val t = min(min(hand, trail), (longest * 1e9).toLong()).coerceIn(shortest, lim.exposureMaxNs)
         // a base-ISO exposure is as clean as it gets: no need to go longer than that
         val enough = (need / lim.isoMin * 1e9).roundToLong()
         val exp = steady(min(t, max(enough, lim.exposureMinNs)), scene.flickerNs)
         val iso = (need / (exp / 1e9)).roundToInt().coerceIn(lim.isoMin, lim.isoMax)
         val each = max(exp, lim.frameNs) / 1e9
-        val n = ceil(seconds / each).toInt().coerceIn(min(4, maxFrames), maxFrames)
+        // on a tripod nobody is in a hurry; where something moves, less time leaves less of it to reject
+        val time = seconds(need) * (if (tripod) 2.4 else if (scene.moving) 0.6 else 1.0)
+        val n = ceil(time / each).toInt().coerceIn(min(4, maxFrames), maxFrames)
         val lights = scene.clipped > 0.0004f
         val short = when {
-            !brackets || maxFrames <= 4 -> emptyList()
+            maxFrames <= 4 -> emptyList()
             lights -> List(2) { shorter(iso, exp, -3f, lim) }.filter { it.ev < 0.6f }
             else -> listOfNotNull(forBlack(iso, exp, scene.flickerNs, lim))
         }
         val same = min(n, maxFrames - short.size)
         val fresh = List(same) { Exposure(iso, exp, 1f) } + short
         val nominal = iso * (exp / 1e9)
-        val note = "$same cuadros de ${label(exp)} a ISO $iso" + (if (tripod && !people) ", teléfono apoyado" else if (people && exp >= top * 9 / 10) ", cortos porque hay personas" else ", según el pulso") +
+        val why = when {
+            tripod -> ", teléfono apoyado"
+            scene.moving && trail <= hand -> ", cortos porque algo se mueve"
+            people && exp >= longest * 1e9 * 0.8 -> ", cortos porque hay personas"
+            else -> ", según el pulso"
+        }
+        val note = "$same cuadros de ${label(exp)} a ISO $iso$why" +
             (if (short.isEmpty()) "" else if (lights) ", ${short.size} cortos para las luces" else ", uno corto para medir el negro del sensor")
-        return ShotPlan(kind, 0, fresh, nominal, (need / nominal).toFloat().coerceIn(0.25f, 32f), scale, note + if (scale == 2) ", superresolución multicuadro" else "")
+        return ShotPlan(
+            ShotKind.AUTO, 0, fresh, nominal, (need / nominal).toFloat().coerceIn(0.25f, 32f), scale, note + if (scale == 2) ", superresolución multicuadro" else "",
+            if (tripod) Situation.STILL else if (need > DARK) Situation.NIGHT else Situation.DUSK,
+        )
     }
 
     /** Manual exposure is respected to the letter; more than one frame only when it costs no time. */
@@ -218,7 +270,7 @@ object ShotPlanner {
         val n = if (scene.exposureNs <= 40_000_000L) min(5, cap) else if (scene.exposureNs <= 130_000_000L) min(3, cap) else 1
         val ring = min(ringReady, n)
         val fresh = List(n - ring) { Exposure(scene.iso, scene.exposureNs, 1f) }
-        return ShotPlan(ShotKind.PRO, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, 1, if (n > 1) "$n cuadros con la misma exposición" else "Una sola toma")
+        return ShotPlan(ShotKind.PRO, ring, fresh, scene.iso * scene.exposureNs / 1e9, scene.boost, 1, if (n > 1) "$n cuadros con la misma exposición" else "Una sola toma", Situation.MANUAL)
     }
 
     private fun describe(kind: ShotKind, ring: Int, fresh: List<Exposure>, scale: Int, lights: Boolean): String {

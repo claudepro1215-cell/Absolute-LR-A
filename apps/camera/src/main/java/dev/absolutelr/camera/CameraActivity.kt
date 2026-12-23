@@ -1,17 +1,14 @@
 package dev.absolutelr.camera
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
-import android.provider.MediaStore
 import android.view.KeyEvent
 import android.view.Surface
 import android.view.WindowManager
@@ -24,13 +21,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import dev.absolutelr.camera.diag.Perf
-import dev.absolutelr.camera.phone.BarLog
-import dev.absolutelr.camera.phone.BarService
-import dev.absolutelr.camera.phone.PhonePhoto
 import dev.absolutelr.camera.process.DevelopQueue
 import dev.absolutelr.camera.process.FusionNative
 import dev.absolutelr.camera.store.CameraSettingsStore
-import dev.absolutelr.camera.store.PhotoEngine
 import dev.absolutelr.camera.ui.CameraApp
 import dev.absolutelr.camera.ui.HoleTheme
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +32,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -74,7 +66,6 @@ class CameraActivity : ComponentActivity(), SensorEventListener {
         // loading the native library takes some ms: it starts together with the camera, not before
         lifecycleScope.launch(Dispatchers.Default) { runCatching { FusionNative.cores() } }
         controller = CameraController(this, this, CameraSettingsStore(applicationContext))
-        attend(intent)
         // the camera starts opening before the first frame of the interface is drawn
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) controller.show()
         setContent { HoleTheme { CameraApp(this) } }
@@ -87,35 +78,8 @@ class CameraActivity : ComponentActivity(), SensorEventListener {
         }
     }
 
-    /** What the bar over the phone's camera asks for: a photo next to one just taken there, or this app with an engine chosen. */
-    private fun attend(i: Intent?) {
-        val e = PhotoEngine.of(i?.getStringExtra(OPEN_ENGINE)) ?: return
-        val photo = i?.getStringExtra(ALONGSIDE)
-        i?.removeExtra(OPEN_ENGINE); i?.removeExtra(ALONGSIDE)   // once: turning back to the app must not repeat it
-        if (photo == null) {
-            if (e != controller.settings.current.engine) { controller.settings.update { it.copy(engine = e) }; if (started) controller.settingsNeedReopen() }
-            return
-        }
-        val uri = Uri.parse(photo)
-        if (uri.scheme != "content" || uri.authority != MediaStore.AUTHORITY || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
-        controller.useEngine(e)
-        lifecycleScope.launch {
-            controller.say("${e.label}: quieto un segundo…")
-            val t0 = SystemClock.elapsedRealtime()
-            val p = withContext(Dispatchers.IO) { PhonePhoto.read(this@CameraActivity, uri) }
-            val why = if (p == null) "no se pudo leer la foto" else withTimeoutOrNull(30_000) { controller.alongside(p, e) ?: "" } ?: "la cámara tardó demasiado"
-            BarLog.add("${e.label}: ${why?.ifEmpty { "ráfaga tomada" }} en ${SystemClock.elapsedRealtime() - t0} ms · original ${p?.focalMm ?: "?"} mm, zoom ${p?.digitalZoom ?: "?"}, 35 mm ${p?.focal35 ?: "?"}, Live ${if (p?.live == true) "sí" else "no"} · flujos ${controller.engine.state.value.plan?.name}")
-            BarService.say(if (!why.isNullOrEmpty()) "Quedó la original: $why" else if (p?.live == true) "${e.label} en camino, como foto fija. La Live original queda intacta" else "${e.label} en camino. La original ya está guardada")
-            controller.useEngine(null)
-            moveTaskToBack(true)
-        }
-    }
-
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); attend(i) }
-
     override fun onStart() {
         super.onStart()
-        BarService.onScreen.value = true
         if (started && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED && covered.not()) controller.show()
         started = true
         controller.welcomeBack()
@@ -128,17 +92,9 @@ class CameraActivity : ComponentActivity(), SensorEventListener {
     var covered = false
 
     override fun onStop() {
-        BarService.onScreen.value = false
         getSystemService(SensorManager::class.java).unregisterListener(this)
         controller.hide()
         super.onStop()
-    }
-
-    companion object {
-        /** Engine to work with, by name. */
-        const val OPEN_ENGINE = "dev.absolutelr.camera.ENGINE"
-        /** Address of a photo that the phone's camera app has just taken: take ours of the same scene and go back. */
-        const val ALONGSIDE = "dev.absolutelr.camera.ALONGSIDE"
     }
 
     override fun onDestroy() { controller.release(); super.onDestroy() }

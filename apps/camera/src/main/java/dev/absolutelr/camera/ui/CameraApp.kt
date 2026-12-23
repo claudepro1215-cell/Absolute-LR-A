@@ -50,7 +50,6 @@ import dev.absolutelr.camera.BuildConfig
 import dev.absolutelr.camera.CameraActivity
 import dev.absolutelr.camera.CameraController
 import dev.absolutelr.camera.LrMode
-import dev.absolutelr.camera.ai.NeuralEngine
 import dev.absolutelr.camera.capture.Lens
 import dev.absolutelr.camera.compare.CompareScreen
 import dev.absolutelr.camera.diag.Bench
@@ -130,9 +129,8 @@ private fun Main(activity: CameraActivity, c: CameraController) {
     }
     val actions = remember {
         CameraActions(
-            shutter = c::shutter, mode = c::setMode, flash = c::cycleFlash, zoomTo = c::zoomTo, zoomBy = c::zoomBy, focus = c::focusAt, clearFocus = c::clearFocus, ev = c::setEv, flip = c::switchCamera,
-            gallery = { page = Page.GALLERY }, settings = { page = Page.SETTINGS }, change = c.settings::update, pro = c::updatePro, explore = explore,
-            phoneCamera = if (PhoneCamera.available(activity)) ({ if (!PhoneCamera.open(activity)) c.say("No se pudo abrir ${PhoneCamera.brand} Camera", true) }) else null,
+            shutter = c::shutter, mode = c::setMode, live = c::toggleLive, flash = c::cycleFlash, zoomTo = c::zoomTo, zoomBy = c::zoomBy, focus = c::focusAt, clearFocus = c::clearFocus, ev = c::setEv, flip = c::switchCamera,
+            gallery = { page = Page.GALLERY }, settings = { page = Page.SETTINGS }, change = c.settings::update, pro = c::updatePro,
             pauseVideo = c::pauseVideo, reopen = c::settingsNeedReopen, clearNotice = c::clearNotice, shutterAt = { shutterAt[0] = it },
         )
     }
@@ -150,12 +148,8 @@ private fun Main(activity: CameraActivity, c: CameraController) {
         }
         Layer(page == Page.COMPARE) { Box(Modifier.fillMaxSize().background(Hole.Void)) { CompareScreen { page = Page.GALLERY } } }
         Layer(page == Page.SETTINGS) {
-            var measuring by remember { mutableStateOf(false) }
-            var neural by remember { mutableStateOf(NeuralEngine.stored(activity)) }
-            SettingsScreen(
-                set, ui, neural, measuring, c.settings::update, c::settingsNeedReopen, onMeasureAi = { measuring = true; scope.launch { neural = withContext(Dispatchers.Default) { NeuralEngine.measure(activity) }; measuring = false } },
-                onIntro = { page = Page.CAMERA; intro = true }, onDiagnostics = { page = Page.DIAGNOSTICS }, onExplore = explore, onBack = { page = Page.CAMERA },
-            )
+            val phone: (() -> Unit)? = remember { if (PhoneCamera.available(activity)) ({ page = Page.CAMERA; if (!PhoneCamera.open(activity)) c.say("No se pudo abrir ${PhoneCamera.brand} Camera", true) }) else null }
+            SettingsScreen(set, ui, c.settings::update, c::settingsNeedReopen, onIntro = { page = Page.CAMERA; intro = true }, onDiagnostics = { page = Page.DIAGNOSTICS }, onExplore = explore, onPhoneCamera = phone, onBack = { page = Page.CAMERA })
         }
         Layer(page == Page.DIAGNOSTICS) { Diagnostics(activity, c, explore, { page = Page.BENCH }, { page = Page.DUEL }, { page = Page.SETTINGS }) }
         Layer(page == Page.EXPLORER) {
@@ -176,7 +170,7 @@ private fun Main(activity: CameraActivity, c: CameraController) {
             var text by remember { mutableStateOf(Bench.last(activity)) }
             var long by remember { mutableStateOf(false) }
             TaskScreen(
-                "Banco de pruebas", "Mide en este teléfono el inicio, el visor, el enfoque, el disparo, el video, el revelado y la IA. Tarda cerca de dos minutos y no guarda fotos ni videos. Apuntá a una escena con detalle.",
+                "Banco de pruebas", "Mide en este teléfono el inicio, el visor, el enfoque, el disparo, el video y el revelado. Tarda cerca de dos minutos y no guarda fotos ni videos. Apuntá a una escena con detalle.",
                 running, line, text, "Empezar",
                 onStart = { running = true; scope.launch { c.show(); delay(1500); text = runCatching { Bench(activity, c).run(long) { l -> line = l } }.getOrElse { "La medición se interrumpió: ${it.message}" }; c.cover(); running = false } },
                 onShare = { text?.let { share(activity, it) } }, onBack = { page = Page.DIAGNOSTICS },
@@ -188,7 +182,7 @@ private fun Main(activity: CameraActivity, c: CameraController) {
             var line by remember { mutableStateOf("") }
             var text by remember { mutableStateOf(Duel.last(activity)) }
             TaskScreen(
-                "Comparar motores", "Saca la misma escena con LR Fusion y con el procesamiento de ${PhoneCamera.brand}, por cada camino que el teléfono les abre a otras apps. Guarda las fotos en la galería y las mide. Apoyá el teléfono, apuntá a algo con detalle y no lo muevas: tarda cerca de un minuto.",
+                "Comparar con ${PhoneCamera.brand}", "Saca la misma escena con LR Photon y con el procesamiento de ${PhoneCamera.brand}, por cada camino que el teléfono les abre a otras apps. Guarda las fotos en la galería y las mide. Apoyá el teléfono, apuntá a algo con detalle y no lo muevas: tarda cerca de un minuto.",
                 running, line, text, "Empezar",
                 onStart = { running = true; scope.launch { c.show(); delay(1200); text = runCatching { Duel(activity, c).run { l -> line = l } }.getOrElse { runCatching { c.endTrial() }; "La comparación se interrumpió: ${it.message}" }; c.cover(); running = false } },
                 onShare = { text?.let { share(activity, it) } }, onBack = { page = Page.DIAGNOSTICS },
@@ -218,11 +212,11 @@ private fun Diagnostics(activity: CameraActivity, c: CameraController, onExplore
     val lenses by produceState(emptyList<Lens>()) { value = withContext(Dispatchers.Default) { Lens.all(activity) } }
     DisposableEffect(Unit) { clock.start(); onDispose { clock.stop() } }
     LaunchedEffect(Unit) { while (isActive) { health = withContext(Dispatchers.Default) { meter.read(true) }; failed = withContext(Dispatchers.IO) { c.queue.failed() }; frames = clock.report(); delay(1200) } }
-    val groups = diagnostics(ui, health, frames, lenses, NeuralEngine.stored(activity), jobs.size, failed, c.engine.planLog, c.engine.motion.available, c.engine.focusMs.median, c.videoLog)
+    val groups = diagnostics(ui, health, frames, lenses, jobs.size, failed, c.engine.planLog, c.engine.motion.available, c.engine.focusMs.median, c.videoLog)
     val set by c.settings.settings.collectAsStateWithLifecycle()
     DiagnosticsScreen(
         groups, failed, set.rawSample, { on -> c.settings.update { it.copy(rawSample = on) } }, onExplore, onBench,
-        onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + listOfNotNull(dev.absolutelr.camera.phone.BarLog.read(activity)?.let { "LR sobre la cámara del teléfono\n$it" }, Bench.last(activity), Duel.last(activity), c.explorer.lastReport).joinToString("") { "\n\n$it" }) },
+        onShare = { share(activity, report(groups, "LR Camera ${BuildConfig.VERSION_NAME} · Diagnóstico\n${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE}) · Android ${android.os.Build.VERSION.RELEASE}") + listOfNotNull(Bench.last(activity), Duel.last(activity), c.explorer.lastReport).joinToString("") { "\n\n$it" }) },
         onRetry = { c.queue.retryFailed() }, onDiscard = { c.queue.discardFailed() }, onBack = onBack, onDuel = onDuel,
     )
 }

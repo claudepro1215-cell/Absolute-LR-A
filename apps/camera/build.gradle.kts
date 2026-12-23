@@ -11,11 +11,12 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.absolutelr.camera"
+        // its own identity while it is an experiment: it installs next to the LR Camera that already works and does not touch it
+        applicationId = "dev.absolutelr.camera.photon"
         minSdk = 33
         targetSdk = 35
         versionCode = 8
-        versionName = "1.3.1-exp"
+        versionName = "2.0.0-photon1"
         // -Pemulator adds x86_64, only for the emulator tests of the CI: the published APK is for the phone
         ndk { abiFilters += listOf("arm64-v8a") + if (providers.gradleProperty("emulator").isPresent) listOf("x86_64") else emptyList() }
     }
@@ -26,9 +27,6 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
-    // the network is mapped and read whole: storing it uncompressed avoids a second copy in memory
-    androidResources { noCompress += listOf("bin", "param") }
-    // r30 (LTS): the ncnn release is built with it and needs its C++ library
     ndkVersion = "30.0.16248370"
     externalNativeBuild {
         cmake {

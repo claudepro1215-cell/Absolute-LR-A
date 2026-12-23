@@ -4,10 +4,8 @@
 // app reads when it draws a frame, and read a cancel flag from it. Nothing here blocks the camera.
 #include "fusion/fusion.h"
 #include "fusion/pool.h"
-#include "neural/lrnet.h"
 
 #include <android/log.h>
-#include <android/bitmap.h>
 #include <jni.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -22,7 +20,6 @@
 namespace {
 
 lrf::Burst* burst(jlong h) { return reinterpret_cast<lrf::Burst*>(h); }
-lrf::LrNet* net(jlong h) { return reinterpret_cast<lrf::LrNet*>(h); }
 
 struct Shared { std::atomic<float> progress; std::atomic<int32_t> cancel; };
 static_assert(sizeof(Shared) == 8, "layout shared with Kotlin");
@@ -117,7 +114,7 @@ JNIEXPORT void JNICALL FN(trim)(JNIEnv*, jclass, jlong h, jint n) {
 /** sensor[18]: black[4], white, wb[4], ccm[9]. Order of params and stats: see FusionNative.kt. */
 JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sensorArr, jint cfa, jfloatArray lscArr, jint lscW, jint lscH,
                                    jfloatArray paramArr, jintArray facesArr, jbyteArray exifArr, jstring xmp, jint fd, jobject shared,
-                                   jobject listener, jlong neural, jfloatArray statsArr, jobject phoneBitmap) {
+                                   jobject listener, jfloatArray statsArr) {
     lrf::Burst* b = burst(h);
     if (!b || env->GetArrayLength(sensorArr) < 18 || env->GetArrayLength(paramArr) < 25) return -12;
     return guarded("develop", [&]() -> jint {
@@ -136,9 +133,9 @@ JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sen
         }
         lrf::Params q;
         q.scale = (int) p[0]; q.rotation = (int) p[1]; q.cropW = (int) p[2]; q.cropH = (int) p[3]; q.mirror = p[4] > 0.5f;
-        q.exposureGain = p[5]; q.keyTarget = p[6]; q.previewKey = p[7]; q.evComp = p[8]; q.hdr = p[9];
-        q.denoise = p[10]; q.sharpen = p[11]; q.clarity = p[12]; q.ghost = p[13]; q.look = (int) p[14];
-        q.saturation = p[15]; q.contrast = p[16]; q.temperature = p[17]; q.tint = p[18]; q.regions = p[19] > 0.5f;
+        q.exposureGain = p[5]; q.light = p[6]; q.previewKey = p[7]; q.bias = p[8]; q.hdr = p[9];
+        q.denoise = p[10]; q.sharpen = p[11]; q.clarity = p[12]; q.ghost = p[13]; q.wide = p[14] > 0.5f;
+        q.saturation = p[15]; q.contrast = p[16]; q.temperature = p[17]; q.trust = p[18]; q.regions = p[19] > 0.5f;
         q.jpegQuality = (int) p[20]; q.chroma444 = p[21] > 0.5f; q.ultraHdr = p[22] > 0.5f; q.threads = (int) p[23]; q.faceLight = p[24];
         std::vector<int> faces;
         if (facesArr) { faces.resize((size_t) env->GetArrayLength(facesArr)); env->GetIntArrayRegion(facesArr, 0, (jsize) faces.size(), faces.data()); }
@@ -162,22 +159,13 @@ JNIEXPORT jint JNICALL FN(develop)(JNIEnv* env, jclass, jlong h, jfloatArray sen
             if (env->ExceptionCheck()) env->ExceptionClear();
             env->DeleteLocalRef(a);
         };
-        lrf::PhonePicture phone;
-        AndroidBitmapInfo pi{};
-        void* phonePx = nullptr;
-        // RGBA of 8 bits in the colour space of our photo; anything else is a mistake of the caller
-        if (phoneBitmap && AndroidBitmap_getInfo(env, phoneBitmap, &pi) == 0 && pi.format == ANDROID_BITMAP_FORMAT_RGBA_8888) AndroidBitmap_lockPixels(env, phoneBitmap, &phonePx);
-        struct Unlock { JNIEnv* e; jobject b; void* p; ~Unlock() { if (p) AndroidBitmap_unlockPixels(e, b); } } unlock{env, phoneBitmap, phonePx};
-        phone.px = (const uint8_t*) phonePx; phone.w = (int) pi.width; phone.h = (int) pi.height; phone.stride = pi.stride;
-        const bool hasPhone = phonePx != nullptr;
-        lrf::BlendStats bl;
         lrf::Stats st;
-        const int r = lrf::develop(*b, sm, q, faces, fm, [fd](const uint8_t* d, size_t n) { return writeAll(fd, d, n); }, progress, preview, net(neural), &st, hasPhone ? &phone : nullptr, &bl);
-        constexpr jsize kStats = 39;  // EngineStats.SIZE
+        const int r = lrf::develop(*b, sm, q, faces, fm, [fd](const uint8_t* d, size_t n) { return writeAll(fd, d, n); }, progress, preview, &st);
+        constexpr jsize kStats = 32;  // EngineStats.SIZE
         const float o[kStats] = {(float) st.frames, (float) st.used, (float) st.reference, st.mergeWeight, st.ghostPct, st.noiseRaw, st.noiseMerged, st.aeGain,
                              st.sceneKey, st.finalKey, st.clippedPct, st.highlightStops, st.skyPct, st.foliagePct, st.skinPct, st.detailPct, st.motionPx,
-                             st.hdrBoostStops, (float) st.msAlign, (float) st.msGuide, (float) st.msAnalyse, (float) st.msTiles, (float) st.msNeural,
-                             (float) st.msTotal, (float) st.outW, (float) st.outH, (float) ((double) st.peakBytes / 1048576.0), (float) st.look, st.neural ? 1.f : 0.f, st.noiseCheck, 100.f * st.flicker, (float) st.defects, st.black, st.soft, st.faceStops, bl.used ? 1.f : 0.f, bl.match, 100.f * bl.share, bl.shiftPx};
+                             st.hdrBoostStops, (float) st.msAlign, (float) st.msGuide, (float) st.msAnalyse, (float) st.msTiles, (float) st.msTotal,
+                             (float) st.outW, (float) st.outH, (float) ((double) st.peakBytes / 1048576.0), st.noiseCheck, 100.f * st.flicker, (float) st.defects, st.black, st.soft, st.faceStops};
         if (statsArr) env->SetFloatArrayRegion(statsArr, 0, std::min<jsize>(env->GetArrayLength(statsArr), kStats), o);
         return r;
     });
@@ -218,28 +206,6 @@ JNIEXPORT jfloat JNICALL FN(clippedFraction)(JNIEnv* env, jclass, jobject buffer
         }
     }
     return all ? (float) hit / (float) all : 0.f;
-}
-
-// ------------------------------------------------------------------ LRNet
-
-JNIEXPORT jlong JNICALL FN(netCreate)(JNIEnv* env, jclass, jstring param, jbyteArray weights, jint backend, jint threads) {
-    auto* n = new (std::nothrow) lrf::LrNet();
-    if (!n) return 0;
-    std::vector<unsigned char> w((size_t) env->GetArrayLength(weights));
-    env->GetByteArrayRegion(weights, 0, (jsize) w.size(), (jbyte*) w.data());
-    const bool ok = n->load(text(env, param), w.data(), w.size(), backend == 1 ? lrf::LrNet::kGpu : lrf::LrNet::kCpu, threads);
-    if (!ok) { delete n; return 0; }
-    return reinterpret_cast<jlong>(n);
-}
-JNIEXPORT void JNICALL FN(netDestroy)(JNIEnv*, jclass, jlong h) { delete net(h); }
-JNIEXPORT jstring JNICALL FN(netDevice)(JNIEnv* env, jclass, jlong h) { return env->NewStringUTF(net(h) ? net(h)->device().c_str() : ""); }
-/** {ok, ms per megapixel, worst difference against the reference}. */
-JNIEXPORT jfloatArray JNICALL FN(netProbe)(JNIEnv* env, jclass, jlong h, jlong reference) {
-    float v[3] = {0, 0, 0};
-    if (net(h)) guarded("netProbe", [&] { const auto p = net(h)->probe(net(reference)); v[0] = p.ok ? 1.f : 0.f; v[1] = p.msPerMegapixel; v[2] = p.worstError; return 0; });
-    jfloatArray a = env->NewFloatArray(3);
-    if (a) env->SetFloatArrayRegion(a, 0, 3, v);
-    return a;
 }
 
 // ------------------------------------------------------------------ measurements

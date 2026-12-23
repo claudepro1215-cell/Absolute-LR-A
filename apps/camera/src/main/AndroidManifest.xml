@@ -9,10 +9,6 @@
     <!-- Keeps developing the photos already taken after leaving the app. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
-    <!-- The bar of LR over the phone's own camera app. Optional: asked for only when that is used. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -28,7 +24,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="LR Camera"
+        android:label="LR Photon"
         android:supportsRtl="true"
         android:theme="@style/Theme.LrCamera">
         <activity
@@ -51,28 +47,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <!-- The phone's camera app with the bar of LR. It is another way in, not another camera: it has no viewfinder of its own. -->
-        <activity
-            android:name=".phone.EnhanceActivity"
-            android:exported="true"
-            android:label="Cámara + LR"
-            android:icon="@mipmap/ic_launcher_plus"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-        <service
-            android:name=".phone.BarService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Draws a small control over the camera app that the user has just opened, while that camera is in use" />
-        </service>
         <service
             android:name=".process.DevelopService"
             android:exported="false"

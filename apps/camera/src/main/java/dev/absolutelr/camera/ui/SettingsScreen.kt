@@ -40,14 +40,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.camera.CameraUi
-import dev.absolutelr.camera.ai.NeuralEngine
-import dev.absolutelr.camera.store.AiMode
 import dev.absolutelr.camera.store.CameraSettings
-import dev.absolutelr.camera.store.Look
 import dev.absolutelr.camera.store.PhotoAspect
 import dev.absolutelr.camera.phone.PhoneCamera
-import dev.absolutelr.camera.store.PhotoEngine
-import dev.absolutelr.camera.store.Profile
 import dev.absolutelr.camera.store.VideoSize
 import dev.absolutelr.camera.store.ViewfinderPriority
 import dev.absolutelr.design.Lr
@@ -63,24 +58,18 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class Section(val title: String, val icon: ImageVector) {
-    PHOTO("Fotografía", LrIcons.Camera), RESOLUTION("Resolución", LrIcons.Grid), PROCESSING("Procesamiento", LrIcons.Sliders), AI("Inteligencia artificial", LrIcons.Chip),
-    COLOR("Color", LrIcons.Image), HDR("HDR", LrIcons.Display), NIGHT("Noche", LrIcons.Alarm), LIVE("Live Photos", LrIcons.Play), VIDEO("Video", LrIcons.Video),
-    PERFORMANCE("Rendimiento", LrIcons.Pulse), INTERFACE("Interfaz", LrIcons.GridLines), DIAGNOSTICS("Diagnóstico", LrIcons.Info)
+    PHOTO("Foto", LrIcons.Camera), COLOR("Color", LrIcons.Image), RESOLUTION("Resolución", LrIcons.Grid), VIDEO("Video", LrIcons.Video),
+    VIEW("Visor y controles", LrIcons.GridLines), ADVANCED("Avanzado", LrIcons.Pulse), DIAGNOSTICS("Diagnóstico", LrIcons.Info)
 }
 
 /** What a section says about itself in the list: its current value, not a description. */
 fun summary(s: Section, set: CameraSettings, ui: CameraUi): String = when (s) {
-    Section.PHOTO -> "${set.aspect.label} · JPEG ${set.jpegQuality} %" + if (set.ultraHdr) " · Ultra HDR" else ""
-    Section.RESOLUTION -> (ui.engine.raw?.let { mp(it.megapixels) + " por cuadro" } ?: "Según la cámara") + if (ui.native200 != null) " · 200 MP comprobados" else if (ui.explored) " · 200 MP no disponible" else " · 200 MP sin comprobar"
-    Section.PROCESSING -> if (set.engine != PhotoEngine.LR) set.engine.label else "${set.engine.label} · ${set.profile.label}" + if (set.profileEdited) " con cambios" else ""
-    Section.AI -> set.ai.label
-    Section.COLOR -> set.look.label
-    Section.HDR -> "${(set.hdr * 100).roundToInt()} %" + if (set.hdrBrackets) " · tomas cortas" else ""
-    Section.NIGHT -> "Hasta ${set.nightMaxSeconds} s"
-    Section.LIVE -> "${set.liveSeconds} s de movimiento"
+    Section.PHOTO -> "${set.aspect.label} · Live de ${set.liveSeconds} s" + if (set.ultraHdr) " · Ultra HDR" else ""
+    Section.COLOR -> if (set.saturation == 0f && set.contrast == 0f && set.temperature == 0f) "Automático" else "Automático, con tus retoques"
+    Section.RESOLUTION -> (ui.engine.raw?.let { mp(it.megapixels) } ?: "Según la cámara") + if (ui.native200 != null) " · 200 MP comprobados" else if (set.dense) " · más si hay detalle" else ""
     Section.VIDEO -> "${set.videoSize.label} · ${set.videoFps} fps" + if (set.videoHdr) " · HDR" else ""
-    Section.PERFORMANCE -> "Visor: ${set.viewfinder.label}"
-    Section.INTERFACE -> listOfNotNull("cuadrícula".takeIf { set.grid }, "nivel".takeIf { set.level }, "vibración".takeIf { set.haptics }).joinToString(" · ").ifEmpty { "Mínima" }
+    Section.VIEW -> listOfNotNull("cuadrícula".takeIf { set.grid }, "nivel".takeIf { set.level }, "vibración".takeIf { set.haptics }).joinToString(" · ").replaceFirstChar { it.uppercase() }.ifEmpty { "Mínimo" }
+    Section.ADVANCED -> "Visor: ${set.viewfinder.label.lowercase()}" + if (set.keepRawCopy) " · resguardo del RAW" else ""
     Section.DIAGNOSTICS -> "Cámara, sensor, tiempos y temperatura"
 }
 
@@ -95,8 +84,7 @@ fun PageHeader(title: String, onBack: () -> Unit, trailing: @Composable () -> Un
 
 @Composable
 fun SettingsScreen(
-    set: CameraSettings, ui: CameraUi, neural: NeuralEngine.Report?, measuring: Boolean, onChange: ((CameraSettings) -> CameraSettings) -> Unit, onReopen: () -> Unit,
-    onMeasureAi: () -> Unit, onIntro: () -> Unit, onDiagnostics: () -> Unit, onExplore: () -> Unit, onBack: () -> Unit, start: Section? = null,
+    set: CameraSettings, ui: CameraUi, onChange: ((CameraSettings) -> CameraSettings) -> Unit, onReopen: () -> Unit, onIntro: () -> Unit, onDiagnostics: () -> Unit, onExplore: () -> Unit, onPhoneCamera: (() -> Unit)?, onBack: () -> Unit, start: Section? = null,
 ) {
     var open by remember { mutableStateOf(start) }
     BackHandler { if (open != null) open = null else onBack() }
@@ -112,7 +100,7 @@ fun SettingsScreen(
                 PageHeader(s?.title ?: "Ajustes", { if (s != null) open = null else onBack() })
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
                     if (s == null) for (x in Section.entries) SectionRow(x, summary(x, set, ui)) { if (x == Section.DIAGNOSTICS) onDiagnostics() else open = x }
-                    else Page(s, set, ui, neural, measuring, onChange, onReopen, onMeasureAi, onIntro, onExplore)
+                    else Page(s, set, ui, onChange, onReopen, onIntro, onExplore, onPhoneCamera)
                 }
             }
         }
@@ -145,74 +133,32 @@ private fun Note(t: String) = LrText(t, Modifier.fillMaxWidth().padding(vertical
 
 @Composable
 private fun Page(
-    s: Section, set: CameraSettings, ui: CameraUi, neural: NeuralEngine.Report?, measuring: Boolean, change: ((CameraSettings) -> CameraSettings) -> Unit, reopen: () -> Unit, measure: () -> Unit, intro: () -> Unit, explore: () -> Unit,
+    s: Section, set: CameraSettings, ui: CameraUi, change: ((CameraSettings) -> CameraSettings) -> Unit, reopen: () -> Unit, intro: () -> Unit, explore: () -> Unit, phoneCamera: (() -> Unit)?,
 ) {
     when (s) {
         Section.PHOTO -> {
+            Note("Cuadros, exposición, HDR, ruido, nitidez y noche los decide la app en cada foto, según la luz, el pulso y lo que se mueve.")
             SettingBlock("Formato") { RingChips(PhotoAspect.entries.map { it to it.label }, set.aspect, { v -> change { it.copy(aspect = v) } }) }
-            SettingBlock("Calidad del JPEG  ${set.jpegQuality} %", "96 es indistinguible del original; más solo ocupa más") { HoleSlider(set.jpegQuality.toFloat(), 80f..100f, { v -> change { it.copy(jpegQuality = v.roundToInt()) } }, neutral = 96f) }
-            Toggle("Ultra HDR", "Guarda aparte cuánto brillaban las luces: en pantallas HDR se ven más vivas, en las demás es un JPEG normal", set.ultraHdr) { v -> change { it.copy(ultraHdr = v) } }
+            SettingBlock("Duración de Live", "1,5 s antes del disparo y el resto después. Se prende con el botón de arriba; WhatsApp y Google Fotos la reconocen") { RingChips(listOf(2 to "2 s", 3 to "3 s"), set.liveSeconds, { v -> change { it.copy(liveSeconds = v) } }) }
             Toggle("Selfies como en el espejo", null, set.mirrorFront) { v -> change { it.copy(mirrorFront = v) } }
-            if (PhoneCamera.available(LocalContext.current)) {
-                val context = LocalContext.current
-                SettingBlock("LR sobre ${PhoneCamera.brand} Camera", "Abre la cámara del teléfono, entera y sin cambios, con una barra chica de LR: Original, Realista, Máxima o Fusión. La foto original siempre queda. También está como ícono: Cámara + LR") {
-                    LrButton("Abrir la cámara con LR", { context.startActivity(android.content.Intent(context, dev.absolutelr.camera.phone.EnhanceActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }, style = LrButtonStyle.Secondary)
-                }
-            }
+            Toggle("Ultra HDR", "Guarda aparte cuánto brillaban las luces: en pantallas HDR se ven más vivas, en las demás es un JPEG normal", set.ultraHdr) { v -> change { it.copy(ultraHdr = v) } }
             Toggle("Sonido del disparador", null, set.shutterSound) { v -> change { it.copy(shutterSound = v) } }
+        }
+        Section.COLOR -> {
+            Note("El color sale de la calibración del sensor y de la luz de la escena. Esto suma tu gusto encima, en todas las fotos.")
+            Percent("Color", "Menos o más intensidad", set.saturation, -1f..1f, 0f) { v -> change { it.copy(saturation = v) } }
+            Percent("Contraste", null, set.contrast, -1f..1f, 0f) { v -> change { it.copy(contrast = v) } }
+            Percent("Calidez", "Hacia frío o hacia cálido", set.temperature, -1f..1f, 0f) { v -> change { it.copy(temperature = v) } }
+            if (set.saturation != 0f || set.contrast != 0f || set.temperature != 0f) { LrButton("Volver a automático", { change { it.copy(saturation = 0f, contrast = 0f, temperature = 0f) } }, style = LrButtonStyle.Secondary); Spacer(Modifier.height(8.dp)) }
+            Toggle("Gama amplia (Display P3)", "Colores más allá de sRGB, para pantallas que los muestran. Algunas apps no leen el perfil y la foto se ve lavada: por eso viene apagado", set.wideColour) { v -> change { it.copy(wideColour = v) } }
         }
         Section.RESOLUTION -> {
             val r = ui.engine.raw
-            Note("Modo normal: ${r?.let { "${it.size.width}×${it.size.height} (${mp(it.megapixels)})" } ?: "según la cámara"}. El sensor agrupa fotodiodos para captar más luz: es el modo con mejor calidad por píxel.")
-            Note(if (ui.native50 != null) "50 MP: hay un modo nativo comprobado en este teléfono (${ui.native50.width}×${ui.native50.height})." else "50 MP multicuadro: combina 14 cuadros tomados con el movimiento natural de la mano. Cada punto sale de información captada, no de ampliar una sola foto, pero no es una captura nativa y el archivo lo dice.")
-            Note(when { ui.native200 != null -> "200 MP: captura nativa comprobada (${ui.native200.width}×${ui.native200.height})."; ui.explored -> "200 MP: no se consiguió ninguna captura auténtica con este sistema."; else -> "200 MP: sin comprobar." })
+            Note("La foto sale a ${r?.let { "${it.size.width}×${it.size.height} (${mp(it.megapixels)})" } ?: "la resolución que da la cámara"}. El sensor agrupa fotodiodos para captar más luz: es el modo con mejor calidad por píxel.")
+            Toggle("Más megapíxeles si hay detalle", "Con buena luz guarda cuatro veces los píxeles, solo si la ráfaga demuestra que hay detalle real para llenarlos. Tarda y ocupa unas cuatro veces más", set.dense) { v -> change { it.copy(dense = v) } }
+            Note(when { ui.native200 != null -> "200 MP: captura nativa comprobada (${ui.native200.width}×${ui.native200.height}). Está entre los modos."; ui.native50 != null -> "50 MP: captura nativa comprobada (${ui.native50.width}×${ui.native50.height}). Está entre los modos."; ui.explored -> "200 MP: no se consiguió ninguna captura auténtica con este sistema. No vas a ver una foto ampliada con ese nombre."; else -> "200 MP: sin comprobar. El explorador prueba si este sistema se los entrega a esta app; si lo logra, el modo aparece." })
             LrButton(if (ui.explored) "Explorador del sensor" else "Explorar el sensor", explore, style = LrButtonStyle.Secondary)
-        }
-        Section.PROCESSING -> {
-            SettingBlock("Quién revela la foto", set.engine.hint) { RingChips(PhotoEngine.entries.map { it to it.label }, set.engine, { v -> change { it.copy(engine = v) }; reopen() }) }
-            if (set.engine != PhotoEngine.LR) Note("${set.engine.label} usa sus propios valores: el perfil, el ruido, la nitidez, el color y el HDR de Ajustes solo se aplican a «${PhotoEngine.LR.label}», Pro y 50 MP. Para comparar los motores en tu teléfono: Diagnóstico › Comparar motores.")
-            SettingBlock("Perfil", if (set.profileEdited) "${set.profile.label}, con tus cambios" else set.profile.hint) { RingChips(Profile.entries.map { it to it.label }, set.profile, { v -> change { it.withProfile(v) } }) }
-            Percent("Reducción de ruido", "Sigue el ruido que el sensor declara para cada ISO", set.denoise, 0f..2f, set.profile.denoise) { v -> change { it.copy(denoise = v) } }
-            Percent("Nitidez", "Recupera el desenfoque de la lente; no toca zonas lisas ni el cielo", set.sharpen, 0f..2f, set.profile.sharpen) { v -> change { it.copy(sharpen = v) } }
-            Percent("Contraste local", "Profundidad en texturas medianas", set.clarity, 0f..0.4f, set.profile.clarity) { v -> change { it.copy(clarity = v) } }
-            Toggle("Tratamiento por zonas", "Cielo, vegetación y piel reciben ruido, nitidez y color propios", set.regions) { v -> change { it.copy(regions = v) } }
-            Toggle("Copia de resguardo del RAW", "Si la app se cierra durante el revelado, la foto se termina en el próximo inicio. Se borra sola al terminar", set.keepRawCopy) { v -> change { it.copy(keepRawCopy = v) } }
-            Toggle("Guardar el antes", "Una versión de un solo cuadro de las últimas 40 fotos, para compararla en la galería con la cortina", set.keepBefore) { v -> change { it.copy(keepBefore = v) } }
-        }
-        Section.AI -> {
-            SettingBlock("Cuándo se usa", set.ai.hint) { RingChips(AiMode.entries.map { it to it.label }, set.ai, { v -> change { it.copy(ai = v) } }) }
-            Note("LRNet es una red propia, incluida en la app y entrenada para este motor. Quita ruido y desenfoque de la foto ya fusionada. Trabaja en el teléfono, sin internet, y no genera contenido: las fotos donde interviene lo indican en su historial.")
-            if (neural != null) Note(buildString {
-                append("En este teléfono: ${neural.chosen}. ${neural.note}.")
-                fun s(v: Float?) = v?.let { String.format(Locale("es", "AR"), "%.1f s", it * 12.5f / 1000) } ?: "sin dato"
-                append("\nFoto de 12,5 MP, medido: GPU ${s(neural.gpuMsPerMp)}${neural.gpuName?.let { " ($it)" } ?: ""}, CPU ${s(neural.cpuMsPerMp)}.")
-            }) else Note("Todavía no se midió en este teléfono. La primera foto que la use compara CPU y GPU y se queda con la más rápida que dé el mismo resultado.")
-            LrButton(if (measuring) "Midiendo…" else "Medir CPU y GPU", measure, enabled = !measuring)
-        }
-        Section.COLOR -> {
-            SettingBlock("Perfil de color", set.look.hint) { RingChips(Look.choices.map { it to it.label }, set.look, { v -> change { it.copy(look = v) } }) }
-            if (set.look == Look.CUSTOM) {
-                Percent("Saturación", null, set.saturation, -1f..1f, 0f) { v -> change { it.copy(saturation = v) } }
-                Percent("Contraste", null, set.contrast, -1f..1f, 0f) { v -> change { it.copy(contrast = v) } }
-                Percent("Temperatura", "Hacia frío o cálido", set.temperature, -1f..1f, 0f) { v -> change { it.copy(temperature = v) } }
-                Percent("Matiz", "Hacia verde o magenta", set.tint, -1f..1f, 0f) { v -> change { it.copy(tint = v) } }
-            }
-            if (set.look == Look.PRO) Toggle("Guardar también el RAW", "Un archivo DNG por foto, si la cámara entrega RAW de 16 bits. Ocupa unos 25 MB", set.rawWithPro) { v -> change { it.copy(rawWithPro = v) } }
-            Note("Las fotos se guardan en Display P3, el espacio de color de la pantalla del teléfono, con su perfil incluido.")
-        }
-        Section.HDR -> {
-            Percent("Intensidad", "Cuánto se abren las sombras y se contienen las luces", set.hdr, 0f..1f, set.profile.hdr) { v -> change { it.copy(hdr = v) } }
-            Toggle("Tomas cortas automáticas", "Agrega cuadros más oscuros solo si el RAW tiene zonas quemadas", set.hdrBrackets) { v -> change { it.copy(hdrBrackets = v) } }
-            Toggle("Ultra HDR", null, set.ultraHdr) { v -> change { it.copy(ultraHdr = v) } }
-        }
-        Section.NIGHT -> {
-            SettingBlock("Tiempo máximo de captura", "El tiempo real depende de tu pulso, que se mide con el giroscopio. Con el teléfono apoyado usa exposiciones de hasta 1 s") {
-                RingChips(listOf(2, 4, 6, 10).map { it to "$it s" }, set.nightMaxSeconds, { v -> change { it.copy(nightMaxSeconds = v) } })
-            }
-        }
-        Section.LIVE -> {
-            SettingBlock("Duración", "1,5 s antes del disparo y el resto después") { RingChips(listOf(2 to "2 s", 3 to "3 s"), set.liveSeconds, { v -> change { it.copy(liveSeconds = v) } }) }
-            Note("Se guardan como Motion Photo de Android, el formato que reconocen WhatsApp y Google Fotos. La foto se revela con el motor completo; no lleva Ultra HDR para no alterar esa compatibilidad.")
+            if (phoneCamera != null) { Spacer(Modifier.height(8.dp)); LrButton("Abrir ${PhoneCamera.brand} Camera", phoneCamera, style = LrButtonStyle.Secondary) }
         }
         Section.VIDEO -> {
             val sizes = ui.videoModes?.sizes ?: ui.video.sizes.ifEmpty { listOf(VideoSize.HD, VideoSize.FHD, VideoSize.UHD) }
@@ -224,11 +170,14 @@ private fun Page(
             Toggle("Estabilización electrónica", "Recorta un poco; a 4K puede obligar a 30 fps", set.videoStabilization) { v -> change { it.copy(videoStabilization = v) }; reopen() }
             Note("Solo aparecen los tamaños que la cámara publica y el codificador admite" + (if (ui.videoModes != null && VideoSize.UHD8K !in ui.videoModes.sizes) "; este sistema no ofrece 8K a otras apps" else "") + ". Si una combinación no se puede, se usa la más cercana, y en pantalla ves la que está activa y los cuadros que llegan de verdad.")
         }
-        Section.PERFORMANCE -> {
+        Section.ADVANCED -> {
             SettingBlock("Prioridad del visor", set.viewfinder.hint) { RingChips(ViewfinderPriority.entries.map { it to it.label }, set.viewfinder, { v -> change { it.copy(viewfinder = v) }; reopen() }) }
+            SettingBlock("Calidad del JPEG  ${set.jpegQuality} %", "96 es indistinguible del original; más solo ocupa más") { HoleSlider(set.jpegQuality.toFloat(), 80f..100f, { v -> change { it.copy(jpegQuality = v.roundToInt()) } }, neutral = 96f) }
+            Toggle("Copia de resguardo del RAW", "Si la app se cierra durante el revelado, la foto se termina en el próximo inicio. Se borra sola al terminar", set.keepRawCopy) { v -> change { it.copy(keepRawCopy = v) } }
+            Toggle("Guardar el antes", "Una versión de un solo cuadro de las últimas 40 fotos, para compararla en la galería con la cortina", set.keepBefore) { v -> change { it.copy(keepBefore = v) } }
             Note("Con calor, el revelado usa menos núcleos y tarda más. La calidad de la foto no cambia.")
         }
-        Section.INTERFACE -> {
+        Section.VIEW -> {
             Toggle("Cuadrícula", null, set.grid) { v -> change { it.copy(grid = v) } }
             Toggle("Nivel", null, set.level) { v -> change { it.copy(level = v) } }
             Toggle("Histograma", null, set.histogram) { v -> change { it.copy(histogram = v) } }

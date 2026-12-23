@@ -43,6 +43,9 @@ object LrIcons {
 
     val Search by lazy { icon("search") { circle(10.5f, 10.5f, 6.5f); moveTo(15.4f, 15.4f); lineTo(20f, 20f) } }
 
+    /** A moment with what was around it. */
+    val Live by lazy { icon("live") { circle(12f, 12f, 2.2f); circle(12f, 12f, 5.4f); for (k in 0 until 8) { val a = k * 0.7853982f; val c = kotlin.math.cos(a); val q = kotlin.math.sin(a); moveTo(12f + 8.6f * c, 12f + 8.6f * q); lineTo(12f + 8.9f * c, 12f + 8.9f * q) } } }
+
     val Close by lazy { icon("close") { moveTo(6.5f, 6.5f); lineTo(17.5f, 17.5f); moveTo(17.5f, 6.5f); lineTo(6.5f, 17.5f) } }
 
     val Plus by lazy { icon("plus") { moveTo(12f, 5f); lineTo(12f, 19f); moveTo(5f, 12f); lineTo(19f, 12f) } }

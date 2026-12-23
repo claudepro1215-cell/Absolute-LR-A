@@ -88,17 +88,12 @@ import dev.absolutelr.camera.LrMode
 import dev.absolutelr.camera.capture.FlashSetting
 import dev.absolutelr.camera.capture.FocusState
 import dev.absolutelr.camera.capture.ProSettings
-import dev.absolutelr.camera.phone.PhoneCamera
+import dev.absolutelr.camera.capture.Situation
 import dev.absolutelr.camera.preview.PreviewMeter
 import dev.absolutelr.camera.process.JobView
 import dev.absolutelr.camera.store.CameraSettings
-import dev.absolutelr.camera.store.Look
 import dev.absolutelr.camera.store.PhotoAspect
-import dev.absolutelr.camera.store.PhotoEngine
-import dev.absolutelr.camera.store.Profile
 import dev.absolutelr.design.Lr
-import dev.absolutelr.design.LrButton
-import dev.absolutelr.design.LrButtonStyle
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
 import dev.absolutelr.design.LrShapes
@@ -118,6 +113,7 @@ import kotlin.math.sin
 class CameraActions(
     val shutter: (Long) -> Unit = {},
     val mode: (LrMode) -> Unit = {},
+    val live: () -> Unit = {},
     val flash: () -> Unit = {},
     val zoomTo: (Float) -> Unit = {},
     val zoomBy: (Float) -> Unit = {},
@@ -130,9 +126,6 @@ class CameraActions(
     val settings: () -> Unit = {},
     val change: ((CameraSettings) -> CameraSettings) -> Unit = {},
     val pro: ((ProSettings) -> ProSettings) -> Unit = {},
-    val explore: () -> Unit = {},
-    /** Opens the camera app that came with the phone; null if there is none. */
-    val phoneCamera: (() -> Unit)? = null,
     val pauseVideo: () -> Unit = {},
     /** A choice that only applies by opening the camera again (video size and rate). */
     val reopen: () -> Unit = {},
@@ -181,14 +174,18 @@ fun CameraChrome(
             NoticePill(ui, actions, Modifier.align(Alignment.TopCenter).padding(top = if (wide) 128.dp else 48.dp))
             if (set.histogram || ui.mode == LrMode.PRO) assist?.histogram?.let { HistogramView(it, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = if (wide) 96.dp else 14.dp)) }
             ui.countdown?.let { Countdown(it, Modifier.align(Alignment.Center)) }
-            if (ui.mode == LrMode.MP200 && ui.native200 == null) NoTwoHundred(ui.explored, actions.explore, actions.phoneCamera, Modifier.align(Alignment.BottomCenter))
         }
         // ---------------------------------------------------------------- top
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 34.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            if (ui.hasFlash) OrbButton(if (ui.flash == FlashSetting.OFF) LrIcons.FlashOff else LrIcons.Bolt, ui.flash.label, { tick(); actions.flash() }, active = ui.flash != FlashSetting.OFF, size = 44.dp, rotation = lean)
-            else Spacer(Modifier.size(44.dp))
+            Row(Modifier.width(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (ui.hasFlash) OrbButton(if (ui.flash == FlashSetting.OFF) LrIcons.FlashOff else LrIcons.Bolt, ui.flash.label, { tick(); actions.flash() }, active = ui.flash != FlashSetting.OFF, size = 44.dp, rotation = lean)
+                if (ui.mode == LrMode.PHOTO) OrbButton(LrIcons.Live, if (ui.live) "Live activado" else "Live desactivado", { tick(); actions.live() }, active = ui.live, size = 44.dp, enabled = !ui.shooting)
+            }
             Capsule(ui, set, quick) { tick(); quick = !quick }
-            OrbButton(LrIcons.Sliders, "Ajustes", { tick(); actions.settings() }, size = 44.dp, rotation = lean)
+            Row(Modifier.width(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                OrbButton(LrIcons.Timer, if (set.timerSeconds == 0) "Sin temporizador" else "Temporizador de ${set.timerSeconds} segundos", { tick(); actions.change { it.copy(timerSeconds = when (it.timerSeconds) { 0 -> 3; 3 -> 10; else -> 0 }) } }, active = set.timerSeconds > 0, size = 44.dp, rotation = lean)
+                OrbButton(LrIcons.Sliders, "Ajustes", { tick(); actions.settings() }, size = 44.dp, rotation = lean)
+            }
         }
         // ---------------------------------------------------------------- bottom
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -198,8 +195,8 @@ fun CameraChrome(
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth().padding(horizontal = 30.dp)) {
                 Box(Modifier.align(Alignment.CenterStart)) { GalleryOrb(thumb, jobs, progress, actions.gallery) }
-                val look = when { ui.video.recording -> ShutterLook.RECORDING; ui.mode == LrMode.VIDEO -> ShutterLook.VIDEO; ui.mode == LrMode.LIVE -> ShutterLook.LIVE; ui.mode == LrMode.NIGHT || ui.autoNight -> ShutterLook.NIGHT; else -> ShutterLook.PHOTO }
-                Shutter(look, ui.ready && !(ui.mode == LrMode.MP200 && ui.native200 == null), if (ui.shooting) ui.exposureMs else 0L, ui.shots, if (ui.mode == LrMode.VIDEO) "Grabar" else "Disparar",
+                val look = when { ui.video.recording -> ShutterLook.RECORDING; ui.mode == LrMode.VIDEO -> ShutterLook.VIDEO; ui.liveOn -> ShutterLook.LIVE; ui.night -> ShutterLook.NIGHT; else -> ShutterLook.PHOTO }
+                Shutter(look, ui.ready, if (ui.shooting) ui.exposureMs else 0L, ui.shots, if (ui.mode == LrMode.VIDEO) "Grabar" else "Disparar",
                     onPress = { if (set.haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_PRESS) }, onShoot = actions.shutter,
                     modifier = Modifier.align(Alignment.Center).onGloballyPositioned { val p = it.positionInRoot(); actions.shutterAt(Offset(p.x + it.size.width / 2f, p.y + it.size.height / 2f)) })
                 if (ui.hasFront) OrbButton(LrIcons.Rotate, "Cambiar de cámara", { tick(); actions.flip() }, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), size = 58.dp, rotation = lean + (if (ui.front) 180f else 0f), enabled = !ui.shooting && !ui.video.recording)
@@ -411,14 +408,9 @@ private fun Status(ui: CameraUi, actions: CameraActions) {
     if (abs(ui.evStops) > 0.04f && ui.lightFree) StatusPill("Luz ${if (ui.evStops > 0) "+" else "−"}${String.format(Locale("es", "AR"), "%.1f", abs(ui.evStops))}  ·  volver a 0", Modifier.clip(LrShapes.pill).clickable(onClickLabel = "Volver la luz a cero") { actions.ev(0f) }, Color(0xFFE8B65A))
     val pills = buildList {
         if (ui.focus?.held == true) add("Foco y exposición fijos" to Hole.Cyan)
-        if (ui.autoNight) add("Noche automática" to Hole.Light)
-        when (ui.mode) {
-            LrMode.VIDEO, LrMode.PORTRAIT -> if (!ui.video.recording && ui.video.label.isNotEmpty()) add(ui.video.label to null)
-            LrMode.MP50 -> add((if (ui.native50 != null) "Captura nativa, comprobada" else "Multicuadro ×2 · no es captura nativa") to null)
-            LrMode.MP200 -> if (ui.native200 != null) add("Captura nativa, comprobada" to null)
-            else -> if (ui.zoom >= 1.7f && ui.engine.raw != null && ui.mode != LrMode.PRO) add("Zoom con multicuadro ×2" to null)
-        }
-        if (ui.ready && ui.mode.own && ui.engine.plan?.raw == false) add("Procesado por el sistema" to null)
+        // the only thing that the automatic mode needs from the person: to know that it will take a moment
+        if (ui.night && !ui.shooting) add("${if (ui.situation == Situation.STILL) "Noche, apoyado" else if (ui.situation == Situation.NIGHT) "Noche" else "Poca luz"} · quieto ${ui.holdS.roundToInt().coerceAtLeast(1)} s" to Hole.Light)
+        if (!ui.mode.own && !ui.video.recording && ui.video.label.isNotEmpty()) add(ui.video.label to null)
         if (ui.thermal >= 3) add("Teléfono caliente" to Color(0xFFE8B65A))
     }
     for ((t, d) in pills.take(3)) StatusPill(t, dot = d)
@@ -453,23 +445,6 @@ private fun Countdown(n: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun NoTwoHundred(explored: Boolean, onExplore: () -> Unit, onPhone: (() -> Unit)?, modifier: Modifier) {
-    Column(modifier.padding(14.dp).fillMaxWidth().clip(LrShapes.large).background(Color(0xF20B0E13)).border(1.dp, Color(0x24F1F5F8), LrShapes.large).padding(18.dp)) {
-        LrText("200 MP", style = Lr.type.headline)
-        Spacer(Modifier.height(6.dp))
-        LrText(
-            if (explored) "El explorador del sensor no consiguió ninguna captura auténtica de 200 MP con este sistema. El modo se activa solo si alguna vez lo logra: no vas a ver una foto ampliada con ese nombre."
-            else "Todavía no se comprobó si este sistema entrega los 200 MP del sensor a esta app. El explorador lo prueba con capturas reales y revisa que no sean fotos ampliadas.",
-            style = Lr.type.label, color = Lr.colors.textSecondary,
-        )
-        Spacer(Modifier.height(14.dp))
-        if (onPhone != null) { LrButton("Abrir ${PhoneCamera.brand} Camera", onPhone, Modifier.fillMaxWidth(), style = LrButtonStyle.Primary); Spacer(Modifier.height(8.dp)) }
-        LrButton(if (explored) "Ver el informe" else "Explorar el sensor", onExplore, Modifier.fillMaxWidth(), style = LrButtonStyle.Secondary)
-        if (onPhone != null) LrText("Ahí los 200 MP funcionan como siempre. Al volver, tus fotos se ven en la galería de LR.", Modifier.padding(top = 10.dp), style = Lr.type.caption, color = Lr.colors.textTertiary)
-    }
-}
-
-@Composable
 fun HistogramView(h: PreviewMeter.Histogram, modifier: Modifier = Modifier) {
     Column(modifier.width(92.dp).clip(LrShapes.small).background(Color(0xE0050609))) {
         Canvas(Modifier.size(92.dp, 44.dp)) {
@@ -492,7 +467,15 @@ private fun Capsule(ui: CameraUi, set: CameraSettings, open: Boolean, onClick: (
         val left = if (ui.mode == LrMode.VIDEO) ui.video.short.ifEmpty { "${set.videoSize.label} ${set.videoFps}" } else ui.megapixels?.let { mp(it) } ?: "–"
         LrText(left, style = Lr.type.label.copy(fontFeatureSettings = "tnum"), color = Hole.Cold, maxLines = 1)
         Box(Modifier.padding(horizontal = 9.dp).size(4.dp).clip(LrShapes.pill).background(Color(0x66F1F5F8)))
-        LrText(if (ui.mode.own && ui.engine.plan?.raw == false) PhotoEngine.ORIGINAL.label else if (ui.mode.own) (if (set.engine == PhotoEngine.LR || ui.mode == LrMode.PRO || ui.mode == LrMode.MP50) set.look.label else set.engine.label) else if (ui.mode == LrMode.VIDEO) (if (ui.video.hdr) "HDR" else "SDR") else "Xiaomi", style = Lr.type.label, color = Hole.Cold, maxLines = 1)
+        LrText(
+            when (ui.mode) {
+                LrMode.PHOTO -> if (ui.engine.plan?.raw == false) "Sistema" else "Auto"
+                LrMode.PRO -> if (ui.pro.manualExposure) "Manual" else "Pro"
+                LrMode.VIDEO -> if (ui.video.hdr) "HDR" else "SDR"
+                LrMode.PORTRAIT -> "Xiaomi"
+                LrMode.MP50, LrMode.MP200 -> "Sensor"
+            }, style = Lr.type.label, color = Hole.Cold, maxLines = 1,
+        )
         if (set.timerSeconds > 0) { Box(Modifier.padding(horizontal = 9.dp).size(4.dp).clip(LrShapes.pill).background(Color(0x66F1F5F8))); LrText("${set.timerSeconds} s", style = Lr.type.label, color = Hole.Cyan, maxLines = 1) }
     }
 }
@@ -527,7 +510,7 @@ private fun GalleryOrb(thumb: ImageBitmap?, jobs: List<JobView>, progress: () ->
     val job = jobs.firstOrNull { it.preview != null } ?: jobs.firstOrNull()
     val picture = remember(job?.preview) { job?.preview?.asImageBitmap() }
     Box(Modifier.size(70.dp).lrPressable(role = Role.Button, onClick = onClick).semantics { contentDescription = "Galería" }, contentAlignment = Alignment.Center) {
-        if (jobs.isNotEmpty()) ProgressHole(progress, size = 70.dp, ai = jobs.first().ai, disk = false)
+        if (jobs.isNotEmpty()) ProgressHole(progress, size = 70.dp, disk = false)
         Box(Modifier.size(54.dp).clip(LrShapes.pill).background(Hole.Titanium).border(1.dp, Color(0x33F1F5F8), LrShapes.pill), contentAlignment = Alignment.Center) {
             val img = picture ?: thumb
             if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else LrIcon(LrIcons.Image, tint = Lr.colors.textTertiary, size = 22.dp)
@@ -562,20 +545,6 @@ private fun QuickPanel(open: Boolean, ui: CameraUi, set: CameraSettings, actions
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (ui.mode.own) {
-            SmallTitle("Motor")
-            RingChips(PhotoEngine.entries.map { it to it.label }, set.engine, { v -> tick(); if (v != set.engine) { actions.change { it.copy(engine = v) }; actions.reopen() } })
-            LrText(set.engine.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)
-            Spacer(Modifier.height(4.dp))
-            if (set.engine == PhotoEngine.LR) {
-                SmallTitle("Color")
-                RingChips(Look.choices.map { it to it.label }, set.look, { v -> tick(); actions.change { it.copy(look = v) } })
-                LrText(set.look.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)
-                Spacer(Modifier.height(4.dp))
-                SmallTitle("Procesamiento")
-                RingChips(Profile.entries.map { it to it.label }, set.profile, { v -> tick(); actions.change { it.withProfile(v) } })
-                LrText(if (set.profileEdited) "Con tus cambios en Ajustes" else set.profile.hint, style = Lr.type.caption, color = Lr.colors.textTertiary)
-                Spacer(Modifier.height(4.dp))
-            }
             SmallTitle("Formato")
             RingChips(PhotoAspect.entries.map { it to it.label }, set.aspect, { v -> tick(); actions.change { it.copy(aspect = v) } })
             Spacer(Modifier.height(4.dp))
@@ -588,9 +557,6 @@ private fun QuickPanel(open: Boolean, ui: CameraUi, set: CameraSettings, actions
             RingChips(ui.video.rates.ifEmpty { listOf(set.videoFps) }.map { it to "$it" }, set.videoFps, { v -> tick(); actions.change { it.copy(videoFps = v) }; actions.reopen() })
             Spacer(Modifier.height(4.dp))
         }
-        SmallTitle("Temporizador")
-        RingChips(listOf(0 to "No", 3 to "3 s", 10 to "10 s"), set.timerSeconds, { v -> tick(); actions.change { it.copy(timerSeconds = v) } })
-        Spacer(Modifier.height(4.dp))
         SmallTitle("En pantalla")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ToggleChip("Cuadrícula", set.grid) { v -> tick(); actions.change { it.copy(grid = v) } }

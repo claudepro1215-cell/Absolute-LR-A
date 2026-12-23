@@ -12,20 +12,18 @@ import android.os.Build
 import android.os.SystemClock
 import dev.absolutelr.camera.BuildConfig
 import dev.absolutelr.camera.CameraController
-import dev.absolutelr.camera.LrMode
 import dev.absolutelr.camera.capture.ShotPlanner
 import dev.absolutelr.camera.compare.ImageMetrics
 import dev.absolutelr.camera.phone.ExtensionShot
 import dev.absolutelr.camera.phone.PhoneCamera
 import dev.absolutelr.camera.phone.VendorMap
-import dev.absolutelr.camera.store.PhotoEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
 /**
- * The same scene through every way of developing it that this phone gives to the app: LR Fusion, the phone's own processor and the
+ * The same scene through every way of developing it that this phone gives to the app: LR Photon, the phone's own processor and the
  * manufacturer's extensions. The photos stay in the gallery to be looked at; the numbers only describe them. This is how it is
  * decided, mode by mode, whether our engine or Xiaomi's is worth using: on the real phone, not by assumption.
  */
@@ -35,27 +33,22 @@ class Duel(private val context: Context, private val c: CameraController) {
     suspend fun run(say: (String) -> Unit): String {
         val sb = StringBuilder("LR Camera ${BuildConfig.VERSION_NAME} · Duelo de motores\n${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}) · Android ${Build.VERSION.RELEASE} · ${Build.DISPLAY}\n")
         val all = ArrayList<Entry>()
-        suspend fun shot(label: String, tag: String, e: PhotoEngine, m: LrMode) {
+        suspend fun shot(label: String, tag: String, system: Boolean, scene: Int? = null) {
             say(label)
             val t = SystemClock.elapsedRealtime()
-            val r = runCatching { c.trial(e, m, tag) }
+            val r = runCatching { c.trial(system, scene, tag) }
             all += Entry(label, r.getOrNull(), SystemClock.elapsedRealtime() - t, r.exceptionOrNull()?.message ?: if (r.getOrNull() == null) "no entregó la foto" else null)
         }
         try {
-            shot("LR Fusion · Foto", "duelo1_LR", PhotoEngine.LR, LrMode.PHOTO)
+            shot("LR Photon", "duelo1_LR", false)
             val need = c.ui.value.engine.need
-            val dark = need > ShotPlanner.DIM
+            val dark = need > ShotPlanner.DUSK
             val lens = c.ui.value.engine.lens
             sb.append("Escena: ").append(if (need > ShotPlanner.DARK) "oscura" else if (dark) "con poca luz" else "con buena luz").append(" (ISO·s ${"%.1f".format(Locale.ROOT, need)})\n")
-            shot("${PhoneCamera.brand} (sistema) · Foto", "duelo2_sistema", PhotoEngine.ORIGINAL, LrMode.PHOTO)
-            shot("LR Realista · Foto", "duelo2_realista", PhotoEngine.REALIST, LrMode.PHOTO)
-            shot("LR Fusión con ${PhoneCamera.brand} · Foto", "duelo2_fusion", PhotoEngine.FUSION, LrMode.PHOTO)
-            shot("LR Máxima · Foto", "duelo2_maxima", PhotoEngine.MAX, LrMode.PHOTO)
-            val special = if (dark) LrMode.NIGHT else LrMode.HDR
-            shot("LR Fusion · ${special.label}", "duelo3_LR_${special.name}", PhotoEngine.LR, special)
+            shot("${PhoneCamera.brand} (sistema)", "duelo2_sistema", true)
             if (lens != null) {
-                if ((if (dark) android.hardware.camera2.CameraMetadata.CONTROL_SCENE_MODE_NIGHT else android.hardware.camera2.CameraMetadata.CONTROL_SCENE_MODE_HDR) in lens.sceneModes)
-                    shot("${PhoneCamera.brand} (sistema) · ${special.label}", "duelo4_sistema_${special.name}", PhotoEngine.ORIGINAL, special)
+                val special = if (dark) android.hardware.camera2.CameraMetadata.CONTROL_SCENE_MODE_NIGHT else android.hardware.camera2.CameraMetadata.CONTROL_SCENE_MODE_HDR
+                if (special in lens.sceneModes) shot("${PhoneCamera.brand} (sistema) · ${if (dark) "noche" else "HDR"}", "duelo3_sistema_${if (dark) "noche" else "HDR"}", true, special)
                 val x = ExtensionShot(context)
                 val offered = x.offered(lens.id)
                 sb.append("Extensiones que ofrece el fabricante: ").append(offered.joinToString { ExtensionShot.name(it) }.ifEmpty { "ninguna" }).append('\n')
@@ -63,7 +56,7 @@ class Duel(private val context: Context, private val c: CameraController) {
                 for ((i, e) in wanted.withIndex()) {
                     val label = "${PhoneCamera.brand} (extensión) · ${ExtensionShot.name(e)}"
                     say(label)
-                    val (uri, s) = c.trialExtension(x, lens, e, "duelo${5 + i}_extension")
+                    val (uri, s) = c.trialExtension(x, lens, e, "duelo${4 + i}_extension")
                     all += Entry(label, uri, s.ms, s.why)
                 }
                 val keys = context.getSystemService(CameraManager::class.java).getCameraCharacteristics(lens.id).let { ExtensionShot.vendorKeys(it) }

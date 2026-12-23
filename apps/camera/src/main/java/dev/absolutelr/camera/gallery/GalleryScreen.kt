@@ -192,7 +192,7 @@ private fun Cell(m: MediaItem, loader: PhotoLoader, onClick: () -> Unit) {
 private fun JobCell(j: JobView, progress: () -> Float?) {
     Box(Modifier.aspectRatio(1f).clip(LrShapes.small).background(Hole.Graphite), contentAlignment = Alignment.Center) {
         j.preview?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f }, contentScale = ContentScale.Crop) }
-        ProgressHole(progress, size = 86.dp, ai = j.ai)
+        ProgressHole(progress, size = 86.dp)
         if (j.recovered) LrText("recuperada", Modifier.align(Alignment.BottomCenter).padding(6.dp), style = Lr.type.caption, color = Hole.Cold)
     }
 }

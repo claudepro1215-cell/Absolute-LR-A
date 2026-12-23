@@ -128,7 +128,7 @@ fun rememberTurn(periodMs: Int = 5200): Float {
  * means that the amount is not known yet, and then the ring does not pretend: only the disk turns.
  */
 @Composable
-fun ProgressHole(progress: () -> Float?, modifier: Modifier = Modifier, size: Dp = 96.dp, ai: Boolean = false, disk: Boolean = true, content: @Composable () -> Unit = {}) {
+fun ProgressHole(progress: () -> Float?, modifier: Modifier = Modifier, size: Dp = 96.dp, disk: Boolean = true, content: @Composable () -> Unit = {}) {
     val turn = rememberTurn()
     val shown = remember { mutableStateOf<Float?>(null) }
     val read by rememberUpdatedState(progress)
@@ -142,7 +142,7 @@ fun ProgressHole(progress: () -> Float?, modifier: Modifier = Modifier, size: Dp
             drawCircle(Color.White.copy(alpha = 0.14f), r, c, style = Stroke(w))
             val p = shown.value
             if (p != null && p > 0f) {
-                drawArc(if (ai) Hole.Cyan else Color.White, -90f, 360f * p, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(w, cap = StrokeCap.Round))
+                drawArc(Color.White, -90f, 360f * p, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(w, cap = StrokeCap.Round))
                 val a = (-90f + 360f * p) / 180f * PI.toFloat()
                 drawCircle(Color.White, w * 0.95f, Offset(c.x + r * cos(a), c.y + r * sin(a)))
             }

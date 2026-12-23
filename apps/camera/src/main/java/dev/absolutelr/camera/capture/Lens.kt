@@ -63,6 +63,8 @@ class Lens(
     val black: FloatArray,
     val white: Int,
     val forwardMatrix: FloatArray?,
+    /** How the factory measured the colour of this sensor. Null if the camera does not publish it. */
+    val calibration: ColourCalibration?,
     val ultraHighResolution: Boolean,
     val physicalIds: Set<String>,
     /** Scene modes that the phone's own processor accepts (night, HDR…). */
@@ -126,10 +128,15 @@ class Lens(
         if (bits == 10 && w > 1023f) { for (i in 0 until 4) b[i] = b[i] * 1023f / w; w = 1023f }
         val gains = r?.get(CaptureResult.COLOR_CORRECTION_GAINS)
         val wb = if (gains != null) floatArrayOf(gains.red, gains.greenEven, gains.greenOdd, gains.blue) else floatArrayOf(2f, 1f, 1f, 1.6f)
-        val ccm = r?.get(CaptureResult.COLOR_CORRECTION_TRANSFORM)?.rows()?.takeIf { usable(it) } ?: fromForward(forwardMatrix)
+        // the matrix that the phone's processor is using now, and the calibration of the sensor: see ColourCalibration for why this one goes first
+        val own = r?.get(CaptureResult.COLOR_CORRECTION_TRANSFORM)?.rows()?.takeIf { usable(it) }
+        val measured = calibration?.matrix(floatArrayOf(1f / wb[0], 2f / (wb[1] + wb[2]), 1f / wb[3]))
+        val ccm = measured?.matrix ?: own ?: fromForward(forwardMatrix)
+        val source = when { measured != null -> "calibración del sensor, luz de ${measured.kelvin.roundToInt() / 50 * 50} K"; own != null -> "matriz del procesador del teléfono"; else -> "matriz genérica" } +
+            if (measured != null && own != null) " (la del procesador da ${(100 * ColourCalibration.strength(own, measured.matrix)).roundToInt()} % de ese color)" else ""
         val map = r?.get(CaptureResult.STATISTICS_LENS_SHADING_CORRECTION_MAP)
         val lsc = map?.let { m -> FloatArray(m.gainFactorCount).also { m.copyGainFactors(it, 0) } }
-        return SensorInfo(cfa, b, w, wb, ccm, lsc, map?.columnCount ?: 0, map?.rowCount ?: 0)
+        return SensorInfo(cfa, b, w, wb, ccm, lsc, map?.columnCount ?: 0, map?.rowCount ?: 0, source, if (measured != null) own else null)
     }
 
     /** Sensor noise model of a frame: variance = first·signal + second, in normalised units. */
@@ -223,9 +230,21 @@ class Lens(
                 black = FloatArray(4) { p -> pattern?.getOffsetForIndex(p and 1, p shr 1)?.toFloat() ?: 64f },
                 white = c[CameraCharacteristics.SENSOR_INFO_WHITE_LEVEL] ?: 1023,
                 forwardMatrix = c[CameraCharacteristics.SENSOR_FORWARD_MATRIX1]?.rows(),
+                calibration = calibrationOf(c),
                 ultraHighResolution = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_ULTRA_HIGH_RESOLUTION_SENSOR in caps,
                 physicalIds = c.physicalCameraIds,
                 sceneModes = c[CameraCharacteristics.CONTROL_AVAILABLE_SCENE_MODES]?.toSet().orEmpty(),
+            )
+        }
+
+        private fun calibrationOf(c: CameraCharacteristics): ColourCalibration? {
+            val first = c[CameraCharacteristics.SENSOR_COLOR_TRANSFORM1]?.rows() ?: return null
+            val lamp = c[CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT1] ?: return null
+            val other = c[CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT2]?.toInt()?.and(0xff)
+            return ColourCalibration(
+                ColourCalibration.lamp(lamp), ColourCalibration.lamp(other ?: lamp), first, if (other == null) null else c[CameraCharacteristics.SENSOR_COLOR_TRANSFORM2]?.rows(),
+                c[CameraCharacteristics.SENSOR_FORWARD_MATRIX1]?.rows(), if (other == null) null else c[CameraCharacteristics.SENSOR_FORWARD_MATRIX2]?.rows(),
+                c[CameraCharacteristics.SENSOR_CALIBRATION_TRANSFORM1]?.rows(), if (other == null) null else c[CameraCharacteristics.SENSOR_CALIBRATION_TRANSFORM2]?.rows(),
             )
         }
 

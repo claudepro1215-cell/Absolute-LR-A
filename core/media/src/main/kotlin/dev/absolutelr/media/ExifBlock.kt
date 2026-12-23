@@ -32,11 +32,13 @@ data class ShotExif(
     val manualWhiteBalance: Boolean = false,
     val night: Boolean = false,
     val lens: String? = null,
+    /** The picture is in sRGB. If not, the colour space is "uncalibrated" and the ICC profile in the file says which one. */
+    val srgb: Boolean = false,
 )
 
 /**
  * EXIF 2.32 as a bare TIFF block (little endian), ready to go after the "Exif\0\0" header of an APP1 segment.
- * The picture is stored upright and in Display P3: orientation 1, colour space "uncalibrated" plus the ICC profile.
+ * The picture is stored upright (orientation 1), in sRGB or with the ICC profile of its colour space.
  */
 object ExifBlock {
     private const val ASCII = 2
@@ -76,7 +78,7 @@ object ExifBlock {
         e.focalMm?.takeIf { it > 0 }?.let { x += rational(0x920A, (it * 1000).roundToLong(), 1000) }
         e.subSec?.let { x += ascii(0x9290, it); x += ascii(0x9291, it); x += ascii(0x9292, it) }
         x += Entry(0xA000, UNDEFINED, 4, "0100".toByteArray())
-        x += short(0xA001, 0xFFFF)
+        x += short(0xA001, if (e.srgb) 1 else 0xFFFF)
         x += long(0xA002, e.width.toLong()); x += long(0xA003, e.height.toLong())
         x += short(0xA402, if (e.manualExposure) 1 else 0); x += short(0xA403, if (e.manualWhiteBalance) 1 else 0)
         e.digitalZoom?.takeIf { it > 1.01f }?.let { x += rational(0xA404, (it * 100).roundToLong(), 100) }

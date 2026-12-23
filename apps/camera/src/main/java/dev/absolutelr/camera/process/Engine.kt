@@ -1,7 +1,5 @@
 package dev.absolutelr.camera.process
 
-import dev.absolutelr.camera.store.Look
-
 /** Everything the engine needs to know about the sensor for one shot. Read from the capture's own metadata. */
 data class SensorInfo(
     val cfa: Int,
@@ -14,6 +12,10 @@ data class SensorInfo(
     val lsc: FloatArray? = null,
     val lscW: Int = 0,
     val lscH: Int = 0,
+    /** Where [ccm] comes from, for the history. */
+    val source: String = "",
+    /** The matrix of the phone's own processor, when it is not the one in use: only to compare them (ShotSample). */
+    val otherCcm: FloatArray? = null,
 ) {
     fun pack(): FloatArray = FloatArray(18).also { o ->
         black.copyInto(o, 0, 0, 4); o[4] = white; wb.copyInto(o, 5, 0, 4); ccm.copyInto(o, 9, 0, 9)
@@ -23,7 +25,7 @@ data class SensorInfo(
     override fun hashCode() = System.identityHashCode(this)
 }
 
-/** Mirrors lrf::Params. */
+/** Mirrors lrf::Params. The defaults are the photo: whatever a shot changes is because of its scene. */
 data class EngineParams(
     val scale: Int = 1,
     val rotation: Int = 0,
@@ -31,19 +33,24 @@ data class EngineParams(
     val cropH: Int = 0,
     val mirror: Boolean = false,
     val exposureGain: Float = 1f,
-    val keyTarget: Float = 0.18f,
+    /** Light of the scene, EV at ISO 100. 99 = unknown. */
+    val light: Float = 99f,
+    /** Brightness of the viewfinder at the moment of the touch. 0 = unknown. */
     val previewKey: Float = 0f,
-    val evComp: Float = 0f,
+    /** Stops asked for by hand. They are already in the exposure and in [previewKey]. */
+    val bias: Float = 0f,
     val hdr: Float = 0.6f,
     val denoise: Float = 1f,
     val sharpen: Float = 1f,
     val clarity: Float = 0f,
     val ghost: Float = 1f,
-    val look: Look = Look.VIVID,
+    /** Display P3 instead of sRGB. */
+    val wide: Boolean = false,
     val saturation: Float = 0f,
     val contrast: Float = 0f,
     val temperature: Float = 0f,
-    val tint: Float = 0f,
+    /** Least weight of the viewfinder against the engine's own judgement of the light: 1 = the exposure is manual. */
+    val trust: Float = 0f,
     val regions: Boolean = true,
     val jpegQuality: Int = 96,
     val chroma444: Boolean = true,
@@ -53,8 +60,8 @@ data class EngineParams(
     val faceLight: Float = 0f,
 ) {
     fun pack(): FloatArray = floatArrayOf(
-        scale.toFloat(), rotation.toFloat(), cropW.toFloat(), cropH.toFloat(), mirror.f, exposureGain, keyTarget, previewKey, evComp, hdr,
-        denoise, sharpen, clarity, ghost, look.native.toFloat(), saturation, contrast, temperature, tint, regions.f,
+        scale.toFloat(), rotation.toFloat(), cropW.toFloat(), cropH.toFloat(), mirror.f, exposureGain, light, previewKey, bias, hdr,
+        denoise, sharpen, clarity, ghost, wide.f, saturation, contrast, temperature, trust, regions.f,
         jpegQuality.toFloat(), chroma444.f, ultraHdr.f, threads.toFloat(), faceLight,
     )
 
@@ -86,35 +93,22 @@ class EngineStats(private val a: FloatArray) {
     val msGuide get() = a[19].toInt()
     val msAnalyse get() = a[20].toInt()
     val msTiles get() = a[21].toInt()
-    val msNeural get() = a[22].toInt()
-    val msTotal get() = a[23].toInt()
-    val width get() = a[24].toInt()
-    val height get() = a[25].toInt()
-    val peakMb get() = a[26]
-    val look get() = Look.entries.firstOrNull { it.native == a[27].toInt() } ?: Look.VIVID
-    val neural get() = a[28] > 0.5f
+    val msTotal get() = a[22].toInt()
+    val width get() = a[23].toInt()
+    val height get() = a[24].toInt()
+    val peakMb get() = a[25]
     /** Sensor noise measured on the burst ÷ noise the camera declares. The engine works with the measured one if they disagree. */
-    val noiseCheck get() = a[29]
+    val noiseCheck get() = a[26]
     /** Bands of flickering lamps that were removed, in % (0 = there were none). */
-    val flickerPct get() = a[30]
+    val flickerPct get() = a[27]
     /** Hot or dead pixels of the sensor that were repaired. */
-    val defects get() = a[31].toInt()
+    val defects get() = a[28].toInt()
     /** Correction of the black level that the camera declares, measured on the burst, in units of the sensor (0 = as declared or not measured). */
-    val blackFix get() = a[32]
-
+    val blackFix get() = a[29]
     /** Frames' worth left out for being blurred: a shake, the lens still moving. */
-    val soft get() = a[33]
+    val soft get() = a[30]
     /** Light added to faces that were darker than they should, stops. */
-    val faceStops get() = a[34]
+    val faceStops get() = a[31]
 
-    /** The phone's photo was fused with ours; if not, it was another scene or there was none. */
-    val fused get() = a[35] > 0.5f
-    /** Likeness of both photos once aligned, 0..1. */
-    val phoneMatch get() = a[36]
-    /** Part of the fine detail that comes from the phone's photo, %. */
-    val phoneShare get() = a[37]
-    /** Distance between both framings, pixels. */
-    val phoneShift get() = a[38]
-
-    companion object { const val SIZE = 39 }
+    companion object { const val SIZE = 32 }
 }

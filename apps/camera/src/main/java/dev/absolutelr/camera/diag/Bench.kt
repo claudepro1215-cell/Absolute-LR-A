@@ -8,7 +8,6 @@ import android.os.SystemClock
 import dev.absolutelr.camera.BuildConfig
 import dev.absolutelr.camera.CameraController
 import dev.absolutelr.camera.LrMode
-import dev.absolutelr.camera.ai.NeuralEngine
 import dev.absolutelr.camera.capture.ShotKind
 import dev.absolutelr.camera.capture.ShotPlanner
 import dev.absolutelr.camera.process.EngineParams
@@ -99,17 +98,12 @@ class Bench(private val context: Context, private val c: CameraController) {
 
         line("\n— Revelado (ráfaga sintética de 8 cuadros de 4080×3072) —")
         withContext(Dispatchers.Default) {
-            for ((label, threads, scale) in listOf(Triple("todos los núcleos", 0, 1), Triple("4 núcleos", 4, 1), Triple("50 MP multicuadro", 0, 2))) {
+            for ((label, threads, scale) in listOf(Triple("todos los núcleos", 0, 1), Triple("4 núcleos", 4, 1), Triple("cuatro veces los píxeles", 0, 2))) {
                 say("Revelado: $label")
                 val s = develop(threads, scale)
                 line(if (s == null) "$label: falló" else "$label: ${s.msTotal} ms (alinear ${s.msAlign}, fusionar ${s.msGuide}, analizar ${s.msAnalyse}, revelar ${s.msTiles}) · memoria del motor ${s.peakMb.toInt()} MB")
             }
             Perf.developMs.median?.let { line("En tus fotos: ${f(it, " ms")} (mediana de ${Perf.developMs.size})") }
-            say("IA: CPU y GPU")
-            val n = NeuralEngine.measure(context)
-            line("\n— IA (LRNet) —")
-            line("GPU ${n.gpuName ?: "no disponible"}: ${f(n.gpuMsPerMp, " ms por MP")} · CPU: ${f(n.cpuMsPerMp, " ms por MP")} · diferencia ${f(n.gpuError, "", 4)}")
-            line("Se usa ${n.chosen}. ${n.note}.")
         }
         if (long) endurance(health, ::line, say)
         val h1 = withContext(Dispatchers.Default) { health.read(true) }
@@ -201,7 +195,7 @@ class Bench(private val context: Context, private val c: CameraController) {
             val stats = FloatArray(EngineStats.SIZE)
             val s = SensorInfo(0, floatArrayOf(64f, 64f, 64f, 64f), 1023f, floatArrayOf(2f, 1f, 1f, 1.6f), floatArrayOf(1.6f, -0.45f, -0.15f, -0.2f, 1.5f, -0.3f, 0f, -0.55f, 1.55f))
             val r = ParcelFileDescriptor.open(out, ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE).use {
-                FusionNative.develop(b, s.pack(), 0, null, 0, 0, EngineParams(scale = scale, rotation = 90, threads = threads).pack(), null, null, null, it.fd, null, null, 0L, stats)
+                FusionNative.develop(b, s.pack(), 0, null, 0, 0, EngineParams(scale = scale, rotation = 90, threads = threads).pack(), null, null, null, it.fd, null, null, stats)
             }
             return if (r == 0) EngineStats(stats) else null
         } finally {

@@ -732,6 +732,17 @@ int main() {
         check(day > 0.38 && day < 0.58, "de día, brillo de fotografía", "%.2f de la pantalla", day);
         check(dark < day - 0.05 && dark > 0.24, "la noche se ve, y sigue siendo noche", "%.2f de la pantalla", dark);
         check(sunk > 0.30, "lo que la cámara dejó oscuro se levanta", "%.2f de la pantalla", sunk);
+        // the person lowered the light two stops: the camera obeyed (level and viewfinder already say so) and the engine must not undo it
+        auto asked = [&](float bias, float trust) {
+            Scene d = sc; d.level = 0.25f * std::exp2(bias);
+            auto b = burstOf(d, kHand, 6);
+            Params p; p.light = 12; p.bias = bias; p.trust = trust; p.previewKey = 0.16f * std::exp2(bias);
+            const Img o = dev(*b, s0, p);
+            double l = 0; for (uint8_t v : o.px) l += v; return l / (double) o.px.size() / 255.0;
+        };
+        const double usual = asked(0, 0), low = asked(-2, 0), hand = asked(-2, 1);
+        check(low < usual - 0.14, "la luz que baja la persona se respeta", "%.2f contra %.2f", low, usual);
+        check(std::fabs(hand - low) < 0.10, "exposición manual: manda el visor", "%.2f", hand);
     }
 
     {   // ---- brightness follows the viewfinder

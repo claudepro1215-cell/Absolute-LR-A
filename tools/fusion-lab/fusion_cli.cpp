@@ -60,7 +60,7 @@ int main(int argc, char** argv) {
     p.denoise = opt("denoise", 1); p.sharpen = opt("sharpen", 1); p.rotation = (int) opt("rot", 0);
     p.cropW = (int) opt("cropw", 0); p.cropH = (int) opt("croph", 0); p.previewKey = opt("preview", 0); p.keyTarget = opt("key", p.look == lrf::kNeutral ? 0.f : 0.18f);
     p.exposureGain = opt("gain", 1.f / l.bright); p.regions = opt("regions", 1) != 0; p.jpegQuality = (int) opt("quality", 96);
-    p.chroma444 = opt("c444", 1) != 0; p.ultraHdr = opt("hdrjpg", 1) != 0; p.threads = (int) opt("threads", 0); p.evComp = opt("ev", 0);
+    p.chroma444 = opt("c444", 1) != 0; p.ultraHdr = opt("hdrjpg", 1) != 0; p.threads = (int) opt("threads", 0); p.evComp = opt("ev", 0); p.bias = opt("bias", 0); p.trust = opt("trust", 0);
     p.faceLight = opt("facelight", 0); p.clarity = opt("clarity", 0);
     std::vector<int> faces;   // fx0= fy0= fx1= fy1=
     if (opt("fx1", 0) > 0) faces = {(int) opt("fx0", 0), (int) opt("fy0", 0), (int) opt("fx1", 0), (int) opt("fy1", 0)};

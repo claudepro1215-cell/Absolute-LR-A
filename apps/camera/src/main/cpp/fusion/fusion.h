@@ -98,6 +98,8 @@ struct Params {
     float keyTarget = 0.18f;    // fallback target for the scene key (log-average); 0 = no automatic exposure
     float previewKey = 0.f;     // log-average luminance measured on the viewfinder (0 = unknown): the photo matches it
     float evComp = 0.f;
+    float bias = 0.f;           // stops that the person asked for by hand; they are already in the exposure and in the viewfinder
+    float trust = 0.f;          // least weight of the viewfinder against the engine's own judgement, 0..1: 1 = the exposure is manual
     float hdr = 0.6f;           // 0..1 how much deep shadows may be opened where the scene does not fit
     float light = 99.f;         // light of the scene, EV at ISO 100 (99 = unknown, taken for daylight): the night stays night, but not black
     float faceLight = 0.f;      // stops at most that a face darker than it should is lifted, only there (selfies against the light)

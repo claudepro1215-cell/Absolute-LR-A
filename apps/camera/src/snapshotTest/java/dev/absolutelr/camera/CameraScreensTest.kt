@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.NightMode
-import dev.absolutelr.camera.ai.NeuralEngine
 import dev.absolutelr.camera.capture.EngineState
 import dev.absolutelr.camera.capture.FocusState
 import dev.absolutelr.camera.capture.Lens
@@ -110,7 +109,7 @@ class CameraScreensTest {
         id = id, facing = CameraMetadata.LENS_FACING_BACK, orientation = 90, level = 1, capabilities = setOf(1, 2, 3), activeArray = Rect(0, 0, 4080, 3072), pixelArray = Size(4080, 3072), physicalSize = SizeF(9.8f, 7.4f),
         focalMm = 5.6f, aperture = 1.7f, zoom = 1f..10f, minFocusDiopters = 10f, afModes = setOf(1, 4), afRegions = 1, aeRegions = 1, fpsRanges = listOf(Range(30, 30), Range(60, 60)), fpsIsSessionKey = false, evRange = -18..18, evStep = 1 / 6f,
         isoRange = 50..6400, exposureRange = 50_000L..30_000_000_000L, stabilized = true, flash = true, faceMode = 0, shadingMap = true, realtimeClock = true, viewfinder = Size(1440, 1080), liveSize = Size(1440, 1080), jpegSize = Size(4080, 3072),
-        raws = if (raw) listOf(RawStream(ImageFormat.RAW10, Size(4080, 3072), 10, 33_333_333, 0)) else emptyList(), cfa = 0, black = floatArrayOf(64f, 64f, 64f, 64f), white = 1023, forwardMatrix = null, ultraHighResolution = false, physicalIds = emptySet(),
+        raws = if (raw) listOf(RawStream(ImageFormat.RAW10, Size(4080, 3072), 10, 33_333_333, 0)) else emptyList(), cfa = 0, black = floatArrayOf(64f, 64f, 64f, 64f), white = 1023, forwardMatrix = null, calibration = null, ultraHighResolution = false, physicalIds = emptySet(),
     ).also { require(focal > 0) }
 
     private val main = lens("0", 24)
@@ -128,13 +127,12 @@ class CameraScreensTest {
     @Test fun camera_photo() = paparazzi.snapshot("1_foto") { Screen(base) }
     @Test fun camera_focus() = paparazzi.snapshot("2_foco") { Screen(base.copy(focus = FocusMark(0.36f, 0.58f, 1, true), evStops = 0.7f, engine = engine.copy(focus = FocusState.LOCKED)), CameraSettings(grid = true), roll = 0.1f) }
     @Test fun camera_developing() = paparazzi.snapshot("3_revelando") { Screen(base.copy(notice = Notice("Terminando de revelar una foto que quedó pendiente", 1)), jobs = listOf(JobView("a", "Foto", JobPhase.DEVELOPING, day), JobView("b", "Foto", JobPhase.WAITING)), progress = 0.62f) }
-    @Test fun camera_night() = paparazzi.snapshot("4_noche") { Screen(base.copy(mode = LrMode.NIGHT, shooting = true, exposureMs = 2400), picture = night) }
+    @Test fun camera_night() = paparazzi.snapshot("4_noche") { Screen(base.copy(situation = dev.absolutelr.camera.capture.Situation.NIGHT, holdS = 2.4f), picture = night) }
+    @Test fun camera_night_shooting() = paparazzi.snapshot("4b_noche_disparo") { Screen(base.copy(situation = dev.absolutelr.camera.capture.Situation.NIGHT, holdS = 2.4f, shooting = true, exposureMs = 2400), picture = night) }
     @Test fun camera_pro() = paparazzi.snapshot("5_pro") { val px = IntArray(day.width * day.height).also { day.getPixels(it, 0, day.width, 0, 0, day.width, day.height) }; Screen(base.copy(mode = LrMode.PRO, pro = proExample), assist = Assist(PreviewMeter.histogram(px), null)) }
     @Test fun camera_quick() = paparazzi.snapshot("6_panel_rapido") { Screen(base, quick = true) }
-    @Test fun camera_engine() = paparazzi.snapshot("6b_motor_fusion") { Screen(base.copy(engine = engine.copy(plan = StreamPlan.BOTH_LIVE)), CameraSettings(engine = dev.absolutelr.camera.store.PhotoEngine.FUSION), quick = true) }
-    @Test fun camera_50() = paparazzi.snapshot("7_50mp") { Screen(base.copy(mode = LrMode.MP50)) }
-    @Test fun camera_200() = paparazzi.snapshot("8_200mp") { Screen(base.copy(mode = LrMode.MP200)) }
-    @Test fun camera_live() = paparazzi.snapshot("9_live") { Screen(base.copy(mode = LrMode.LIVE)) }
+    @Test fun camera_200() = paparazzi.snapshot("8_200mp") { val x = dev.absolutelr.camera.diag.HighRes("0", 16320, 12240, ImageFormat.JPEG, true, 0, emptyList(), "ejemplo"); Screen(base.copy(mode = LrMode.MP200, native200 = x, modes = LrMode.available(true, false, true))) }
+    @Test fun camera_live() = paparazzi.snapshot("9_live") { Screen(base.copy(live = true), CameraSettings(live = true, timerSeconds = 3)) }
     @Test fun camera_wide_aspect() = paparazzi.snapshot("10_16_9") { Screen(base, CameraSettings(aspect = dev.absolutelr.camera.store.PhotoAspect.R16_9), turn = 90f, roll = 3f) }
     @Test fun camera_switching() = paparazzi.snapshot("11_cambio") { Screen(base.copy(ready = false, frozen = day)) }
 
@@ -146,18 +144,18 @@ class CameraScreensTest {
         Frame {
             Column(Modifier.padding(24.dp)) {
                 for (row in ShutterLook.entries.chunked(2)) Row { for (l in row) Shutter(l, true, 0, 0, null, {}, {}, Modifier.padding(14.dp), size = 120.dp) }
-                Row { ProgressHole({ 0.4f }, Modifier.padding(14.dp), 140.dp); ProgressHole({ 0.75f }, Modifier.padding(14.dp), 140.dp, ai = true) }
+                Row { ProgressHole({ 0.4f }, Modifier.padding(14.dp), 140.dp); ProgressHole({ 0.75f }, Modifier.padding(14.dp), 140.dp) }
             }
         }
     }
 
-    @Test fun settings() = paparazzi.snapshot("30_ajustes") { Frame { SettingsScreen(CameraSettings(), base, null, false, {}, {}, {}, {}, {}, {}, {}) } }
+    @Test fun settings() = paparazzi.snapshot("30_ajustes") { Frame { SettingsScreen(CameraSettings(), base, {}, {}, {}, {}, {}, null, {}) } }
     @Test fun settings_sections() {
-        for (s in Section.entries) if (s != Section.DIAGNOSTICS) paparazzi.snapshot("31_ajustes_${s.name.lowercase()}") { Frame { SettingsScreen(CameraSettings(look = dev.absolutelr.camera.store.Look.CUSTOM), base, null, false, {}, {}, {}, {}, {}, {}, {}, start = s) } }
+        for (s in Section.entries) if (s != Section.DIAGNOSTICS) paparazzi.snapshot("31_ajustes_${s.name.lowercase()}") { Frame { SettingsScreen(CameraSettings(saturation = 0.2f), base, {}, {}, {}, {}, {}, {}, {}, start = s) } }
     }
 
     @Test fun diagnostics_screen() = paparazzi.snapshot("40_diagnostico") {
-        Frame { DiagnosticsScreen(diagnostics(base, null, null, listOf(main), null as NeuralEngine.Report?, 0, 0, emptyList(), true, null), 0, false, {}, {}, {}, {}, {}, {}, {}) }
+        Frame { DiagnosticsScreen(diagnostics(base, null, null, listOf(main), 0, 0, emptyList(), true, null), 0, false, {}, {}, {}, {}, {}, {}, {}) }
     }
     @Test fun explorer() = paparazzi.snapshot("41_explorador") { Frame { TaskScreen("Explorador del sensor", "Lee todo lo que las cámaras publican y prueba cada resolución alta con una captura real.", false, "", null, "Empezar", {}, {}, {}, "Prueba profunda" to "También prueba los tipos de sesión del fabricante", false) } }
 

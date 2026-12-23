@@ -339,14 +339,15 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
     if (photo && p.keyTarget > 0.f) {
         const float want = 0.47f - 0.15f * smoothstep(7.f, -2.f, p.light);
         auto shown = [&](float g) { double a = 0, b = 0; for (size_t i = 0; i < n; ++i) { a += mw.d[i] * encodeSrgb(Film::at(Y.d[i] * g)); b += mw.d[i]; } return (float) (a / b); };
-        float a = p.exposureGain * 0.5f, b = p.exposureGain * 8.f;
+        const float ev = std::exp2(p.bias), base = p.exposureGain / ev;   // what the camera would have done without the person's correction
+        float a = base * 0.5f, b = base * 8.f;
         for (int it = 0; it < 12; ++it) { const float m = std::sqrt(a * b); (shown(m) < want ? a : b) = m; }
         own = std::sqrt(a * b);
         // a black cat is not a grey one: beyond two stops from what the camera measured, only part of the way
-        const float far = std::log2(own / p.exposureGain), most = 2.f;
-        if (far > most) own = p.exposureGain * std::exp2(most + 0.4f * (far - most));
+        const float far = std::log2(own / base), most = 2.f;
+        if (far > most) own = base * std::exp2(most + 0.4f * (far - most));
         // and never at the price of burning what is lit: past white there is only what the local step can bring back
-        own = std::min(own, std::max(p.exposureGain, 4.f * Film::white / std::max(p97, 1e-5f)));
+        own = ev * std::min(own, std::max(base, 4.f * Film::white / std::max(p97, 1e-5f)));
     }
     if (p.previewKey > 0.f) {
         // Match the viewfinder: find the exposure whose finished picture (tone and look included) is as bright as
@@ -364,7 +365,7 @@ ToneMap solveTone(const Guide& g, const Rgb& low, const Plane& burnt, const Fram
         if (photo && p.keyTarget > 0.f) {
             // By day the viewfinder is what was wanted. In the dark it is a poor guide: it lives on 1/30 s frames, and the photo has
             // gathered many times that light. It then only says that nothing should come out darker than it was seen.
-            const float trust = 0.35f + 0.40f * smoothstep(3.f, 9.f, p.light);
+            const float trust = std::max(p.trust, 0.35f + 0.40f * smoothstep(3.f, 9.f, p.light));
             const float mixed = std::exp2(trust * std::log2(gain) + (1.f - trust) * std::log2(own));
             gain = std::max(mixed, gain * 0.87f);
         }

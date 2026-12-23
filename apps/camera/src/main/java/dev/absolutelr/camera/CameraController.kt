@@ -16,7 +16,6 @@ import android.view.Surface
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import dev.absolutelr.camera.ai.NeuralEngine
 import dev.absolutelr.camera.capture.CameraEngine
 import dev.absolutelr.camera.capture.CapturedShot
 import dev.absolutelr.camera.capture.EngineState
@@ -24,7 +23,10 @@ import dev.absolutelr.camera.capture.FlashSetting
 import dev.absolutelr.camera.capture.Lens
 import dev.absolutelr.camera.capture.ProSettings
 import dev.absolutelr.camera.capture.ShotKind
+import dev.absolutelr.camera.capture.ShotPlan
 import dev.absolutelr.camera.capture.ShotPlanner
+import dev.absolutelr.camera.capture.SceneReading
+import dev.absolutelr.camera.capture.Situation
 import dev.absolutelr.camera.capture.ViewfinderGone
 import dev.absolutelr.camera.capture.WbPreset
 import dev.absolutelr.camera.diag.HighRes
@@ -33,21 +35,18 @@ import dev.absolutelr.camera.diag.SensorExplorer
 import dev.absolutelr.camera.live.LiveEncoder
 import dev.absolutelr.camera.phone.ExtensionShot
 import dev.absolutelr.camera.phone.PhoneCamera
-import dev.absolutelr.camera.phone.PhonePhoto
 import dev.absolutelr.camera.preview.PreviewMeter
+import dev.absolutelr.camera.preview.SubjectMotion
 import dev.absolutelr.camera.preview.SubjectTracker
 import dev.absolutelr.camera.preview.ViewfinderView
 import dev.absolutelr.camera.process.DevelopQueue
 import dev.absolutelr.camera.process.EngineParams
 import dev.absolutelr.camera.process.FusionNative
 import dev.absolutelr.camera.process.ShotSpec
-import dev.absolutelr.camera.store.AiMode
 import dev.absolutelr.camera.store.CameraSettings
 import dev.absolutelr.camera.store.CameraSettingsStore
-import dev.absolutelr.camera.store.Look
 import dev.absolutelr.camera.store.MediaWriter
 import dev.absolutelr.camera.store.PhotoAspect
-import dev.absolutelr.camera.store.PhotoEngine
 import dev.absolutelr.camera.store.ViewfinderPriority
 import dev.absolutelr.camera.video.CameraXBackend
 import dev.absolutelr.camera.video.VideoBackend
@@ -83,22 +82,27 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
-/** What the mode carousel offers. Every entry captures or develops in a different way (see [ShotPlanner] and [CameraController.paramsFor]). */
-enum class LrMode(val label: String, val hint: String, val kind: ShotKind?) {
-    NIGHT("NOCHE", "Exposiciones tan largas como permita tu pulso, fusionadas", ShotKind.NIGHT),
-    HDR("HDR", "Tomas cortas para las luces y sombras abiertas", ShotKind.HDR),
-    DETAIL("DETALLE", "Más cuadros para la textura fina", ShotKind.DETAIL),
-    PHOTO("FOTO", "Elige sola la estrategia según luz y movimiento", ShotKind.AUTO),
-    LIVE("LIVE", "Foto con el movimiento de antes y después", ShotKind.LIVE),
-    MP50("50 MP", "Más resolución", ShotKind.SUPER),
-    MP200("200 MP", "Resolución completa del sensor", null),
-    PRO("PRO", "Controles manuales y RAW", ShotKind.PRO),
-    PORTRAIT("RETRATO", "Fondo desenfocado por Xiaomi", null),
-    VIDEO("VIDEO", "Hasta 4K a 60 fps", null);
+/**
+ * What the mode carousel offers. There is one photo, and how it is taken is decided by the scene (see [ShotPlanner]); the others are other
+ * things: a video, the controls by hand, the portrait of the manufacturer, and the full sensor on the phones that prove to deliver it.
+ */
+enum class LrMode(val label: String, val hint: String) {
+    VIDEO("VIDEO", "Hasta 4K a 60 fps"),
+    PHOTO("FOTO", "Apuntá y dispará: la app decide cuadros, exposición, HDR y color"),
+    PORTRAIT("RETRATO", "Fondo desenfocado por Xiaomi"),
+    PRO("PRO", "Controles manuales y RAW"),
+    MP50("50 MP", "Captura nativa, comprobada en este teléfono"),
+    MP200("200 MP", "Resolución completa del sensor, comprobada en este teléfono");
 
     /** A photo mode of this app's own engine: they all share one camera session. */
     val own: Boolean get() = this != VIDEO && this != PORTRAIT
+
+    companion object {
+        /** The modes that this phone has shown that it can do. */
+        fun available(portrait: Boolean, native50: Boolean, native200: Boolean) = entries.filter { when (it) { PORTRAIT -> portrait; MP50 -> native50 && !native200; MP200 -> native200; else -> true } }
+    }
 }
 
 data class FocusMark(val u: Float, val v: Float, val at: Long, val held: Boolean)
@@ -106,7 +110,9 @@ data class Notice(val text: String, val id: Long = SystemClock.elapsedRealtimeNa
 
 data class CameraUi(
     val mode: LrMode = LrMode.PHOTO,
-    val modes: List<LrMode> = LrMode.entries.filter { it != LrMode.PORTRAIT },
+    val modes: List<LrMode> = LrMode.available(false, false, false),
+    /** The photo keeps the movement around it. */
+    val live: Boolean = false,
     val front: Boolean = false,
     val hasFront: Boolean = true,
     val wide: Lens? = null,
@@ -129,8 +135,11 @@ data class CameraUi(
     val shooting: Boolean = false,
     val exposureMs: Long = 0,
     val shots: Int = 0,
-    /** The automatic mode decided to work like night mode. */
-    val autoNight: Boolean = false,
+    /** What the automatic mode would do if the shutter were pressed now: what it sees, and for how long the phone has to be held still. */
+    val situation: Situation? = null,
+    /** Where the colours of the last photo came from, for the diagnostics. */
+    val colour: String? = null,
+    val holdS: Float = 0f,
     val native50: HighRes? = null,
     val native200: HighRes? = null,
     val explored: Boolean = false,
@@ -141,17 +150,20 @@ data class CameraUi(
     val minZoom: Float get() = if (mode.own) (if (engine.plan?.raw == true) 1f else engine.lens?.zoom?.start ?: 1f) else video.minZoom
     val maxZoom: Float get() = if (mode.own) engine.lens?.zoom?.endInclusive ?: 1f else video.maxZoom
     val hasFlash: Boolean get() = if (mode.own) engine.lens?.flash == true else video.hasFlash
+    /** The shutter takes a Live photo. */
+    val liveOn: Boolean get() = live && mode == LrMode.PHOTO
+    val night: Boolean get() = mode == LrMode.PHOTO && holdS >= 0.5f
     /** The brightness can be adjusted: with ISO or time by hand there is nothing automatic to correct. */
     val lightFree: Boolean get() = !(mode == LrMode.PRO && pro.manualExposure)
     /** Megapixels of the photo that the shutter would take now. */
     val megapixels: Float?
         get() {
             if (mode == LrMode.MP200) return native200?.megapixels
-            if (mode == LrMode.MP50 && native50 != null) return native50.megapixels
+            if (mode == LrMode.MP50) return native50?.megapixels
             val r = engine.raw ?: return engine.lens?.jpegSize?.let { it.width * it.height / 1e6f }
             val z = zoom.coerceAtLeast(1f)
             val base = r.megapixels / (z * z)
-            return if (mode == LrMode.MP50 || (z >= 1.7f && mode != LrMode.PRO)) base * 4 else base
+            return if (z >= 1.7f && mode != LrMode.PRO) base * 4 else base
         }
 }
 
@@ -208,8 +220,11 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         scope.launch(Dispatchers.Default) { for (s in listOf(MediaActionSound.SHUTTER_CLICK, MediaActionSound.START_VIDEO_RECORDING, MediaActionSound.STOP_VIDEO_RECORDING)) sound.load(s) }
         scope.launch { queue.results.collect { r -> lastSaved.value = r.uri; r.stats?.let { Perf.developMs.add(it.msTotal.toFloat()) }; r.note?.let { say(it) } } }
         scope.launch { queue.errors.collect { say(it, true) } }
-        _ui.update { it.copy(native50 = explorer.verified(50), native200 = explorer.verified(200), explored = explorer.explored) }
+        _ui.update { it.copy(native50 = explorer.verified(50), native200 = explorer.verified(200), explored = explorer.explored, live = settings.current.live).withModes() }
     }
+
+    private var portraitOk = false
+    private fun CameraUi.withModes(): CameraUi { val m = LrMode.available(portraitOk, native50 != null, native200 != null); return copy(modes = if (mode in m) m else LrMode.entries.filter { it in m || it == mode }) }
 
     fun say(text: String, error: Boolean = false) = _ui.update { it.copy(notice = Notice(text, isError = error)) }
     fun clearNotice(id: Long) = _ui.update { if (it.notice?.id == id) it.copy(notice = null) else it }
@@ -288,14 +303,11 @@ class CameraController(private val context: Context, private val owner: Lifecycl
                 _ui.update { it.copy(onCameraX = false) }   // the app's own viewfinder goes back on screen: its surface only exists there
                 engine.prefer16 = wants16(s.pro)
                 val lens = pick(s) ?: throw IllegalStateException("no hay cámaras disponibles")
-                engine.open(
-                    lens, wantSmooth(), allowRaw = ownEngine(s.mode) && !(s.onWide && s.wide?.id == lens.id && lens.zoom.start < 0.95f),
-                    both = engineNow.both && !besideOther, needLive = s.mode == LrMode.LIVE,
-                ) { viewfinder.surface(lens.viewfinder) { visible } }
+                engine.open(lens, wantSmooth(), allowRaw = !(bySystem && s.mode != LrMode.PRO) && !(s.onWide && s.wide?.id == lens.id && lens.zoom.start < 0.95f)) { viewfinder.surface(lens.viewfinder) { visible } }
                 if (s.onWide && s.wide?.id == lens.id) engine.setZoom(lens.zoom.start)
                 engine.setEv(s.evStops)
                 engine.setPro(s.pro.takeIf { s.mode == LrMode.PRO })
-                if (s.mode == LrMode.LIVE && !engine.setLive(true)) say("Esta cámara no permite grabar el movimiento: la foto sale sin él")
+                if (_ui.value.liveOn && !engine.setLive(true)) say("Esta cámara no permite grabar el movimiento: la foto sale sin él")
                 engine.publish()
                 startTicker()
             }
@@ -373,12 +385,47 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     private fun startTicker() {
         ticker?.cancel()
         ticker = scope.launch {
+            launch(Dispatchers.Default) { watch() }
             while (isActive) {
                 engine.publish()
                 val e = engine.state.value
-                _ui.update { it.copy(engine = e, autoNight = it.mode == LrMode.PHOTO && e.raw != null && e.need > ShotPlanner.DARK && !it.front) }
+                // only in the dark is there something to tell: how long the photo will take
+                val p = if (e.raw != null && _ui.value.mode == LrMode.PHOTO && !_ui.value.liveOn && e.need > ShotPlanner.BRIGHT) preview() else null
+                _ui.update { it.copy(engine = e, situation = p?.situation, holdS = if (p == null || p.fromRing > 0) 0f else p.fresh.sumOf { x -> max(x.exposureNs, e.raw?.frameNs ?: 0L) } / 1e9f) }
                 delay(200)
             }
+        }
+    }
+    private fun preview(): ShotPlan? = engine.limits?.let { ShotPlanner.plan(ShotKind.AUTO, reading(), it, engine.ringReady, FRAMES, engine.currentZoom) }
+
+    /** The scene with everything that is known of it: the camera, the gyroscope and what moves in the picture. */
+    private fun reading(): SceneReading = engine.scene().copy(motion = subjects.speed(SystemClock.elapsedRealtime()))
+
+    private val subjects = SubjectMotion.Memory()
+    /**
+     * Looks at small copies of the viewfinder ten times per second to know if something moves apart from the hand. Only where it can
+     * change the photo: in daylight every exposure is already short. The one of a tenth of a second ago tells what runs, the one of almost
+     * a second ago what goes slowly, which is what spoils the long exposures of the night.
+     */
+    private suspend fun watch() {
+        val b = Bitmap.createBitmap(120, 160, Bitmap.Config.ARGB_8888)
+        val px = IntArray(120 * 160)
+        val past = ArrayDeque<Pair<Long, FloatArray>>()
+        var turn = 0
+        var zoom = 0f
+        while (kotlinx.coroutines.currentCoroutineContext().isActive) {
+            val s = _ui.value
+            val z = engine.currentZoom
+            if (!visible || !s.ready || s.shooting || s.mode != LrMode.PHOTO || s.engine.need < 0.4 || z != zoom || !viewfinder.copy(b)) { past.clear(); zoom = z; delay(180); continue }
+            val now = SystemClock.elapsedRealtime()
+            b.getPixels(px, 0, 120, 0, 0, 120, 160)
+            val y = SubjectMotion.luma(px)
+            // the long side of the viewfinder is the long side of the sensor
+            fun against(p: Pair<Long, FloatArray>) = subjects.add(now, SubjectMotion.measure(p.second, y, 120, 160, (now - p.first) / 1000f).speed * (s.engine.raw?.size?.width ?: 4000) / 160f)
+            past.lastOrNull()?.let { against(it) }
+            if (past.size >= 8) { if (turn++ % 3 == 0) against(past.first()); past.removeFirst() }
+            past.addLast(now to y)
+            delay(90)
         }
     }
 
@@ -400,19 +447,16 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     // ================================================================== controls
 
-    /** Our engine develops this mode. Pro and 50 MP always: the phone's processor has nothing equivalent to give. */
-    private fun ownEngine(m: LrMode) = engineNow.ours || m == LrMode.PRO || m == LrMode.MP50 || m == LrMode.MP200
-    /** Set by the comparison of engines and by the bar over the phone's camera, which do not touch the user's settings. */
-    private var engineTrial: PhotoEngine? = null
-    private val engineNow: PhotoEngine get() = engineTrial ?: settings.current.engine
-    /** The user's settings as the chosen engine understands them. */
-    private fun recipe(m: LrMode): CameraSettings = if (m == LrMode.PRO || m == LrMode.MP50) settings.current else engineNow.settle(settings.current)
+    /** Set by the comparison of engines: photos come from the phone's own processor. It does not touch the user's settings. */
+    private var bySystem = false
+    private var systemScene: Int? = null
     private var nameTag = ""
 
-    /** One photo of [m] developed by [e], for the comparison. Returns it once it is saved, or null. */
-    suspend fun trial(e: PhotoEngine, m: LrMode, tag: String): Uri? {
-        engineTrial = e
-        _ui.update { it.copy(mode = m, focus = null, autoNight = false) }
+    /** One photo for the comparison: ours, or that of the phone's processor asked for [scene] (night, HDR…). Returns it once it is saved, or null. */
+    suspend fun trial(system: Boolean, scene: Int?, tag: String): Uri? {
+        bySystem = system
+        systemScene = scene
+        _ui.update { it.copy(mode = LrMode.PHOTO, live = false, focus = null) }
         change { open() }
         if (!_ui.value.ready) return null
         delay(1800)   // exposure, white balance and focus settle
@@ -420,7 +464,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         nameTag = "_$tag"
         try {
             if (s.engine.raw == null) { val before = lastSaved.value; system(s); return lastSaved.value.takeIf { it != before } }
-            if (!e.ours) return null
+            if (system) return null
             return kotlinx.coroutines.coroutineScope {
                 val done = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(120_000) { queue.results.first { it.uri != null } } }
                 raw(s, SystemClock.elapsedRealtimeNanos())
@@ -448,36 +492,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         return uri to shot
     }
 
-    suspend fun endTrial() { engineTrial = null; nameTag = ""; _ui.update { it.copy(mode = LrMode.PHOTO) }; if (visible) change { open() } else change { engine.close() } }
-
-    // ------------------------------------------------------------------ the bar over the phone's camera app
-
-    /** The next time the camera opens it is for the bar: with this engine, whatever the settings say. Null: back to the settings. */
-    fun useEngine(e: PhotoEngine?) { engineTrial = e; besideOther = e != null }
-    /** The phone's photo comes from its own app: the session needs no JPEG of its own. */
-    private var besideOther = false
-
-    /**
-     * The user has just taken [photo] with the phone's own camera app and wants our version too: the same lens and zoom, a burst, and
-     * away. The original is not touched. Returns why it could not be, or null if the photo is on its way.
-     */
-    suspend fun alongside(photo: PhonePhoto, e: PhotoEngine): String? {
-        engineTrial = e
-        if (lenses.isEmpty()) lenses = withContext(Dispatchers.Default) { Lens.all(context) }
-        val l = photo.lensAmong(lenses) ?: return "la foto es de otra lente, sin RAW para esta app"
-        _ui.update { it.copy(mode = LrMode.PHOTO, front = l.isFront, onWide = false, focus = null, autoNight = false) }
-        visible = true
-        queue.viewfinderActive = true
-        change { if (!_ui.value.ready || engine.state.value.lens?.id != l.id || engine.state.value.raw == null) open() }
-        // the camera app that was on screen takes a moment to let go of the camera
-        for (i in 1..3) { if (_ui.value.ready) break; delay(500L * i); change { if (!_ui.value.ready) open() } }
-        if (!_ui.value.ready || engine.state.value.raw == null) return "la cámara no quedó libre"
-        engine.setZoom(photo.zoomOn(l))
-        engine.converge()
-        engine.publish()
-        _ui.update { it.copy(engine = engine.state.value, shooting = true, shots = it.shots + 1) }
-        return try { if (raw(_ui.value, SystemClock.elapsedRealtimeNanos(), photo.uri)) null else "la cámara no entregó la ráfaga" } finally { _ui.update { it.copy(shooting = false, exposureMs = 0) } }
-    }
+    suspend fun endTrial() { bySystem = false; systemScene = null; nameTag = ""; _ui.update { it.copy(mode = LrMode.PHOTO, live = settings.current.live) }; if (visible) change { open() } else change { engine.close() } }
 
     /** The phone's camera app was opened from here and the user is back. */
     fun welcomeBack() {
@@ -491,23 +506,35 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         val s = _ui.value
         if (m == s.mode || s.shooting || s.video.recording) return
         countdown?.cancel()
-                // the streams of Live and those of both engines at once may not fit together: then each one opens its own
-        val fits = !engineNow.both || s.engine.plan.let { it == null || (it.jpeg && it.live) || (m == LrMode.LIVE) == (s.mode == LrMode.LIVE) }
-        if (s.mode.own && m.own && s.ready && ownEngine(s.mode) == ownEngine(m) && fits) {
+        if (s.mode.own && m.own && s.ready) {
             // same session, same stream: nothing to restart
-            _ui.update { it.copy(mode = m, countdown = null, autoNight = false) }
+            _ui.update { it.copy(mode = m, countdown = null, situation = null, holdS = 0f) }
             engine.setPro(s.pro.takeIf { m == LrMode.PRO })
-            if (s.mode == LrMode.LIVE) engine.setLive(false)
-            if (m == LrMode.LIVE && !engine.setLive(true)) say("Esta cámara no permite grabar el movimiento: la foto sale sin él")
+            followLive()
         } else {
-            swap { it.copy(mode = m, countdown = null, autoNight = false) }
+            swap { it.copy(mode = m, countdown = null, situation = null, holdS = 0f) }
         }
         if (m == LrMode.PORTRAIT || m == LrMode.VIDEO) checkPortrait()
     }
 
+    /** Live is a property of the photo, on or off, like the flash. */
+    fun toggleLive() {
+        val s = _ui.value
+        if (s.shooting) return
+        val on = !s.live
+        settings.update { it.copy(live = on) }
+        _ui.update { it.copy(live = on) }
+        if (s.mode == LrMode.PHOTO && s.ready) followLive()
+    }
+
+    private fun followLive() {
+        val on = _ui.value.liveOn
+        if (!engine.setLive(on) && on) say("Esta cámara no permite grabar el movimiento: la foto sale sin él")
+    }
+
     private fun checkPortrait() = scope.launch {
-        val ok = x().portraitAvailable(_ui.value.front)
-        _ui.update { it.copy(modes = LrMode.entries.filter { m -> m != LrMode.PORTRAIT || ok }) }
+        portraitOk = x().portraitAvailable(_ui.value.front)
+        _ui.update { it.withModes() }
     }
 
     fun switchCamera() { val s = _ui.value; if (!s.shooting && !s.video.recording) { engine.setZoom(1f); swap { it.copy(front = !it.front, onWide = false, pro = it.pro.copy(focusDiopters = null, iso = null, shutterNs = null)) } } }
@@ -624,7 +651,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
     }
 
     /** DNG needs the 16-bit stream. */
-    private fun wants16(p: ProSettings) = p.dng || recipe(_ui.value.mode).let { it.look == Look.PRO && it.rawWithPro }
+    private fun wants16(p: ProSettings) = p.dng && _ui.value.mode == LrMode.PRO
 
     fun setRotation(r: Int) { rotation = r; video?.setRotation(r) }
 
@@ -666,8 +693,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             try {
                 when {
                     s.mode == LrMode.PORTRAIT -> portrait(s)
-                    s.mode == LrMode.MP200 -> s.native200?.let { native(it) } ?: say("200 MP no está disponible en este sistema. Podés comprobarlo con el explorador del sensor.")
-                    s.mode == LrMode.MP50 && s.native50 != null -> native(s.native50)
+                    s.mode == LrMode.MP200 || s.mode == LrMode.MP50 -> (if (s.mode == LrMode.MP200) s.native200 else s.native50)?.let { native(it) } ?: say("Ese tamaño no está disponible en este sistema.")
                     s.engine.raw != null -> raw(s, pressedNs)
                     else -> system(s)
                 }
@@ -685,32 +711,31 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         return withContext(Dispatchers.Default) { meterBitmap.getPixels(meterPixels, 0, 120, 0, 0, 120, 160); PreviewMeter.key(meterPixels, 120, 160) }
     }
 
-    /** [phone]: a photo of the same scene that the phone's camera app has just taken. False if there was no photo. */
-    private suspend fun raw(s: CameraUi, pressedNs: Long, phone: Uri? = null): Boolean {
+    /** False if there was no photo. */
+    private suspend fun raw(s: CameraUi, pressedNs: Long): Boolean {
         queue.expect()
-        return try { burst(s, pressedNs, phone) } finally { queue.arrived() }
+        return try { burst(s, pressedNs) } finally { queue.arrived() }
     }
 
-    private suspend fun burst(s: CameraUi, pressedNs: Long, phone: Uri?): Boolean {
-        val maker = if (s.mode == LrMode.PRO || s.mode == LrMode.MP50) PhotoEngine.LR else engineNow
-        val set = recipe(s.mode)
+    private suspend fun burst(s: CameraUi, pressedNs: Long): Boolean {
+        val set = settings.current
         val stream = s.engine.raw ?: return false
-        val kind = s.mode.kind ?: ShotKind.AUTO
+        val kind = if (s.mode == LrMode.PRO) ShotKind.PRO else if (s.liveOn) ShotKind.LIVE else ShotKind.AUTO
         val key = scope.async { screenKey() }
-        val flash = s.hasFlash && (s.flash == FlashSetting.ON || (s.flash == FlashSetting.AUTO && s.engine.need > ShotPlanner.DARK)) && kind != ShotKind.NIGHT && kind != ShotKind.LIVE
+        val flash = s.hasFlash && (s.flash == FlashSetting.ON || (s.flash == FlashSetting.AUTO && s.engine.need > ShotPlanner.DARK)) && kind != ShotKind.LIVE
         engine.settle()
         var screen = key.await()
         if (flash) { engine.lightUp(); screen = 0f }
         try {
-            val scene = engine.scene()
-            val limits = engine.limits ?: return false
+            val scene = reading()
             val zoom = engine.currentZoom.coerceAtLeast(1f)
+            // an enlarged picture shows the shake of the hand enlarged too
+            val limits = engine.limits?.let { it.copy(focalPx = it.focalPx * sqrt(zoom)) } ?: return false
             val frameBytes = (stream.size.width * 2L * stream.size.height / (zoom * zoom)).toLong()
-            val budget = queue.frameBudget(frameBytes, 16)
-            val plan = ShotPlanner.plan(kind, scene, limits, if (flash) 0 else engine.ringReady, budget, set.hdrBrackets, set.nightMaxSeconds, zoom, best = maker == PhotoEngine.MAX)
+            val plan = ShotPlanner.plan(kind, scene, limits, if (flash) 0 else engine.ringReady, queue.frameBudget(frameBytes, FRAMES), zoom, set.dense)
             _ui.update { it.copy(exposureMs = plan.fresh.sumOf { e -> max(e.exposureNs, stream.frameNs) } / 1_000_000) }
             val name = "LR_${stamp(System.currentTimeMillis())}$nameTag"
-            val dng = ((kind == ShotKind.PRO && s.pro.dng) || (set.look == Look.PRO && set.rawWithPro)) && stream.format == ImageFormat.RAW_SENSOR
+            val dng = kind == ShotKind.PRO && s.pro.dng && stream.format == ImageFormat.RAW_SENSOR
             val shot = engine.shoot(plan, if (flash) SystemClock.elapsedRealtimeNanos() else pressedNs, if (!dng) null else { img, result, chars ->
                 writer.image("${name}_RAW.dng", "image/x-adobe-dng", System.currentTimeMillis()) { o ->
                     DngCreator(chars, result).use { c -> c.setOrientation(exifOrientation(s.engine.lens)); c.writeImage(o, img) }
@@ -722,78 +747,63 @@ class CameraController(private val context: Context, private val owner: Lifecycl
             val clip: Deferred<LiveEncoder.Clip?>? = if (kind != ShotKind.LIVE) null else scope.async(Dispatchers.IO) { engine.live?.capture(shot.sensorTimestampNs / 1000, set.liveSeconds, upright(shot.lens), context.cacheDir) }
             queue.wantBefore = set.keepBefore
             queue.wantSample = set.rawSample
-            // The same instant from the phone's own processor, right after our frames. Not with flash, whose light is already going out,
-            // nor for sizes that do not fit in memory twice.
-            val size = shot.width.toLong() * shot.height * shot.plan.scale * shot.plan.scale
-            val theirs = if (phone == null && maker.both && s.engine.plan?.jpeg == true && !flash && size <= DevelopQueue.FUSED_PIXELS) try {
-                engine.shootSystemJpeg(97, upright(shot.lens), false, if (kind == ShotKind.NIGHT) CameraMetadata.CONTROL_SCENE_MODE_NIGHT else null)
-            } catch (_: Exception) { null } else null   // whatever happens, our frames go on to the queue
-            queue.submit(spec(name, s, kind, shot, screen, set, scene.need, maker, phone?.toString() ?: if (theirs != null) ShotSpec.IN_VAULT else ""), shot.handle, clip, set.keepRawCopy, theirs)
+            _ui.update { it.copy(colour = shot.sensor.source) }
+            queue.submit(spec(name, s, kind, shot, screen, set, scene), shot.handle, clip, set.keepRawCopy)
             return true
         } finally {
             if (flash) engine.setTorch(false)
         }
     }
 
-    /** How each mode is developed. The capture side of the differences is in [ShotPlanner]. */
-    private fun paramsFor(kind: ShotKind, set: CameraSettings, screen: Float, shot: CapturedShot): EngineParams {
+    /**
+     * What the engine cannot know from the frames: the light of the scene, what was on screen, and what was asked for by hand. Everything
+     * else (noise, sharpness, tone, colour) it measures on the photo itself.
+     */
+    private fun paramsFor(s: CameraUi, kind: ShotKind, set: CameraSettings, screen: Float, shot: CapturedShot, scene: SceneReading): EngineParams {
         val base = EngineParams(
-            scale = shot.plan.scale, exposureGain = shot.gain, previewKey = screen, hdr = set.hdr, denoise = set.denoise, sharpen = set.sharpen, clarity = set.clarity,
-            look = set.look, saturation = set.saturation, contrast = set.contrast, temperature = set.temperature, tint = set.tint, regions = set.regions,
-            jpegQuality = set.jpegQuality, ultraHdr = set.ultraHdr,
+            scale = shot.plan.scale, exposureGain = shot.gain, previewKey = screen, light = ShotPlanner.ev100(scene.need, shot.lens.aperture ?: 1.8f),
+            bias = if (s.lightFree) s.evStops else 0f,
+            // a touched subject was exposed on purpose; with the controls by hand the picture on screen is the one that was wanted
+            trust = if (kind == ShotKind.PRO) 1f else if (s.focus != null) 0.7f else 0f,
+            hdr = if (kind == ShotKind.PRO) 0.3f else 0.65f, regions = kind != ShotKind.PRO,
+            saturation = set.saturation, contrast = set.contrast, temperature = set.temperature,
+            wide = set.wideColour, jpegQuality = set.jpegQuality, ultraHdr = set.ultraHdr && kind != ShotKind.LIVE,
         )
-        val own = when (kind) {
-            // night should show more than the eye sees, without turning into day
-            ShotKind.NIGHT -> if (set.look == Look.REAL) base.copy(hdr = max(set.hdr, 0.45f)) else base.copy(previewKey = if (screen > 0) max(screen * 1.2f, min(0.11f, screen * 2f)) else 0f, hdr = max(set.hdr, 0.75f), sharpen = set.sharpen * 0.9f)
-            ShotKind.HDR -> if (set.look == Look.REAL) base.copy(hdr = 0.65f) else base.copy(hdr = 1f, clarity = set.clarity + 0.03f)
-            ShotKind.DETAIL -> if (set.look == Look.REAL) base else base.copy(denoise = set.denoise * 0.8f, sharpen = set.sharpen * 1.15f, clarity = set.clarity + 0.04f)
-            ShotKind.PRO -> base.copy(hdr = set.hdr * 0.5f, regions = false)
-            ShotKind.LIVE -> base.copy(ultraHdr = false)
-            else -> base
-        }
-        val look = when (set.look) {
-            // what the light of the scene was: shadows stay shadows, and texture is not polished away
-            Look.NATURAL -> own.copy(hdr = own.hdr * 0.85f, denoise = own.denoise * 0.95f)
-            Look.PRO -> own.copy(hdr = own.hdr * 0.45f, denoise = own.denoise * 0.75f, sharpen = own.sharpen * 0.85f, clarity = 0f, regions = false)
-            else -> own
-        }
-        if (!shot.lens.isFront) return look
+        if (!shot.lens.isFront) return base
         // A small sensor with a wide fixed lens, a face at arm's length: noise is higher, faces move more than the hand, skin shows every
         // excess of sharpness, and what matters is often against the light.
-        return look.copy(denoise = look.denoise * 1.1f, sharpen = look.sharpen * 0.8f, ghost = 1.25f, clarity = 0f, faceLight = if (set.look == Look.PRO || set.look == Look.REAL) 0f else 0.6f)
+        return base.copy(denoise = 1.1f, sharpen = 0.8f, ghost = 1.25f, faceLight = if (kind == ShotKind.PRO) 0f else 0.6f)
     }
 
-    private fun spec(name: String, s: CameraUi, kind: ShotKind, shot: CapturedShot, screen: Float, set: CameraSettings, need: Double, maker: PhotoEngine, phone: String): ShotSpec {
+    private fun spec(name: String, s: CameraUi, kind: ShotKind, shot: CapturedShot, screen: Float, set: CameraSettings, scene: SceneReading): ShotSpec {
         val now = System.currentTimeMillis()
         val rot = upright(shot.lens)
         val k = shot.plan.scale
         val w = (if (rot % 180 == 0) shot.width else shot.height) * k
         val h = (if (rot % 180 == 0) shot.height else shot.width) * k
         val (cw, ch) = crop(w, h, set.aspect)
-        val params = paramsFor(kind, set, screen, shot).copy(rotation = rot, cropW = cw, cropH = ch, mirror = shot.lens.isFront && set.mirrorFront)
-        val ai = when (set.ai) { AiMode.OFF -> false; AiMode.ALWAYS -> k == 1; AiMode.AUTO -> k == 1 && need > ShotPlanner.DARK * 0.7 && kind != ShotKind.PRO && (NeuralEngine.estimate(context, cw * ch / 1e6f) ?: 0f) < AI_PATIENCE_S * (if (maker == PhotoEngine.MAX) 2 else 1) }
+        val params = paramsFor(s, kind, set, screen, shot, scene).copy(rotation = rot, cropW = cw, cropH = ch, mirror = shot.lens.isFront && set.mirrorFront)
+        val saw = shot.plan.situation.label + (if (scene.clipped > 0.03f) ", contraluz" else "") + if (scene.moving) ", algo se mueve" else ""
         fun resolution(k: Int, cw: Int, ch: Int) = if (k == 2) "multicuadro x2 (${"%.1f".format(Locale.ROOT, cw * ch / 1e6)} MP a partir de ${shot.frames} cuadros de ${"%.1f".format(Locale.ROOT, shot.width * shot.height / 1e6)} MP; no es una captura nativa)"
             else "nativa del modo RAW del sensor (${shot.width}×${shot.height})"
         fun history(k: Int, cw: Int, ch: Int) = ShotHistory(linkedMapOf(
-            ShotHistory.ENGINE to "LR Fusion 2 · ${maker.label}" + if (phone.isNotEmpty() && k == 1) ", con la foto del teléfono como segunda fuente donde ambas coinciden" else "", ShotHistory.MODE to s.mode.label + if (s.autoNight) " (noche automática)" else "",
+            ShotHistory.ENGINE to "LR Photon", ShotHistory.MODE to if (kind == ShotKind.PRO) "Pro" else "Automático: $saw",
             ShotHistory.FRAMES to "${shot.frames}", ShotHistory.STRATEGY to shot.plan.strategy,
             ShotHistory.EXPOSURE to "${ShotPlanner.label(shot.exposureNs)}, ISO ${shot.iso}",
-            ShotHistory.RESOLUTION to resolution(k, cw, ch), ShotHistory.LOOK to set.look.label,
-            ShotHistory.PROCESSING to "ruido ${pct(params.denoise)}, nitidez ${pct(params.sharpen)}, HDR ${pct(params.hdr)}, contraste local ${pct(params.clarity)}",
-            ShotHistory.AI to if (ai && k == 1) "LRNet: reduce ruido y desenfoque de lente en el teléfono; no agrega contenido" else "",
+            ShotHistory.RESOLUTION to resolution(k, cw, ch), ShotHistory.LOOK to if (set.wideColour) "Display P3" else "sRGB",
         ))
         return ShotSpec(
-            id = name, name = name, title = (if (maker == PhotoEngine.LR) "" else "${maker.label} · ") + s.mode.label.lowercase().replaceFirstChar { it.uppercase() }, takenMs = now, sensor = shot.sensor, params = params, faces = shot.faces,
-            exif = exif(shot, set, cw, ch, now, kind), xmp = if (kind == ShotKind.LIVE) "" else history(k, cw, ch).attributes(), live = kind == ShotKind.LIVE, ai = ai,
-            strategy = shot.plan.strategy, extra = mapOf("espera del disparo ms" to "${shot.lagMs.roundToInt()}", "quemado en RAW %" to "%.2f".format(Locale.ROOT, shot.clipped * 100), "formato" to if (shot.bits == 10) "RAW10" else "RAW16", "motor" to maker.label),
-            phone = phone,
-            // ×2 is decided later, by what this burst proves; Live and night stay at their size
-            better = if (maker == PhotoEngine.MAX && k == 1 && (kind == ShotKind.AUTO || kind == ShotKind.DETAIL) && need < ShotPlanner.DIM && shot.frames >= 8)
+            id = name, name = name, title = if (kind == ShotKind.PRO) "Pro" else saw, takenMs = now, sensor = shot.sensor, params = params, faces = shot.faces,
+            exif = exif(shot, set, cw, ch, now, kind), xmp = if (kind == ShotKind.LIVE) "" else history(k, cw, ch).attributes(), live = kind == ShotKind.LIVE,
+            strategy = shot.plan.strategy, extra = mapOf(
+                "espera del disparo ms" to "${shot.lagMs.roundToInt()}", "quemado en RAW %" to "%.2f".format(Locale.ROOT, shot.clipped * 100), "formato" to if (shot.bits == 10) "RAW10" else "RAW16",
+                "luz de la escena" to "%.1f EV".format(Locale.ROOT, params.light), "pulso" to "%.4f rad/s".format(Locale.ROOT, scene.shake), "movimiento" to (scene.motion?.let { "${it.roundToInt()} px/s" } ?: "sin medir"),
+            ),
+            // ×2 is decided later, by what this burst proves; Live and little light stay at their size
+            better = if (set.dense && k == 1 && kind == ShotKind.AUTO && scene.need < ShotPlanner.DIM && shot.frames >= 8)
                 ShotSpec.Better(exif(shot, set, 2 * cw, 2 * ch, now, kind), history(2, 2 * cw, 2 * ch).attributes()) else null,
         )
     }
-
-    private fun pct(v: Float) = "${(v * 100).roundToInt()} %"
 
     private fun crop(w: Int, h: Int, a: PhotoAspect): Pair<Int, Int> {
         val long = max(w, h)
@@ -810,12 +820,12 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         val d = Date(now)
         val tz = TimeZone.getDefault().getOffset(now) / 60_000
         return ExifBlock.build(ShotExif(
-            make = Build.MANUFACTURER, model = Build.MODEL, software = "LR Camera ${BuildConfig.VERSION_NAME} (LR Fusion 2)",
+            make = Build.MANUFACTURER, model = Build.MODEL, software = "LR Camera ${BuildConfig.VERSION_NAME} (LR Photon)", srgb = !set.wideColour,
             dateTime = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(d), subSec = SimpleDateFormat("SSS", Locale.US).format(d),
             offset = String.format(Locale.US, "%s%02d:%02d", if (tz < 0) "-" else "+", abs(tz) / 60, abs(tz) % 60), width = w, height = h,
             exposureS = shot.exposureNs / 1e9, iso = shot.iso, aperture = shot.aperture, focalMm = shot.focalMm, focal35 = shot.lens.focal35?.let { (it * shot.zoom.coerceAtLeast(1f)).roundToInt() },
             evBias = _ui.value.evStops, digitalZoom = shot.zoom, subjectDistanceM = shot.focusDiopters?.takeIf { it > 0.05f }?.let { 1f / it }, flash = shot.flash,
-            manualExposure = _ui.value.pro.manualExposure && kind == ShotKind.PRO, manualWhiteBalance = kind == ShotKind.PRO && _ui.value.pro.wb != WbPreset.AUTO, night = kind == ShotKind.NIGHT,
+            manualExposure = _ui.value.pro.manualExposure && kind == ShotKind.PRO, manualWhiteBalance = kind == ShotKind.PRO && _ui.value.pro.wb != WbPreset.AUTO, night = shot.plan.situation == Situation.NIGHT || shot.plan.situation == Situation.STILL,
             lens = "${if (shot.lens.isFront) "Frontal" else "Trasera"} ${shot.lens.focal35 ?: "?"} mm f/${shot.aperture ?: "?"}",
         ))
     }
@@ -834,9 +844,9 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         val flash = s.flash == FlashSetting.ON || (s.flash == FlashSetting.AUTO && s.engine.need > ShotPlanner.DARK)
         val touch = SystemClock.elapsedRealtimeNanos()
         val rot = upright(l)
-        val clip = if (s.mode != LrMode.LIVE) null else scope.async(Dispatchers.IO) { engine.live?.capture((if (l.realtimeClock) touch else System.nanoTime()) / 1000, settings.current.liveSeconds, rot, context.cacheDir) }
-        val scene = when (s.mode) { LrMode.NIGHT -> CameraMetadata.CONTROL_SCENE_MODE_NIGHT; LrMode.HDR -> CameraMetadata.CONTROL_SCENE_MODE_HDR; else -> null }
-        val jpeg = engine.shootSystemJpeg(settings.current.jpegQuality, rot, flash, scene) ?: run { say("La cámara no entregó la foto.", true); return }
+        val clip = if (!s.liveOn) null else scope.async(Dispatchers.IO) { engine.live?.capture((if (l.realtimeClock) touch else System.nanoTime()) / 1000, settings.current.liveSeconds, rot, context.cacheDir) }
+        val dark = CameraMetadata.CONTROL_SCENE_MODE_NIGHT.takeIf { clip == null && s.engine.need > ShotPlanner.DARK }
+        val jpeg = engine.shootSystemJpeg(settings.current.jpegQuality, rot, flash, systemScene ?: dark) ?: run { say("La cámara no entregó la foto.", true); return }
         save(jpeg, "LR_${stamp(System.currentTimeMillis())}$nameTag", clip?.await(), ShotHistory(linkedMapOf(ShotHistory.ENGINE to "Procesador del teléfono", ShotHistory.MODE to s.mode.label, ShotHistory.RESOLUTION to "la del modo normal del sistema")))
     }
 
@@ -891,7 +901,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         change { engine.close(); closeVideo() }
         _ui.update { it.copy(ready = false) }
         val r = withContext(Dispatchers.Default) { explorer.explore(deep, line) }
-        _ui.update { it.copy(native50 = explorer.verified(50), native200 = explorer.verified(200), explored = true) }
+        _ui.update { it.copy(native50 = explorer.verified(50), native200 = explorer.verified(200), explored = true).withModes() }
         if (visible) change { open() }
         return r
     }
@@ -900,7 +910,6 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     override fun onTrimMemory(level: Int) {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL && level < ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) { engine.allowRing(false); scope.launch { delay(20_000); engine.allowRing(true) } }
-        if (queue.pending == 0) scope.launch(Dispatchers.Default) { NeuralEngine.release() }
     }
     override fun onConfigurationChanged(c: android.content.res.Configuration) = Unit
     @Deprecated("system callback") override fun onLowMemory() = Unit
@@ -909,7 +918,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     private companion object {
         const val TAG = "LrController"
-        /** If this phone was measured to need more than this for a photo, the automatic mode leaves the network out. */
-        const val AI_PATIENCE_S = 25f
+        /** Frames of a photo at most. */
+        const val FRAMES = 16
     }
 }

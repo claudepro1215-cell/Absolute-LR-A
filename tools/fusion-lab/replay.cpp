@@ -60,12 +60,16 @@ int main(int argc, char** argv) {
     m.lsc = numbers(field(j, "lsc"));
     if (m.lsc.size() != (size_t) m.lscW * m.lscH * 4) { m.lscW = m.lscH = 0; m.lsc.clear(); }
 
+    if (opt("hal", 0) > 0) { const std::vector<float> c = numbers(field(j, "ccm2")); if (c.size() == 9) for (int i = 0; i < 9; ++i) m.ccm[i] = c[(size_t) i]; }   // colour of the phone's processor
+
     lrf::Params q;
     q.scale = (int) opt("scale", p[0]); q.rotation = (int) p[1];
     const float k = (float) q.scale / p[0];
-    q.cropW = (int) (p[2] * k); q.cropH = (int) (p[3] * k); q.mirror = p[4] > 0.5f; q.exposureGain = p[5]; q.keyTarget = p[6];
-    q.previewKey = opt("preview", p[7]); q.evComp = p[8]; q.hdr = opt("hdr", p[9]); q.denoise = opt("denoise", p[10]); q.sharpen = opt("sharpen", p[11]);
-    q.clarity = p[12]; q.ghost = p[13]; q.look = p[14] == 4 ? 4 : 0; q.saturation = p[15]; q.contrast = p[16]; q.temperature = p[17]; q.tint = p[18];
+    q.cropW = (int) (p[2] * k); q.cropH = (int) (p[3] * k); q.mirror = p[4] > 0.5f; q.exposureGain = p[5];
+    const bool now = std::atoi(field(j, "v").c_str()) >= 3;   // samples of earlier versions said other things in these places
+    if (now) { q.light = p[6]; q.wide = p[14] > 0.5f; q.bias = p[8]; q.trust = p[18]; }
+    q.previewKey = opt("preview", p[7]); q.hdr = opt("hdr", p[9]); q.denoise = opt("denoise", p[10]); q.sharpen = opt("sharpen", p[11]);
+    q.clarity = p[12]; q.ghost = p[13]; q.saturation = p[15]; q.contrast = p[16]; q.temperature = p[17];
     q.regions = opt("regions", p[19]) > 0.5f; q.jpegQuality = (int) p[20]; q.chroma444 = p[21] > 0.5f; q.ultraHdr = p[22] > 0.5f; if (p.size() > 24) q.faceLight = p[24];
     std::vector<int> faces;
     for (float f : numbers(field(j, "faces"))) faces.push_back((int) f);
