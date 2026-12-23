@@ -9,7 +9,7 @@ fun interface PreviewListener {
     fun onPreview(width: Int, height: Int, rgba: ByteArray)
 }
 
-/** Bridge to LR Fusion 2 (cpp/fusion_jni.cpp). Every handle must be destroyed by whoever holds it. */
+/** Bridge to the RAW engine (cpp/fusion_jni.cpp). Every handle must be destroyed by whoever holds it. */
 @Keep
 object FusionNative {
     init { System.loadLibrary("lrfusion") }

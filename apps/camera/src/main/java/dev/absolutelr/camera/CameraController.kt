@@ -382,6 +382,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
         return when { s.front -> front.firstOrNull { it.raws.isNotEmpty() } ?: front.firstOrNull() ?: main; s.onWide -> wide ?: main; else -> main ?: front.firstOrNull() }
     }
 
+    private var doubts = 0
     private fun startTicker() {
         ticker?.cancel()
         ticker = scope.launch {
@@ -391,7 +392,11 @@ class CameraController(private val context: Context, private val owner: Lifecycl
                 val e = engine.state.value
                 // only in the dark is there something to tell: how long the photo will take
                 val p = if (e.raw != null && _ui.value.mode == LrMode.PHOTO && !_ui.value.liveOn && e.need > ShotPlanner.BRIGHT) preview() else null
-                _ui.update { it.copy(engine = e, situation = p?.situation, holdS = if (p == null || p.fromRing > 0) 0f else p.fresh.sumOf { x -> max(x.exposureNs, e.raw?.frameNs ?: 0L) } / 1e9f) }
+                val hold = if (p == null || p.fromRing > 0) 0f else p.fresh.sumOf { x -> max(x.exposureNs, e.raw?.frameNs ?: 0L) } / 1e9f
+                // at the border between two situations the light goes back and forth: the screen changes its mind only when it lasts
+                val same = (hold >= 0.5f) == (_ui.value.holdS >= 0.5f)
+                doubts = if (same) 0 else doubts + 1
+                if (same || doubts >= 3) { doubts = 0; _ui.update { it.copy(engine = e, situation = p?.situation, holdS = hold) } } else _ui.update { it.copy(engine = e) }
                 delay(200)
             }
         }

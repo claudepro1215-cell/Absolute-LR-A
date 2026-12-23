@@ -1,4 +1,4 @@
-// JNI bridge of LR Fusion 2 (dev.absolutelr.camera.process.FusionNative).
+// JNI bridge of the RAW engine (dev.absolutelr.camera.process.FusionNative).
 //
 // Progress does not call back into Java: engine threads write a float into a small shared buffer that the
 // app reads when it draws a frame, and read a cancel flag from it. Nothing here blocks the camera.

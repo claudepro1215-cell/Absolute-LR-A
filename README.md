@@ -7,20 +7,21 @@ Todo corre como apps normales: **no hace falta root ni flashear nada** para prob
 
 | Módulo | Qué es | Estado |
 |---|---|---|
-| `apps/camera` | **LR Camera**: motor RAW propio (LR Fusion 2), Live Photos, video hasta lo que dé la cámara, galería y diagnóstico | 1.1, falta validar en el teléfono ([auditoría](docs/CAMERA-AUDIT.md)) |
+| `apps/camera` | **LR Camera**: motor RAW propio, Live Photos, video hasta lo que dé la cámara, galería y diagnóstico | 2.0 experimental en esta rama ([Photon](docs/PHOTON.md)); falta validar en el teléfono |
 | `apps/launcher` | LR Launcher: inicio, cajón, widgets, personalización, accesos a Center y Gaming | 1.2 |
 | `apps/center` | LR Center: estado general, tendencias, térmico, batería, memoria | 0.2 |
 | `apps/cameraprobe` | LR Camera Probe: inventario de lo que publican las cámaras | 0.2; reemplazado por el explorador de LR Camera |
 | `core/designsystem` | LR Design System: tokens, tipografía, movimiento, componentes Compose | en uso |
 | `core/media` | JVM puro: Motion Photo, EXIF, historial dentro del JPEG | en uso, probado |
 | `core/sysinfo` | Métricas del sistema con su procedencia (medido / estimado / no disponible) | en uso |
-| `tools/fusion-lab` | Laboratorio del motor de fotos: simulador, pruebas, entrenamiento de LRNet | en cada CI |
+| `tools/fusion-lab` | Laboratorio del motor de fotos: simulador, RAW reales, pruebas y mediciones | en cada CI |
 | `tools/emulator` | Usa la cámara real en un emulador, como una persona | a pedido |
 
 - Cómo compilar e instalar: [`docs/BUILD.md`](docs/BUILD.md)
 - Arquitectura y decisiones: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Sistema de diseño: [`docs/DESIGN.md`](docs/DESIGN.md)
 - Investigación técnica y fuentes: [`docs/RESEARCH.md`](docs/RESEARCH.md)
+- **LR Camera 2.0 (Photon)**, qué cambió, mediciones y prueba en el teléfono: [`docs/PHOTON.md`](docs/PHOTON.md)
 - LR Camera, arquitectura y decisiones: [`docs/CAMERA.md`](docs/CAMERA.md)
 - LR Camera, calidad: causas y mediciones: [`docs/CAMERA-QUALITY.md`](docs/CAMERA-QUALITY.md)
 - Problemas, límites y próximos pasos: [`docs/ISSUES.md`](docs/ISSUES.md)

@@ -1,5 +1,7 @@
 # LR Camera 1.1 — arquitectura y decisiones
 
+> **Escrito para la 1.x.** En la rama Photon cambiaron los modos, el ruido, el color y la exposición, y ya no hay red neuronal: manda [`PHOTON.md`](PHOTON.md). Lo que sigue vale para lo que ese documento no menciona.
+
 Este documento explica cómo está hecha la cámara y por qué. Las mediciones están en
 [CAMERA-QUALITY.md](CAMERA-QUALITY.md).
 

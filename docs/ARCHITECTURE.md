@@ -5,7 +5,7 @@
 ```
 apps/launcher ──► core/designsystem
 apps/center ────► core/designsystem, core/sysinfo
-apps/camera ────► core/designsystem, core/media, ncnn (nativo)
+apps/camera ────► core/designsystem, core/media
 apps/cameraprobe ► core/designsystem, core/media
 core/sysinfo ───► (nada: Android SDK puro)
 core/media ─────► (nada: Kotlin/JVM puro, sin Android)

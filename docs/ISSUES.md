@@ -17,7 +17,6 @@
 - 4K a 60, 8K y HDR de video dependen de lo que HyperOS le ofrezca a una app común. La estabilización es la del sistema.
 - El Retrato usa la extensión de Xiaomi mediante CameraX y no pasa por LR Fusion 2.
 - Las Live Photos no llevan Ultra HDR, para no alterar la compatibilidad con WhatsApp.
-- LRNet solo limpia ruido y desenfoque; en automático trabaja con poca luz.
 - El ajuste de color y de piel se hizo sin fotos del HP1 real.
 
 **LR Launcher 1.2**

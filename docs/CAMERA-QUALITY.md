@@ -1,5 +1,7 @@
 # LR Camera 1.0 — calidad fotográfica: qué se perdía, qué se cambió y qué está medido
 
+> **Escrito para la 1.x.** En la rama Photon cambiaron los modos, el ruido, el color y la exposición, y ya no hay red neuronal: manda [`PHOTON.md`](PHOTON.md). Lo que sigue vale para lo que ese documento no menciona.
+
 > Esto describe la versión 1.0. Lo que cambió en la 1.1 y lo que se midió está en [CAMERA-AUDIT.md](CAMERA-AUDIT.md).
 
 La arquitectura está en [CAMERA.md](CAMERA.md). Acá van las causas y los números.

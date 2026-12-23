@@ -1,4 +1,4 @@
-// ABSOLUTE LR — LR Fusion 2, the RAW engine.
+// ABSOLUTE LR — LR Photon, the RAW engine.
 //
 // Bayer burst (frames may have different exposures) →
 //   hot and dead pixels                      defects.cpp
@@ -6,9 +6,10 @@
 //   check of declared noise and exposure     noise.cpp
 //   half-resolution robust merge             merge.cpp   (guide, ghost masks, instant preview, scene analysis)
 //   full-resolution kernel merge             merge.cpp   (every raw sample lands where the scene really was)
-//   noise-aware denoise, deconvolution       detail.cpp
-//   exposure, local tone mapping             tone.cpp
-//   colour, region-aware look                color.cpp
+//   noise, measured on the burst itself      denoise.cpp
+//   deconvolution of the lens                detail.cpp
+//   exposure, curve, local tone              tone.cpp, colorspace.h
+//   colour that follows the curve            color.cpp
 //   streaming JPEG / Ultra HDR               jpeg.cpp
 //
 // Everything after the half-resolution pass runs in independent tiles: memory stays flat whatever

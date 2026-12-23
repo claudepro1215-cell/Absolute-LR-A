@@ -23,6 +23,7 @@ namespace lrf {
 namespace {
 
 constexpr int N = 16, NN = N * N;
+constexpr int kAxis = 6;    // from here on a frequency is fine enough to be a stripe of the sensor
 
 struct Dct {
     alignas(32) float c[N][N], win[NN];
@@ -127,12 +128,9 @@ void spread(const float* band, float* psd) { for (int k = 0; k < NN; ++k) psd[k]
  */
 void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, int y0, int step, float strength, const float* keep, Work& k) {
     const size_t n = (size_t) w * h;
-    const float cut = LRF_KNOB("DCUT", 2.0f) * strength, wien = LRF_KNOB("DWIE", 1.0f) * strength * strength;
+    const float cut = LRF_KNOB("DCUT", 2.0f) * strength, wien = LRF_KNOB("DWIE", 0.85f) * strength * strength;
     alignas(32) float thr[NN], ns[NN];
-    // Fine stripes, exactly along the rows or the columns: a sensor reads by rows and columns, and its small errors are of that shape in every
-    // frame, so comparing halves of the burst does not show them. They have to stand out more to be believed.
-    const auto stripe = [](int i) { const int u = i % N, v = i / N; return (u == 0 && v >= 7) || (v == 0 && u >= 7) ? LRF_KNOB("DAX", 3.f) : 1.f; };
-    for (int i = 0; i < NN; ++i) { thr[i] = cut * cut * psd[i] * stripe(i); ns[i] = wien * psd[i] * stripe(i); }
+    for (int i = 0; i < NN; ++i) { thr[i] = cut * cut * psd[i]; ns[i] = wien * psd[i]; }
     ns[0] = 0;
     alignas(32) float ithr[NN];
     const float NB = LRF_KNOB("DNB", 0.25f);
@@ -156,6 +154,18 @@ void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, in
                     alignas(32) float z[(N + 2) * (N + 2)] = {}, hz[(N + 2) * (N + 2)];
                     for (int v = 0; v < N; ++v) for (int u = 0; u < N; ++u) z[(v + 1) * (N + 2) + u + 1] = c[v * N + u] * c[v * N + u] * ithr[v * N + u];
                     z[N + 3] = 0.5f * (z[N + 4] + z[2 * N + 5]);   // the mean of the block says nothing about texture
+                    // Fine stripes, exactly along the rows or the columns: a sensor reads by rows and columns, and its small errors have that
+                    // shape in every frame, so comparing halves of the burst does not show them. A straight edge of the scene fills its whole
+                    // line of frequencies; a stripe of the sensor is alone in its own, and there it is not believed.
+                    {
+                        float a = z[N + 2 + kAxis], b = z[(kAxis) * (N + 2) + 1];
+                        for (int u = kAxis; u < N; ++u) {
+                            float &p = z[N + 2 + u + 1], &q = z[(u + 1) * (N + 2) + 1];
+                            const float p0 = p, q0 = q, room = LRF_KNOB("DAX", 1.f);
+                            p = std::min(p0, room * (a + z[N + 2 + u + 2])); q = std::min(q0, room * (b + z[(u + 2) * (N + 2) + 1]));
+                            a = p0; b = q0;
+                        }
+                    }
                     for (int v = 0; v < N + 2; ++v) for (int u = 1; u <= N; ++u) { const float* q = z + v * (N + 2) + u; hz[v * (N + 2) + u] = q[-1] + q[0] + q[1]; }
                     float cnt = 0;
                     for (int v = 0; v < N; ++v) for (int u = 0; u < N; ++u) {
@@ -222,7 +232,7 @@ void localNoise(const std::vector<float>& d, const float* model, int W, int H, i
     std::vector<float> a(m), b(m), A(m), B(m);
     for (size_t i = 0; i < m; ++i) { a[i] = d[i] * d[i]; b[i] = d[i] != 0.f ? model[i] : 0.f; }
     blur(a.data(), A.data(), W, H, r, tmp); blur(b.data(), B.data(), W, H, r, tmp);
-    for (size_t i = 0; i < m; ++i) { const float q = B[i] > 0.3f * model[i] ? std::max(A[i], 0.f) / B[i] : usual; inv[i] = 1.f / std::sqrt(model[i] * clampf(q, 0.5f * usual, 2.5f * usual) + 1e-14f); }
+    for (size_t i = 0; i < m; ++i) { const float q = B[i] > 0.3f * model[i] ? std::max(A[i], 0.f) / B[i] : usual; inv[i] = 1.f / std::sqrt(model[i] * clampf(q, 0.5f * usual, LRF_KNOB("LNU", 2.5f) * usual) + 1e-14f); }
 }
 
 }  // namespace

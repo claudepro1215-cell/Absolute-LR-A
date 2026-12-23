@@ -32,8 +32,7 @@ Para correr uno solo: *Actions → build → Run workflow* y elegir `engine`, `e
 también la versión de Android, por ejemplo `["35"]`.
 
 LR Camera y LR Launcher se publican en su versión **release** (optimizada con R8), firmadas con la misma clave de siempre.
-La cámara necesita el NDK 30 y CMake 3.22 (el CI los instala solo); ncnn se descarga ya compilado desde su proyecto oficial,
-en una versión fijada por su huella SHA-256.
+La cámara necesita el NDK 30 y CMake 3.22 (el CI los instala solo).
 
 ## 3. Firma
 
