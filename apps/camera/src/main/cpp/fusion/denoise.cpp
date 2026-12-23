@@ -220,7 +220,7 @@ void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plan
         if (!measure(dif.data(), nv.data(), w, h, psd)) expected(kLight, 1.f, psd);
     } else { for (size_t i = 0; i < n; ++i) nv[i] = 1.f / std::sqrt(k.m1[i] + 1e-14f); expected(kLight, 1.f, psd); }
     if (LRF_KNOB("DSHOW", 0.f) > 0) { static std::mutex mu; std::lock_guard<std::mutex> l(mu); std::printf("psd luz"); for (int i = 0; i < N; ++i) std::printf(" %.2f", psd[i]); std::printf("\n"); }
-    clean(Y.data(), nv.data(), psd, w, h, t.x * S, t.y * S, (int) LRF_KNOB("DSTEP", 4.f), strength, keep.data(), k);
+    clean(Y.data(), nv.data(), psd, w, h, t.x * S, t.y * S, (int) LRF_KNOB("DSTEP", 5.f), strength, keep.data(), k);
 
     // ---- colour, at half the resolution of the sensor
     const int q = 2 * S;
@@ -244,7 +244,7 @@ void denoiseTile(Tile& t, float strength, const float* texture, std::vector<Plan
             if (!measure(dc.data(), nc.data(), cw, ch, psd)) expected(kColour, ratio, psd);
         } else for (size_t i = 0; i < cn; ++i) nc[i] = 1.f / std::sqrt(mo[i] + 1e-14f);
         if (LRF_KNOB("DSHOW", 0.f) > 0) { static std::mutex mu; std::lock_guard<std::mutex> l(mu); std::printf("psd c%d", c); for (int i = 0; i < N; ++i) std::printf(" %.2f", psd[i]); std::printf("\n"); }
-        clean(C.data(), nc.data(), psd, cw, ch, t.x >> 1, t.y >> 1, (int) LRF_KNOB("DSTEPC", 4.f), strength * LRF_KNOB("DCHR", 1.08f), nullptr, k);
+        clean(C.data(), nc.data(), psd, cw, ch, t.x >> 1, t.y >> 1, (int) LRF_KNOB("DSTEPC", 6.f), strength * LRF_KNOB("DCHR", 1.08f), nullptr, k);
     }
     // back to every pixel: the clean colour, plus what each pixel had beyond it as far as it exceeds what the halves differ in the same
     std::vector<float> &up = k.m2, fine(n), e(n), z(n);

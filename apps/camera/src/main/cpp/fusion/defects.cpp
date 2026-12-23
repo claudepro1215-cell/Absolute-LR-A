@@ -7,6 +7,10 @@
 //  - they stand out from the eight nearest pixels of their own colour by far more than noise,
 //  - the pixels that touch them (other colours) do not notice: the image of a star or a lamp always spreads,
 //  - they are in the same place in every frame.
+//
+// Those that a single frame already shows are hot. Many more are only warm: below the noise of one frame, but the noise averages out
+// and they do not, so the longer the burst the more they weigh (in a real burst of ten frames at night there were 200 per million).
+// They are looked for in the sum of the frames, in the coordinates of the sensor.
 #include "fusion.h"
 #include "pool.h"
 
@@ -86,6 +90,45 @@ int fixDefects(Burst& b, const SensorMeta& s) {
             }
         }
     });
+    // ---- warm ones: in the sum of all the frames of the same exposure, and in each half of them by itself
+    std::vector<const Burst::Frame*> all;
+    for (const auto& f : b.frames) if (std::fabs(f.m.ev - 1.f) < 0.1f) all.push_back(&f);
+    if (all.size() >= 4) {
+        const int k = (int) all.size(), first = k / 2, second = k - first, w = b.w;
+        const float O = all[0]->m.noiseO, S = all[0]->m.noiseS, range = s.white - s.black[1];
+        Pool::get().ranges(b.h - 8, 64, [&](int a, int z) {
+            const int top = a, n = z - a + 8;
+            std::vector<uint32_t> A((size_t) w * n, 0u), B((size_t) w * n, 0u);
+            for (int i = 0; i < k; ++i) { uint32_t* o = i < first ? A.data() : B.data(); const uint16_t* q = all[(size_t) i]->px.data() + (size_t) top * w; for (size_t j = 0; j < A.size(); ++j) o[j] += q[j]; }
+            for (int y = a + 4; y < z + 4; ++y) {
+                const size_t r0 = (size_t) (y - top) * w;
+                auto& known = rows[(size_t) y];
+                const size_t before = known.size();
+                for (int x = 4; x < w - 4; ++x) {
+                    const uint32_t *pa = &A[r0 + x], *pb = &B[r0 + x];
+                    const ptrdiff_t v = 2 * (ptrdiff_t) w;
+                    auto over = [&](const uint32_t* p, int f) {   // how far it is beyond its neighbours, in raw units of one frame
+                        const uint32_t m = std::max(std::max(std::max(p[-2], p[2]), std::max(p[-v], p[v])), std::max(std::max(p[-v - 2], p[-v + 2]), std::max(p[v - 2], p[v + 2])));
+                        return p[0] > m ? (float) (p[0] - m) / f : 0.f;
+                    };
+                    const float ea = over(pa, first);
+                    if (ea <= 0.5f) continue;
+                    const float eb = over(pb, second);
+                    if (eb <= 0.5f) continue;
+                    // against the brightest of the eight, not their mean: that already asks for a deviation and a half more
+                    const float level = std::max((float) (pa[-2] + pb[-2]) / k - s.black[1], 0.f) / range, e = (ea * first + eb * second) / k;
+                    const float sigma = std::sqrt((S * level + O) / k) * range;
+                    if (e < 3.f * sigma + 0.02f * level * range + 0.5f) continue;
+                    int notice = 0;   // light spreads to the pixels that touch it
+                    for (ptrdiff_t d : {(ptrdiff_t) -1, (ptrdiff_t) 1, -(ptrdiff_t) w, (ptrdiff_t) w}) notice += ((float) pa[d] + (float) pb[d] - (float) pa[3 * d] - (float) pb[3 * d]) / k > 0.15f * e + 1.5f * sigma;
+                    if (notice >= 2) continue;
+                    bool have = false;
+                    for (size_t q = 0; q < before && !have; ++q) have = known[q].first == x;
+                    if (!have) known.emplace_back(x, 1);
+                }
+            }
+        });
+    }
     int n = 0;
     for (const auto& r : rows) n += (int) r.size();
     // more than one in 500 is not a sensor with defects: it is something this code does not understand, and it stays as it is

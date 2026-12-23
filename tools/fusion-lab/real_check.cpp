@@ -14,6 +14,10 @@
 #include <complex>
 #include <cstring>
 #include <map>
+#ifdef LRF_NN
+#include "../../apps/camera/src/main/cpp/neural/lrnet.h"
+#include <sstream>
+#endif
 using namespace lrf;
 
 constexpr int N = 32, BANDS = 5;
@@ -42,7 +46,7 @@ int main(int argc, char** argv) {
     static float cs[N][N], sn[N][N], win[N];
     for (int u = 0; u < N; ++u) { win[u] = 0.5f - 0.5f * std::cos(6.2831853f * (u + 0.5f) / N); for (int x = 0; x < N; ++x) { cs[u][x] = std::cos(6.2831853f * u * x / N); sn[u][x] = -std::sin(6.2831853f * u * x / N); } }
     double ms = 0; std::mutex mu;
-    Pool::get().run((total + step - 1) / step, [&](int j, int) {
+    const auto each = [&](int j, int) {
         const int q = j * step;
         Tile t[2];
         for (int h = 0; h < 2; ++h) { t[h].x = T + (q % nx) * T - 32; t[h].y = T + (q / nx) * T - 32; t[h].w = t[h].h = T + 64; t[h].scale = 1; auto m = makeMerger(); mergeTile(*m, b, s, flows, half[h], ref, &t[h]); }
@@ -51,7 +55,23 @@ int main(int argc, char** argv) {
         std::vector<float> tex((size_t) d.r.w * d.r.h);
         if (!g.texture.empty()) for (int y = 0; y < d.r.h; ++y) { std::vector<float> line((size_t) g.rgb.g.w); qualityRow(g.texture, (d.y + y) >> 1, g.rgb.g.w, line.data()); for (int x = 0; x < d.r.w; ++x) tex[(size_t) y * d.r.w + x] = line[(size_t) clampi((d.x + x) >> 1, 0, g.rgb.g.w - 1)]; }
         const long long t0 = nowMs();
+#ifdef LRF_NN
+        static LrNet net; static std::once_flag once; static std::mutex one;
+        std::call_once(once, [] {
+            const std::string dir = "/home/claude/absolute-lr-m/apps/camera/src/main/assets/ai/lrnet.";
+            std::ifstream p(dir + "param"), w(dir + "bin", std::ios::binary); std::stringstream a, c; a << p.rdbuf(); c << w.rdbuf(); const std::string q = c.str();
+            if (!net.load(a.str(), (const unsigned char*) q.data(), q.size(), LrNet::kCpu, 2)) std::printf("no carga\n");
+        });
+        {   // as the pipeline does: brightness from the network, colour from the classic stage
+            const size_t m = (size_t) d.r.w * d.r.h; const float gn = 5.f;
+            std::vector<float> in(m * 3), sg(m); for (size_t i = 0; i < m; ++i) { in[3 * i] = d.r.d[i] * gn; in[3 * i + 1] = d.g.d[i] * gn; in[3 * i + 2] = d.b.d[i] * gn; sg[i] = d.sigma.d[i] * gn; }
+            { std::lock_guard<std::mutex> lk(one); net.run(in.data(), sg.data(), d.r.w, d.r.h, s.wb[0], s.wb[3]); }
+            Tile e = d; denoiseTile(e, 1.f, nullptr, sc);
+            for (size_t i = 0; i < m; ++i) { const float dy = (0.229f * in[3 * i] + 0.692f * in[3 * i + 1] + 0.079f * in[3 * i + 2]) / gn - (0.229f * e.r.d[i] + 0.692f * e.g.d[i] + 0.079f * e.b.d[i]); d.r.d[i] = e.r.d[i] + dy; d.g.d[i] = e.g.d[i] + dy; d.b.d[i] = e.b.d[i] + dy; }
+        }
+#else
         denoiseTile(d, 1.f, g.texture.empty() ? nullptr : tex.data(), sc);
+#endif
         if (sharpen > 0) deconvolveTile(d, nullptr, sharpen, sc);
         { std::lock_guard<std::mutex> lk(mu); ms += (double) (nowMs() - t0); }
         const int w = d.r.w;
@@ -81,7 +101,12 @@ int main(int argc, char** argv) {
                 o.ab += X(0, 1); o.aa += X(0, 0); o.bb += X(1, 1); o.da += X(2, 0); o.dd += X(2, 2); o.db += X(2, 1);
             }
         } }
-    });
+    };
+#ifdef LRF_NN
+    for (int j = 0; j < (total + step - 1) / step; ++j) each(j, 0);   // the network brings its own threads
+#else
+    Pool::get().run((total + step - 1) / step, each);
+#endif
     std::printf("ref %d, ruido ×%.2f, pasos %.0f ms por MP\n", ref, nc.measured, ms / ((total + step - 1) / step) / (0.32 * 0.32));
     std::printf("%-6s %8s | %-42s | %-42s | %s\n", "", "señal/r", "textura conservada (grueso → fino)", "ruido que queda", "error contra la verdad (1 = sin tocar)");
     static const char* name[3] = {"luz", "R−V", "A−V"};
