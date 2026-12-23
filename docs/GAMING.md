@@ -95,3 +95,20 @@ la sesión o, si algo salió mal, la próxima vez que se abre la app con el enla
   imagen hecha con los mismos shaders.
 - `[emulador]` en el mensaje del commit: `tools/emulator/gaming.py` usa la app en Android 15 con un juego falso de ritmo
   conocido (`tools/testgame`), con Shizuku, y compara lo medido con lo dibujado.
+
+### Resultado de la compilación 8 (23-dic-2026)
+
+48 pruebas unitarias y de pantallas, sin fallas. En el emulador (Android 15, sin GPU, enlace por ADB con Shizuku 13.6), sin problemas:
+
+| Comprobación | Resultado |
+|---|---|
+| FPS medidos contra dibujados | mediana 5,9 contra 6; se ve la caída del juego falso. El emulador es lento: falta comprobarlo a 60 y 120 |
+| «Máxima estabilidad» | Android registró `Scaling:0.85, Fps:60` en modo personalizado |
+| Al terminar | modo de juego, No molestar y frecuencia de pantalla como estaban; ningún servicio vivo |
+| Agujero fuera de la app | su hilo termina |
+| Memoria (PSS, sin contar la gráfica) | 29 MB con la app a la vista, 32 MB durante el juego |
+| CPU durante el juego | 6 % de un núcleo de ese emulador |
+
+**Sin probar:** nada se midió en el 12T Pro. La captura, la grabación, el botón de ajustes rápidos y el widget compilan, pero
+nadie los usó todavía. En una corrida anterior, con el emulador saturado, Android marcó una vez la app como sin respuesta al
+cambiar de sección; no se repitió.

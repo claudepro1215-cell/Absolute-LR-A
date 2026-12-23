@@ -142,7 +142,7 @@ jobs:
           for gpu in swangle_indirect; do
             LR_EMU_GPU=$gpu timeout 700 tools/emulator/boot.sh 35 || continue
             code=0; python3 tools/emulator/gaming.py "$(find apks -name 'LR-Gaming*.apk')" "$(find apks -name 'testgame*.apk')" shizuku.apk emu || code=$?
-            { echo "gpu: $gpu, salida $code"; free -m; sudo dmesg | grep -iE "oom|killed process|segfault|qemu" | tail -5; tail -5 emulator.log; } | tee -a emu/anfitrion.txt
+            { echo "gpu: $gpu, salida $code"; free -m; sudo dmesg | grep -iE "oom|killed process|segfault|qemu" | tail -5 || true; tail -5 emulator.log || true; } | tee -a emu/anfitrion.txt
             [ $code = 3 ] || break
             pkill -9 -f qemu-system || true; sleep 5
           done
