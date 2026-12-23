@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { hub.launches.collect(::open) } }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { hub.requests.collect(::ask) } }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { hub.shares.collect(::share) } }
         if (savedInstanceState == null) act(intent)
     }
 
@@ -70,6 +71,10 @@ class MainActivity : ComponentActivity() {
 
     private fun open(i: Intent) {
         try { startActivity(i, ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()) } catch (_: Exception) { }
+    }
+
+    private fun share(u: android.net.Uri) {
+        try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir el informe")) } catch (_: Exception) { }
     }
 
     private fun ask(p: Permit) {

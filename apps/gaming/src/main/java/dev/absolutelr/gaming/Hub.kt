@@ -7,6 +7,10 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.absolutelr.gaming.ai.AiSettings
+import dev.absolutelr.gaming.ai.Captain
+import dev.absolutelr.gaming.ai.Finding
+import dev.absolutelr.gaming.ai.Survey
 import dev.absolutelr.gaming.data.GameConfig
 import dev.absolutelr.gaming.data.HudConfig
 import dev.absolutelr.gaming.data.Settings
@@ -20,6 +24,7 @@ import dev.absolutelr.gaming.perf.Analysis
 import dev.absolutelr.gaming.profile.Profile
 import dev.absolutelr.gaming.session.SessionService
 import dev.absolutelr.gaming.session.Telemetry
+import dev.absolutelr.gaming.ui.AiTab
 import dev.absolutelr.gaming.ui.Allowed
 import dev.absolutelr.gaming.ui.Opened
 import dev.absolutelr.gaming.ui.Orders
@@ -52,6 +57,10 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
     private val asks = Channel<Permit>(Channel.CONFLATED)
     val requests = asks.receiveAsFlow()
 
+    private val files = Channel<android.net.Uri>(Channel.CONFLATED)
+    /** Reports to share. */
+    val shares = files.receiveAsFlow()
+
     private var watching: Job? = null
     private var talking: Job? = null
     private var falling = false
@@ -64,6 +73,8 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
         app.sessions.heads.into { copy(heads = it) }
         app.library.others.into { copy(others = it) }
         app.lab.state.into { copy(lab = it) }
+        app.vault.games.into { copy(memories = it) }
+        app.vault.phone.into { copy(phone = it) }
         app.library.games.into { l -> copy(games = l, chosen = l?.let { g -> g.firstOrNull { it.pkg == chosen?.pkg } ?: g.firstOrNull { it.pkg == app.store.lastGame.value } ?: g.firstOrNull() }) }
         viewModelScope.launch { Link.state.collect { refresh() } }
         viewModelScope.launch {
@@ -82,12 +93,12 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
             }
         }
         viewModelScope.launch { app.lab.state.collect { hole.modest = it.running != null } }
-        viewModelScope.launch { app.sessions.load() }
+        viewModelScope.launch { app.sessions.load(); app.vault.load() }
     }
 
     private fun refresh() {
         val a = app.access
-        _ui.update { it.copy(allowed = Allowed(a.overlay(), a.quiet(), a.usage(), a.notifications(), a.battery(), a.popup(), a.xiaomi, Link.state.value, Link.uid == 0)) }
+        _ui.update { it.copy(allowed = Allowed(a.overlay(), a.quiet(), a.usage(), a.notifications(), a.battery(), a.popup(), a.xiaomi, Link.state.value, Link.uid == 0), rival = Captain.rival(app)) }
     }
 
     /** The app is on screen: looks at the phone once per second. When it is not, nobody looks. */
@@ -101,7 +112,7 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
             val t = Telemetry(app)
             while (isActive) {
                 // during a session its own service measures: twice would be a waste
-                if (_ui.value.live == null && _ui.value.place == Place.CORE) { val v = withContext(Dispatchers.IO) { t.read() }; _ui.update { it.copy(vitals = v) } }
+                if (_ui.value.live == null && (_ui.value.place == Place.CORE || _ui.value.place == Place.AI)) { val v = withContext(Dispatchers.IO) { t.read() }; _ui.update { it.copy(vitals = v) } }
                 delay(1000)
             }
         }
@@ -114,6 +125,26 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
     // ------------------------------------------------------------ orders
 
     override fun go(p: Place) = _ui.update { it.copy(place = p) }
+    override fun ai(change: (AiSettings) -> AiSettings) = app.store.settings { it.copy(ai = change(it.ai)) }
+    override fun aiTab(t: AiTab) { _ui.update { it.copy(aiTab = t) }; if (t == AiTab.SENSORS && _ui.value.survey == null) survey() }
+    override fun aiSwitch() = SessionService.manual(app)
+    override fun aiAccept() = SessionService.accept(app)
+    override fun aiForget(pkg: String) { viewModelScope.launch { app.vault.forget(pkg); say("LR AI empieza de cero con ${app.library.label(pkg)}") } }
+
+    private suspend fun ask(): List<Finding> { val l = try { Survey.run(app) } catch (e: Exception) { emptyList() }; _ui.update { it.copy(survey = l) }; return l }
+    override fun survey() { if (_ui.value.surveying) return; _ui.update { it.copy(surveying = true) }; viewModelScope.launch { ask(); _ui.update { it.copy(surveying = false) } } }
+
+    /** What this phone lets be measured, what was learned and what was decided, in a file. The person chooses whom to give it to. */
+    override fun aiReport() {
+        if (_ui.value.surveying) return
+        _ui.update { it.copy(surveying = true) }
+        viewModelScope.launch {
+            val found = ask()
+            val uri = withContext(Dispatchers.IO) { Survey.save(app, Survey.report(app, found, _ui.value.heads, app.vault.games.value.values, app.vault.phone.value).toString(1)) }
+            _ui.update { it.copy(surveying = false) }
+            if (uri == null) say("Android no dejó guardar el informe") else { say("Informe guardado en Descargas, LR Gaming"); files.trySend(uri) }
+        }
+    }
     override fun touched() = hole.touched()
 
     override fun choose(g: Game) { if (g.pkg != _ui.value.chosen?.pkg) { hole.pulse(0.35f); _ui.update { it.copy(chosen = g) } } }

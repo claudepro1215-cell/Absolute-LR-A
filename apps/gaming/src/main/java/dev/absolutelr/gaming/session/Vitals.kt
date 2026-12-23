@@ -23,6 +23,10 @@ data class Vitals(
     val power: Reading<Float> = none("Se calcula con la batería descargando"),
     val thermal: Reading<ThermalLevel> = none("Sin datos térmicos"),
     val hz: Reading<Float> = none("Sin datos de la pantalla"),
+    /** Busiest thread of the game. */ val thread: Reading<Float> = none(LINK), val threadName: String? = null,
+    val gameRam: Reading<Long> = none(LINK),
+    /** Android's own margin before a severe cut: 0 far, 1 there. */ val margin: Reading<Float> = none("Este teléfono no informa su margen térmico"), val marginSoon: Reading<Float> = none("Este teléfono no informa su margen térmico"),
+    /** ms */ val tail: Reading<Float> = none(LINK),
 ) {
     val ramUsed: Reading<Long> get() { val t = ramTotal.value; val f = ramFree.value; return if (t != null && f != null) Reading.measured(t - f, ramFree.note) else none("Sin datos de memoria") }
 

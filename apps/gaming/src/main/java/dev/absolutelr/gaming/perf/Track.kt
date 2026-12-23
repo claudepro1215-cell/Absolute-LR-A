@@ -18,6 +18,12 @@ enum class Metric(val label: String, val unit: String, val scale: Float) {
     LEVEL("Batería", "%", 1f),
     THERMAL("Estado térmico", "", 1f),
     HZ("Pantalla", "Hz", 10f),
+    // the sessions already kept store some of these by position: new ones only at the end
+    THREAD("Hilo principal", "%", 10f),
+    GAME_RAM("RAM del juego", "MB", 1f),
+    MARGIN("Margen térmico", "", 100f),
+    TAIL("Cola de la GPU", "ms", 10f),
+    CAP("Límite de LR AI", "FPS", 1f),
 }
 
 class Track(capacity: Int = 600) {

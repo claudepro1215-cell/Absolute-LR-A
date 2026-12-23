@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.absolutelr.design.LrIconButton
 import dev.absolutelr.design.LrIcons
+import dev.absolutelr.gaming.ai.Decision
 import dev.absolutelr.gaming.overlay.HudText
 import dev.absolutelr.gaming.perf.Compare
 import dev.absolutelr.gaming.perf.Limit
@@ -75,10 +76,16 @@ fun SessionsScreen(ui: Ui, o: Orders) {
                     if (b != null) Act("Dejar de comparar", { o.compare(null) }, weight = Weight.QUIET) else if (ui.heads.size > 1) Act(if (pairing) "Cancelar" else "Comparar", { pairing = !pairing }, icon = if (pairing) null else Glyphs.Compare)
                     LrIconButton(LrIcons.Trash, "Borrar esta sesión", { o.deleteSession(a.data.head.id) }, tint = Horizon.Dim)
                 }
-                if (b == null) One(a, ui.heads, o) else Two(a, b)
+                if (b == null) One(a, ui.heads, o, decisionsOf(a.data.head, ui)) else Two(a, b)
             }
         }
     }
+}
+
+/** What LR AI did in that session: after it started and before the next one of the same game. */
+private fun decisionsOf(h: SessionHead, ui: Ui): List<Decision> {
+    val next = ui.heads.filter { it.pkg == h.pkg && it.start > h.start }.minOfOrNull { it.start } ?: Long.MAX_VALUE
+    return ui.memories[h.pkg]?.decisions.orEmpty().filter { it.at >= h.start && it.at < next }.sortedBy { it.second }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -100,10 +107,10 @@ private fun Costs(s: Summary) {
     if (said.isNotEmpty()) Say(said.joinToString(", ").replaceFirstChar(Char::uppercase) + ".", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(bottom = 6.dp))
 }
 
-private val Shown = listOf(Metric.FPS, Metric.GPU, Metric.CPU, Metric.T_SKIN, Metric.T_BATTERY, Metric.GPU_MHZ, Metric.CPU_MHZ, Metric.RAM_USED, Metric.POWER)
+private val Shown = listOf(Metric.FPS, Metric.T_SKIN, Metric.T_BATTERY, Metric.MARGIN, Metric.GPU, Metric.CPU, Metric.THREAD, Metric.GPU_MHZ, Metric.CPU_MHZ, Metric.RAM_USED, Metric.GAME_RAM, Metric.POWER)
 
 @Composable
-private fun One(a: Opened, heads: List<SessionHead>, o: Orders) {
+private fun One(a: Opened, heads: List<SessionHead>, o: Orders, made: List<Decision>) {
     val t = a.data.track
     val s = a.data.head.summary
     Numbers(s)
@@ -114,6 +121,17 @@ private fun One(a: Opened, heads: List<SessionHead>, o: Orders) {
     if (there.isNotEmpty()) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).horizontalScroll(rememberScrollState())) { Choice(there.map { it to it.label }, metric, { metric = it }) }
         Chart(t, metric, a)
+    }
+    if (made.isNotEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        Say(if (made.size == 1) "Una decisión de LR AI" else "${made.size} decisiones de LR AI", style = Type.title)
+        made.forEach { d ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Figure(HudText.clock(d.second), color = Horizon.Titanium, modifier = Modifier.width(62.dp))
+                Column(Modifier.weight(1f)) { Say("${d.goal.title}: ${d.from.words} → ${d.to.words}. ${d.verdict.title}" + if (d.kept) "" else ", se deshizo"); Say(d.result.ifEmpty { d.why }, style = Type.small, color = Horizon.Titanium) }
+            }
+        }
+        Act("Ver en LR AI", { o.aiTab(AiTab.LOG); o.go(Place.AI) }, weight = Weight.QUIET)
     }
     if (s.avgFps != null) {
         Spacer(Modifier.height(12.dp))

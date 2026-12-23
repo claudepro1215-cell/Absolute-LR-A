@@ -104,6 +104,10 @@ object Link {
 
     fun read(path: String): String = call { it.read(path) } ?: ""
 
+    fun threads(pid: Int): String = call { it.threads(pid) } ?: ""
+
+    fun zones(): String = call { it.zones() } ?: ""
+
     class Result(val code: Int, val text: String) { val ok get() = code == 0 }
 
     fun run(vararg command: String, timeoutMs: Int = 4000): Result {

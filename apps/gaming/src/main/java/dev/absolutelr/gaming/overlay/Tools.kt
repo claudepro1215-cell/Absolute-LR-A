@@ -100,6 +100,7 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
         SessionService.retune(p, null)
         app.scope.launch {
             try {
+                delay(1200) // the engine writes down what it learned with the other profile, and starts again with this one as its ceiling
                 app.engine.restore(overlays.anchor)
                 val out = app.engine.apply(p, l.pkg, app.access.have(), overlays.anchor, running = true)
                 SessionService.retune(p, out)
@@ -110,6 +111,9 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
     }
 
     private fun refreshAfter() { quiet.value = app.engine.isQuiet; landscape.value = overlays.anchor.landscape; brightness.value = overlays.anchor.brightness }
+
+    override fun aiSwitch() = SessionService.manual(app)
+    override fun aiAccept() = SessionService.accept(app)
 
     override fun end() { overlays.closePanel(); SessionService.stop(app) }
 }

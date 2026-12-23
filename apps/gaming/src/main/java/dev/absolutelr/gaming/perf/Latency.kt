@@ -6,21 +6,26 @@ package dev.absolutelr.gaming.perf
  * when it was really shown, and when it was ready. The second column is the only one used here: it is what the eye saw.
  */
 object Latency {
-    class Dump(val refreshNs: Long, val presents: LongArray)
+    /** [tail]: ms between the moment when the game handed a frame over and the moment when the GPU had finished it. null = this phone does not say. */
+    class Dump(val refreshNs: Long, val presents: LongArray, val tail: Float? = null)
 
     fun parse(text: String): Dump? {
         val lines = text.lineSequence().iterator()
         val refresh = (if (lines.hasNext()) lines.next().trim().toLongOrNull() else null) ?: return null
         val out = ArrayList<Long>(128)
+        val tails = ArrayList<Float>(128)
         while (lines.hasNext()) {
             val parts = lines.next().trim().split('\t', ' ').filter { it.isNotEmpty() }
             if (parts.size < 3) continue
             val shown = parts[1].toLongOrNull() ?: continue
             // 0 = empty slot, MAX = drawn but still not on screen
             if (shown > 0 && shown != Long.MAX_VALUE) out += shown
+            val asked = parts[0].toLongOrNull() ?: 0L; val ready = parts[2].toLongOrNull() ?: 0L
+            if (asked > 0 && ready != Long.MAX_VALUE && ready >= asked && ready - asked < 500_000_000L) tails += (ready - asked) / 1e6f
         }
         out.sort()
-        return Dump(refresh, out.toLongArray())
+        // all zeros: this game's pictures come without the mark of the GPU
+        return Dump(refresh, out.toLongArray(), if (tails.size >= 16 && tails.count { it > 0.2f } > tails.size / 2) median(tails) else null)
     }
 
     private val state = Regex("^RequestedLayerState\\{(.+?) parentId=")

@@ -149,4 +149,58 @@ class PerfTest {
         assertEquals(Compare.Verdict.BETTER, r[1].verdict)
         assertEquals(Compare.Verdict.NO_DATA, r[5].verdict)
     }
+
+    // The texts below are what a real Android 15 answered (docs/LR-AI.md), shortened.
+
+    @Test fun `every published sensor, with its limits`() {
+        val l = ThermalSensors.parse("""Thermal Status: 0
+Cached temperatures:
+	Temperature{mValue=30.8, mType=3, mName=test temperature sensor, mStatus=0}
+HAL Ready: true
+Current temperatures from HAL:
+	Temperature{mValue=31.8, mType=3, mName=test temperature sensor, mStatus=0}
+	Temperature{mValue=54.1, mType=0, mName=CPU0, mStatus=0}
+Current cooling devices from HAL:
+	CoolingDevice{mValue=100, mType=0, mName=test cooling device}
+Temperature static thresholds from HAL:
+	TemperatureThreshold{mType=3, mName=test temperature sensor, mHotThrottlingThresholds=[NaN, NaN, NaN, 48.0, NaN, NaN, 60.0], mColdThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, NaN, NaN]}""")
+        assertEquals(2, l.size)
+        assertEquals(31.8f, l[0].value, 0.01f); assertEquals("Carcasa", l[0].what); assertEquals(48f, l[0].severe!!, 0f)
+        assertEquals("CPU", l[1].what); assertEquals(null, l[1].severe)
+    }
+
+    @Test fun `the size of the picture and who joins it`() {
+        val name = "SurfaceView[dev.absolutelr.testgame/dev.absolutelr.testgame.GameActivity](BLAST)#153"
+        val text = """  - Output Layer 0x1(Wallpaper#9)
+      forceClientComposition=false displayFrame=[0 0 1080 2400] sourceCrop=[0.000000 0.000000 1080.000000 2400.000000]
+      hwc: layer=0x01 composition=CLIENT (1)
+  - Output Layer 0x71245b93e220($name)
+        Region visibleRegion (this=0x71245b93e238, count=1)
+      forceClientComposition=false clearClientTarget=false displayFrame=[0 0 1080 2400] sourceCrop=[0.000000 0.000000 160.000000 72.000000] bufferTransform=ROT_90 (4)
+      hwc: layer=0x081c composition=DEVICE (2)
+  - Output Layer 0x2(Dim#1)"""
+        assertEquals(Picture(160, 72, true), Picture.parse(text, name))
+        assertEquals(null, Picture.parse(text, "SurfaceView[otro](BLAST)#1"))
+        assertEquals(null, Picture.parse("", name))
+    }
+
+    @Test fun `the thread that never rests`() {
+        val t = ThreadLoad()
+        assertEquals(null, t.push("1000\n10\t500\tUnityMain\n11\t100\tAudio", 0))
+        val l = t.push("1200\n10\t690\tUnityMain\n11\t110\tAudio\n12\t5\tnuevo", 2_000_000_000L)!!
+        assertEquals("UnityMain", l.name); assertEquals(95f, l.peak, 0.1f); assertEquals(100f, l.total, 0.1f); assertEquals(1200 * 4096L, l.ram)
+        assertEquals("un proceso nuevo empieza de cero", 0f, t.push("1200\n10\t3\tUnityMain", 4_000_000_000L)!!.peak, 0f)
+        assertEquals(null, t.push("", 5_000_000_000L))
+    }
+
+    @Test fun `the GPU's part of each frame, only when the phone says it`() {
+        fun dump(ready: Long) = "8333333\n" + (1..40).joinToString("\n") { val t = it * 16_000_000L; "$t\t${t + 20_000_000}\t${t + ready}" }
+        assertEquals(12f, Latency.parse(dump(12_000_000))!!.tail!!, 0.1f)
+        assertEquals("lo que contestó el emulador: sin marca", null, Latency.parse(dump(0))!!.tail)
+    }
+
+    @Test fun `the limit that Android wrote down`() {
+        assertEquals(30, GameModes.fps("dev.absolutelr.testgame interventions: \n[Name:dev.absolutelr.testgame Modes: {4=[Game Mode:4,Scaling:-1.0,Use Angle:false,Fps:30,Loading Boost Duration:-1]}]"))
+        assertEquals(null, GameModes.fps("No interventions found for x"))
+    }
 }

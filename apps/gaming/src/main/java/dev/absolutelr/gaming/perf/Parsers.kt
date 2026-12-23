@@ -45,6 +45,68 @@ object ThermalDump {
     }
 }
 
+/** One temperature that the maker publishes. [type] as in android.os.Temperature; [limits]: °C of each thermal status, NaN = none. */
+data class Sensor(val name: String, val type: Int, val value: Float, val status: Int, val limits: FloatArray = FloatArray(0)) {
+    val severe: Float? get() = limits.getOrNull(3)?.takeIf { it.isFinite() && it in 30f..120f }
+    /** What it measures, in words. */
+    val what: String get() = when (type) { 0 -> "CPU"; 1 -> "GPU"; 2 -> "Batería"; 3 -> "Carcasa"; 4 -> "Puerto USB"; 5 -> "Antena"; 6 -> "Tensión de la batería"; 7 -> "Corriente de la batería"; 8 -> "Carga de la batería"; 9 -> "Procesador neuronal"; 10, 11, 12 -> "Celdas"; 13 -> "Módem"; 14 -> "Chip"; 15 -> "Pantalla"; else -> "Sin identificar" }
+}
+
+object ThermalSensors {
+    private val now = Regex("Temperature\\{mValue=(-?[0-9.]+(?:E-?[0-9]+)?|NaN), mType=(-?\\d+), mName=([^,]*), mStatus=(\\d+)\\}")
+    private val top = Regex("TemperatureThreshold\\{mType=(-?\\d+), mName=([^,]*), mHotThrottlingThresholds=\\[([^]]*)]")
+
+    fun parse(text: String): List<Sensor> {
+        val limits = top.findAll(text).associate { m -> (m.groupValues[1].toInt() to m.groupValues[2]) to m.groupValues[3].split(',').map { it.trim().toFloatOrNull() ?: Float.NaN }.toFloatArray() }
+        val live = text.substringAfter("Current temperatures from HAL", "").substringBefore("Current cooling devices")
+        return now.findAll(live).toList().ifEmpty { now.findAll(text).toList() }.mapNotNull { m ->
+            val v = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
+            val type = m.groupValues[2].toInt()
+            Sensor(m.groupValues[3], type, v, m.groupValues[4].toInt(), limits[type to m.groupValues[3]] ?: FloatArray(0))
+        }.distinctBy { it.type to it.name }
+    }
+}
+
+/**
+ * Work of each thread of the game, from /proc. The load of a core says little, because a thread jumps from one to another; the
+ * thread that never rests is what tells that the processor is the limit.
+ */
+class ThreadLoad {
+    class Load(/** busiest thread: % of one core */ val peak: Float, val name: String, /** whole game: % of one core */ val total: Float, /** bytes in memory */ val ram: Long)
+    private var before: Map<Int, Long> = emptyMap()
+    private var at = 0L
+
+    /** [text]: first line, pages of memory; the rest, "thread⇥ticks⇥name". [now] in ns. */
+    fun push(text: String, now: Long, page: Long = 4096, hertz: Int = 100): Load? {
+        val lines = text.split('\n')
+        val pages = lines.firstOrNull()?.trim()?.toLongOrNull() ?: return null
+        val names = HashMap<Int, String>(); val ticks = HashMap<Int, Long>()
+        for (l in lines.drop(1)) { val p = l.split('\t', limit = 3); if (p.size == 3) { val id = p[0].toIntOrNull() ?: continue; ticks[id] = p[1].toLongOrNull() ?: continue; names[id] = p[2] } }
+        val old = before; val span = (now - at) / 1e9f
+        before = ticks; at = now
+        if (old.isEmpty() || span !in 0.2f..30f) return null
+        val used = ticks.mapNotNull { (id, t) -> old[id]?.let { id to (t - it).coerceAtLeast(0) * 100f / hertz / span } }
+        val top = used.maxByOrNull { it.second } ?: return null
+        return Load(top.second.coerceAtMost(100f), names[top.first].orEmpty(), used.sumOf { it.second.toDouble() }.toFloat(), pages * page)
+    }
+}
+
+/** How big the game really draws, and who joins its picture with the rest: the screen's own circuit (free) or the GPU. */
+data class Picture(val width: Int, val height: Int, val direct: Boolean?) {
+    companion object {
+        private val crop = Regex("sourceCrop=\\[[-0-9.]+ [-0-9.]+ ([0-9.]+) ([0-9.]+)]")
+        private val how = Regex("composition=([A-Z_]+)")
+
+        /** From the whole `dumpsys SurfaceFlinger`; [layer] is the one whose frames are counted. */
+        fun parse(dump: String, layer: String): Picture? {
+            val part = dump.split("- Output Layer ").drop(1).firstOrNull { it.lineSequence().first().contains("($layer)") } ?: return null
+            val (a, b) = crop.find(part)?.destructured ?: return null
+            val w = a.toFloatOrNull()?.toInt() ?: return null; val h = b.toFloatOrNull()?.toInt() ?: return null
+            return if (w < 16 || h < 16) null else Picture(maxOf(w, h), minOf(w, h), how.find(part)?.groupValues?.get(1)?.let { it != "CLIENT" })
+        }
+    }
+}
+
 object Adreno {
     /** gpu_busy_percentage prints "61 %"; gpubusy prints "busy total" since the last read. */
     fun percent(text: String): Float? = text.trim().removeSuffix("%").trim().toFloatOrNull()?.takeIf { it in 0f..100f }
@@ -56,6 +118,9 @@ object Adreno {
 
 /** `cmd game list-modes`: "… current mode: standard, available game modes: [standard,performance,battery,custom]". */
 object GameModes {
+    /** Limit of FPS that Android has written down for a game in its custom mode: "… {4=[Game Mode:4,…,Fps:60,…]}". */
+    fun fps(configs: String): Int? = Regex("4=\\[[^]]*Fps:(\\d+)").find(configs)?.groupValues?.get(1)?.toIntOrNull()
+
     class State(val current: String?, val available: Set<String>)
 
     fun parse(text: String): State {

@@ -48,8 +48,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.lrPressable
+import dev.absolutelr.gaming.ai.Phase
 import dev.absolutelr.gaming.hole.Pose
 
 /**
@@ -68,7 +70,7 @@ fun Cockpit(ui: Ui, o: Orders, hole: @Composable (Pose) -> Unit) {
             // any touch wakes the hole up from its slow rhythm
             .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); o.touched() } } },
     ) {
-        hole(ui.place.poseOn(maxWidth, start))
+        hole(ui.pose(maxWidth, start))
         // first the hole, then the instruments
         var arrived by remember { mutableStateOf(calm) }
         LaunchedEffect(Unit) { arrived = true }
@@ -85,6 +87,7 @@ fun Cockpit(ui: Ui, o: Orders, hole: @Composable (Pose) -> Unit) {
                 ) { p ->
                     when (p) {
                         Place.CORE -> CoreScreen(ui, o)
+                        Place.AI -> AiScreen(ui, o)
                         Place.LIBRARY -> LibraryScreen(ui, o)
                         Place.PROFILES -> ProfilesScreen(ui, o)
                         Place.HUD -> HudScreen(ui, o)
@@ -117,15 +120,17 @@ private fun Rail(ui: Ui, o: Orders, modifier: Modifier) {
                 Modifier.weight(1f).width(RailWidth).semantics(mergeDescendants = true) { selected = on; if (!names) contentDescription = p.title }.lrPressable(role = Role.Tab) { o.go(p) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         if (lit > 0f) { val r = size.minDimension / 2 - 2.dp.toPx(); halo(center, r, 1.4f, 0.5f * lit); drawCircle(Horizon.Void, r, alpha = lit); photon(center, r * (1.2f - 0.2f * lit), 1.8.dp.toPx(), -50f, lit) }
                     }
-                    if (p == Place.CORE) HoleMark(Modifier.size(if (on) 22.dp else 26.dp)) else LrIcon(p.icon, tint = if (on) Horizon.Ice else Horizon.Titanium, size = 19.dp)
+                    if (p == Place.CORE) HoleMark(Modifier.size(if (on) 19.dp else 24.dp)) else LrIcon(p.icon, tint = if (on) Horizon.Ice else Horizon.Titanium, size = 18.dp)
                     // something is missing, or something is running
+                    val busy = p == Place.AI && !on && ui.live?.pilot?.let { it.phase == Phase.TRYING || it.phase == Phase.HOLDING || it.phase == Phase.GUARDING } == true
+                    if (busy) Canvas(Modifier.align(Alignment.TopEnd).padding(3.dp).size(6.dp)) { drawCircle(if (ui.live?.pilot?.phase == Phase.GUARDING) Horizon.Red else Horizon.Electric) }
                     if (p == Place.SYSTEM && ui.allowed.missing > 0 && !on) Canvas(Modifier.align(Alignment.TopEnd).padding(4.dp).size(6.dp)) { drawCircle(Horizon.Electric) }
                 }
-                if (names) { Spacer(Modifier.height(2.dp)); Say(p.title, style = Type.small, color = if (on) Horizon.Ice else Horizon.Dim, lines = 1) }
+                if (names) { Spacer(Modifier.height(1.dp)); Say(p.title, style = Type.small.copy(fontSize = 12.sp, lineHeight = 15.sp), color = if (on) Horizon.Ice else Horizon.Dim, lines = 1) }
             }
         }
     } }

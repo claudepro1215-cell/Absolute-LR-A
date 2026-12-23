@@ -6,6 +6,7 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.PowerManager
 import android.view.Display
+import dev.absolutelr.gaming.ai.Tune
 import dev.absolutelr.gaming.link.Link
 import dev.absolutelr.gaming.overlay.Anchor
 import dev.absolutelr.gaming.perf.GameModes
@@ -82,6 +83,52 @@ class Engine(private val app: Context) {
             now.current == null -> Outcome(s, Result.REFUSED, "Este sistema no permite cambiar el modo de juego" + (if (config.isNotBlank()) " (${config.lineSequence().first().take(60)})" else ""))
             else -> Outcome(s, Result.REFUSED, "Android no lo reconoce como juego: solo acepta estos cambios en apps declaradas como tales")
         }
+    }
+
+    /** Refresh rates of this screen at the resolution it has now. */
+    fun rates(): List<Int> = display.let { d -> val m = d.mode; d.supportedModes.filter { it.physicalWidth == m.physicalWidth }.map { it.refreshRate.roundToInt() }.filter { it >= 60 }.distinct().sorted() }.ifEmpty { listOf(60) }
+
+    /**
+     * An adjustment of LR AI in the middle of a game, over the profile [p]. The limit of FPS is changed with the game open: Android
+     * applies it at once and the game does not notice (checked on Android 15: same process before and after). Says what Android
+     * answered; whether the game really keeps it is measured later.
+     */
+    suspend fun tune(p: Profile, pkg: String, from: Tune, to: Tune, anchor: Anchor): Pair<Boolean, String> {
+        if (to.cap != from.cap) {
+            if (!Link.ready(1500)) return false to "Se cortó el enlace avanzado."
+            val (ok, why) = withContext(Dispatchers.IO) { limit(p, pkg, to.cap) }
+            if (!ok) return false to why
+        }
+        if (to.hz != from.hz) withContext(Dispatchers.Main) { anchor.refresh = if (to.hz > 0) to.hz.toFloat() else when (p.refresh) { Refresh.SYSTEM -> 0f; Refresh.MAX -> maxHz(); Refresh.HZ60 -> 60f } }
+        if (to.light != from.light) withContext(Dispatchers.Main) {
+            val own = lightBefore ?: anchor.brightness
+            if (own == null) return@withContext
+            if (to.light > 0) { lightBefore = own; anchor.brightness = own * to.light / 100f } else { anchor.brightness = own; lightBefore = null }
+        }
+        return true to "Aplicado"
+    }
+    private var lightBefore: Float? = null
+
+    private fun limit(p: Profile, pkg: String, cap: Int): Pair<Boolean, String> {
+        val before = GameModes.parse(Link.run("cmd", "game", "list-modes", pkg).text)
+        note("mode:$pkg", before.current ?: "standard")
+        note("custom:$pkg", "1")
+        val old = Build.VERSION.SDK_INT < 34
+        val scale = if (p.scale < 1f) String.format(java.util.Locale.US, "%.2f", p.scale) else "disable"
+        Link.run("cmd", "game", "set", *(if (old) arrayOf("--mode", "2") else emptyArray()), "--downscale", scale, "--fps", cap.toString(), pkg)
+        // with nothing left to limit, the game goes back to the mode that the profile (or the person) had
+        val mode = if (cap > 0 || p.scale < 1f) (if (old) "performance" else "custom") else when (p.mode) { ModeWish.PERFORMANCE -> "performance"; ModeWish.BATTERY -> "battery"; ModeWish.NONE -> journal.getString("mode:$pkg", null) ?: "standard" }
+        val r = Link.run("cmd", "game", "mode", mode, pkg)
+        val now = GameModes.parse(Link.run("cmd", "game", "list-modes", pkg).text)
+        if (now.current != mode) return false to if (now.current == null) "Este sistema no permite cambiar el modo de juego." else "Android no lo aceptó: solo limita apps declaradas como juegos." + r.text.lineSequence().firstOrNull { it.contains("not", true) }?.let { " (${it.take(80)})" }.orEmpty()
+        val told = if (old) cap else GameModes.fps(Link.run("cmd", "game", "list-configs", pkg).text) ?: 0
+        return if (told == cap) true to "Aceptado por Android" else false to "Android anotó $told FPS en vez de $cap."
+    }
+
+    /** What Android has written down for this game now, to notice if somebody else changed it. null = it could not be asked. */
+    fun limitNow(pkg: String): Pair<String, Int>? {
+        val mode = GameModes.parse(Link.run("cmd", "game", "list-modes", pkg).text).current ?: return null
+        return mode to (GameModes.fps(Link.run("cmd", "game", "list-configs", pkg).text) ?: 0)
     }
 
     private suspend fun refresh(s: Step, wish: Refresh, anchor: Anchor): Outcome {
@@ -161,6 +208,7 @@ class Engine(private val app: Context) {
 
     /** Puts everything back. What needs the link and cannot be done now stays written down for the next time. */
     suspend fun restore(anchor: Anchor?) {
+        lightBefore = null
         if (anchor != null) withContext(Dispatchers.Main) { anchor.close() }
         if (journal.contains("quiet")) { try { if (quiet.isNotificationPolicyAccessGranted) quiet.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL) } catch (_: SecurityException) { }; journal.edit().remove("quiet").apply() }
         if (!pending || !Link.usable) return

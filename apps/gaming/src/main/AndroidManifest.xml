@@ -22,6 +22,8 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- another optimizer that moves the same settings: to warn that two at once get in each other's way -->
+        <package android:name="com.voidadb.gpu" />
     </queries>
 
     <application

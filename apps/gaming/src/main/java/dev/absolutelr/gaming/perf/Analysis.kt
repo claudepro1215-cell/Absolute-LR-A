@@ -10,7 +10,7 @@ enum class Cause(val title: String) {
 /** Seconds [start, end) in which the game fell well under its own pace. */
 data class Drop(val start: Int, val end: Int, val worst: Float, val usual: Float, val cause: Cause, val evidence: String)
 
-enum class Limit(val title: String) { GPU("La GPU"), CPU("La CPU"), CAP("Un límite de FPS"), HEAT("El calor"), MIXED("Nada en particular"), UNKNOWN("No se puede saber") }
+enum class Limit(val title: String) { GPU("La GPU"), CPU("La CPU"), CAP("Un límite de FPS"), HEAT("El calor"), MEMORY("La memoria"), MIXED("Nada en particular"), UNKNOWN("No se puede saber") }
 
 data class Bottleneck(val limit: Limit, val detail: String, val share: Float?)
 

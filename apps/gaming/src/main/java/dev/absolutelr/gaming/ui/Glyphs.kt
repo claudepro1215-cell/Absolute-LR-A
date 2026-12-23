@@ -23,6 +23,8 @@ object Glyphs {
 
     /** The hole itself: its core, and the disk that crosses in front. */
     val Hole by lazy { icon("hole") { circle(12f, 12f, 4.6f); moveTo(2.5f, 12.6f); curveTo(4f, 16.4f, 20f, 16.4f, 21.5f, 12.6f); moveTo(5.2f, 9.6f); curveTo(6.6f, 4.6f, 17.4f, 4.6f, 18.8f, 9.6f) } }
+    /** Something that falls around a body: a path, and where it is going. */
+    val Orbit by lazy { icon("orbit") { circle(9.4f, 14.2f, 3.5f); moveTo(20.8f, 3.2f); curveTo(21.2f, 12.4f, 17.6f, 20.8f, 9.6f, 21f); curveTo(5.2f, 21.1f, 2.4f, 17.8f, 2.8f, 13.6f); curveTo(3.2f, 9.8f, 6f, 7.4f, 9.4f, 7.4f) } }
     val Moon by lazy { icon("moon") { moveTo(19.5f, 14.2f); arcTo(8f, 8f, 0f, true, true, 9.8f, 4.5f); arcTo(6.6f, 6.6f, 0f, false, false, 19.5f, 14.2f); close() } }
     val Sun by lazy { icon("sun") { circle(12f, 12f, 3.8f); line(12f, 2.8f, 12f, 4.8f); line(12f, 19.2f, 12f, 21.2f); line(2.8f, 12f, 4.8f, 12f); line(19.2f, 12f, 21.2f, 12f); line(5.5f, 5.5f, 6.9f, 6.9f); line(17.1f, 17.1f, 18.5f, 18.5f); line(18.5f, 5.5f, 17.1f, 6.9f); line(6.9f, 17.1f, 5.5f, 18.5f) } }
     val Landscape by lazy { icon("landscape") { rect(3f, 7f, 21f, 17f, 2f); line(6.2f, 10.6f, 6.2f, 13.4f) } }

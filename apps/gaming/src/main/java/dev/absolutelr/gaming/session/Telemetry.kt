@@ -11,6 +11,10 @@ import dev.absolutelr.gaming.perf.Adreno
 import dev.absolutelr.gaming.perf.CpuLoad
 import dev.absolutelr.gaming.perf.FrameMeter
 import dev.absolutelr.gaming.perf.Latency
+import dev.absolutelr.gaming.perf.Picture
+import dev.absolutelr.gaming.perf.Sensor
+import dev.absolutelr.gaming.perf.ThermalSensors
+import dev.absolutelr.gaming.perf.ThreadLoad
 import dev.absolutelr.gaming.perf.ThermalDump
 import dev.absolutelr.sysinfo.BatteryReader
 import dev.absolutelr.sysinfo.CpuReader
@@ -41,7 +45,41 @@ class Telemetry(context: Context) {
 
     private val linked get() = Link.state.value == LinkState.CONNECTED
 
-    fun forgetGame() { layer = null; searchedAt = 0L; meter.reset() }
+    private var tail: Float? = null
+    private val threads = ThreadLoad()
+    private var pid = 0
+    private var lastThreads: ThreadLoad.Load? = null
+    private var looks = 0
+    private var margin = Float.NaN
+    private var marginSoon = Float.NaN
+    private var marginAsked = false
+
+    /** What the maker's sensors said in the last reading. */
+    var sensors: List<Sensor> = emptyList(); private set
+
+    fun forgetGame() { layer = null; searchedAt = 0L; meter.reset(); pid = 0; lastThreads = null }
+
+    /** How big the game draws. It asks for a long text: once in a while, not every second. */
+    fun picture(): Picture? = layer?.let { Picture.parse(Link.dump("SurfaceFlinger"), it) }
+
+    /** What the threads of [pkg] do. Reading hundreds of small files is not free: every three seconds. */
+    private fun game(pkg: String) {
+        if (looks % 3 != 0) return
+        if (pid == 0) pid = Link.run("pidof", pkg).text.trim().split(' ').firstOrNull()?.toIntOrNull() ?: 0
+        if (pid == 0) { lastThreads = null; return }
+        val text = Link.threads(pid)
+        if (text.isEmpty()) { pid = 0; lastThreads = null; return } // it was closed, or opened again
+        threads.push(text, System.nanoTime())?.let { lastThreads = it }
+    }
+
+    /** Android's own forecast. It asks not to be called often, and answers "not a number" if it is: once every five seconds, one question each time. */
+    private fun margins() {
+        if (looks % 5 != 0) return
+        val soon = looks % 10 != 0
+        val v = try { power?.getThermalHeadroom(if (soon) 60 else 0) ?: Float.NaN } catch (_: Exception) { Float.NaN }
+        marginAsked = true
+        if (v.isFinite() && v >= 0f) { if (soon) marginSoon = v else margin = v }
+    }
 
     /** Frames of [pkg]. Call it twice per second: Android only remembers the last 128. */
     fun frames(pkg: String): Pair<Reading<Float>, FloatArray> {
@@ -57,12 +95,17 @@ class Telemetry(context: Context) {
             val best = Latency.liveliest(found)
             if (best != null && best != layer) { layer = best; meter.reset(); dump = found[best] }
         }
+        tail = dump?.tail
         val pulse = meter.push(dump?.presents ?: LongArray(0), System.nanoTime())
         val fps = pulse.fps?.let { Reading.measured(it, "Cuadros que llegaron a la pantalla, según el compositor de Android") } ?: Reading.unavailable("Buscando la imagen del juego")
         return fps to pulse.frames
     }
 
-    fun read(): Vitals {
+    /** [pkg]: the game that is being played, to look at its threads too. */
+    fun read(pkg: String? = null): Vitals {
+        margins()
+        if (pkg != null && linked) game(pkg)
+        looks++
         val b = battery.read()
         val m = memory.read()
         val charging = b.source.value != null && b.source.value != "Batería"
@@ -83,15 +126,23 @@ class Telemetry(context: Context) {
             gpu = gpu.first, gpuMhz = gpu.second, tBattery = b.temperatureC, ramTotal = m.totalBytes, ramFree = m.availableBytes, level = b.levelPercent, charging = charging, power = watts,
             thermal = status?.let { Reading.measured(it, "Estado térmico que declara Android") } ?: Reading.unavailable("Sin datos térmicos"),
             hz = hz?.let { Reading.measured(it, "Frecuencia de la pantalla, no del juego") } ?: Reading.unavailable("Sin datos de la pantalla"),
+            margin = if (margin.isFinite()) Reading.estimated(margin, "Lo calcula Android con el sensor de carcasa: 1 es el borde de un recorte severo") else Reading.unavailable(if (marginAsked) "El fabricante no publicó lo que Android necesita para calcularlo" else "Midiendo"),
+            marginSoon = if (marginSoon.isFinite()) Reading.estimated(marginSoon, "Pronóstico de Android a 60 segundos") else Reading.unavailable("Sin pronóstico de Android"),
         )
         if (!linked) return base
         val l = load.push(Link.read("/proc/stat"))
-        val t = ThermalDump.parse(Link.dump("thermalservice"))
+        val heat = Link.dump("thermalservice")
+        val t = ThermalDump.parse(heat)
+        sensors = ThermalSensors.parse(heat)
+        val th = lastThreads.takeIf { pkg != null }
         fun temp(v: Float?, what: String) = v?.let { Reading.measured(it, "Sensor de $what publicado por el fabricante") } ?: Reading.unavailable("El fabricante no publica este sensor")
         return base.copy(
             cpu = l?.let { Reading.measured(it.total, "Promedio de todos los núcleos") } ?: Reading.unavailable("Midiendo"),
             core = l?.let { Reading.measured(it.peak, "Núcleo con más trabajo") } ?: Reading.unavailable("Midiendo"),
             tCpu = temp(t?.cpu, "la CPU"), tGpu = temp(t?.gpu, "la GPU"), tSkin = temp(t?.skin, "la carcasa"),
+            thread = th?.let { Reading.measured(it.peak, "«${it.name}», el hilo del juego con más trabajo: porcentaje de un núcleo") } ?: Reading.unavailable("Midiendo"), threadName = th?.name,
+            gameRam = th?.let { Reading.measured(it.ram, "Memoria que ocupa el proceso del juego") } ?: Reading.unavailable("Midiendo"),
+            tail = tail?.let { Reading.estimated(it, "Desde que el juego entrega un cuadro hasta que la GPU lo termina") } ?: Reading.unavailable("Este juego o este sistema no marcan cuándo termina la GPU"),
         )
     }
 

@@ -39,6 +39,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.LrIcons
+import dev.absolutelr.gaming.ai.Phase
+import dev.absolutelr.gaming.ai.PilotView
 import dev.absolutelr.gaming.profile.Need
 import dev.absolutelr.gaming.profile.Profile
 import dev.absolutelr.gaming.profile.Result
@@ -94,6 +96,10 @@ interface Deck {
     fun shot()
     fun record()
     fun use(p: Profile)
+    /** Automatic ↔ by hand, for this session. */
+    fun aiSwitch()
+    /** Yes to its suggestion. */
+    fun aiAccept()
     fun end()
 }
 
@@ -160,6 +166,22 @@ private fun Readings(l: Live) {
     }
 }
 
+/** The adaptive engine in two lines: what it is doing, and the switch to take over. */
+@Composable
+private fun Engine(p: PilotView, t: Deck) {
+    if (p.phase == Phase.OFF) return
+    val hands = p.phase == Phase.MANUAL || p.phase == Phase.YIELDED
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
+            Say("LR AI", color = Horizon.Titanium)
+            Say(if (p.phase == Phase.HOLDING) "Sosteniendo ${p.tune.words}" else p.phase.title, style = Type.title, lines = 1, color = if (p.phase == Phase.GUARDING) Horizon.Red else Horizon.Ice)
+        }
+        Act(if (hands) "Volver a automático" else "Tomar el control", t::aiSwitch)
+    }
+    Say(p.said, style = Type.small, color = Horizon.Titanium, lines = 4)
+    p.advice?.let { Act("Probar ${it.tune.words}", t::aiAccept, weight = Weight.QUIET) }
+}
+
 @Composable
 private fun Small(name: String, value: String, tone: Color = Horizon.Ice) = Column(horizontalAlignment = Alignment.Start) { Figure(value, style = Type.figure, color = tone); Say(name, style = Type.small, color = Horizon.Titanium) }
 
@@ -201,6 +223,7 @@ private fun Controls(t: Deck, leave: () -> Unit) {
             Orb(Glyphs.Dot, "Punto fijo", dot, t::toggleDot, size = 46.dp)
             Orb(Glyphs.Eye, "Color", color != ColorHelp.NONE, t::nextColor, size = 46.dp, locked = Need.LINK !in have, note = if (color != ColorHelp.NONE) color.label else null)
         }
+        live?.pilot?.let { Engine(it, t) }
         AnimatedVisibility(message != null, enter = fadeIn(), exit = fadeOut()) { Say(message.orEmpty(), style = Type.small, color = Horizon.Electric, modifier = Modifier.padding(top = 10.dp)) }
         Spacer(Modifier.height(14.dp))
         Say("Perfil", color = Horizon.Titanium)

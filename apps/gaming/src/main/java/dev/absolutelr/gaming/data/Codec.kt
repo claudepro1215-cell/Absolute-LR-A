@@ -1,5 +1,9 @@
 package dev.absolutelr.gaming.data
 
+import dev.absolutelr.gaming.ai.AiSettings
+import dev.absolutelr.gaming.ai.Autonomy
+import dev.absolutelr.gaming.ai.Lever
+import dev.absolutelr.gaming.ai.Source
 import dev.absolutelr.gaming.hole.HoleQuality
 import dev.absolutelr.gaming.profile.ModeWish
 import dev.absolutelr.gaming.profile.Profile
@@ -40,8 +44,16 @@ internal object Codec {
         return HudConfig(o.optBoolean("on", d.enabled), items, o.pick("layout", d.layout), o.num("scale", d.scale).coerceIn(0.7f, 1.8f), o.num("opacity", d.opacity).coerceIn(0.2f, 1f), o.num("x", d.x).coerceIn(0f, 1f), o.num("y", d.y).coerceIn(0f, 1f), o.optBoolean("through", d.through), o.optBoolean("contrast", d.contrast))
     }
 
+    private fun write(a: AiSettings): JSONObject = JSONObject().put("mode", a.autonomy.name).put("target", a.target.toDouble()).put("source", a.source?.name ?: JSONObject.NULL).put("floor", a.floor).put("levers", JSONArray(a.levers.map { it.name }))
+
+    private fun ai(o: JSONObject): AiSettings {
+        val d = AiSettings()
+        val levers = o.optJSONArray("levers")?.let { a -> (0 until a.length()).mapNotNull { i -> Lever.entries.firstOrNull { it.name == a.optString(i) } }.toSet() } ?: d.levers
+        return AiSettings(o.pick("mode", d.autonomy), o.num("target", d.target).coerceIn(38f, 45f), Source.entries.firstOrNull { it.name == o.optString("source") }, o.optInt("floor", d.floor).takeIf { it in listOf(30, 40, 60) } ?: d.floor, levers)
+    }
+
     fun write(s: Settings): String = JSONObject().put("hole", s.hole.name).put("reduced", s.reducedMotion).put("handle", s.handle).put("side", s.handleSide.name).put("handleY", s.handleY.toDouble()).put("autoEnd", s.autoEnd).put("timer", s.timer)
-        .put("edges", s.edges).put("recH", s.recordHeight).put("recFps", s.recordFps).put("recAudio", s.recordAudio).put("hud", write(s.hud)).toString()
+        .put("edges", s.edges).put("recH", s.recordHeight).put("recFps", s.recordFps).put("recAudio", s.recordAudio).put("hud", write(s.hud)).put("ai", write(s.ai)).toString()
 
     fun settings(text: String?): Settings {
         val o = parse(text)
@@ -49,18 +61,18 @@ internal object Codec {
         return Settings(
             o.pick("hole", d.hole), o.optBoolean("reduced", d.reducedMotion), o.optBoolean("handle", d.handle), o.pick("side", d.handleSide), o.num("handleY", d.handleY).coerceIn(0f, 1f), o.optInt("autoEnd", d.autoEnd).coerceIn(1, 60), o.optInt("timer", d.timer).coerceIn(0, 600),
             o.optBoolean("edges", d.edges), o.optInt("recH", d.recordHeight).takeIf { it in listOf(720, 1080, 1220) } ?: d.recordHeight, o.optInt("recFps", d.recordFps).takeIf { it in listOf(30, 60) } ?: d.recordFps, o.optBoolean("recAudio", d.recordAudio),
-            o.optJSONObject("hud")?.let(::hud) ?: d.hud,
+            o.optJSONObject("hud")?.let(::hud) ?: d.hud, o.optJSONObject("ai")?.let(::ai) ?: d.ai,
         )
     }
 
     fun writeGames(m: Map<String, GameConfig>): String = JSONArray().apply {
-        m.values.forEach { g -> put(JSONObject().put("pkg", g.pkg).put("profile", g.profile ?: JSONObject.NULL).put("added", g.added).put("hidden", g.hidden).put("hud", g.hud ?: JSONObject.NULL).put("edges", g.edges ?: JSONObject.NULL).put("timer", g.timer ?: JSONObject.NULL)) }
+        m.values.forEach { g -> put(JSONObject().put("pkg", g.pkg).put("profile", g.profile ?: JSONObject.NULL).put("added", g.added).put("hidden", g.hidden).put("hud", g.hud ?: JSONObject.NULL).put("edges", g.edges ?: JSONObject.NULL).put("timer", g.timer ?: JSONObject.NULL).put("ai", g.ai?.name ?: JSONObject.NULL)) }
     }.toString()
 
     fun games(text: String?): Map<String, GameConfig> = try {
         val a = JSONArray(text ?: "[]")
         (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("pkg").isNotBlank() }.map { o ->
-            GameConfig(o.getString("pkg"), if (o.isNull("profile")) null else o.optString("profile"), o.optBoolean("added"), o.optBoolean("hidden"), o.boolOrNull("hud"), o.boolOrNull("edges"), o.intOrNull("timer"))
+            GameConfig(o.getString("pkg"), if (o.isNull("profile")) null else o.optString("profile"), o.optBoolean("added"), o.optBoolean("hidden"), o.boolOrNull("hud"), o.boolOrNull("edges"), o.intOrNull("timer"), Autonomy.entries.firstOrNull { it.name == o.optString("ai") })
         }.associateBy { it.pkg }
     } catch (_: Exception) { emptyMap() }
 }

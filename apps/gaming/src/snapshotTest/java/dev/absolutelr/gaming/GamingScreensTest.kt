@@ -23,6 +23,19 @@ import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
 import com.android.resources.NightMode
 import com.android.resources.ScreenOrientation
+import dev.absolutelr.gaming.ai.AiSettings
+import dev.absolutelr.gaming.ai.Autonomy
+import dev.absolutelr.gaming.ai.FakeGame
+import dev.absolutelr.gaming.ai.FakePhone
+import dev.absolutelr.gaming.ai.Finding
+import dev.absolutelr.gaming.ai.GameMemory
+import dev.absolutelr.gaming.ai.Lever
+import dev.absolutelr.gaming.ai.Match
+import dev.absolutelr.gaming.ai.PhoneMemory
+import dev.absolutelr.gaming.ai.Pilot
+import dev.absolutelr.gaming.ai.PilotView
+import dev.absolutelr.gaming.ai.Source
+import dev.absolutelr.gaming.ai.Tune
 import dev.absolutelr.gaming.data.GameConfig
 import dev.absolutelr.gaming.data.HudConfig
 import dev.absolutelr.gaming.data.HudItem
@@ -49,6 +62,7 @@ import dev.absolutelr.gaming.session.Live
 import dev.absolutelr.gaming.session.SessionData
 import dev.absolutelr.gaming.session.SessionHead
 import dev.absolutelr.gaming.session.Vitals
+import dev.absolutelr.gaming.ui.AiTab
 import dev.absolutelr.gaming.ui.Allowed
 import dev.absolutelr.gaming.ui.Cockpit
 import dev.absolutelr.gaming.ui.HorizonTheme
@@ -58,6 +72,7 @@ import dev.absolutelr.gaming.ui.Opened
 import dev.absolutelr.gaming.ui.Orders
 import dev.absolutelr.gaming.ui.Place
 import dev.absolutelr.gaming.ui.Ui
+import dev.absolutelr.sysinfo.Quality
 import dev.absolutelr.sysinfo.Reading
 import dev.absolutelr.sysinfo.ThermalLevel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,7 +91,7 @@ class GamingScreensTest {
 
     private fun device(w: Int, h: Int, dpi: Int) = DeviceConfig.PIXEL_6.copy(screenWidth = w, screenHeight = h, density = Density(dpi), orientation = ScreenOrientation.LANDSCAPE, nightMode = NightMode.NIGHT, softButtons = false)
 
-    private fun hole(p: Place): Bitmap = javaClass.getResourceAsStream("/hole_${p.name.lowercase()}.jpg")!!.use { BitmapFactory.decodeStream(it) }
+    private fun hole(ui: Ui): Bitmap = javaClass.getResourceAsStream("/hole_${ui.place.name.lowercase()}${if (ui.place == Place.AI && ui.aiTab != AiTab.NOW) "_away" else ""}.jpg")!!.use { BitmapFactory.decodeStream(it) }
 
     /** Icons that belong to nobody. */
     private fun icon(pkg: String): Bitmap {
@@ -120,7 +135,7 @@ class GamingScreensTest {
 
     @Composable
     private fun Frame(ui: Ui) = CompositionLocalProvider(LocalInspectionMode provides true, LocalIcons provides Icons(::icon) { icon(it) }) {
-        HorizonTheme(calm = true) { Cockpit(ui, Orders.None) { _ -> Image(hole(ui.place).asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+        HorizonTheme(calm = true) { Cockpit(ui, Orders.None) { _ -> Image(hole(ui).asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
     }
 
     private fun shoot(name: String, ui: Ui) = paparazzi.snapshot(name) { Frame(ui) }
@@ -131,6 +146,38 @@ class GamingScreensTest {
 
     private val live = Live("ej.0", "Minecraft", now, Profile.STEADY, 1512, true, Plan.of(Profile.STEADY).map { Outcome(it, if (it.reopen) Result.REOPEN else Result.DONE, if (it.reopen) "El juego ya estaba abierto" else "Activo") },
         vitals.copy(fps = Reading.measured(59.7f), cpu = Reading.measured(43f), gpu = Reading.measured(81f), tSkin = Reading.measured(38.4f)), 58.9f, 31f, 60.3f, 47f, 0.94f, 16.7f, FloatArray(150) { 16.6f + 1.4f * sin(it * 0.8f) + if (it % 53 == 9) 17f else 0f }, FloatArray(90) { 59f + sin(it * 0.6f) - if (it in 50..53) 22f else 0f }, 2)
+
+    // Sessions played by the simulator of the tests: the numbers come from the real engine, over a phone that does not exist
+    private val taught by lazy {
+        val g = FakeGame("ej.0", 6f, 11.5f)
+        var m = GameMemory("ej.0"); var ph = PhoneMemory()
+        for (i in 1..4) { val p = Match.play(g, 24, i, AiSettings(), m, ph, body = FakePhone(g, i, 27f + i), at = now - (5 - i) * 26 * 3_600_000L); m = p.memory; ph = p.phone }
+        m.copy(thread = "UnityMain", picture = "2400 × 1080, directo a la pantalla", ram = 2480) to ph
+    }
+    private fun flying(seconds: Int, air: Float, ai: AiSettings = AiSettings(), seed: Int = 7): PilotView {
+        val g = FakeGame("ej.0", 6f, 11.5f); val body = FakePhone(g, seed, air)
+        val pilot = Pilot(ai, taught.first.copy(decisions = emptyList()), taught.second, Tune(), listOf(60, 90, 120), setOf(Lever.LIMIT, Lever.SCREEN), Source.SKIN) { now }
+        repeat(seconds) { pilot.beat(body.second())?.let { o -> body.tune = o.tune; pilot.done(true) } }
+        return pilot.view()
+    }
+    private fun ai(tab: AiTab, p: PilotView? = null) = base.copy(place = Place.AI, aiTab = tab, memories = mapOf("ej.0" to taught.first), phone = taught.second, live = p?.let { live.copy(pilot = it) }, survey = found)
+    private val found = listOf(
+        Finding("Temperaturas", "Batería", "Temperatura de la batería", "36,4 °C", Quality.MEASURED, "La informa el cargador de la batería a cualquier app. Atrasa varios minutos respecto del chip.", 36.4f, Source.BATTERY),
+        Finding("Temperaturas", "skin_ejemplo", "Carcasa", "39,8 °C", Quality.MEASURED, "Sensor «carcasa» del fabricante: no es la superficie, es un cálculo con termistores internos. Android recorta fuerte a los 48,0 °C.", 39.8f, Source.SKIN),
+        Finding("Temperaturas", "cpu_ejemplo", "CPU", "71,2 °C", Quality.MEASURED, "Temperatura interna del chip: 70 u 80 °C son normales jugando. No se compara con los 43 °C.", 71.2f),
+        Finding("Temperaturas", "Superficie", "Lo que toca la mano", null, Quality.UNAVAILABLE, "Ningún teléfono la mide: solo se puede saber con un termómetro externo."),
+        Finding("Android", "Margen térmico", "Cuánto falta para un recorte severo", "0,73 de 1", Quality.ESTIMATED, "Cálculo de Android: cada 0,10 son unos 3 °C del sensor de carcasa. En un minuto: 0,76.", 0.73f),
+    )
+
+    @Test fun aiTrying() = shoot("ai-probando", ai(AiTab.NOW, flying(200, 31f)))
+    @Test fun aiHeating() = shoot("ai-subiendo", ai(AiTab.NOW, flying(330, 34f, AiSettings(Autonomy.ADVISE))))
+    @Test fun aiHolding() = shoot("ai-sosteniendo", ai(AiTab.NOW, flying(1100, 31f)))
+    @Test fun aiWaiting() = shoot("ai-esperando", ai(AiTab.NOW))
+    @Test fun aiFirstTime() = shoot("ai-primera-vez", ai(AiTab.GAME).copy(memories = emptyMap()))
+    @Test fun aiGame() = shoot("ai-juego", ai(AiTab.GAME))
+    @Test fun aiLog() = shoot("ai-decisiones", ai(AiTab.LOG))
+    @Test fun aiSensors() = shoot("ai-sensores", ai(AiTab.SENSORS))
+    @Test fun aiControl() = shoot("ai-control", ai(AiTab.CONTROL).copy(rival = true))
 
     @Test fun session() = shoot("sesion-en-curso", base.copy(live = live))
     @Test fun library() = shoot("biblioteca", base.copy(place = Place.LIBRARY))
@@ -147,6 +194,7 @@ class GamingScreensTest {
             paparazzi.unsafeUpdateConfig(device(w, h, dpi))
             shoot("$name-nucleo", base.copy(live = if (name == "tableta") live else null))
             shoot("$name-biblioteca", base.copy(place = Place.LIBRARY))
+            shoot("$name-ai", ai(AiTab.NOW, flying(200, 31f)))
             shoot("$name-sesiones", base.copy(place = Place.SESSIONS, opened = opened(first)))
         }
     }
@@ -182,6 +230,8 @@ class GamingScreensTest {
         override fun shot() = Unit
         override fun record() = Unit
         override fun use(p: Profile) = Unit
+        override fun aiSwitch() = Unit
+        override fun aiAccept() = Unit
         override fun end() = Unit
     }
 
@@ -189,7 +239,7 @@ class GamingScreensTest {
     @Test fun panel() = paparazzi.snapshot("panel") {
         CompositionLocalProvider(LocalInspectionMode provides true) {
             HorizonTheme(calm = true) {
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF7FB6E6), Color(0xFFCFE3C8), Color(0xFF4E7A3A))))) { Panel(Example(live)) { } }
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF7FB6E6), Color(0xFFCFE3C8), Color(0xFF4E7A3A))))) { Panel(Example(live.copy(pilot = flying(1100, 31f)))) { } }
             }
         }
     }

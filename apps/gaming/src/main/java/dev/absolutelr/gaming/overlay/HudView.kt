@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.view.View
 import androidx.core.content.res.ResourcesCompat
 import dev.absolutelr.gaming.R
+import dev.absolutelr.gaming.ai.Phase
 import dev.absolutelr.gaming.data.HudConfig
 import dev.absolutelr.gaming.data.HudItem
 import dev.absolutelr.gaming.data.HudLayout
@@ -32,13 +33,14 @@ object HudText {
             HudItem.LOW -> HudCell(i, "1 %", l.low?.roundToInt()?.toString() ?: "–", 0)
             HudItem.CPU -> HudCell(i, "CPU", pct(v.cpu.value), 0)
             HudItem.GPU -> HudCell(i, "GPU", pct(v.gpu.value), 0)
-            HudItem.TEMP -> { val t = v.temperature.first.value; HudCell(i, "", t?.let { "${it.roundToInt()}°" } ?: "–", if ((v.thermal.value?.ordinal ?: 0) >= 2) 2 else if (t != null && t >= 43f) 1 else 0) }
+            HudItem.TEMP -> { val t = v.temperature.first.value; HudCell(i, "", t?.let { "${it.roundToInt()}°" } ?: "–", if ((v.thermal.value?.ordinal ?: 0) >= 2) 2 else if (t != null && t >= (l.pilot?.target ?: 43f)) 1 else 0) }
             HudItem.BATTERY -> HudCell(i, "BAT", v.level.value?.let { "$it%" } ?: "–", if (!v.charging && (v.level.value ?: 100) <= 15) 1 else 0)
             HudItem.POWER -> HudCell(i, "", v.power.value?.let { String.format(Locale.getDefault(), "%.1fW", it) } ?: "–", 0)
             HudItem.RAM -> HudCell(i, "RAM", v.ramUsed.value?.let { String.format(Locale.getDefault(), "%.1fG", it / 1_073_741_824f) } ?: "–", 0)
             HudItem.HZ -> HudCell(i, "HZ", v.hz.value?.roundToInt()?.toString() ?: "–", 0)
             HudItem.TIME -> HudCell(i, "", clock(l.seconds), 0)
             HudItem.CLOCK -> HudCell(i, "", SimpleDateFormat("H:mm", Locale.getDefault()).format(Date()), 0)
+            HudItem.ENGINE -> HudCell(i, "AI", l.pilot?.let { if (it.phase == Phase.OFF || it.phase == Phase.MANUAL || it.phase == Phase.YIELDED) "–" else if (it.tune.cap > 0) "${it.tune.cap}" else "ok" } ?: "–", if (l.pilot?.phase == Phase.GUARDING) 2 else 0)
             HudItem.GRAPH -> error("")
         }
     }

@@ -2,6 +2,7 @@ package dev.absolutelr.gaming
 
 import android.app.Application
 import android.content.Context
+import dev.absolutelr.gaming.ai.Vault
 import dev.absolutelr.gaming.data.Store
 import dev.absolutelr.gaming.lab.Lab
 import dev.absolutelr.gaming.library.Library
@@ -22,6 +23,7 @@ class App : Application() {
     val library by lazy { Library(this, store) }
     val sessions by lazy { SessionStore(filesDir) }
     val engine by lazy { Engine(this) }
+    /** What LR AI has learned. */ val vault by lazy { Vault(filesDir) }
     val access by lazy { Access(this) }
     val lab by lazy { Lab(this, scope) }
 

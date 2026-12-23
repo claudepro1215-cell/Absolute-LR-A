@@ -1,5 +1,7 @@
 package dev.absolutelr.gaming.data
 
+import dev.absolutelr.gaming.ai.AiSettings
+import dev.absolutelr.gaming.ai.Autonomy
 import dev.absolutelr.gaming.hole.HoleQuality
 
 enum class HudItem(val label: String, val short: String, val needsLink: Boolean) {
@@ -15,6 +17,7 @@ enum class HudItem(val label: String, val short: String, val needsLink: Boolean)
     HZ("Frecuencia de pantalla", "HZ", false),
     TIME("Tiempo de sesión", "", false),
     CLOCK("Hora", "", false),
+    ENGINE("Ajuste de LR AI", "AI", false),
 }
 
 enum class HudLayout(val label: String) { ROW("Línea"), COLUMN("Columna") }
@@ -48,6 +51,7 @@ data class Settings(
     val recordFps: Int = 60,
     val recordAudio: Boolean = true,
     val hud: HudConfig = HudConfig(),
+    val ai: AiSettings = AiSettings(),
 )
 
 /** What is remembered about each game. */
@@ -59,4 +63,5 @@ data class GameConfig(
     /** null = the general setting. */ val hud: Boolean? = null,
     val edges: Boolean? = null,
     val timer: Int? = null,
+    /** Whether LR AI may act in this game; null = as in the rest. */ val ai: Autonomy? = null,
 )

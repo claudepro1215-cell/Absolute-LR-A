@@ -1,5 +1,6 @@
 package dev.absolutelr.gaming.session
 
+import dev.absolutelr.gaming.ai.PilotView
 import dev.absolutelr.gaming.perf.Analysis
 import dev.absolutelr.gaming.perf.FrameHistogram
 import dev.absolutelr.gaming.perf.Metric
@@ -25,6 +26,7 @@ data class Live(
     /** FPS of the last seconds. */ val trend: FloatArray = FloatArray(0),
     val drops: Int = 0,
     /** Right now, well under its own pace. */ val falling: Boolean = false,
+    /** What the adaptive engine is doing. */ val pilot: PilotView? = null,
 )
 
 /** Turns readings into a session: one row per second, and the running numbers. No Android here. */
@@ -44,12 +46,14 @@ class Recorder(private val pkg: String, private val label: String, private val s
         for (f in ms) { histogram.add(f); if (f < FrameHistogram.PAUSE_MS) { recent += f; if (recent.size > 150) recent.removeFirst() } }
     }
 
-    fun second(v: Vitals) {
+    /** [cap]: limit of FPS that the engine has on, 0 = none. */
+    fun second(v: Vitals, cap: Int = 0) {
         val row = HashMap<Metric, Float>()
         fun put(m: Metric, x: Number?) { if (x != null) row[m] = x.toFloat() }
         put(Metric.FPS, v.fps.value); put(Metric.CPU, v.cpu.value); put(Metric.CPU_PEAK, v.core.value); put(Metric.CPU_MHZ, v.cpuMhz.value); put(Metric.GPU, v.gpu.value); put(Metric.GPU_MHZ, v.gpuMhz.value)
         put(Metric.T_CPU, v.tCpu.value); put(Metric.T_GPU, v.tGpu.value); put(Metric.T_SKIN, v.tSkin.value); put(Metric.T_BATTERY, v.tBattery.value)
         put(Metric.RAM_USED, v.ramUsed.value?.div(1_048_576)); put(Metric.RAM_FREE, v.ramFree.value?.div(1_048_576)); put(Metric.POWER, v.power.value); put(Metric.LEVEL, v.level.value); put(Metric.THERMAL, v.thermal.value?.ordinal); put(Metric.HZ, v.hz.value)
+        put(Metric.THREAD, v.thread.value); put(Metric.GAME_RAM, v.gameRam.value?.div(1_048_576)); put(Metric.MARGIN, v.margin.value); put(Metric.TAIL, v.tail.value); if (cap > 0) put(Metric.CAP, cap)
         track.add(row)
         val fps = v.fps.value ?: return
         if (fps < 1f) { lowRun = 0; falling = false; return }
