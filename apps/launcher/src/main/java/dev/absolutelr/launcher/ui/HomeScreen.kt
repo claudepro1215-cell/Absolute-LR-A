@@ -58,6 +58,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -294,9 +295,16 @@ internal fun FitLine(text: String, style: TextStyle, sample: String, modifier: M
             text,
             style = fitted.copy(color = color, lineHeight = fitted.fontSize * 1.08f, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
             softWrap = false, maxLines = 1, overflow = TextOverflow.Clip,
-            modifier = modifier,
+            modifier = modifier.tight(fitted.fontSize * 1.08f),
         )
     }
+}
+
+/** Some faces reserve half a line of air above and below the digits: this takes only [height], centred on the glyphs. */
+private fun Modifier.tight(height: TextUnit) = layout { measurable, c ->
+    val p = measurable.measure(c)
+    val h = minOf(p.height, height.roundToPx())
+    layout(p.width, h) { p.place(0, (h - p.height) / 2) }
 }
 
 private data class BatteryInfo(val pct: Int, val charging: Boolean)
