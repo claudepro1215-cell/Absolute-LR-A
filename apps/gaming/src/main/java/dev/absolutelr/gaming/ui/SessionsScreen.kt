@@ -128,7 +128,7 @@ private fun One(a: Opened, heads: List<SessionHead>, o: Orders, made: List<Decis
         made.forEach { d ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Figure(HudText.clock(d.second), color = Horizon.Titanium, modifier = Modifier.width(62.dp))
-                Column(Modifier.weight(1f)) { Say("${d.goal.title}: ${d.from.words} → ${d.to.words}. ${d.verdict.title}" + if (d.kept) "" else ", se deshizo"); Say(d.result.ifEmpty { d.why }, style = Type.small, color = Horizon.Titanium) }
+                Column(Modifier.weight(1f)) { Say("${d.goal.title}: ${d.from.words} → ${d.to.words}. ${d.verdict.title}" + if (d.kept) "" else ", ya no está puesto"); Say(d.result.ifEmpty { d.why }, style = Type.small, color = Horizon.Titanium) }
             }
         }
         Act("Ver en LR AI", { o.aiTab(AiTab.LOG); o.go(Place.AI) }, weight = Weight.QUIET)

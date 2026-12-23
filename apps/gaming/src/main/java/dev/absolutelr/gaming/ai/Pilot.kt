@@ -15,7 +15,7 @@ data class PilotView(
 )
 
 /** A change to make. [back]: undoing one that was not worth it. */
-data class Order(val tune: Tune, val goal: Goal, val why: String, val back: Boolean = false)
+data class Order(val tune: Tune, val goal: Goal, val why: String, val back: Boolean = false, /** it has a known cost, and it is accepted because the heat comes first */ val forced: Boolean = false)
 
 /**
  * The engine. It looks at the game every second, thinks every five, and makes at most one change at a time. Each change has a
@@ -31,7 +31,7 @@ class Pilot(
 ) {
     /** What is being followed. */ var source: Source? = source; private set
 
-    private class Trial(val goal: Goal, val from: Tune, val to: Tune, val why: String, val start: Int, val before: Shot?, val blocks: List<Shot>, val was: Forecast?, val index: Int)
+    private class Trial(val goal: Goal, val from: Tune, val to: Tune, val why: String, val start: Int, val before: Shot?, val blocks: List<Shot>, val was: Forecast?, val index: Int, /** not a test: the least bad of what was already tried */ val forced: Boolean)
 
     private val beats = ArrayDeque<Beat>()
     private val heat = Heat(phone.tau)
@@ -124,7 +124,7 @@ class Pilot(
             // what a limit did in earlier sessions is the "before" of the one that starts with it
             val past = if (o.goal == Goal.OPEN) memory.rung(base.cap, base.scale)?.let { Shot(it.seconds, it.stable, it.stable, it.low, it.hitches, it.jitter) } else null
             log += Decision(clock(), second, o.goal, from, o.tune, o.why, before ?: past)
-            trial = Trial(o.goal, from, o.tune, o.why, second, before ?: past, blocks(recent(BEFORE)), forecast, log.size - 1)
+            trial = Trial(o.goal, from, o.tune, o.why, second, before ?: past, blocks(recent(BEFORE)), forecast, log.size - 1, o.forced)
             tune = o.tune
             phase = if (o.goal == Goal.GUARD) Phase.GUARDING else Phase.TRYING
             said = o.why
@@ -206,8 +206,8 @@ class Pilot(
         heatWhy = when {
             last.status >= 2 -> "Android ya declaró estado térmico moderado: va a frenar al juego por su cuenta."
             f != null && f.now >= target - 0.2f && f.perMinute > -0.1f -> "Está a ${one(f.now)} °C, en el objetivo de ${one(target)}, y no baja."
-            f != null && f.trust >= 0.4f && f.soon - f.band * 0.5f >= target -> "Está a ${one(f.now)} °C y sube ${one(f.perMinute)} por minuto: en 5 minutos estaría cerca de ${one(f.soon)}."
-            f != null && f.trust >= 0.55f && f.settle - f.settleBand * 0.5f > target && (f.reaches(target) ?: 9999) <= 600 -> "A este ritmo llegaría a ${one(target)} °C en ${(f.reaches(target)!! / 60).coerceAtLeast(1)} min y seguiría subiendo hasta unos ${one(f.settle)}."
+            f != null && f.trust >= 0.4f && f.soon - f.band * 0.7f >= target -> "Está a ${one(f.now)} °C y sube ${one(f.perMinute)} por minuto: en 5 minutos estaría cerca de ${one(f.soon)}."
+            f != null && f.trust >= 0.55f && f.settle - f.settleBand * 0.8f > target && (f.reaches(target) ?: 9999) <= 600 -> "A este ritmo llegaría a ${one(target)} °C en ${(f.reaches(target)!! / 60).coerceAtLeast(1)} min y seguiría subiendo hasta unos ${one(f.settle)}."
             last.marginSoon >= 0.95f -> "Android calcula que en un minuto estaría al borde de un recorte severo (margen ${one(last.marginSoon)} de 1)."
             else -> return false
         } + (if (target < ai.target) " En sesiones anteriores empezó a perder cuadros a los ${one(target + 0.7f)} °C." else "") + charge
@@ -248,8 +248,9 @@ class Pilot(
 
     private fun cooler(): Order? {
         val now = Frames.shot(recent(BEFORE))
-        val options = lower(now)
-        if (options.isEmpty()) return null
+        // what spoiled the frames on another day is left for the end
+        val options = lower(now).let { l -> l.filter { it.cap !in spoilers || it.cap == tune.cap } }
+        if (options.isEmpty()) return leastBad()
         val f = forecast
         val at = now?.avg ?: pace(tune).toFloat()
         val left = f?.reaches(target)
@@ -268,6 +269,15 @@ class Pilot(
         return if (old != null && old.seconds >= 100) old.seconds to old.stable else null
     }
     /** null = it is not clear. */ private fun keeps(cap: Int): Boolean? = known(cap)?.let { if (it.second >= cap * 0.93f) true else if (it.second < cap * 0.85f) false else null }
+
+    /** Limits that cooled and spoiled the frames in earlier sessions, and have not done well since. */
+    private val spoilers = memory.decisions.filter { it.goal == Goal.COOL && it.to.cap > 0 }.groupBy { it.to.cap }.filterValues { it.last().verdict == Verdict.HURT }.keys
+
+    /** Everything that cools had a cost in frames. The health of the phone comes first: the one that cost the least stays, and it is said. */
+    private fun leastBad(): Order? {
+        val d = (memory.decisions + log).filter { it.goal == Goal.COOL && it.verdict == Verdict.HURT && it.after != null && pace(it.to) < pace(tune) * 0.95f && it.to.cap in ladder }.maxByOrNull { it.after!!.low + it.after.stable } ?: return null
+        return Order(d.to, Goal.COOL, "$heatWhy Todo lo que enfría tuvo un costo en los cuadros. Dejo ${d.to.words}, que fue lo menos malo: el calor va primero.", forced = true)
+    }
 
     /** The game goes up and down: would it be more even with a limit that it can always keep? */
     private fun rough(): Order? {
@@ -342,14 +352,14 @@ class Pilot(
         val need = when (t.goal) { Goal.COOL -> 180; Goal.RAISE -> 90; Goal.OPEN -> 120; else -> 75 }
         val measured = after.any { it.fps.isFinite() }
         // no need to wait if it is plainly bad
-        val early = b != null && t.before != null && seen >= 30 && b.stable < 0.7f * minOf(t.before.stable, pace(t.to).toFloat()) && b.jitter > t.before.jitter
+        val early = !t.forced && b != null && t.before != null && seen >= 30 && b.stable < 0.7f * minOf(t.before.stable, pace(t.to).toFloat()) && b.jitter > t.before.jitter
         if (!early && (if (measured) seen < need else el < need)) {
             if (t.goal == Goal.RAISE && el >= 45 && (forecast?.let { it.trust >= 0.4f && it.now > target } == true)) return finish(t, Ruling(Verdict.HURT, 0.7f, "La temperatura pasó el objetivo al subir."))
             return null
         }
         val blocks = blocks(after)
         val r = when (t.goal) {
-            Goal.SMOOTH, Goal.OPEN -> if (b == null || t.before == null) Ruling(Verdict.UNCLEAR, 0f, "No hubo cuadros suficientes para comparar.") else if (t.blocks.isEmpty()) remembered(t.before, b) else Judge.smooth(t.before, b, t.blocks, blocks)
+            Goal.SMOOTH, Goal.OPEN -> if (b == null || t.before == null) Ruling(Verdict.UNCLEAR, 0f, "No hubo cuadros suficientes para comparar.") else if (t.blocks.isEmpty()) remembered(t.before, b) else Judge.smooth(t.before, b, t.blocks, blocks, t.to.cap)
             Goal.COOL -> Judge.cool(t.before, b, t.blocks, blocks, t.was, forecast, t.to.cap)
             Goal.RAISE -> if (b == null || t.before == null) Ruling(if ((forecast?.soon ?: 0f) <= target) Verdict.HELPED else Verdict.HURT, 0.4f, "Sin cuadros medidos: solo se miró la temperatura.") else Judge.raise(t.before, b, t.blocks, blocks, forecast, target)
             else -> return null
@@ -368,7 +378,7 @@ class Pilot(
     private fun finish(t: Trial, r: Ruling): Order? {
         val stillHot = tooHot()
         val keep = when (t.goal) {
-            Goal.COOL -> r.verdict == Verdict.HELPED || r.verdict == Verdict.COST || (stillHot && r.verdict != Verdict.HURT)
+            Goal.COOL -> t.forced || r.verdict == Verdict.HELPED || r.verdict == Verdict.COST || (stillHot && r.verdict != Verdict.HURT)
             Goal.GUARD -> true
             else -> r.verdict == Verdict.HELPED || r.verdict == Verdict.COST
         }
@@ -378,6 +388,8 @@ class Pilot(
         if (!keep && t.goal != Goal.RAISE && t.goal != Goal.OPEN) banned += t.to
         since = if (keep) t.start else second
         if (keep) { phase = resting(); said = r.text; return null }
+        // over the target there is no going back to what heats: the next thing is tried from here
+        if (t.goal == Goal.COOL && stillHot && (forecast?.now ?: 0f) >= target - 0.5f) cooler()?.takeIf { it.tune != t.to }?.let { return it.copy(why = r.text + " " + it.why) }
         return Order(t.from, t.goal, r.text + " Vuelvo a ${t.from.words}.", back = true)
     }
 

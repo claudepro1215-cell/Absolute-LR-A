@@ -115,7 +115,16 @@ class Captain(private val app: App, val pkg: String, private val start: Long, pr
          * The maker can turn off the part of Android that slows a game down; then the order is accepted and does nothing (and in
          * some systems it is not even safe to give it). false = it is off; null = the system does not say, and it has to be measured.
          */
-        suspend fun limitPossible(): Boolean? = withContext(Dispatchers.IO) { when (Link.run("getprop", "ro.surface_flinger.enable_frame_rate_override").text.trim()) { "false" -> false; "true" -> true; else -> null } }
+        suspend fun limitPossible(): Boolean? = withContext(Dispatchers.IO) {
+            if (prop("ro.surface_flinger.enable_frame_rate_override") == "false") return@withContext false
+            // what the compositor says of itself is worth more than a property that may not be written
+            when (Regex("frameRateOverrideConfig=(\\w+)").find(Link.dump("SurfaceFlinger"))?.groupValues?.get(1)) { null -> null; "Disabled" -> false; else -> true }
+        }
+
+        /** Since Android 15 a phone can limit every game to a rate, unless the person turns it off. null = it does not. */
+        suspend fun defaultLimit(): Int? = withContext(Dispatchers.IO) { if (prop("persist.graphics.game_default_frame_rate.enabled") == "true") prop("ro.surface_flinger.game_default_frame_rate_override").toIntOrNull()?.takeIf { it > 0 } else null }
+
+        private fun prop(name: String) = Link.run("getprop", name).text.trim()
 
         fun rival(app: App): Boolean = try { app.packageManager.getPackageInfo(VOID, PackageManager.PackageInfoFlags.of(0)); true } catch (_: PackageManager.NameNotFoundException) { false }
     }

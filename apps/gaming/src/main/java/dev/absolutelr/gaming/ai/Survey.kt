@@ -58,6 +58,7 @@ object Survey {
         val works = app.vault.phone.value.limitWorks
         out += Finding("Ajustes", "Límite de FPS en vivo", "Modo de juego de Android", when { works == true -> "Funciona"; works == false || possible == false -> null; linked -> "Se comprueba jugando"; else -> null }, if (works == true) Quality.MEASURED else if (works == false || possible == false || !linked) Quality.UNAVAILABLE else Quality.ESTIMATED,
             when { works == true -> "Comprobado en este teléfono: el juego cumplió el límite."; works == false -> "Android lo acepta y el juego no lo cumple. LR AI usa la frecuencia de pantalla en su lugar."; possible == false -> "El fabricante lo apagó en este sistema. LR AI usa la frecuencia de pantalla en su lugar."; linked -> "La primera vez que LR AI lo use va a medir si el juego lo cumple."; else -> "Hace falta el enlace avanzado." })
+        if (linked) Captain.defaultLimit()?.let { out += Finding("Ajustes", "Límite de Android para todos los juegos", "Activo en este sistema", "$it FPS", Quality.MEASURED, "Desde Android 15 un teléfono puede limitar todos los juegos. Se apaga en Opciones de desarrollador, «Inhabilitar la velocidad de fotogramas predeterminada para juegos».", it.toFloat()) }
         out += Finding("Ajustes", "Frecuencias de pantalla", "Las que se pueden pedir", app.engine.rates().joinToString(", ") + " Hz", Quality.MEASURED, "HyperOS puede no hacer caso en algunos juegos: durante la sesión se ve la real.")
 
         if (linked) {

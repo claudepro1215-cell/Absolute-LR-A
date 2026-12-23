@@ -45,6 +45,7 @@ import dev.absolutelr.gaming.overlay.HudText
 import dev.absolutelr.gaming.profile.Need
 import dev.absolutelr.gaming.profile.Plan
 import dev.absolutelr.gaming.profile.Result
+import dev.absolutelr.gaming.session.temperature
 import dev.absolutelr.sysinfo.Reading
 import kotlin.math.roundToInt
 
@@ -172,7 +173,7 @@ private fun Right(ui: Ui, modifier: Modifier) {
         Datum("GPU", v.gpu, v.gpu.value?.let { "${it.roundToInt()} %" }, share = v.gpu.value?.div(100f))
         Datum("RAM en uso", v.ramUsed, v.ramUsed.value?.let { gb(it) }, share = v.ramTotal.value?.let { t -> v.ramUsed.value?.toFloat()?.div(t) }, suffix = if (live != null) v.ramFree.value?.let { "quedan ${gb(it)}" } else null)
         if (live == null) Datum("RAM disponible", v.ramFree, v.ramFree.value?.let { gb(it) })
-        val (t, where) = v.temperature
+        val (t, where) = live?.temperature ?: v.temperature
         Datum("Temperatura", t, t.value?.let { "${number(it, 1)} °C" }, suffix = where, tone = when (v.thermal.value?.ordinal ?: 0) { 0 -> Horizon.Ice; 1 -> Horizon.Warm; else -> Horizon.Red })
         Datum("Batería", v.level, v.level.value?.let { "$it %" }, suffix = if (v.charging) "cargando" else null)
     }

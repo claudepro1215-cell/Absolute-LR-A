@@ -38,7 +38,7 @@ class PilotTest {
             // frames are only given up when the phone was going to spend its time over the target
             val hot = free.above(43f) > 60
             // or when not even the lowest limit is enough
-            val fair = if (hot) p.above(43f) < free.above(43f) / 2 || p.tunes.last().cap == 30 else b.stable >= a.stable * 0.9f && p.above(43f) <= 60
+            val fair = if (hot) p.above(43f) < free.above(43f) / 2 || p.tunes.count { it.cap == 30 } > 600 else b.stable >= a.stable * 0.9f && p.above(43f) <= 60
             if (b.hitches > a.hitches + 2.5f || !fair || p.hottest > free.hottest + 0.4f) { worse++; report.append("   PEOR\n").append(p.say()).append('\n') }
         }
         println(report)
@@ -57,6 +57,14 @@ class PilotTest {
         val first = p.decisions.first { it.goal == Goal.COOL }
         assertTrue(p.beats[first.second - 1].temp < 42.5f)
         assertTrue(p.say(), p.hottest <= 43.6f)
+    }
+
+    @Test fun `when everything that cools spoils something, the heat still comes first`() {
+        var m = GameMemory("x"); var ph = PhoneMemory()
+        repeat(2) { i -> val p = Match.play(uneven, 30, i + 1, AiSettings(), m, ph, body = FakePhone(uneven, i + 1, 34f)); m = p.memory; ph = p.phone }
+        val p = Match.play(uneven, 30, 3, AiSettings(), m, ph, body = FakePhone(uneven, 3, 34f))
+        val free = Match.play(uneven, 30, 3, null, body = FakePhone(uneven, 3, 34f))
+        assertTrue(p.say(), p.above(43f) < free.above(43f) / 2)
     }
 
     @Test fun `a game that does not need anything is left alone`() {

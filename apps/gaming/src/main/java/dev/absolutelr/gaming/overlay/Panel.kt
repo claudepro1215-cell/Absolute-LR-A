@@ -45,6 +45,7 @@ import dev.absolutelr.gaming.profile.Need
 import dev.absolutelr.gaming.profile.Profile
 import dev.absolutelr.gaming.profile.Result
 import dev.absolutelr.gaming.session.Live
+import dev.absolutelr.gaming.session.temperature
 import dev.absolutelr.gaming.ui.Act
 import dev.absolutelr.gaming.ui.Choice
 import dev.absolutelr.gaming.ui.Datum
@@ -158,7 +159,7 @@ private fun Readings(l: Live) {
         Spacer(Modifier.height(4.dp))
         Datum("CPU", v.cpu, v.cpu.value?.let { "${it.roundToInt()} %" }, share = v.cpu.value?.div(100f))
         Datum("GPU", v.gpu, v.gpu.value?.let { "${it.roundToInt()} %" }, share = v.gpu.value?.div(100f))
-        val (temp, where) = v.temperature
+        val (temp, where) = l.temperature
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Small("RAM en uso", v.ramUsed.value?.let { gb(it) } ?: "—"); Small(where.replaceFirstChar(Char::uppercase), temp.value?.let { "${number(it, 1)} °C" } ?: "—", if ((v.thermal.value?.ordinal ?: 0) >= 2) Horizon.Red else Horizon.Ice)
             Small("Pantalla", v.hz.value?.let { "${it.roundToInt()} Hz" } ?: "—"); Small(v.power.value?.let { "≈ ${number(it, 1)} W" } ?: "Carga", v.level.value?.let { "$it %" } ?: "—")

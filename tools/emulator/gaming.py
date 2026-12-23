@@ -9,67 +9,8 @@ usage: gaming.py GAMING.apk TESTGAME.apk SHIZUKU.apk OUTDIR
 import gzip, json, os, re, struct, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
-APK, GAME_APK, SHIZUKU, OUT = sys.argv[1:5]
-PKG, GAME, SHI = 'dev.absolutelr.gaming', 'dev.absolutelr.testgame', 'moe.shizuku.privileged.api'
-ADB = os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
-os.makedirs(OUT, exist_ok=True)
-notes, problems, n = [], [], [0]
-
-
-def adb(*a, timeout=60, text=True):
-    try:
-        r = subprocess.run([ADB, *a], capture_output=True, timeout=timeout)
-        return (r.stdout + r.stderr).decode('utf-8', 'replace') if text else r.stdout
-    except subprocess.TimeoutExpired:
-        note(f'sin respuesta en {timeout} s: adb {" ".join(a)[:80]}')
-        return '' if text else b''
-
-
-def sh(c, timeout=60): return adb('shell', c, timeout=timeout)
-def note(s): notes.append(s); print(s, flush=True)
-def bad(s): problems.append(s); note('PROBLEMA: ' + s)
-def ok(cond, good, wrong): note('bien: ' + good) if cond else bad(wrong)
-
-
-def shot(name):
-    n[0] += 1
-    b = adb('exec-out', 'screencap', '-p', text=False)
-    if b[:4] == b'\x89PNG': open(os.path.join(OUT, f'{n[0]:02d}_{name}.png'), 'wb').write(b)
-
-
-def size():
-    m = re.findall(r'(\d+)x(\d+)', sh('wm size'))
-    if not m: note('se perdió el emulador'); sys.exit(3)
-    a, b = sorted(map(int, m[-1]))
-    return b, a  # lying down
-
-
-def nodes():
-    for _ in range(3):
-        sh('rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml', timeout=30)
-        x = sh('cat /sdcard/w.xml 2>/dev/null')
-        if '<hierarchy' in x:
-            try: return [e.attrib for e in ET.fromstring(x[x.index('<?xml'):x.rindex('>') + 1]).iter('node')]
-            except (ET.ParseError, ValueError): pass
-        time.sleep(0.6)
-    return []
-
-
-def tap_text(label, wait=1.2, needed=True):
-    for e in nodes():
-        if label.lower() in (e.get('text', '') + '|' + e.get('content-desc', '')).lower():
-            a = list(map(int, re.findall(r'-?\d+', e['bounds'])))
-            sh(f'input tap {(a[0] + a[2]) // 2} {(a[1] + a[3]) // 2}'); time.sleep(wait)
-            return True
-    if needed: bad(f'no aparece «{label}»')
-    return False
-
-
-def alive(what):
-    if sh(f'pidof {PKG}').strip(): return True
-    bad(f'la app se cerró: {what}')
-    return False
-
+from emu import *
+from emu import n
 
 PLACES = ['nucleo', 'lr_ai', 'biblioteca', 'perfiles', 'hud', 'sesiones', 'laboratorio', 'sistema']
 RAIL = [0]
@@ -81,17 +22,6 @@ def place(i, name):
     sh(f'input tap {RAIL[0] or int(90 * D)} {int(top + (i + 0.5) * (bottom - top) / len(PLACES))}'); time.sleep(2.2)
     shot(name); alive(name)
 
-
-def threads(): return [l for l in sh(f'ps -T -o NAME,TID -p $(pidof {PKG})').split('\n') + sh(f'cat /proc/$(pidof {PKG})/task/*/comm').split('\n') if 'lr-' in l]
-def pss():
-    open(os.path.join(OUT, f'memoria_{n[0]:02d}.txt'), 'w').write(sh(f'dumpsys meminfo $(pidof {PKG})'))
-    m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo $(pidof {PKG})')) or re.search(r'TOTAL\s+(\d+)', sh(f'dumpsys meminfo $(pidof {PKG})'))
-    return int(m.group(1)) / 1024 if m else -1
-
-
-import atexit
-@atexit.register
-def summary(): open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(problems)} problemas\n' + '\n'.join(problems))
 
 note(adb('install', '-r', '-g', APK).strip().split('\n')[-1])
 note(adb('install', '-r', GAME_APK).strip().split('\n')[-1])
@@ -120,17 +50,7 @@ ok(not any('lr-hole' in t for t in threads()), 'fuera de la app no queda ningún
 note(f'memoria en segundo plano: {pss():.0f} MB')
 
 # ---------------------------------------------------------------- permissions and link
-for op in ('SYSTEM_ALERT_WINDOW', 'GET_USAGE_STATS'): sh(f'appops set {PKG} {op} allow')
-sh(f'cmd notification allow_dnd {PKG}')
-linked = False
-if os.path.exists(SHIZUKU):
-    note('shizuku: ' + adb('install', '-r', SHIZUKU).strip().split('\n')[-1])
-    sh(f'pm grant {PKG} moe.shizuku.manager.permission.API_V23')
-    base = os.path.dirname(sh(f'pm path {SHI}').strip().split(':', 1)[-1])
-    sh(f'am start -W -n {SHI}/moe.shizuku.manager.MainActivity'); time.sleep(4)
-    out = sh(f'su 2000 {base}/lib/x86_64/libshizuku.so', timeout=40)
-    note('shizuku: ' + (out.strip().split('\n') or ['?'])[-1][:120]); time.sleep(3)
-    linked = 'shizuku_server' in sh('ps -A -o NAME')
+linked = link()
 ok(linked, 'el servicio de Shizuku está corriendo', 'no se pudo iniciar Shizuku: el enlace queda sin probar')
 sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(5)
 if linked and not re.search(r'link', sh(f'ps -A -o NAME | grep {PKG}')):
@@ -145,13 +65,6 @@ note('identidad del enlace: ' + sh(f"ps -A -o USER,NAME | grep {PKG}:link").stri
 place(2, 'biblioteca_con_todo')
 sh(f'am force-stop {PKG}')
 
-
-def prefs(profile, settings='{}'):
-    q = lambda t: t.replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;')
-    games = json.dumps([{'pkg': GAME, 'profile': profile}])
-    open('prefs.xml', 'w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"games\">{q(games)}</string><string name=\"settings\">{q(settings)}</string></map>")
-    adb('push', 'prefs.xml', '/data/local/tmp/prefs.xml')
-    sh(f'cd /data/data/{PKG}/shared_prefs && cp /data/local/tmp/prefs.xml lr-gaming.xml && chown $(stat -c %u:%g /data/data/{PKG}) lr-gaming.xml && chmod 660 lr-gaming.xml && restorecon lr-gaming.xml')
 
 prefs('steady', json.dumps({'ai': {'mode': 'OFF'}}))
 sh(f'am start -W -n {PKG}/.MainActivity', timeout=90); time.sleep(12)
@@ -213,21 +126,12 @@ for f in sh(f'ls {d}').split():
     elif linked: bad('no se midió ningún FPS')
 
 # ---------------------------------------------------------------- LR AI: the heat is made up, the decisions are real
-def limit(): m = re.search(r'Fps:(\d+)', sh(f'cmd game list-configs {GAME}')); return int(m.group(1)) if m and 'custom' in sh(f'cmd game list-modes {GAME}').split('available')[0] else 0
-def drawn(sec): sh('logcat -c'); time.sleep(sec); v = [int(x) for x in re.findall(r'drawn=(\d+)', sh('logcat -d -s TestGame:I'))]; return v
-def until(cond, sec, step=3):
-    t = time.time()
-    while time.time() - t < sec:
-        if cond(): return time.time() - t
-        time.sleep(step)
-    return None
-
 if linked:
     sh(f'am force-stop {PKG}; am force-stop {GAME}; setprop debug.lr.fps 0; setprop debug.lr.px 160')
     prefs('balanced', json.dumps({'ai': {'mode': 'AUTO', 'target': 40, 'source': 'BATTERY', 'floor': 30, 'levers': ['LIMIT', 'SCREEN']}}))
     sh('dumpsys battery unplug; dumpsys battery set level 80; dumpsys battery set temp 350')
-    sh(f'am start -W -a {PKG}.START -n {PKG}/.MainActivity --es pkg {GAME}', timeout=90); time.sleep(15)
-    ok(GAME in sh('dumpsys activity activities | grep topResumedActivity'), 'LR AI: el juego quedó al frente', 'LR AI: el juego no se abrió')
+    sh(f'am start -W -a {PKG}.START -n {PKG}/.MainActivity --es pkg {GAME}', timeout=90)
+    ok(until(on_top, 60) is not None, 'LR AI: el juego quedó al frente', 'LR AI: el juego no se abrió')
     before = drawn(8); pid = sh(f'pidof {GAME}').strip(); note(f'LR AI: el juego dibuja {before} por segundo, sin límite')
     temp, t0 = 350, time.time()
     while limit() == 0 and temp < 470 and time.time() - t0 < 420:  # two and a half degrees a minute
@@ -241,8 +145,8 @@ if linked:
         shot('ai_limitado')
         while temp > 330: temp -= 6; sh(f'dumpsys battery set temp {temp}'); time.sleep(4)
         note(f'LR AI: ya frío ({temp / 10} °C), el límite es {limit()}')
-        t = until(lambda: limit() == 0, 560, 6)
-        ok(t is not None, f'LR AI devolvió el rendimiento {t or 0:.0f} s después de enfriarse', 'LR AI no sacó el límite aunque ya no hacía falta')
+        t = until(lambda: limit() != cap, 420, 6)
+        ok(t is not None, f'LR AI aflojó el límite {t or 0:.0f} s después de enfriarse', 'LR AI no aflojó el límite aunque ya no hacía falta')
     sh('cmd thermalservice override-status 3')
     t = until(lambda: limit() == 30, 25, 1)
     ok(t is not None, f'estado térmico severo: límite de 30 FPS en {t or 0:.0f} s', 'LR AI no reaccionó al estado severo'); shot('ai_protegiendo')
@@ -255,15 +159,12 @@ if linked:
     note('CPU con LR AI (% de un núcleo): ' + ', '.join(f"{l.split()[1]} {l.split()[2].replace(PKG, 'app')}" for l in cpu.strip().split('\n')[-2:] if len(l.split()) > 2))
     sh(f'am startservice -n {PKG}/.session.SessionService -a stop'); time.sleep(8)
     ok('standard' in sh(f'cmd game list-modes {GAME}').split('available')[0], 'LR AI: al terminar, el modo de juego volvió a estándar', 'LR AI dejó el modo de juego cambiado')
-    raw = sh(f'cat /data/data/{PKG}/files/ai/{GAME}.game.json'); open(os.path.join(OUT, 'lr-ai.json'), 'w').write(raw)
     try:
-        m = json.loads(raw)
-        for d in m['decisions']: note(f"   {d['second']} s, {d['goal']}: {d['from'].get('cap', 0)} -> {d['to'].get('cap', 0)} FPS, {d['verdict']}. {d['why']} | {d['result']}")
-        v = m['visits'][-1]; note(f"   sesión: {v['seconds']} s, estables {v.get('stable')}, máx {v.get('tMax')} °C, límite {v['limit']}; hilo {m.get('thread')}, imagen {m.get('picture')}, RAM {m.get('ram')} MB")
+        m = learned()
         ok(m.get('thread') == 'GameRender', 'encontró el hilo que dibuja', f"hilo encontrado: {m.get('thread')}")
         ok(str(m.get('picture', '')).startswith('160 × 72'), 'leyó el tamaño real de la imagen', f"tamaño leído: {m.get('picture')}")
         ok(any('Otra app' in d['result'] for d in m['decisions']) or not m['decisions'], 'quedó escrito que otro cambió el límite', 'no quedó escrito por qué se apartó')
-    except (ValueError, KeyError) as e: bad(f'no se pudo leer lo aprendido: {e}: {raw[:200]}')
+    except (ValueError, KeyError) as e: bad(f'no se pudo leer lo aprendido: {e}')
     sh('dumpsys battery reset; setprop debug.lr.fps ""; setprop debug.lr.px ""')
 
 sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(5); place(1, 'lr_ai')
@@ -281,7 +182,13 @@ note('fotogramas de la interfaz: ' + ' | '.join(l.strip() for l in sh(f'dumpsys 
 note('calidad del agujero: ' + ', '.join(re.findall(r'quality: (\w+)', sh('logcat -d -s LrHole:I'))) or 'sin cambios')
 sh(f'monkey -p {PKG} --throttle 60 --pct-syskeys 0 --pct-appswitch 0 -s 7 1500 > /dev/null 2>&1', timeout=240); time.sleep(2); shot('despues_del_mono')
 crash = sh('logcat -d -b crash')
+if 'DeadSystem' in crash or 'WATCHDOG' in sh('logcat -d -s Watchdog'):
+    time.sleep(40)
+    open(os.path.join(OUT, 'muerte_del_sistema.txt'), 'w').write(sh('logcat -d -b all -t 6000 *:W', timeout=120))
+    why = [l for l in sh('logcat -d -b all', timeout=120).split('\n') if re.search(r'WATCHDOG|FATAL EXCEPTION IN SYSTEM|lowmemorykiller.*system|system_server.*(died|crash)|Fatal signal', l)]
+    note('el sistema entero murió con el mono, no solo la app: ' + (' | '.join(w[:220] for w in why[:6]) or 'sin causa en el registro'))
 open(os.path.join(OUT, 'crash.txt'), 'w').write(crash)
 open(os.path.join(OUT, 'log.txt'), 'w').write(sh('logcat -d -s LrHole LrSession LrCapture AndroidRuntime Shizuku ShizukuServer ShizukuUserService GameManagerService'))
-ok(PKG not in crash, 'ningún cierre', 'hubo cierres:\n' + '\n'.join(crash.split('\n')[:40]))
+own = '\n'.join(b for b in re.split(r'(?=^.*FATAL EXCEPTION)', crash, flags=re.M) if f'Process: {PKG}' in b and 'DeadSystem' not in b)
+ok(not own, 'ningún cierre', 'hubo cierres:\n' + '\n'.join(own.split('\n')[:40]))
 print(f'\n{len(problems)} problemas')

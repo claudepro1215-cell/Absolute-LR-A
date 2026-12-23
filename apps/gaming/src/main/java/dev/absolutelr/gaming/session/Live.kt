@@ -1,6 +1,7 @@
 package dev.absolutelr.gaming.session
 
 import dev.absolutelr.gaming.ai.PilotView
+import dev.absolutelr.gaming.ai.Source
 import dev.absolutelr.gaming.perf.Analysis
 import dev.absolutelr.gaming.perf.FrameHistogram
 import dev.absolutelr.gaming.perf.Metric
@@ -9,6 +10,7 @@ import dev.absolutelr.gaming.perf.Track
 import dev.absolutelr.gaming.perf.median
 import dev.absolutelr.gaming.profile.Outcome
 import dev.absolutelr.gaming.profile.Profile
+import dev.absolutelr.sysinfo.Reading
 
 /** The session that is running, as the HUD, the panel and the app see it. */
 data class Live(
@@ -28,6 +30,9 @@ data class Live(
     /** Right now, well under its own pace. */ val falling: Boolean = false,
     /** What the adaptive engine is doing. */ val pilot: PilotView? = null,
 )
+
+/** The temperature to show: the same one that the engine follows, if it is working. */
+val Live.temperature: Pair<Reading<Float>, String> get() = when (pilot?.source) { Source.BATTERY -> vitals.tBattery to "batería"; Source.SKIN -> vitals.tSkin to "carcasa"; null -> vitals.temperature }
 
 /** Turns readings into a session: one row per second, and the running numbers. No Android here. */
 class Recorder(private val pkg: String, private val label: String, private val start: Long, private val profile: Profile) {

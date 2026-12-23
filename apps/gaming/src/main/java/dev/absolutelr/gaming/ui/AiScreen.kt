@@ -181,8 +181,8 @@ private fun Fall(p: PilotView?, ui: Ui, left: Dp, right: Dp, line: Dp, bottom: D
         Say("${number(target, if (target % 1f == 0f) 0 else 1)} °C, tu objetivo", style = Type.small, color = Horizon.Titanium, lines = 1, modifier = Modifier.offset(left, line - 21.dp))
         if (now != null) {
             // the number goes on the side of the line where there is room
-            val under = y(now) < bottom - 64.dp
-            Column(Modifier.offset(middle + 12.dp, if (under) y(now) + 8.dp else y(now) - 62.dp)) {
+            val under = y(now) < bottom - 54.dp
+            Column(Modifier.offset(middle + 12.dp, if (under) y(now) + 8.dp else minOf(y(now), line) - 60.dp)) {
                 Figure("${number(now, 1)} °C", style = Type.big.copy(fontSize = 28.sp, lineHeight = 32.sp), color = if (now >= target) Horizon.Red else Horizon.Ice)
                 Say(source.replaceFirstChar(Char::uppercase) + ", medido", style = Type.small, color = Horizon.Titanium, lines = 1)
             }
@@ -190,7 +190,7 @@ private fun Fall(p: PilotView?, ui: Ui, left: Dp, right: Dp, line: Dp, bottom: D
         val below = bottom + 3.dp
         if (temps.size >= 2) Say("Hace 10 min", style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.offset(left, below))
         if (f != null) {
-            Say("Ahora", style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.offset(middle, below))
+            if (right - middle > 180.dp) Say("Ahora", style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.offset(middle, below))
             Say("En 10 min, estimado", style = Type.small, color = Horizon.Dim, lines = 1, align = TextAlign.End, modifier = Modifier.offset(right - 130.dp, below).width(130.dp))
         } else Say(if (p == null) "El pronóstico aparece durante un juego" else "Midiendo para el pronóstico", style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.offset(if (temps.size >= 2) middle else left, below))
     }
@@ -326,7 +326,7 @@ private fun Log(l: List<Decision>, name: String?) {
                         Say(d.verdict.title, style = Type.title, lines = 1, color = when (d.verdict) { Verdict.HELPED -> Horizon.Electric; Verdict.COST -> Horizon.Warm; Verdict.HURT -> Horizon.Red; Verdict.RUNNING -> Horizon.Ice; else -> Horizon.Titanium })
                         if (d.verdict != Verdict.RUNNING && d.trust > 0f) { Spacer(Modifier.width(12.dp)); Trust(d.trust) }
                     }
-                    Say("${d.goal.title}: ${d.from.words} → ${d.to.words}" + (if (!d.kept && d.verdict != Verdict.RUNNING) ". Se deshizo" else ""), lines = 2)
+                    Say("${d.goal.title}: ${d.from.words} → ${d.to.words}" + (if (!d.kept && d.verdict != Verdict.RUNNING) ". Ya no está puesto" else ""), lines = 2)
                     Say(d.why, style = Type.small, color = Horizon.Titanium)
                     if (d.result.isNotEmpty()) Say(d.result, style = Type.small, color = Horizon.Titanium)
                 }
