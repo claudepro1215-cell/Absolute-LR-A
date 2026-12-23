@@ -48,11 +48,15 @@ if names:
     say(f'mostrados: {fps(rows):.1f} FPS')
 
 say('\n## límite de FPS con el juego abierto')
-for cap in (3, 2, 4, 0, 3, 0):  # this machine draws about 6 per second: only a lower limit can be seen
+base = (lambda v: sorted(v)[len(v) // 2] if v else 1)(rate(8))
+caps = [c for c in (30, 20, 15, 10, 6, 4, 3, 2, 1) if c <= base * 0.7][:3]  # only a limit under what this machine draws can be seen
+say(f'sin límite dibuja {base}; se prueban {caps}')
+for cap in caps + [0] + caps[:1] + [0]:
     sh(f'cmd game set --downscale disable --fps {cap} {GAME}; cmd game mode custom {GAME}'); time.sleep(5)
     r = rate(); rows = shown(layer()[0]) if layer() else []
     say(f'fps={cap}: dibujados {r}, mostrados {fps(rows[-60:]):.1f}; pid {sh(f"pidof {GAME}")}; {sh(f"cmd game list-configs {GAME}")[:160]}')
 sh(f'cmd game reset {GAME}; cmd game mode standard {GAME}')
+if os.environ.get('LR_SHORT'): say('fin'); sys.exit(0)
 ask('ayuda de cmd game', 'cmd game help', 60)
 ask('modos', f'cmd game list-modes {GAME}')
 
