@@ -171,15 +171,16 @@ private fun Readings(l: Live) {
 private fun Engine(p: PilotView, t: Deck) {
     if (p.phase == Phase.OFF) return
     val hands = p.phase == Phase.MANUAL || p.phase == Phase.YIELDED
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Say("LR AI", color = Horizon.Titanium)
             Say(if (p.phase == Phase.HOLDING) "Sosteniendo ${p.tune.words}" else p.phase.title, style = Type.title, lines = 1, color = if (p.phase == Phase.GUARDING) Horizon.Red else Horizon.Ice)
         }
-        Act(if (hands) "Volver a automático" else "Tomar el control", t::aiSwitch)
+        Act(if (hands) "Automático" else "Manual", t::aiSwitch)
     }
-    Say(p.said, style = Type.small, color = Horizon.Titanium, lines = 4)
+    Say(p.said, style = Type.small, color = Horizon.Titanium, lines = 3, modifier = Modifier.padding(top = 2.dp))
     p.advice?.let { Act("Probar ${it.tune.words}", t::aiAccept, weight = Weight.QUIET) }
+    Spacer(Modifier.height(10.dp))
 }
 
 @Composable
@@ -204,6 +205,7 @@ private fun Controls(t: Deck, leave: () -> Unit) {
     val profiles by t.profiles.collectAsState()
     Column(Modifier.fillMaxHeight().padding(vertical = 14.dp)) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        live?.pilot?.let { Engine(it, t) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(76.dp)) { Say("Brillo", color = Horizon.Titanium); Say(light?.let { "${(it * 100).roundToInt()} %" } ?: "Automático", style = Type.small, color = Horizon.Dim, lines = 1) }
             Slide(light ?: 0.5f, { t.setBrightness(it) }, "Brillo", Modifier.weight(1f), 0.01f..1f)
@@ -223,7 +225,6 @@ private fun Controls(t: Deck, leave: () -> Unit) {
             Orb(Glyphs.Dot, "Punto fijo", dot, t::toggleDot, size = 46.dp)
             Orb(Glyphs.Eye, "Color", color != ColorHelp.NONE, t::nextColor, size = 46.dp, locked = Need.LINK !in have, note = if (color != ColorHelp.NONE) color.label else null)
         }
-        live?.pilot?.let { Engine(it, t) }
         AnimatedVisibility(message != null, enter = fadeIn(), exit = fadeOut()) { Say(message.orEmpty(), style = Type.small, color = Horizon.Electric, modifier = Modifier.padding(top = 10.dp)) }
         Spacer(Modifier.height(14.dp))
         Say("Perfil", color = Horizon.Titanium)

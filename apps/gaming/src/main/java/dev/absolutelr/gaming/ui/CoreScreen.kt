@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
 import dev.absolutelr.design.lrPressable
+import dev.absolutelr.gaming.ai.Autonomy
+import dev.absolutelr.gaming.ai.Phase
 import dev.absolutelr.gaming.overlay.HudText
 import dev.absolutelr.gaming.profile.Need
 import dev.absolutelr.gaming.profile.Plan
@@ -136,6 +138,11 @@ private fun Left(ui: Ui, o: Orders, tight: Boolean, modifier: Modifier) {
                     style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(bottom = 4.dp),
                 )
                 steps.forEach { s -> StepLine(s, s.need in ui.allowed.have, out?.firstOrNull { it.step.change == s.change }) }
+                val ai = ui.settings.ai
+                val state = live?.pilot?.let { if (it.phase == Phase.HOLDING) "sosteniendo ${it.tune.words}" else it.phase.title.replaceFirstChar(Char::lowercase) } ?: when (ai.autonomy) { Autonomy.AUTO -> "cuida los ${number(ai.target, if (ai.target % 1f == 0f) 0 else 1)} °C"; Autonomy.ADVISE -> "solo sugiere"; Autonomy.OFF -> "apagado" }
+                Row(Modifier.fillMaxWidth().lrPressable(role = Role.Button) { o.go(Place.AI) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LrIcon(Glyphs.Orbit, tint = if (ai.autonomy == Autonomy.OFF) Horizon.Dim else Horizon.Electric, size = 14.dp); Spacer(Modifier.width(9.dp)); Say("LR AI: $state", style = Type.small, color = Horizon.Ice, lines = 1)
+                }
                 if (live == null && can < steps.size) Act("Ver qué falta", { o.go(Place.SYSTEM) }, weight = Weight.QUIET)
             }
         }

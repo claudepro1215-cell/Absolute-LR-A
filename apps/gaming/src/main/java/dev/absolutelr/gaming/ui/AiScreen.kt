@@ -1,12 +1,11 @@
 package dev.absolutelr.gaming.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -41,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,15 +81,15 @@ fun AiScreen(ui: Ui, o: Orders) {
         val from = edges.calculateStartPadding(dir) + side + gap
         if (ui.aiTab == AiTab.NOW) {
             val pose = Place.AI.pose
-            Fall(p, ui, from, maxWidth * pose.cx - maxHeight * pose.shadow, maxHeight * pose.cy, maxHeight * 0.655f, Modifier.fillMaxSize())
+            Fall(p, ui, from, maxWidth * pose.cx - maxHeight * pose.shadow, maxHeight * pose.cy, maxHeight * 0.585f, Modifier.fillMaxSize())
         }
         Row(Modifier.fillMaxSize().padding(edges)) {
             Pilot(ui, o, p, memory, name, Modifier.width(side).fillMaxHeight())
             Spacer(Modifier.width(gap))
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Choice(AiTab.entries.map { it to it.title }, ui.aiTab, o::aiTab)
+                Row(Modifier.horizontalScroll(rememberScrollState())) { Choice(AiTab.entries.map { it to it.title }, ui.aiTab, o::aiTab) }
                 when (ui.aiTab) {
-                    AiTab.NOW -> { Spacer(Modifier.weight(1f)); Now(p, ui, memory, Modifier.fillMaxWidth().height(this@BoxWithConstraints.maxHeight * 0.30f)) }
+                    AiTab.NOW -> { Spacer(Modifier.weight(1f)); Now(p, ui, memory, Modifier.fillMaxWidth().height(this@BoxWithConstraints.maxHeight * 0.325f)) }
                     AiTab.GAME -> Portrait(memory, name, o)
                     AiTab.LOG -> Log((p?.decisions.orEmpty() + memory?.decisions.orEmpty()).distinctBy { it.at to it.second }.sortedByDescending { it.at }, name)
                     AiTab.SENSORS -> Sensors(ui, o)
@@ -189,26 +189,27 @@ private fun Fall(p: PilotView?, ui: Ui, left: Dp, right: Dp, line: Dp, bottom: D
         }
         val below = bottom + 3.dp
         if (temps.size >= 2) Say("Hace 10 min", style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.offset(left, below))
-        Say(if (f != null) "Ahora, y lo que espera para los próximos 10 min (estimado)" else if (p == null) "El pronóstico aparece durante un juego" else "Todavía no hay datos para un pronóstico", style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.offset(if (temps.size >= 2) middle else left, below))
+        if (f != null) {
+            Say("Ahora", style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.offset(middle, below))
+            Say("En 10 min, estimado", style = Type.small, color = Horizon.Dim, lines = 1, align = TextAlign.End, modifier = Modifier.offset(right - 130.dp, below).width(130.dp))
+        } else Say(if (p == null) "El pronóstico aparece durante un juego" else "Midiendo para el pronóstico", style = Type.small, color = Horizon.Dim, lines = 1, modifier = Modifier.offset(if (temps.size >= 2) middle else left, below))
     }
 }
 
 
 // ---------------------------------------------------------------- now
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Now(p: PilotView?, ui: Ui, memory: GameMemory?, modifier: Modifier) {
     val s = p?.shot
     val last = memory?.visits?.lastOrNull()
     Column(modifier.verticalScroll(rememberScrollState())) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
             @Composable fun n(label: String, value: String) = Column { Figure(value, style = Type.big.copy(fontSize = 25.sp, lineHeight = 29.sp)); Say(label, style = Type.small, color = Horizon.Titanium, lines = 1) }
             n("FPS estables", number(s?.stable ?: last?.stable))
             n("1 % más lento", number(s?.low ?: last?.low))
             n("ms por cuadro", number(s?.avg?.let { 1000f / it } ?: last?.avg?.let { 1000f / it }, 1))
             n("Microtirones por min", number(s?.hitches ?: last?.hitches))
-            n("Ajuste", if (p == null) "—" else if (p.tune.cap > 0) "${p.tune.cap} FPS" else "Ninguno")
         }
         Say(if (p != null) "Del último minuto de juego" else if (last != null) "De tu última sesión, ${day(last.start)}" else "Se miden durante el juego, con el enlace avanzado", style = Type.small, color = Horizon.Dim, modifier = Modifier.padding(top = 1.dp, bottom = 7.dp))
         val d = p?.diagnosis
@@ -244,7 +245,7 @@ private fun Portrait(m: GameMemory?, name: String?, o: Orders) {
     if (m == null || m.visits.isEmpty()) { Empty("Todavía no conoce ${name ?: "ningún juego"}", "Jugá una sesión de más de 3 minutos iniciada desde LR Gaming. Con el enlace avanzado aprende de los cuadros; sin él, solo del calor."); return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 12.dp)) {
         val stage = Study.stage(m)
-        Say("${stage.title}, ${if (m.lessons == 1) "1 sesión" else "${m.lessons} sesiones"} para aprender", style = Type.title)
+        Say("${stage.title}, con ${if (m.lessons == 1) "1 sesión" else "${m.lessons} sesiones"}", style = Type.title)
         Say(listOfNotNull(m.picture?.let { "Dibuja a $it" }, m.thread?.let { "su hilo principal es «$it»" }, if (m.ram > 0) "ocupa ${number(m.ram / 1024f, 1)} GB" else null).joinToString(", ").replaceFirstChar(Char::uppercase).ifEmpty { "Sin datos de cómo dibuja: faltan sesiones con el enlace avanzado." }, style = Type.small, color = Horizon.Titanium)
 
         val rungs = m.rungs.filter { it.stable.isFinite() && it.seconds >= 60 }
@@ -288,7 +289,7 @@ private fun RungLine(r: Rung, top: Float) = Row(Modifier.fillMaxWidth().padding(
         drawLine(Horizon.Ice, Offset(l, 1f), Offset(l, size.height - 1f), 2.dp.toPx())
     }
     Spacer(Modifier.width(14.dp))
-    Figure("${number(r.stable)} y ${number(r.low)}", modifier = Modifier.width(76.dp))
+    Column(Modifier.width(76.dp)) { Figure("${number(r.stable)} FPS"); Say("1 %: ${number(r.low)}", style = Type.small, color = Horizon.Dim, lines = 1) }
     Say(if (r.settle.isFinite()) "≈ ${number(r.settle, 1)} °C" else "—", color = Horizon.Titanium, lines = 1, modifier = Modifier.width(74.dp))
 }
 

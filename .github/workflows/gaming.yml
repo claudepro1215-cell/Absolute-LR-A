@@ -154,7 +154,7 @@ jobs:
     needs: build
     if: contains(github.event.head_commit.message, '[emulador]')
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -174,7 +174,7 @@ jobs:
           URL=$(gh api repos/RikkaApps/Shizuku/releases/tags/v13.6.0 --jq '[.assets[].browser_download_url | select(endswith(".apk"))][0]') && curl -fsSL -o shizuku.apk "$URL" || rm -f shizuku.apk
           # the emulator draws with the CPU, and not all of its ways of doing it survive a heavy shader
           for gpu in swangle_indirect; do
-            LR_EMU_GPU=$gpu timeout 700 tools/emulator/boot.sh 35 || continue
+            LR_EMU_LCD=540x1200 LR_EMU_DPI=210 LR_EMU_GPU=$gpu timeout 700 tools/emulator/boot.sh 35 || continue
             code=0; python3 tools/emulator/gaming.py "$(find apks -name 'LR-Gaming*.apk')" "$(find apks -name 'testgame*.apk')" shizuku.apk emu || code=$?
             { echo "gpu: $gpu, salida $code"; free -m; sudo dmesg | grep -iE "oom|killed process|segfault|qemu" | tail -5 || true; tail -5 emulator.log || true; } | tee -a emu/anfitrion.txt
             [ $code = 3 ] || break

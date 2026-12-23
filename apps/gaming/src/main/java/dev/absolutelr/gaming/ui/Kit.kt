@@ -154,7 +154,7 @@ fun <T> Choice(options: List<Pair<T, String>>, chosen: T?, onChoose: (T) -> Unit
             val on = v == chosen
             val ground by animateColorAsState(if (on) Horizon.Ultramarine else Color.Transparent, tween(180), label = "choice")
             Box(
-                Modifier.then(if (fill) Modifier.weight(1f) else Modifier).heightIn(min = 38.dp).semantics { stateDescription = if (on) "Elegido" else "" }.lrPressable(role = Role.RadioButton) { onChoose(v) }.clip(LrShapes.pill).background(ground).padding(horizontal = 14.dp),
+                Modifier.then(if (fill) Modifier.weight(1f) else Modifier).heightIn(min = 38.dp).semantics { stateDescription = if (on) "Elegido" else "" }.lrPressable(role = Role.RadioButton) { onChoose(v) }.clip(LrShapes.pill).background(ground).padding(horizontal = if (fill) 4.dp else 14.dp),
                 contentAlignment = Alignment.Center,
             ) { Say(name, style = Type.label, color = if (on) Horizon.Ice else Horizon.Titanium, lines = 1) }
         }

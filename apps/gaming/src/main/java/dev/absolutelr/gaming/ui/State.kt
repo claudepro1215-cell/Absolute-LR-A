@@ -44,7 +44,7 @@ fun libraryColumn(width: Dp): Dp = maxOf(width * 0.265f, 190.dp)
 enum class AiTab(val title: String) { NOW("Ahora"), GAME("Este juego"), LOG("Decisiones"), SENSORS("Sensores"), CONTROL("Control") }
 
 /** While reading lists, the hole of LR AI moves away to the corner. */
-private val Away = Pose(cx = 1.03f, cy = -0.06f, shadow = 0.30f, elev = 0.12f, roll = 0.10f, left = 0.92f, reach = 0.86f, bottom = 0.88f, gain = 0.55f)
+private val Away = Pose(cx = 1.07f, cy = -0.15f, shadow = 0.28f, elev = 0.12f, roll = 0.10f, left = 0.92f, reach = 0.92f, bottom = 0.88f, gain = 0.55f)
 
 fun Ui.pose(width: Dp, cut: Dp): Pose = if (place == Place.AI && aiTab != AiTab.NOW) Away else place.poseOn(width, cut)
 

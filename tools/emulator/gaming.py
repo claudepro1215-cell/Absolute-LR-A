@@ -6,7 +6,7 @@ profile really changes the system and that everything goes back. It says NOTHING
 
 usage: gaming.py GAMING.apk TESTGAME.apk SHIZUKU.apk OUTDIR
 """
-import gzip, os, re, struct, subprocess, sys, time
+import gzip, json, os, re, struct, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 APK, GAME_APK, SHIZUKU, OUT = sys.argv[1:5]
@@ -71,13 +71,14 @@ def alive(what):
     return False
 
 
+PLACES = ['nucleo', 'lr_ai', 'biblioteca', 'perfiles', 'hud', 'sesiones', 'laboratorio', 'sistema']
 RAIL = [0]
 def place(i, name):
     if not RAIL[0]:  # the rail starts after the camera of the screen: it is found by its text once
         for e in nodes():
             if e.get('text') == 'Biblioteca': a = list(map(int, re.findall(r'-?\d+', e['bounds']))); RAIL[0] = (a[0] + a[2]) // 2
     top, bottom = 10 * D, H - 10 * D
-    sh(f'input tap {RAIL[0] or int(90 * D)} {int(top + (i + 0.5) * (bottom - top) / 7)}'); time.sleep(2.2)
+    sh(f'input tap {RAIL[0] or int(90 * D)} {int(top + (i + 0.5) * (bottom - top) / len(PLACES))}'); time.sleep(2.2)
     shot(name); alive(name)
 
 
@@ -98,7 +99,8 @@ sh('settings put system screen_off_timeout 1800000; settings put global window_a
 adb('root'); time.sleep(4); adb('wait-for-device')  # only to prepare the test; the link runs as ADB (uid 2000)
 sh('logcat -c')
 # the same size in dp with a quarter of the pixels: this machine draws with the CPU
-sh('wm size 540x1200; wm density 210; settings put secure show_ime_with_hard_keyboard 0'); time.sleep(8)
+if '540x1200' not in sh('wm size'): sh('wm size 540x1200; wm density 210')
+sh('settings put secure show_ime_with_hard_keyboard 0'); time.sleep(8)
 D = 210 / 160
 
 # ---------------------------------------------------------------- first time: nothing allowed
@@ -110,7 +112,7 @@ shot('primera_vez')
 if 'device' not in adb('get-state'):
     note('el emulador murió al dibujar el agujero'); sys.exit(3)
 alive('primer inicio')
-for i, p in enumerate(['nucleo', 'biblioteca', 'perfiles', 'hud', 'sesiones', 'laboratorio', 'sistema']): place(i, 'sin_permisos_' + p)
+for i, p in enumerate(PLACES): place(i, 'sin_permisos_' + p)
 note('hilos con la app a la vista: ' + ', '.join(x.split()[0] for x in threads()))
 note(f'memoria con el agujero dibujándose: {pss():.0f} MB')
 sh('input keyevent HOME'); time.sleep(9)
@@ -132,7 +134,7 @@ if os.path.exists(SHIZUKU):
 ok(linked, 'el servicio de Shizuku está corriendo', 'no se pudo iniciar Shizuku: el enlace queda sin probar')
 sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(5)
 if linked and not re.search(r'link', sh(f'ps -A -o NAME | grep {PKG}')):
-    shot('permiso_shizuku'); place(6, 'sistema_enlace')
+    shot('permiso_shizuku'); place(7, 'sistema_enlace')
     if tap_text('Autorizar', needed=False): time.sleep(2); shot('dialogo_shizuku'); tap_text('Allow all the time', needed=False) or tap_text('Allow', needed=False)
     time.sleep(3)
 ok(not linked or 'link' in sh(f'ps -A -o NAME | grep {PKG}'), 'el proceso del enlace está corriendo', 'el proceso del enlace no arrancó')
@@ -140,11 +142,18 @@ place(0, 'nucleo_con_todo')
 note('identidad del enlace: ' + sh(f"ps -A -o USER,NAME | grep {PKG}:link").strip())
 
 # ---------------------------------------------------------------- a session with "Máxima estabilidad"
-place(1, 'biblioteca_con_todo')
+place(2, 'biblioteca_con_todo')
 sh(f'am force-stop {PKG}')
-xml = f"""<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name="games">[{{&quot;pkg&quot;:&quot;{GAME}&quot;,&quot;profile&quot;:&quot;steady&quot;}}]</string></map>"""
-open('prefs.xml', 'w').write(xml); adb('push', 'prefs.xml', '/data/local/tmp/prefs.xml')
-sh(f'cd /data/data/{PKG}/shared_prefs && cp /data/local/tmp/prefs.xml lr-gaming.xml && chown $(stat -c %u:%g /data/data/{PKG}) lr-gaming.xml && chmod 660 lr-gaming.xml && restorecon lr-gaming.xml')
+
+
+def prefs(profile, settings='{}'):
+    q = lambda t: t.replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;')
+    games = json.dumps([{'pkg': GAME, 'profile': profile}])
+    open('prefs.xml', 'w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"games\">{q(games)}</string><string name=\"settings\">{q(settings)}</string></map>")
+    adb('push', 'prefs.xml', '/data/local/tmp/prefs.xml')
+    sh(f'cd /data/data/{PKG}/shared_prefs && cp /data/local/tmp/prefs.xml lr-gaming.xml && chown $(stat -c %u:%g /data/data/{PKG}) lr-gaming.xml && chmod 660 lr-gaming.xml && restorecon lr-gaming.xml')
+
+prefs('steady', json.dumps({'ai': {'mode': 'OFF'}}))
 sh(f'am start -W -n {PKG}/.MainActivity', timeout=90); time.sleep(12)
 place(0, 'nucleo_listo')
 sh('logcat -c')
@@ -203,10 +212,71 @@ for f in sh(f'ls {d}').split():
         ok(min(v for v in fps if v > 1) < 18 or min(truth or [30]) > 18, 'se ve la caída del juego falso', 'no se detectó la caída del juego falso')
     elif linked: bad('no se midió ningún FPS')
 
-sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(4); place(4, 'sesiones'); sh(f'input swipe {W * 2 // 3} {int(H * 0.8)} {W * 2 // 3} {int(H * 0.2)} 300'); time.sleep(1); shot('sesiones_abajo')
-place(5, 'laboratorio'); tap_text('1 min', needed=False); tap_text('Empezar'); time.sleep(35); shot('laboratorio_midiendo'); time.sleep(32); shot('laboratorio_resultado'); alive('laboratorio')
-place(2, 'perfiles'); tap_text('Crear a partir'); shot('editor')
-place(3, 'hud'); place(6, 'sistema'); place(0, 'nucleo_final')
+# ---------------------------------------------------------------- LR AI: the heat is made up, the decisions are real
+def limit(): m = re.search(r'Fps:(\d+)', sh(f'cmd game list-configs {GAME}')); return int(m.group(1)) if m and 'custom' in sh(f'cmd game list-modes {GAME}').split('available')[0] else 0
+def drawn(sec): sh('logcat -c'); time.sleep(sec); v = [int(x) for x in re.findall(r'drawn=(\d+)', sh('logcat -d -s TestGame:I'))]; return v
+def until(cond, sec, step=3):
+    t = time.time()
+    while time.time() - t < sec:
+        if cond(): return time.time() - t
+        time.sleep(step)
+    return None
+
+if linked:
+    sh(f'am force-stop {PKG}; am force-stop {GAME}; setprop debug.lr.fps 0; setprop debug.lr.px 160')
+    prefs('balanced', json.dumps({'ai': {'mode': 'AUTO', 'target': 40, 'source': 'BATTERY', 'floor': 30, 'levers': ['LIMIT', 'SCREEN']}}))
+    sh('dumpsys battery unplug; dumpsys battery set level 80; dumpsys battery set temp 350')
+    sh(f'am start -W -a {PKG}.START -n {PKG}/.MainActivity --es pkg {GAME}', timeout=90); time.sleep(15)
+    ok(GAME in sh('dumpsys activity activities | grep topResumedActivity'), 'LR AI: el juego quedó al frente', 'LR AI: el juego no se abrió')
+    before = drawn(8); pid = sh(f'pidof {GAME}').strip(); note(f'LR AI: el juego dibuja {before} por segundo, sin límite')
+    temp, t0 = 350, time.time()
+    while limit() == 0 and temp < 470 and time.time() - t0 < 420:  # two and a half degrees a minute
+        temp += 4; sh(f'dumpsys battery set temp {temp}'); time.sleep(8.5)
+    cap = limit()
+    if (sorted(before)[len(before) // 2] if before else 0) >= 36: ok(cap > 0, f'LR AI limitó a {cap} FPS con {temp / 10} °C (objetivo 40), a los {time.time() - t0:.0f} s', f'LR AI no hizo nada con {temp / 10} °C')
+    else: note(f'LR AI: el juego dibuja muy lento en esta máquina para que un límite sirva; con {temp / 10} °C el límite quedó en {cap}')
+    if cap:
+        time.sleep(10); after = drawn(8); note(f'LR AI: con el límite de {cap}, el juego dibuja {after}')
+        ok(sh(f'pidof {GAME}').strip() == pid, 'el juego no se reinició al cambiar el límite', 'el juego se reinició al cambiar el límite')
+        shot('ai_limitado')
+        while temp > 330: temp -= 6; sh(f'dumpsys battery set temp {temp}'); time.sleep(4)
+        note(f'LR AI: ya frío ({temp / 10} °C), el límite es {limit()}')
+        t = until(lambda: limit() == 0, 560, 6)
+        ok(t is not None, f'LR AI devolvió el rendimiento {t or 0:.0f} s después de enfriarse', 'LR AI no sacó el límite aunque ya no hacía falta')
+    sh('cmd thermalservice override-status 3')
+    t = until(lambda: limit() == 30, 25, 1)
+    ok(t is not None, f'estado térmico severo: límite de 30 FPS en {t or 0:.0f} s', 'LR AI no reaccionó al estado severo'); shot('ai_protegiendo')
+    sh('cmd thermalservice reset')
+    # somebody else moves the same thing: it has to give way
+    sh(f'cmd game set --downscale disable --fps 45 {GAME}; cmd game mode custom {GAME}'); time.sleep(135)
+    ok(limit() == 45, 'LR AI no peleó con quien cambió el límite', f'LR AI volvió a poner {limit()} FPS')
+    note(f'memoria con LR AI: {pss():.0f} MB')
+    cpu = sh(f'top -b -n 3 -d 3 -o PID,%CPU,ARGS | grep {PKG}')
+    note('CPU con LR AI (% de un núcleo): ' + ', '.join(f"{l.split()[1]} {l.split()[2].replace(PKG, 'app')}" for l in cpu.strip().split('\n')[-2:] if len(l.split()) > 2))
+    sh(f'am startservice -n {PKG}/.session.SessionService -a stop'); time.sleep(8)
+    ok('standard' in sh(f'cmd game list-modes {GAME}').split('available')[0], 'LR AI: al terminar, el modo de juego volvió a estándar', 'LR AI dejó el modo de juego cambiado')
+    raw = sh(f'cat /data/data/{PKG}/files/ai/{GAME}.game.json'); open(os.path.join(OUT, 'lr-ai.json'), 'w').write(raw)
+    try:
+        m = json.loads(raw)
+        for d in m['decisions']: note(f"   {d['second']} s, {d['goal']}: {d['from'].get('cap', 0)} -> {d['to'].get('cap', 0)} FPS, {d['verdict']}. {d['why']} | {d['result']}")
+        v = m['visits'][-1]; note(f"   sesión: {v['seconds']} s, estables {v.get('stable')}, máx {v.get('tMax')} °C, límite {v['limit']}; hilo {m.get('thread')}, imagen {m.get('picture')}, RAM {m.get('ram')} MB")
+        ok(m.get('thread') == 'GameRender', 'encontró el hilo que dibuja', f"hilo encontrado: {m.get('thread')}")
+        ok(str(m.get('picture', '')).startswith('160 × 72'), 'leyó el tamaño real de la imagen', f"tamaño leído: {m.get('picture')}")
+        ok(any('Otra app' in d['result'] for d in m['decisions']) or not m['decisions'], 'quedó escrito que otro cambió el límite', 'no quedó escrito por qué se apartó')
+    except (ValueError, KeyError) as e: bad(f'no se pudo leer lo aprendido: {e}: {raw[:200]}')
+    sh('dumpsys battery reset; setprop debug.lr.fps ""; setprop debug.lr.px ""')
+
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(5); place(1, 'lr_ai')
+for t in ('Este juego', 'Decisiones', 'Sensores', 'Control'):
+    if tap_text(t, needed=False): time.sleep(2 if t != 'Sensores' else 6); shot('lr_ai_' + t.lower().replace(' ', '_'))
+if tap_text('Crear informe', needed=False): time.sleep(8); shot('informe'); sh('input keyevent BACK'); time.sleep(1)
+r = sh('cat "/sdcard/Download/LR Gaming/"*.json 2>/dev/null')
+if r.startswith('{'): open(os.path.join(OUT, 'informe.json'), 'w').write(r); note('informe exportado: ' + ', '.join(f"{x['nombre']}: {x['valor']}" for x in json.loads(r)['mediciones_posibles'])[:700])
+else: note('no se probó el informe: el botón no se encontró con la interfaz animada')
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(4); place(5, 'sesiones'); sh(f'input swipe {W * 2 // 3} {int(H * 0.8)} {W * 2 // 3} {int(H * 0.2)} 300'); time.sleep(1); shot('sesiones_abajo')
+place(6, 'laboratorio'); tap_text('1 min', needed=False); tap_text('Empezar'); time.sleep(35); shot('laboratorio_midiendo'); time.sleep(32); shot('laboratorio_resultado'); alive('laboratorio')
+place(3, 'perfiles'); tap_text('Crear a partir'); shot('editor')
+place(4, 'hud'); place(7, 'sistema'); place(0, 'nucleo_final')
 note('fotogramas de la interfaz: ' + ' | '.join(l.strip() for l in sh(f'dumpsys gfxinfo {PKG}').split('\n') if re.search(r'Total frames|Janky frames:|50th|90th|99th', l))[:300])
 note('calidad del agujero: ' + ', '.join(re.findall(r'quality: (\w+)', sh('logcat -d -s LrHole:I'))) or 'sin cambios')
 sh(f'monkey -p {PKG} --throttle 60 --pct-syskeys 0 --pct-appswitch 0 -s 7 1500 > /dev/null 2>&1', timeout=240); time.sleep(2); shot('despues_del_mono')
