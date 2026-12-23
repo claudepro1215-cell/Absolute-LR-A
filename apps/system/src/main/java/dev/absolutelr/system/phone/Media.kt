@@ -73,7 +73,7 @@ class Media(private val c: Context) {
         val m = chosen
         val d = m?.metadata
         val title = d?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: d?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-        if (m == null || title.isNullOrBlank()) { _now.value = null; return }
+        if (m == null || d == null || title.isNullOrBlank()) { _now.value = null; return }
         val art = d.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: d.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: d.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
         val app = try { c.packageManager.run { getApplicationLabel(getApplicationInfo(m.packageName, 0)).toString() } } catch (_: Exception) { "" }
         _now.value = Playing(
