@@ -254,6 +254,11 @@ struct Tile {
     int x = 0, y = 0;           // raw-pixel position of the tile's first sample
     int w = 0, h = 0, scale = 1;
     Plane r, g, b, sigma;
+    // Difference between the two halves of the burst (green, red − green, blue − green), scaled to have the noise of the merged tile:
+    // noise as it really is here, with its grain, and nothing of the scene. Colours are always one value per raw pixel.
+    bool halves = false;
+    Plane dg, d0, d1;
+    float noiseR = 2, noiseB = 2;   // variance of those colour differences against that of green, for a single frame
 };
 class TileMerger;               // per-thread scratch
 std::unique_ptr<TileMerger, void (*)(TileMerger*)> makeMerger();

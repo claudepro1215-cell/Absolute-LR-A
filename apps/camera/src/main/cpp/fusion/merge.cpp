@@ -460,8 +460,8 @@ public:
     std::vector<float> raw, G, K, dh, dv, eh, ev, gain, tmp;
     std::vector<float> cr, cb, cw;              // colour differences on their half-res lattice
     std::vector<float> kA, kB, kC, wq;          // per raw pixel of the tile
-    std::vector<float> num[4], den[4], den2[4]; // green, one set per output phase
-    std::vector<float> cn[2], cd[2];            // chroma accumulators at raw resolution
+    std::vector<float> num[8], den[8], den2[4]; // green, one set per output phase
+    std::vector<float> cn[4], cd[4];            // chroma accumulators at raw resolution
     std::vector<float> wh;                      // frame weight at half resolution
 };
 std::unique_ptr<TileMerger, void (*)(TileMerger*)> makeMerger() {
@@ -567,8 +567,11 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
     const size_t n = (size_t) tw * th, hn = (size_t) hw * hh;
     const int phases = t->scale == 2 ? 4 : 1;
     m.kA.resize(n); m.kB.resize(n); m.kC.resize(n); m.wq.resize(n); m.wh.resize(hn);
-    for (int p = 0; p < phases; ++p) { m.num[p].assign(n, 0.f); m.den[p].assign(n, 0.f); m.den2[p].assign(n, 0.f); }
-    for (int q = 0; q < 2; ++q) { m.cn[q].assign(n, 0.f); m.cd[q].assign(n, 0.f); }
+    // Frames go alternately to two halves that share none. The picture is their sum; their difference is pure noise, with the size
+    // and the grain that this very photo has (denoise.cpp).
+    for (int p = 0; p < phases; ++p) { for (int e = 0; e < 2; ++e) { m.num[p + 4 * e].assign(n, 0.f); m.den[p + 4 * e].assign(n, 0.f); } m.den2[p].assign(n, 0.f); }
+    for (int q = 0; q < 4; ++q) { m.cn[q].assign(n, 0.f); m.cd[q].assign(n, 0.f); }
+    int turn = 0;
 
     // kernel shape per raw pixel (replicated from quads); super-resolution needs tighter kernels
     const float kscale = t->scale == 2 ? LRF_KNOB("KS2", 2.2f) : 1.f;
@@ -610,6 +613,7 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
             }
         }
         if (!isRef && wmax < 1e-3f) continue;
+        const int part = turn++ & 1;
         for (int y = 0; y < th; ++y) {
             const float* w = &m.wh[(size_t) (y >> 1) * hw];
             float* q = &m.wq[(size_t) y * tw];
@@ -678,7 +682,7 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
                     for (int y = Y0; y < Y1; ++y) {
                         const float *A = &m.kA[(size_t) y * tw + X0], *B = &m.kB[(size_t) y * tw + X0], *C = &m.kC[(size_t) y * tw + X0];
                         const float* W = &m.wq[(size_t) y * tw + X0];
-                        float *N = &m.num[p][(size_t) y * tw + X0], *D = &m.den[p][(size_t) y * tw + X0], *D2 = &m.den2[p][(size_t) y * tw + X0];
+                        float *N = &m.num[p + 4 * part][(size_t) y * tw + X0], *D = &m.den[p + 4 * part][(size_t) y * tw + X0], *D2 = &m.den2[p][(size_t) y * tw + X0];
                         const size_t base = (size_t) (y0 + y + ny - py) * pw + (size_t) (x0 + X0 + nx - px);
                         for (int ky = -1; ky <= 1; ++ky) {
                             const float dy = ey + ky, dyy = dy * dy;
@@ -728,7 +732,7 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
                                     const float* wp = &m.cw[wo + base + (ptrdiff_t) (k / 3 - 1) * cwN + (k % 3 - 1)];
                                     for (int x = hx0; x < hx1; ++x) { const float w = kk * wp[x]; acc[x - hx0] += w * sp[x]; wac[x - hx0] += w; }
                                 }
-                                float *N = &m.cn[q][(size_t) (2 * Y + fyp) * tw + fxp], *D = &m.cd[q][(size_t) (2 * Y + fyp) * tw + fxp];
+                                float *N = &m.cn[q + 2 * part][(size_t) (2 * Y + fyp) * tw + fxp], *D = &m.cd[q + 2 * part][(size_t) (2 * Y + fyp) * tw + fxp];
                                 for (int x = hx0; x < hx1; ++x) { N[2 * x] += W[x] * acc[x - hx0]; D[2 * x] += W[x] * wac[x - hx0]; }
                             }
                         }
@@ -736,8 +740,32 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
             }
     }
 
-    // ---- normalise
+    // ---- the two halves: what is not in both, scaled to the noise that their sum has
     const int S = t->scale, ow = tw * S, oh = th * S;
+    t->halves = turn > 1;
+    {   // what a red or a blue sample adds of noise once balanced, against a green one, at the usual level of this tile
+        double l = 0; int k = 0;
+        for (int y = 0; y < hh; y += 8) for (int x = 0; x < hw; x += 8, ++k) l += std::max(0.f, gd.rgb.g.row(clampi((y0 >> 1) + y, 0, gh - 1))[clampi((x0 >> 1) + x, 0, gw - 1)]);
+        const float v = rm.noiseS * (float) (l / std::max(k, 1));
+        auto of = [&](float g) { return clampf((v * g + rm.noiseO * g * g) / (v + rm.noiseO), 0.5f, 12.f); };
+        t->noiseR = of(s.wb[0]); t->noiseB = of(s.wb[3]);
+    }
+    auto join = [&](std::vector<float>& na, std::vector<float>& da, const std::vector<float>& nb, const std::vector<float>& db, float* diff, int step, int stride) {
+        for (int y = 0; y < th; ++y) {
+            float* o = diff ? diff + (size_t) y * stride : nullptr;
+            for (int x = 0; x < tw; ++x) {
+                const size_t i = (size_t) y * tw + x;
+                const float a = da[i], b2 = db[i], all = a + b2;
+                if (o) o[x * step] = a > 0.12f * all && b2 > 0.12f * all ? (na[i] / a - nb[i] / b2) * std::sqrt(a * b2) / all : 0.f;
+                na[i] += nb[i]; da[i] = all;
+            }
+        }
+    };
+    if (t->halves) { t->dg.resize(ow, oh); t->d0.resize(tw, th); t->d1.resize(tw, th); }
+    for (int p = 0; p < phases; ++p) join(m.num[p], m.den[p], m.num[p + 4], m.den[p + 4], t->halves ? t->dg.row(p >> 1) + (p & 1) : nullptr, S, ow * S);
+    for (int q = 0; q < 2; ++q) join(m.cn[q], m.cd[q], m.cn[q + 2], m.cd[q + 2], t->halves ? (q ? t->d1 : t->d0).d.data() : nullptr, 1, tw);
+
+    // ---- normalise
     t->r.resize(ow, oh); t->g.resize(ow, oh); t->b.resize(ow, oh); t->sigma.resize(ow, oh);
     std::vector<float>& c0 = m.cn[0];
     std::vector<float>& c1 = m.cn[1];
