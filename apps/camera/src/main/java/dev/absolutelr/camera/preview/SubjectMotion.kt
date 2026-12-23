@@ -54,18 +54,56 @@ object SubjectMotion {
         val iy = hand / n
         val hx = ix - R + if (ix in 1 until n - 1) valley(whole[hand - 1], whole[hand], whole[hand + 1]) else 0f
         val hy = iy - R + if (iy in 1 until n - 1) valley(whole[hand - n], whole[hand], whole[hand + n]) else 0f
+        // The hand also turns a little and comes closer: then the edges of the picture move and the middle does not. From where each block went,
+        // the movement of a rigid picture is found (shift, turn, scale); whoever does not follow it is left out and it is found again.
+        val at = FloatArray(cost.size * 2)
+        for (k in cost.indices) if (seen[k]) {
+            val c = cost[k]
+            val m = c.indices.minBy { c[it] }
+            val x = m % n
+            val y = m / n
+            at[2 * k] = x - R + if (x in 1 until n - 1) valley(c[m - 1], c[m], c[m + 1]) else 0f
+            at[2 * k + 1] = y - R + if (y in 1 until n - 1) valley(c[m - n], c[m], c[m + n]) else 0f
+        }
+        fun u(k: Int) = (R + k % bx * B + B / 2 - w / 2f) / 100f
+        fun v(k: Int) = (R + k / bx * B + B / 2 - h / 2f) / 100f
+        var sx = hx
+        var sy = hy
+        var turn = 0f
+        var grow = 0f
+        for (round in 0 until 4) {
+            val reach = if (round == 0) 1.6f else 0.8f
+            var count = 0
+            var su = 0f; var sv = 0f; var sa = 0f; var sb = 0f; var suu = 0f; var st = 0f; var sg = 0f
+            for (k in cost.indices) {
+                if (!seen[k]) continue
+                val a0 = at[2 * k]; val b0 = at[2 * k + 1]
+                if (hypot(a0 - (sx + grow * u(k) - turn * v(k)), b0 - (sy + grow * v(k) + turn * u(k))) > reach) continue
+                count++; su += u(k); sv += v(k); sa += a0; sb += b0; suu += u(k) * u(k) + v(k) * v(k); st += u(k) * b0 - v(k) * a0; sg += u(k) * a0 + v(k) * b0
+            }
+            if (count < 8 || count < total / 3) { turn = 0f; grow = 0f; sx = hx; sy = hy; break }   // too few agree: only the shift is trusted
+            val d = suu - (su * su + sv * sv) / count
+            if (d < 0.05f) break
+            // a hand turns or advances a little between two pictures, never more than this
+            turn = ((st - (su * sb - sv * sa) / count) / d).coerceIn(-6f, 6f)
+            grow = ((sg - (su * sa + sv * sb) / count) / d).coerceIn(-6f, 6f)
+            sx = (sa - grow * su + turn * sv) / count
+            sy = (sb - grow * sv - turn * su) / count
+        }
         val moved = ArrayList<Float>()
         for (k in cost.indices) {
             if (!seen[k]) continue
             val c = cost[k]
-            val stay = between(b, a, w, R + k % bx * B, R + k / bx * B, hx, hy)   // what stillness costs
-            val best = c.indices.minBy { c[it] }
-            if (stay < 3f || stay < 1.6f * c[best] + 1f) {
+            val mx = sx + grow * u(k) - turn * v(k)
+            val my = sy + grow * v(k) + turn * u(k)
+            val stay = between(b, a, w, R + k % bx * B, R + k / bx * B, mx.coerceIn(-R + 0f, R - 0.01f), my.coerceIn(-R + 0f, R - 0.01f))   // what stillness costs
+            val best = c.min()
+            if (stay < 3f || stay < 1.6f * best + 1f) {
                 // nothing explains the change, not even moving: it went further than the search, or it is something new
                 if (stay > 14f) moved += R.toFloat()
                 continue
             }
-            moved += hypot(best % n - R - hx, best / n - R - hy)
+            moved += hypot(at[2 * k] - mx, at[2 * k + 1] - my)
         }
         if (moved.size < LEAST) return Reading(0f, moved.size / total.toFloat())
         moved.sort()
