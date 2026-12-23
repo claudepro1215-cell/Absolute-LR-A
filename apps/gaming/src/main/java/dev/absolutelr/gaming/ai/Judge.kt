@@ -39,6 +39,7 @@ object Judge {
             // it was fast most of the time and fell now and then: what counts is the rate that no longer falls
             b.stable >= a.stable * 1.1f && b.evenness >= a.evenness + 0.2f && b.low >= a.low * 0.8f -> Ruling(Verdict.HELPED, 0.65f, "$said Menos promedio, pero ya no sube y baja.")
             b.stable >= a.stable * 0.95f && (b.jitter <= a.jitter * 0.8f && even.sure >= SURE || b.hitches <= a.hitches * 0.6f - 1f) -> Ruling(Verdict.HELPED, maxOf(even.sure, 0.6f), "$said Los cuadros salen más parejos.")
+            a.hitches >= 8f && b.hitches <= a.hitches * 0.4f && b.stable >= a.stable * 0.85f -> Ruling(Verdict.HELPED, 0.7f, "$said Un poco menos de ritmo y muchos menos tirones.")
             sure < 0.6f -> Ruling(Verdict.UNCLEAR, sure, "$said La diferencia entra en lo que el juego varía solo.")
             else -> Ruling(Verdict.NOTHING, sure, "$said No se nota una mejora que lo justifique.")
         }

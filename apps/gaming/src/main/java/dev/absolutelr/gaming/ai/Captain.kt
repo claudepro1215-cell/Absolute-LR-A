@@ -101,6 +101,8 @@ class Captain(private val app: App, val pkg: String, private val start: Long, pr
         if (strange >= 2) p.yield("Otra app o el sistema cambió el límite de FPS (ahora: modo ${now.first}, ${if (now.second > 0) "${now.second} FPS" else "sin límite"}). LR AI se aparta para no pelear: midió hasta acá y no toca nada más en esta sesión.")
     }
 
+    suspend fun broke() { lock.withLock { pilot?.broke() } }
+
     /** The person takes over, from the panel or by choosing another profile. */
     suspend fun manual() { lock.withLock { val p = pilot ?: return; p.manual()?.let { carry(p, it) } } }
     suspend fun resume() { lock.withLock { pilot?.resume() } }

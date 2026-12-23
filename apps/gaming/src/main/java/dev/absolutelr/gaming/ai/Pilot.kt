@@ -154,6 +154,15 @@ class Pilot(
     /** Accepts the suggestion that is on screen. */
     fun accept(): Order? = advice?.let(::give)
 
+    /** The game was out of the screen for a while: the phone cooled down without the engine seeing it, and a test has to start again. */
+    fun broke() {
+        heat.turn()
+        val t = trial
+        if (t == null) { since = maxOf(since, second - REST / 2); return }
+        trial = Trial(t.goal, t.from, t.to, t.why, second, t.before, t.blocks, t.was, t.index, t.forced)
+        since = second
+    }
+
     /** Somebody else changed what the engine had set: two engines pulling at once are worse than none. */
     fun yield(note: String) {
         if (phase == Phase.OFF || phase == Phase.MANUAL) return
@@ -209,6 +218,7 @@ class Pilot(
         heatWhy = when {
             last.status >= 2 -> "Android ya declaró estado térmico moderado: va a frenar al juego por su cuenta."
             f != null && f.now >= target - 0.2f && f.perMinute > -0.1f -> "Está a ${one(f.now)} °C, en el objetivo de ${one(target)}, y no baja."
+            f != null && f.trust >= 0.2f && f.perMinute >= 0.6f && f.now + f.perMinute * 2 >= target -> "Está a ${one(f.now)} °C y sube rápido, ${one(f.perMinute)} por minuto: en 2 minutos estaría en el objetivo."
             f != null && f.trust >= 0.4f && f.soon - f.band * 0.7f >= target -> "Está a ${one(f.now)} °C y sube ${one(f.perMinute)} por minuto: en 5 minutos estaría cerca de ${one(f.soon)}."
             f != null && f.trust >= 0.55f && f.settle - f.settleBand * 0.8f > target && (f.reaches(target) ?: 9999) <= 600 -> "A este ritmo llegaría a ${one(target)} °C en ${(f.reaches(target)!! / 60).coerceAtLeast(1)} min y seguiría subiendo hasta unos ${one(f.settle)}."
             last.marginSoon >= 0.95f -> "Android calcula que en un minuto estaría al borde de un recorte severo (margen ${one(last.marginSoon)} de 1)."
@@ -230,16 +240,17 @@ class Pilot(
     private fun allowed(cap: Int, now: Shot?) = cap >= ai.floor || (now != null && cap >= now.stable * 0.97f)
 
     /** What is below, from the most FPS to the fewest. */
-    private fun lower(now: Shot?): List<Tune> {
+    private fun lower(now: Shot?, hurry: Boolean = false): List<Tune> {
         val at = minOf(pace(tune).toFloat(), now?.avg ?: pace(tune).toFloat())
         val steps = when {
-            Lever.LIMIT in levers -> ladder.filter { it < at * 0.88f && allowed(it, now) }.map { limited(it, cool = true) }
+            // the same limit on a slower screen spends a little less, but each late frame lasts longer: first with the fast one
+            Lever.LIMIT in levers -> (if (!hurry && tune.cap > 0) listOf(limited(tune.cap, cool = true)) else emptyList()) + ladder.filter { it < at * 0.88f && allowed(it, now) }.flatMap { if (hurry) listOf(limited(it, cool = true)) else listOf(limited(it, cool = false), limited(it, cool = true)) }
             Lever.SCREEN in levers -> rates.filter { it < at * 0.92f && it < pace(tune) && it >= ai.floor }.sortedDescending().map { tune.copy(hz = it) }
             else -> emptyList()
         }
         // the light of the screen is the last thing: it can be seen
         val light = if (Lever.LIGHT in levers && tune.light == 0) listOf(tune.copy(light = 75)) else emptyList()
-        return (steps + light).filter { it !in banned }
+        return (steps + light).distinct().filter { it != tune && it !in banned }
     }
 
     /** Where the temperature would settle at another pace, by what this phone has shown (or half of the heat, until it shows it). */
@@ -251,15 +262,20 @@ class Pilot(
 
     private fun cooler(): Order? {
         val now = Frames.shot(recent(BEFORE))
-        // what spoiled the frames on another day is left for the end
-        val options = lower(now).let { l -> l.filter { it.cap !in spoilers || it.cap == tune.cap } }
-        if (options.isEmpty()) return leastBad()
         val f = forecast
-        val at = now?.avg ?: pace(tune).toFloat()
         val left = f?.reaches(target)
-        val urgent = f == null || f.now >= target - 0.5f || (left != null && left < 120) || beats.last().status >= 2
+        val fast = f != null && f.perMinute >= 0.6f && f.now + f.perMinute * 2 >= target
+        val hurry = f == null || fast || f.now >= target - 0.5f || (left != null && left < 120) || beats.last().status >= 2
+        // what spoiled the frames on another day is left for the end
+        val options = lower(now, hurry).let { l -> l.filter { it.cap !in spoilers || it.cap == tune.cap } }
+        if (options.isEmpty()) return leastBad()
+        val at = now?.avg ?: pace(tune).toFloat()
         // with time ahead, the smallest step, and then it will be seen; without it, the smallest that is enough, and if none is, the biggest
-        val pick = if (!urgent) options.first() else if (f != null && f.trust >= 0.4f) options.firstOrNull { it.light == tune.light && settleAt(minOf(pace(it).toFloat(), at), at, maxOf(f.settle, f.now)) <= target - 0.3f } ?: options.lastOrNull { it.light == tune.light } ?: options.first() else options.first()
+        val pick = when {
+            !hurry || f == null -> options.first()
+            f.trust >= 0.4f -> options.firstOrNull { it.light == tune.light && settleAt(minOf(pace(it).toFloat(), at), at, maxOf(f.settle, f.now)) <= target - 0.3f } ?: options.lastOrNull { it.light == tune.light } ?: options.first()
+            else -> options.firstOrNull { pace(it) <= at * 0.72f } ?: options.last()
+        }
         return Order(pick, Goal.COOL, heatWhy + if (pick.light != tune.light) " Queda bajar un poco el brillo." else " Pruebo ${pick.words}.")
     }
 
@@ -288,7 +304,7 @@ class Pilot(
         val l = recent(BEFORE)
         val now = Frames.shot(l) ?: return null
         if (now.seconds < BEFORE * 3 / 4) return null
-        if (now.evenness >= 0.82f && now.jitter < 0.22f) return null
+        if (now.evenness >= 0.82f && now.jitter < 0.22f && now.hitches < 12f) return null
         if (diagnosis.limit == Limit.CAP) return null
         val f = Frames.join(l.filter { it.active })
         val below = ladder.filter { allowed(it, now) && it < now.avg * 0.97f && limited(it, false) !in banned }
@@ -348,7 +364,8 @@ class Pilot(
                 close(Verdict.IGNORED, 0.9f, "Android aceptó ${t.to.cap} FPS, pero el juego siguió a ${fps.roundToInt()}. En este teléfono ese límite no sirve.", kept = false)
                 return Order(t.from, t.goal, "El límite no tuvo efecto: lo saco.", back = true)
             }
-            if (fps.isFinite() && (t.before?.avg ?: 0f) > t.to.cap * 1.15f) limitWorks = true
+            // with the screen at that same rate, it could be the screen that is doing it
+            if (fps.isFinite() && (t.before?.avg ?: 0f) > t.to.cap * 1.15f && t.to.hz != t.to.cap) limitWorks = true
         }
         val b = Frames.shot(after)
         val seen = after.count { it.active }

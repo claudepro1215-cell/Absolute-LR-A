@@ -121,6 +121,7 @@ class SessionService : Service() {
         val screen = getSystemService(PowerManager::class.java)
         val canSee = app.access.usage()
         var away = 0
+        var gone = 0
         var vitals = Vitals()
         var shown = first.start
         var ruled = first.profile // the profile that the engine takes as its ceiling
@@ -132,6 +133,8 @@ class SessionService : Service() {
             if ((own.value || inFront == packageName) && rec.track.size == 0 && System.currentTimeMillis() - first.start < 60_000) { delay(500); continue }
             val here = on && !own.value && (inFront == null || inFront == first.pkg)
             if (here) {
+                if (gone >= 15) captain?.broke()
+                gone = 0
                 // twice per second: Android only keeps the last 128 frames, and at 120 Hz that is one second
                 val early = telemetry.frames(first.pkg).second
                 rec.frames(early)
@@ -148,7 +151,7 @@ class SessionService : Service() {
                 captain?.beat(vitals, early + f.second, telemetry)?.let { p -> _live.value = _live.value?.copy(pilot = p) }
                 // without access to the usage record, a picture that does not move for a long time means that the game is over
                 away = if (!canSee && (vitals.fps.value ?: 1f) < 1f) away + 1 else 0
-            } else away++
+            } else { away++; gone++ }
             val now = (_live.value ?: return).copy(inGame = here).let { if (here) rec.live(it, vitals) else it }
             _live.value = now
             withContext(Dispatchers.Main) { overlays.update(now) }

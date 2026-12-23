@@ -87,12 +87,14 @@ class PilotTest {
 
     @Test fun `a limit that the phone ignores is found out and not used again`() {
         val g = heavyGpu
-        val p = Match.play(g, 20, 1, AiSettings(), body = FakePhone(g, 1, 30f, honest = false))
+        val p = Match.play(g, 20, 1, AiSettings(), body = FakePhone(g, 1, 30f, honest = false), able = setOf(Lever.LIMIT))
         assertTrue(p.say(), p.decisions.any { it.verdict == Verdict.IGNORED })
         assertEquals(false, p.phone.limitWorks)
         val q = Match.play(g, 20, 2, AiSettings(), p.memory, p.phone, body = FakePhone(g, 2, 30f, honest = false))
         assertTrue(q.say(), q.decisions.none { it.to.cap > 0 })
         assertTrue("queda la frecuencia de pantalla", q.decisions.any { it.to.hz in 1..90 })
+        val both = Match.play(g, 20, 1, AiSettings(), body = FakePhone(g, 1, 30f, honest = false))
+        assertTrue("si la pantalla bajó al mismo ritmo, el límite no queda como comprobado", both.phone.limitWorks != true)
     }
 
     @Test fun `it never asks for more than the profile`() {
@@ -130,6 +132,20 @@ class PilotTest {
         assertEquals(Tune(), o!!.tune); body.tune = o.tune; pilot.done(true)
         repeat(600) { assertNull(pilot.beat(body.second())) }
         assertEquals(Phase.MANUAL, pilot.view().phase)
+    }
+
+    @Test fun `a pause in the middle of a test starts it again`() {
+        val g = heavyGpu; val body = FakePhone(g, 2, 32f)
+        val pilot = Pilot(AiSettings(), GameMemory("x"), PhoneMemory(), Tune(), listOf(60, 90, 120), setOf(Lever.LIMIT, Lever.SCREEN), Source.SKIN) { 0 }
+        var n = 0
+        while (pilot.view().phase != Phase.TRYING && n++ < 900) pilot.beat(body.second())?.let { body.tune = it.tune; pilot.done(true) }
+        assertEquals(Phase.TRYING, pilot.view().phase)
+        repeat(100) { pilot.beat(body.second()) }
+        pilot.broke()
+        repeat(120) { pilot.beat(body.second()) }
+        assertEquals("todavía no lo juzga: 100 + 120 s no son 180 seguidos", Verdict.RUNNING, pilot.view().decisions.last().verdict)
+        repeat(120) { pilot.beat(body.second())?.let { body.tune = it.tune; pilot.done(true) } }
+        assertTrue(pilot.view().decisions.first().verdict != Verdict.RUNNING)
     }
 
     @Test fun `if somebody else changes the limit, it gives way`() {

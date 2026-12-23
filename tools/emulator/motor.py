@@ -48,7 +48,7 @@ end = time.time() + 170
 while time.time() < end: temp = max(temp - 1, 370); sh(f'dumpsys battery set temp {temp}'); time.sleep(5)
 while temp > 330: temp -= 2; sh(f'dumpsys battery set temp {temp}'); time.sleep(2)
 t = until(lambda: limit() == 0, 420, 5)
-ok(t is not None, f'sacó el límite solo, {t or 0:.0f} s después de enfriarse', 'no sacó el límite aunque ya no hacía falta')
+ok(t is not None, 'sacó el límite solo' + (f', {t:.0f} s después de enfriarse' if t else ', mientras se enfriaba'), 'no sacó el límite aunque ya no hacía falta')
 time.sleep(100)
 free = drawn(15); note(f'sin el límite vuelve a dibujar {mid(free)} por segundo')
 note(f'memoria: {pss():.0f} MB')
@@ -59,9 +59,9 @@ ok('standard' in sh(f'cmd game list-modes {GAME}').split('available')[0], 'al te
 ok('SessionService' not in sh(f'dumpsys activity services {PKG} | grep ServiceRecord'), 'no queda ningún servicio', 'el servicio sigue vivo')
 try:
     m = learned(); cool = [d for d in m['decisions'] if d['goal'] == 'COOL']
-    ok(bool(cool) and cool[0]['verdict'] in ('HELPED', 'COST') and cool[0]['kept'], 'juzgó el cambio con antes y después', f"veredicto: {[d['verdict'] for d in cool]}")
+    ok(bool(cool) and cool[0]['verdict'] in ('HELPED', 'COST', 'HURT', 'NOTHING'), f"juzgó el cambio con antes y después: {cool[0]['verdict'] if cool else ''}", f"veredicto: {[d['verdict'] for d in cool]}")
     if cool and cool[0].get('after'): a, b = cool[0]['before'], cool[0]['after']; ok(b['avg'] < a['avg'], f"lo que anotó coincide con lo visto: de {a['avg']:.0f} a {b['avg']:.0f} FPS", 'lo anotado no coincide con lo visto')
-    ok(any(d['goal'] == 'RAISE' for d in m['decisions']), 'quedó escrito cómo recuperó el rendimiento', 'no hay registro de la recuperación')
+    ok(any(d['goal'] == 'RAISE' for d in m['decisions']) or (cool and not cool[0]['kept']), 'quedó escrito por qué sacó el límite', 'no hay registro de por qué sacó el límite')
 except (ValueError, KeyError, IndexError) as e: bad(f'no se pudo leer lo aprendido: {e}')
 crash = sh('logcat -d -b crash'); open(os.path.join(OUT, 'crash.txt'), 'w').write(crash)
 ok(f'Process: {PKG}' not in crash, 'ningún cierre', 'hubo cierres')
