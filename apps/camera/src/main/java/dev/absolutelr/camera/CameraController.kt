@@ -923,7 +923,7 @@ class CameraController(private val context: Context, private val owner: Lifecycl
 
     private companion object {
         const val TAG = "LrController"
-        /** Frames of a photo at most. */
-        const val FRAMES = 16
+        /** Frames of a photo at most: from there on each one costs 28 MB and adds less than 0.2 dB. */
+        const val FRAMES = 14
     }
 }

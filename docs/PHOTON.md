@@ -48,7 +48,7 @@ Sin red neuronal y sin nada generativo: cada valor de la foto es una medición d
 | Contraluz | más cuadros normales, porque las sombras se levantan, y 1 o 2 cortos para las luces |
 | Algo se mueve o la mano tiembla mucho | misma luz en menos tiempo con más ISO: 6 cuadros cortos |
 | Penumbra | 0,7 a 1,2 s de luz, solo si nada se mueve |
-| Noche a pulso | 1,2 a 3,6 s según lo oscuro; cada exposición, lo que dejan el pulso y el movimiento |
+| Noche a pulso | hasta 14 cuadros, 1,2 a 3,6 s según lo oscuro; cada exposición, lo que dejan el pulso y el movimiento |
 | Noche apoyado | hasta 1 s por cuadro y 9 s en total, a ISO bajo |
 | Personas | 1/8 s como mucho si se ve que están quietas, 1/20 s si no |
 
@@ -135,11 +135,13 @@ La ráfaga ganó al cuadro solo en las ocho escenas quietas. Donde algo se movi�
 
 | Cuadros | 1.3.1 | Photon |
 |---|---|---|
-| 1 | 4,3 s · 281 MB | 6,5 s · 201 MB |
-| 5 | 8,1 s · 413 MB | 10,4 s · 317 MB |
-| 10 | 12,2 s · 554 MB | 14,9 s · 457 MB |
+| 1 | 4,2 s · 281 MB | 6,2 s · 198 MB |
+| 5 | 7,6 s · 413 MB | 9,2 s · 312 MB |
+| 7 | 9,3 s · 470 MB | 10,4 s · 368 MB |
+| 10 | 11,7 s · 554 MB | 12,3 s · 451 MB |
 
-Con los mismos cuadros tarda 20–50 % más y usa 20–28 % menos memoria. De día usa 5 cuadros en lugar de 7.
+Una foto de día usaba 7 cuadros y ahora 5: **9,3 s y 470 MB → 9,2 s y 312 MB**. Con un solo cuadro tarda más, porque el limpiador nuevo cuesta más que el viejo.
+Cada hilo de trabajo suma unos 20 MB (antes 26 a 30). El teléfono usa de 6 a 8 hilos y esta PC, 2: en el teléfono el total será mayor en las dos versiones.
 
 ### 3.4 Emulador
 

@@ -340,7 +340,7 @@ struct WideColour { Plane d0, d1; };
 WideColour wideColour(const Guide& g, const FrameMeta& ref, float strength);
 /** noise: that of the photo, or null to measure it on the tile itself. */
 void denoiseTile(Tile& t, float strength, const NoiseShape* noise, const WideColour* wide = nullptr);
-void deconvolveTile(Tile& t, const float* lumW, float amount, std::vector<Plane>& scratch);
+void deconvolveTile(Tile& t, const float* lumW, float amount);
 
 /** Likeness (0..1) of the detail beyond one frame's resolution between two halves of the burst: evidence that ×2 is worth it. */
 float superEvidence(const Burst& b, const SensorMeta& s);

@@ -14,6 +14,7 @@
 #include "colorspace.h"
 #include "fusion.h"
 #include "pool.h"
+#include "shelf.h"
 
 #include <cmath>
 #include <cstring>
@@ -93,10 +94,6 @@ constexpr float kLight[N] = {5.5f, 5.5f, 5.1f, 4.3f, 3.5f, 2.7f, 1.8f, 1.14f, 0.
 constexpr float kColour[N] = {10.3f, 10.3f, 9.5f, 8.8f, 7.3f, 6.0f, 4.8f, 3.6f, 2.7f, 1.87f, 1.3f, 0.9f, 0.64f, 0.36f, 0.16f, 0.055f};
 void expected(const float* shape, float k, float* psd) { for (int i = 0; i < NN; ++i) psd[i] = k * shape[dct().band[i]]; }
 
-struct Work {
-    std::vector<float> v, x, pilot, sum, wt, nd, m1, m2, tmp;
-};
-
 /** Adds to [o], by frequency, the energy of the difference of the halves, divided by the local size of the noise. */
 void collect(const float* d, const float* nv, int w, int h, int margin, std::vector<float>* o) {
     alignas(32) float b[NN], c[NN];
@@ -126,7 +123,7 @@ void spread(const float* band, float* psd) { for (int k = 0; k < NN; ++k) psd[k]
  * Cleans the plane [p] (w×h). nv: 1 / size of the noise at each pixel. psd: its share in each frequency. keep: how much of what is
  * taken for noise stays, pixel by pixel (null = nothing). x0, y0: position of the plane on the sensor, so that the blocks do not depend on the tiles.
  */
-void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, int y0, int step, float strength, const float* keep, Work& k) {
+void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, int y0, int step, float strength, const float* keep) {
     const size_t n = (size_t) w * h;
     const float cut = LRF_KNOB("DCUT", 2.0f) * strength, wien = LRF_KNOB("DWIE", 0.85f) * strength * strength;
     alignas(32) float thr[NN], ns[NN];
@@ -135,18 +132,18 @@ void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, in
     alignas(32) float ithr[NN];
     const float NB = LRF_KNOB("DNB", 0.25f);
     for (int i = 0; i < NN; ++i) ithr[i] = 1.f / thr[i];
-    k.x.resize(n); k.pilot.resize(n);
-    for (size_t i = 0; i < n; ++i) k.x[i] = p[i] * nv[i];
+    Buf px(n), pilot(n), sum(n), wt(n);
+    for (size_t i = 0; i < n; ++i) px[i] = p[i] * nv[i];
     const float* win = dct().win;
     auto starts = [&](int len, int at) { std::vector<int> v; for (int q = -(((at % step) + step) % step); q <= len - N + step - 1; q += step) v.push_back(clampi(q, 0, len - N)); return v; };
     const std::vector<int> xs = starts(w, x0), ys = starts(h, y0);
     for (int pass = 0; pass < 2; ++pass) {
-        k.sum.assign(n, 0.f); k.wt.assign(n, 0.f);
+        std::fill(sum.v.begin(), sum.v.end(), 0.f); std::fill(wt.v.begin(), wt.v.end(), 0.f);
         for (int y : ys)
             for (int x : xs) {
                 alignas(32) float a[NN], c[NN], e[NN];
                 const size_t at = (size_t) y * w + x;
-                load(&k.x[at], w, a); forward(a, c);
+                load(&px[at], w, a); forward(a, c);
                 float used = 1.f;
                 if (pass == 0) {
                     // Texture gathers: a coefficient is believed by itself and by the ones next to it. A lonely one just above the noise is
@@ -175,7 +172,7 @@ void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, in
                     }
                     used = 1.f + cnt;
                 } else {
-                    load(&k.pilot[at], w, a); forward(a, e);
+                    load(&pilot[at], w, a); forward(a, e);
                     float g2 = 0;
                     for (int i = 0; i < NN; ++i) { const float s2 = e[i] * e[i], g = s2 / (s2 + ns[i] + 1e-12f); c[i] *= g; g2 += g * g; }
                     used = 1.f + g2;
@@ -183,14 +180,14 @@ void clean(float* p, const float* nv, const float* psd, int w, int h, int x0, in
                 backward(c, a);
                 const float q = 1.f / used;   // the simpler the block, the surer
                 for (int j = 0; j < N; ++j) {
-                    float *o = &k.sum[at + (size_t) j * w], *z = &k.wt[at + (size_t) j * w];
+                    float *o = &sum[at + (size_t) j * w], *z = &wt[at + (size_t) j * w];
                     const float *f = a + j * N, *g = win + j * N;
                     for (int i = 0; i < N; ++i) { o[i] += q * g[i] * f[i]; z[i] += q * g[i]; }
                 }
             }
-        for (size_t i = 0; i < n; ++i) k.pilot[i] = k.sum[i] / std::max(k.wt[i], 1e-9f);
+        for (size_t i = 0; i < n; ++i) pilot[i] = sum[i] / std::max(wt[i], 1e-9f);
     }
-    for (size_t i = 0; i < n; ++i) { const float q = keep ? keep[i] : 0.f; p[i] = (q * k.x[i] + (1.f - q) * k.pilot[i]) / nv[i]; }
+    for (size_t i = 0; i < n; ++i) { const float q = keep ? keep[i] : 0.f; p[i] = (q * px[i] + (1.f - q) * pilot[i]) / nv[i]; }
 }
 
 constexpr float kr = 0.229f, kb = 0.079f;   // brightness as it is seen (P3), not an average where a very amplified blue would weigh too much
@@ -258,6 +255,9 @@ WideColour wideColour(const Guide& g, const FrameMeta& m, float strength) {
     blur(model.data(), nv.data(), w, h, 3, tmp);
     for (float& v : nv) v = 1.f / std::sqrt(std::max(v, 1e-12f));
     Pool::get().run(2, [&](int c, int) {
+        Shelf here;   // planes of another size: they go with this function
+        const ShelfOf mine(here);
+        std::vector<float> tmp;
         std::vector<float> bands[N];
         collect(C[c].data(), nv.data(), w, h, 0, bands);
         std::vector<float> top;
@@ -268,12 +268,11 @@ WideColour wideColour(const Guide& g, const FrameMeta& m, float strength) {
         float psd[NN];
         std::fill(psd, psd + NN, level * LRF_KNOB("WLEV", 1.f));
         std::vector<float> was = C[c];
-        Work k;
-        clean(C[c].data(), nv.data(), psd, w, h, 0, 0, 5, strength * LRF_KNOB("WSTR", 1.15f), nullptr, k);
+        clean(C[c].data(), nv.data(), psd, w, h, 0, 0, 5, strength * LRF_KNOB("WSTR", 1.15f), nullptr);
         Plane& p = c ? o.d1 : o.d0;
         p.resize(w, h);
         for (size_t i = 0; i < was.size(); ++i) was[i] = C[c][i] - was[i];
-        blur(was.data(), p.d.data(), w, h, 1, k.tmp);
+        blur(was.data(), p.d.data(), w, h, 1, tmp);
     });
     if (o.d0.empty() || o.d1.empty()) return WideColour();
     return o;
@@ -313,18 +312,20 @@ NoiseShape measureNoise(const std::vector<Tile>& tiles) {
 
 void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideColour* wide) {
     if (strength <= 0.01f) return;
-    thread_local Work k;
     const int S = t.scale, w = t.r.w, h = t.r.h, cw = w / (2 * S), ch = h / (2 * S);
     const size_t n = (size_t) w * h, cn = (size_t) cw * ch;
     float *R = t.r.d.data(), *G = t.g.d.data(), *B = t.b.d.data();
-    thread_local Ground gr;
+    Ground gr;
+    for (auto* v : {&gr.model, &gr.d[0], &gr.tmp}) *v = Shelf::mine().take(n + (size_t) w);
+    for (auto* v : {&gr.half, &gr.d[1], &gr.d[2]}) *v = Shelf::mine().take(cn);
+    struct Return { Ground& g; ~Return() { for (auto* v : {&g.model, &g.half, &g.d[0], &g.d[1], &g.d[2], &g.tmp}) Shelf::mine().give(std::move(*v)); } } back{gr};
     prepare(t, &gr);
     const std::vector<float>& m1 = gr.model;
-    std::vector<float> Y(n), nv(n), c0(cn), c1(cn);
+    Buf Y(n), nv(n), tmp(n + (size_t) w);
+    std::vector<float> c0(cn), c1(cn);
     for (size_t i = 0; i < n; ++i) Y[i] = G[i] + kr * (R[i] - G[i]) + kb * (B[i] - G[i]);
-    k.m2.resize(n);
     // Nothing is asked for where the merge already left it clean: noise that nobody sees is not worth a grain of texture
-    std::vector<float> keep(n);
+    Buf keep(n);
     float most = 0;
     const float grain = LRF_KNOB("DKEEP", 0.10f);
     for (size_t i = 0; i < n; ++i) { const float a = std::min(1.f, strength) * smoothstep(LRF_KNOB("AMA", 0.003f), LRF_KNOB("AMB", 0.010f), std::sqrt(m1[i]) / (std::max(Y[i], 0.f) + 0.02f)); most = std::max(most, a); keep[i] = 1.f - a * (1.f - grain); }
@@ -333,9 +334,9 @@ void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideCo
     NoiseShape own;
     if (!shared && t.halves) { std::vector<Tile> one(1); one[0] = t; own = measureNoise(one); shared = &own; }   // on its own (tests, small pictures)
     const bool told = t.halves && shared && shared->known;
-    if (told) { localNoise(gr.d[0], m1.data(), w, h, 12, shared->size[0], nv.data(), k.tmp); spread(shared->band[0], psd); }
+    if (told) { localNoise(gr.d[0], m1.data(), w, h, 12, shared->size[0], nv.data(), tmp); spread(shared->band[0], psd); }
     else { for (size_t i = 0; i < n; ++i) nv[i] = 1.f / std::sqrt(m1[i] + 1e-14f); expected(kLight, 1.f, psd); }
-    clean(Y.data(), nv.data(), psd, w, h, t.x * S, t.y * S, (int) LRF_KNOB("DSTEP", 5.f), strength, keep.data(), k);
+    clean(Y.data(), nv.data(), psd, w, h, t.x * S, t.y * S, (int) LRF_KNOB("DSTEP", 5.f), strength, keep.data());
 
     // ---- colour, at half the resolution of the sensor
     const int q = 2 * S;
@@ -360,13 +361,13 @@ void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideCo
         }
     for (int c = 0; c < 2; ++c) {
         std::vector<float>& C = c ? c1 : c0;
-        if (told) { localNoise(gr.d[c + 1], gr.half.data(), cw, ch, 8, shared->size[c + 1], nc.data(), k.tmp); spread(shared->band[c + 1], psd); }
+        if (told) { localNoise(gr.d[c + 1], gr.half.data(), cw, ch, 8, shared->size[c + 1], nc.data(), tmp); spread(shared->band[c + 1], psd); }
         else { for (size_t i = 0; i < cn; ++i) nc[i] = 1.f / std::sqrt(gr.half[i] + 1e-14f); expected(kColour, 0.16f * (c ? t.noiseB : t.noiseR) + 0.68f, psd); }
         if (wider) for (int i = 0; i < NN; ++i) { const int b = dct().band[i]; psd[i] *= b <= 2 ? LRF_KNOB("WLOW", 0.35f) : b == 3 ? 0.6f : 1.f; }   // what is left of them
-        clean(C.data(), nc.data(), psd, cw, ch, t.x >> 1, t.y >> 1, (int) LRF_KNOB("DSTEPC", 6.f), strength * LRF_KNOB("DCHR", 1.08f), nullptr, k);
+        clean(C.data(), nc.data(), psd, cw, ch, t.x >> 1, t.y >> 1, (int) LRF_KNOB("DSTEPC", 6.f), strength * LRF_KNOB("DCHR", 1.08f), nullptr);
     }
     // back to every pixel: the clean colour, plus what each pixel had beyond it as far as it exceeds what the halves differ in the same
-    std::vector<float> &up = k.m2, fine(n), e(n), z(n);
+    Buf up(n), fine(n), e(n), z(n), follow(n), one(n), two(n);
     auto enlarge = [&](const std::vector<float>& C) {
         for (int y = 0; y < h; ++y) {
             const float v = clampf((y + 0.5f) / q - 0.5f, 0.f, (float) (ch - 1)); const int yi = (int) v, yj = std::min(yi + 1, ch - 1); const float fy = v - yi;
@@ -380,14 +381,14 @@ void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideCo
     };
     // Inside a small place what changes from pixel to pixel is mostly the light that falls on it, and light multiplies the three colours by
     // the same: the colour difference follows the brightness. Added as a constant it would bleach the lit grains and stain the dark ones.
-    std::vector<float> follow(n, 1.f);
+    std::fill(follow.v.begin(), follow.v.end(), 1.f);
     if (const float much = LRF_KNOB("DRAT", 1.f); much > 0.f) {
         std::vector<float> mean(cn);
         for (int y = 0; y < ch; ++y) for (int x = 0; x < cw; ++x) { float a = 0; for (int j = 0; j < q; ++j) for (int i = 0; i < q; ++i) a += Y[(size_t) (y * q + j) * w + x * q + i]; mean[(size_t) y * cw + x] = a * ia; }
         enlarge(mean);
         for (size_t i = 0; i < n; ++i) { const float e = LRF_KNOB("DRE", 3.f) * std::sqrt(m1[i]); follow[i] = 1.f + much * (clampf((std::max(Y[i], 0.f) + e) / (std::max(up[i], 0.f) + e), 0.5f, 1.6f) - 1.f); }
     }
-    std::vector<float> out[2];
+    Buf* const out[2] = {&one, &two};
     for (int c = 0; c < 2; ++c) {
         const float* P = c ? B : R;
         // noise of that detail
@@ -395,15 +396,14 @@ void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideCo
             const Plane& D = c ? t.d1 : t.d0;
             enlarge(gr.d[c + 1]);
             for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) { const size_t i = (size_t) y * w + x; const float d = D.row(y / S)[x / S], f = d == 0.f ? 0.f : d - up[i]; z[i] = f * f; }
-            blur(z.data(), e.data(), w, h, 8 * S, k.tmp);
+            blur(z.data(), e.data(), w, h, 8 * S, tmp);
             for (size_t i = 0; i < n; ++i) e[i] = std::max(e[i], 0.15f * m1[i]);
         } else for (size_t i = 0; i < n; ++i) e[i] = 0.35f * (0.5f + 0.5f * (c ? t.noiseB : t.noiseR)) * m1[i];
         enlarge(c ? r1 : r0);   // against the colour as it came, not the clean one: the blots would come back
         for (size_t i = 0; i < n; ++i) { fine[i] = P[i] - G[i] - up[i] * follow[i]; z[i] = fine[i] * fine[i]; }
         enlarge(c ? c1 : c0);
-        std::vector<float>& o = out[c];
-        o.resize(n);
-        blur(z.data(), o.data(), w, h, 2 * S, k.tmp);
+        Buf& o = *out[c];
+        blur(z.data(), o.data(), w, h, 2 * S, tmp);
         const float lam = LRF_KNOB("DCF", 3.2f) * strength * strength;
         for (size_t i = 0; i < n; ++i) o[i] = up[i] * follow[i] + fine[i] * std::max(0.f, 1.f - lam * e[i] / (std::max(o[i], 0.f) + 1e-14f));
     }
@@ -411,7 +411,7 @@ void denoiseTile(Tile& t, float strength, const NoiseShape* shared, const WideCo
         // where the signal sinks into the noise its colour cannot be known: it fades out instead of showing as blots
         const float l = std::max(Y[i], 0.f), f = l * l / (l * l + LRF_KNOB("DFADE", 2.5f) * m1[i] + 1e-14f);
         const float q = (keep[i] - grain) / (1.f - grain), a0 = R[i] - G[i], b0 = B[i] - G[i];
-        const float a = out[0][i] * f + q * (a0 - out[0][i] * f), b = out[1][i] * f + q * (b0 - out[1][i] * f), g = Y[i] - kr * a - kb * b;
+        const float a = one[i] * f + q * (a0 - one[i] * f), b = two[i] * f + q * (b0 - two[i] * f), g = Y[i] - kr * a - kb * b;
         G[i] = g; R[i] = g + a; B[i] = g + b;
     }
 }

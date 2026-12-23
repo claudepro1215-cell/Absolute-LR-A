@@ -9,9 +9,11 @@
 // adds detail instead of blurring it.
 #include "fusion.h"
 #include "pool.h"
+#include "shelf.h"
 
 #include <cmath>
 #include <cstring>
+#include <type_traits>
 
 namespace lrf {
 
@@ -431,6 +433,15 @@ public:
     std::vector<float> num[8], den[8], den2[4]; // green, one set per output phase
     std::vector<float> cn[4], cd[4];            // chroma accumulators at raw resolution
     std::vector<float> wh;                      // frame weight at half resolution
+    /** Everything but the small lines, to borrow it at the start of a tile and give it back at the end. */
+    template <class F> void all(F f) {
+        for (auto* v : {&raw, &G, &K, &dh, &dv, &eh, &ev, &tmp, &cr, &cb, &cw, &kA, &kB, &kC, &wq, &wh}) f(*v);
+        for (auto& v : num) f(v);
+        for (auto& v : den) f(v);
+        for (auto& v : den2) f(v);
+        for (auto& v : cn) f(v);
+        for (auto& v : cd) f(v);
+    }
 };
 std::unique_ptr<TileMerger, void (*)(TileMerger*)> makeMerger() {
     return {new TileMerger(), [](TileMerger* m) { delete m; }};
@@ -438,10 +449,18 @@ std::unique_ptr<TileMerger, void (*)(TileMerger*)> makeMerger() {
 
 namespace {
 
+/** Room for n values in a buffer of the merger, borrowed the first time. */
+void borrow(std::vector<float>& v, size_t n) {
+    if (v.capacity() >= n) { v.resize(n); return; }
+    Shelf& s = Shelf::mine();
+    s.give(std::move(v));
+    v = s.take(n);
+}
+
 /** Loads a patch of one frame as balanced linear mosaic (reflecting at borders) and marks saturation. */
 void loadPatch(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const Cfa& c, const Shading& sh, int px, int py, int pw, int ph,
                TileMerger& m) {
-    m.raw.resize((size_t) pw * ph); m.K.resize((size_t) pw * ph); m.gain.resize((size_t) pw * 2);
+    borrow(m.raw, (size_t) pw * ph); borrow(m.K, (size_t) pw * ph); m.gain.resize((size_t) pw * 2);
     const float iev = 1.f / f.m.ev;
     const Saturation level(s);
     for (int y = 0; y < ph; ++y) {
@@ -482,13 +501,16 @@ void loadPatch(const Burst& b, const Burst::Frame& f, const SensorMeta& s, const
  * differences at the red and blue sites. K becomes the confidence of each green sample.
  */
 void demosaicPatch(const Cfa& c, int px, int py, int pw, int ph, TileMerger& m) {
-    const size_t n = (size_t) pw * ph;
-    m.G.resize(n); m.dh.resize(n); m.dv.resize(n); m.eh.resize(n); m.ev.resize(n); m.tmp.resize(n);
+    const size_t n = (size_t) pw * ph, line = (size_t) pw;
+    borrow(m.G, n); borrow(m.tmp, n);
+    // the directions are only compared among three rows: that is all that is kept of them, and it does not leave the cache
+    for (auto* v : {&m.dh, &m.dv, &m.eh, &m.ev}) { borrow(*v, 3 * line); std::fill(v->begin(), v->end(), 0.f); }
     const float* R = m.raw.data();
-    for (int y = 2; y < ph - 2; ++y) {
+    const auto look = [&](int y) {
         const float* r = R + (size_t) y * pw;
         const float *u = r - pw, *d = r + pw, *u2 = u - pw, *d2 = d + pw;
-        float *dh = &m.dh[(size_t) y * pw], *dv = &m.dv[(size_t) y * pw], *eh = &m.eh[(size_t) y * pw], *ev = &m.ev[(size_t) y * pw];
+        const size_t at = (size_t) (y % 3) * line;
+        float *dh = &m.dh[at], *dv = &m.dv[at], *eh = &m.eh[at], *ev = &m.ev[at];
         for (int x = 2; x < pw - 2; ++x) {
             const float lh = 2 * r[x] - r[x - 2] - r[x + 2], lv = 2 * r[x] - u2[x] - d2[x];
             eh[x] = 0.5f * (r[x - 1] + r[x + 1]) + 0.25f * lh;
@@ -496,16 +518,17 @@ void demosaicPatch(const Cfa& c, int px, int py, int pw, int ph, TileMerger& m) 
             dh[x] = std::fabs(r[x - 1] - r[x + 1]) + std::fabs(lh);
             dv[x] = std::fabs(u[x] - d[x]) + std::fabs(lv);
         }
-    }
+    };
+    look(2); look(3);
     const int gpar = ((c.rx ^ 1) + c.ry) & 1;  // a site is green when (x + y) & 1 == gpar
     const float eps = 1e-4f;
     for (int y = 3; y < ph - 3; ++y) {
         const float* r = R + (size_t) y * pw;
         const float *u = r - pw, *d = r + pw;
         float* g = &m.G[(size_t) y * pw];
-        const float *h0 = &m.dh[(size_t) (y - 1) * pw], *h1 = h0 + pw, *h2 = h1 + pw;
-        const float *v0 = &m.dv[(size_t) (y - 1) * pw], *v1 = v0 + pw, *v2 = v1 + pw;
-        const float *eh = &m.eh[(size_t) y * pw], *ev = &m.ev[(size_t) y * pw];
+        if (y + 1 < ph - 2) look(y + 1);
+        const size_t a0 = (size_t) ((y - 1) % 3) * line, a1 = (size_t) (y % 3) * line, a2 = (size_t) ((y + 1) % 3) * line;
+        const float *h0 = &m.dh[a0], *h1 = &m.dh[a1], *h2 = &m.dh[a2], *v0 = &m.dv[a0], *v1 = &m.dv[a1], *v2 = &m.dv[a2], *eh = &m.eh[a1], *ev = &m.ev[a1];
         float* t = &m.tmp[(size_t) y * pw];
         for (int x = 3; x < pw - 3; ++x) {
             const float dh = 2 * h1[x] + h0[x - 1] + h0[x] + h0[x + 1] + h1[x - 1] + h1[x + 1] + h2[x - 1] + h2[x] + h2[x + 1] + eps;
@@ -534,11 +557,14 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
     const int hw = tw / 2, hh = th / 2, gw = gd.rgb.g.w, gh = gd.rgb.g.h;
     const size_t n = (size_t) tw * th, hn = (size_t) hw * hh;
     const int phases = t->scale == 2 ? 4 : 1;
-    m.kA.resize(n); m.kB.resize(n); m.kC.resize(n); m.wq.resize(n); m.wh.resize(hn);
+    struct Return { TileMerger& m; ~Return() { Shelf& s = Shelf::mine(); m.all([&](std::vector<float>& v) { s.give(std::move(v)); v = {}; }); } } back{m};
+    for (auto* v : {&m.kA, &m.kB, &m.kC, &m.wq}) borrow(*v, n);
+    borrow(m.wh, hn);
+    const auto zeros = [&](std::vector<float>& v) { borrow(v, n); std::fill(v.begin(), v.end(), 0.f); };
     // Frames go alternately to two halves that share none. The picture is their sum; their difference is pure noise, with the size
     // and the grain that this very photo has (denoise.cpp).
-    for (int p = 0; p < phases; ++p) { for (int e = 0; e < 2; ++e) { m.num[p + 4 * e].assign(n, 0.f); m.den[p + 4 * e].assign(n, 0.f); } m.den2[p].assign(n, 0.f); }
-    for (int q = 0; q < 4; ++q) { m.cn[q].assign(n, 0.f); m.cd[q].assign(n, 0.f); }
+    for (int p = 0; p < phases; ++p) { for (int e = 0; e < 2; ++e) { zeros(m.num[p + 4 * e]); zeros(m.den[p + 4 * e]); } zeros(m.den2[p]); }
+    for (int q = 0; q < 4; ++q) { zeros(m.cn[q]); zeros(m.cd[q]); }
     int turn = 0;
 
     // kernel shape per raw pixel (replicated from quads); super-resolution needs tighter kernels
@@ -610,7 +636,6 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
         demosaicPatch(c, px, py, pw, ph, m);
 
         // sample confidence: interpolated greens count less, saturated neighbourhoods almost nothing
-        m.tmp.resize((size_t) pw * ph);
         std::memcpy(m.tmp.data(), m.K.data(), sizeof(float) * (size_t) pw * ph);
         const int gpar = ((c.rx ^ 1) + c.ry) & 1;
         const float satW = saturatedWeight(f.m.ev);
@@ -626,7 +651,7 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
         }
         // colour differences
         const int cwN = pw / 2, chN = ph / 2;
-        m.cr.resize((size_t) cwN * chN); m.cb.resize((size_t) cwN * chN); m.cw.resize((size_t) cwN * chN * 2);
+        borrow(m.cr, (size_t) cwN * chN); borrow(m.cb, (size_t) cwN * chN); borrow(m.cw, (size_t) cwN * chN * 2);
         for (int y = 2; y < chN - 2; ++y) {
             const float *r1 = &m.raw[(size_t) (2 * y + c.ry) * pw + c.rx], *g1 = &m.G[(size_t) (2 * y + c.ry) * pw + c.rx], *k1 = &m.K[(size_t) (2 * y + c.ry) * pw + c.rx];
             const float *r2 = &m.raw[(size_t) (2 * y + c.by) * pw + c.bx], *g2 = &m.G[(size_t) (2 * y + c.by) * pw + c.bx], *k2 = &m.K[(size_t) (2 * y + c.by) * pw + c.bx];
@@ -642,6 +667,7 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
                 const float u = fx[(size_t) by * nbx + bx], v = fy[(size_t) by * nbx + bx];
                 const int X0 = bx * BL, X1 = std::min(X0 + BL, tw), Y0 = by * BL, Y1 = std::min(Y0 + BL, th);
                 const int len = X1 - X0;
+                const bool whole = len == BL;   // almost always: then every loop has a length that the compiler knows
                 // ---- green
                 for (int p = 0; p < phases; ++p) {
                     const float ox = phases == 1 ? 0.f : (p & 1 ? 0.25f : -0.25f), oy = phases == 1 ? 0.f : (p & 2 ? 0.25f : -0.25f);
@@ -653,20 +679,27 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
                         const float* W = &m.wq[(size_t) y * tw + X0];
                         float *N = &m.num[p + 4 * part][(size_t) y * tw + X0], *D = &m.den[p + 4 * part][(size_t) y * tw + X0], *D2 = &m.den2[p][(size_t) y * tw + X0];
                         const size_t base = (size_t) (y0 + y + ny - py) * pw + (size_t) (x0 + X0 + nx - px);
-                        for (int ky = -1; ky <= 1; ++ky) {
-                            const float dy = ey + ky, dyy = dy * dy;
-                            for (int kx = -1; kx <= 1; ++kx) {
-                                const float dx = ex + kx, dxx = dx * dx, dxy = dx * dy;
-                                const float* sp = &m.G[base + (ptrdiff_t) ky * pw + kx];
-                                const float* kp = &m.K[base + (ptrdiff_t) ky * pw + kx];
-                                for (int x = 0; x < len; ++x) {
-                                    float w = std::max(0.f, 1.f - (A[x] * dxx + B[x] * dxy + C[x] * dyy));
-                                    w *= w; w *= w;
-                                    w *= W[x] * kp[x];
-                                    N[x] += w * sp[x]; D[x] += w; D2[x] += w * w;
+                        // sums of the row in local memory: nothing can overlap them, so they stay in registers through the nine samples
+                        alignas(32) float n0[BL], d0[BL], d2[BL];
+                        for (int x = 0; x < len; ++x) { n0[x] = N[x]; d0[x] = D[x]; d2[x] = D2[x]; }
+                        const auto taps = [&](const auto count) {
+                            for (int ky = -1; ky <= 1; ++ky) {
+                                const float dy = ey + ky, dyy = dy * dy;
+                                for (int kx = -1; kx <= 1; ++kx) {
+                                    const float dx = ex + kx, dxx = dx * dx, dxy = dx * dy;
+                                    const float* sp = &m.G[base + (ptrdiff_t) ky * pw + kx];
+                                    const float* kp = &m.K[base + (ptrdiff_t) ky * pw + kx];
+                                    for (int x = 0; x < (int) count; ++x) {
+                                        float w = std::max(0.f, 1.f - (A[x] * dxx + B[x] * dxy + C[x] * dyy));
+                                        w *= w; w *= w;
+                                        w *= W[x] * kp[x];
+                                        n0[x] += w * sp[x]; d0[x] += w; d2[x] += w * w;
+                                    }
                                 }
                             }
-                        }
+                        };
+                        if (whole) taps(std::integral_constant<int, BL>()); else taps(len);
+                        for (int x = 0; x < len; ++x) { N[x] = n0[x]; D[x] = d0[x]; D2[x] = d2[x]; }
                     }
                 }
                 // ---- colour differences, on their own lattice (spacing 2 raw px), at raw-pixel output positions
@@ -699,7 +732,9 @@ void mergeTile(TileMerger& m, const Burst& b, const SensorMeta& s, const std::ve
                                     if (kk <= 0) continue;
                                     const float* sp = &S[base + (ptrdiff_t) (k / 3 - 1) * cwN + (k % 3 - 1)];
                                     const float* wp = &m.cw[wo + base + (ptrdiff_t) (k / 3 - 1) * cwN + (k % 3 - 1)];
-                                    for (int x = hx0; x < hx1; ++x) { const float w = kk * wp[x]; acc[x - hx0] += w * sp[x]; wac[x - hx0] += w; }
+                                    const float *s0 = sp + hx0, *w0 = wp + hx0;
+                                    if (whole) for (int x = 0; x < BL / 2; ++x) { const float w = kk * w0[x]; acc[x] += w * s0[x]; wac[x] += w; }
+                                    else for (int x = 0; x < hx1 - hx0; ++x) { const float w = kk * w0[x]; acc[x] += w * s0[x]; wac[x] += w; }
                                 }
                                 float *N = &m.cn[q + 2 * part][(size_t) (2 * Y + fyp) * tw + fxp], *D = &m.cd[q + 2 * part][(size_t) (2 * Y + fyp) * tw + fxp];
                                 for (int x = hx0; x < hx1; ++x) { N[2 * x] += W[x] * acc[x - hx0]; D[2 * x] += W[x] * wac[x - hx0]; }

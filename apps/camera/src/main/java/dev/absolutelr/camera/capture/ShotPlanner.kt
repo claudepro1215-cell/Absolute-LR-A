@@ -105,7 +105,7 @@ object ShotPlanner {
         // zoomed pictures are enlarged from fewer pixels: use the movement between frames instead of interpolation
         val scale = if (zoom >= 1.7f) 2 else 1
         val quiet = !scene.moving && scene.faces == 0 && !lim.front
-        if (kind == ShotKind.AUTO && (need > DARK || (need > DUSK && quiet))) return dark(scene, lim, need, min(cap, 16), scale)
+        if (kind == ShotKind.AUTO && (need > DARK || (need > DUSK && quiet))) return dark(scene, lim, need, min(cap, 14), scale)
         val rescue = if (kind == ShotKind.AUTO) quick(scene, lim, need, cap, scale) else null
         if (rescue != null) return rescue
         val burnt = scene.clipped > BURNT

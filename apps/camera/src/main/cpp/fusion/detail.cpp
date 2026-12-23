@@ -5,6 +5,7 @@
 // and overshoot is limited, so there are no halos.
 #include "fusion.h"
 #include "pool.h"
+#include "shelf.h"
 
 #include <cmath>
 #include <cstring>
@@ -75,14 +76,12 @@ int gaussKernel(float sigma, float* k) {
 
 }  // namespace
 
-void deconvolveTile(Tile& t, const float* amountMap, float amount, std::vector<Plane>& sc) {
+void deconvolveTile(Tile& t, const float* amountMap, float amount) {
     if (amount <= 0.01f) return;
     const int w = t.r.w, h = t.r.h;
     const size_t n = (size_t) w * h;
-    if (sc.size() < 16) sc.resize(16);
-    for (int i = 0; i < 6; ++i) sc[(size_t) i].resize(w, h);
-    float *Y = sc[0].d.data(), *E = sc[1].d.data(), *a = sc[2].d.data(), *q = sc[3].d.data(), *e2 = sc[4].d.data();
-    std::vector<float>& tmp = sc[8].d;
+    Buf bY(n), bE(n), ba(n), bq(n), be(n), bx(n), by(n), bz(n), tmp(n + 2 * ((size_t) w + 16));
+    float *Y = bY.data(), *E = bE.data(), *a = ba.data(), *q = bq.data(), *e2 = be.data();
     float *R = t.r.d.data(), *G = t.g.d.data(), *B = t.b.d.data();
     const float* S = t.sigma.d.data();
     const float off = 0.002f;
@@ -101,8 +100,7 @@ void deconvolveTile(Tile& t, const float* amountMap, float amount, std::vector<P
     blurSym(q, e2, w, h, k1, r1, tmp);
     // Overshoot is what texture needs and what a clean, strong edge shows as a halo. They are told apart by the gradients around:
     // all in one direction and large against the brightness = the border of a letter or a tooth, which gets little room.
-    sc[6].resize(w, h); sc[7].resize(w, h); sc[9].resize(w, h);
-    float *xx = sc[6].d.data(), *yy = sc[7].d.data(), *xy = sc[9].d.data();
+    float *xx = bx.data(), *yy = by.data(), *xy = bz.data();
     for (int y = 0; y < h; ++y) {
         const float *c = Y + (size_t) y * w, *u = Y + (size_t) std::max(y - 1, 0) * w, *d = Y + (size_t) std::min(y + 1, h - 1) * w;
         for (int x = 0; x < w; ++x) {

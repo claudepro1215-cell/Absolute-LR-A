@@ -47,10 +47,9 @@ int main(int argc, char** argv) {
         Tile t[2];
         for (int h = 0; h < 2; ++h) { t[h].x = T + (q % nx) * T - 32; t[h].y = T + (q / nx) * T - 32; t[h].w = t[h].h = T + 64; t[h].scale = 1; auto m = makeMerger(); mergeTile(*m, b, s, flows, half[h], ref, &t[h]); }
         Tile d; d = t[0];
-        std::vector<Plane> sc;
         const long long t0 = nowMs();
         denoiseTile(d, 1.f, nullptr);
-        if (sharpen > 0) deconvolveTile(d, nullptr, sharpen, sc);
+        if (sharpen > 0) deconvolveTile(d, nullptr, sharpen);
         { std::lock_guard<std::mutex> lk(mu); ms += (double) (nowMs() - t0); }
         const int w = d.r.w;
         auto val = [&](const Tile& z, int c, int x, int y) { const float R = z.r.row(y)[x], G = z.g.row(y)[x], B = z.b.row(y)[x]; const float k = 1.f / t[0].sigma.row(y)[x]; (void) w; return k * (c == 0 ? 0.25f * R + 0.65f * G + 0.10f * B : c == 1 ? R - G : B - G); };

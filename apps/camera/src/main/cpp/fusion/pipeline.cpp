@@ -3,6 +3,7 @@
 #include "fusion.h"
 #include "jpeg.h"
 #include "pool.h"
+#include "shelf.h"
 
 #include <cmath>
 #include <cstring>
@@ -60,7 +61,7 @@ struct Finish {
 
 struct Scratch {
     std::unique_ptr<TileMerger, void (*)(TileMerger*)> merger = makeMerger();
-    std::vector<Plane> planes;
+    Shelf shelf;
     Tile tile;
     std::vector<float> rgb, line, amount;
     std::vector<int> ix;
@@ -113,13 +114,13 @@ void detailPass(Tile& t, const Finish& f, Scratch& sc) {
         amount = sc.amount.data();
     }
     denoiseTile(t, f.p.denoise, &f.noise, &f.wide);
-    deconvolveTile(t, amount, f.p.sharpen, sc.planes);
+    deconvolveTile(t, amount, f.p.sharpen);
 }
 
 /** Colour, exposure, tone and look. Result: display-encoded RGB in sc.rgb and HDR headroom (stops) in the sigma plane. */
 void colourPass(Tile& t, const Finish& f, Scratch& sc) {
     const int w = t.w * t.scale, h = t.h * t.scale, S = t.scale;
-    sc.rgb.resize((size_t) w * h * 3); sc.line.resize((size_t) w * 13);
+    sc.rgb = Shelf::mine().take((size_t) w * h * 3); sc.line.resize((size_t) w * 13);
     columnsOf(t, f.tone.a.w, sc);
     float* L = sc.line.data();
     float *A = L, *B = L + w, *C = L + 2 * w, *sky = L + 3 * w, *fol = L + 4 * w, *skin = L + 5 * w, *R = L + 6 * w, *G = L + 7 * w, *U = L + 8 * w, *sat = L + 9 * w, *yl = L + 10 * w, *gn = L + 11 * w, *burnt = L + 12 * w;
@@ -324,7 +325,7 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
         std::vector<Tile> some;
         const int cols = std::max(1, std::min(4, b.w / 256)), lines = std::max(1, std::min(3, b.h / 256));
         for (int y = 0; y < lines; ++y) for (int x = 0; x < cols; ++x) { Tile t; t.w = t.h = 192; t.scale = S; t.x = (int) ((x + 0.5f) * b.w / cols - 96) & ~15; t.y = (int) ((y + 0.5f) * b.h / lines - 96) & ~15; some.push_back(std::move(t)); }
-        pool.run((int) some.size(), [&](int j, int id) { mergeTile(*sc[(size_t) id]->merger, b, s, flows, g, ref, &some[(size_t) j]); });
+        pool.run((int) some.size(), [&](int j, int id) { const ShelfOf mine(sc[(size_t) id]->shelf); mergeTile(*sc[(size_t) id]->merger, b, s, flows, g, ref, &some[(size_t) j]); });
         f.noise = measureNoise(some);
     }
 
@@ -342,11 +343,13 @@ int run(Burst& b, const SensorMeta& declared, const Params& asked, const std::ve
         pool.run(jobs, [&](int j, int id) {
             if (cancelled) return;
             Scratch& q = *sc[(size_t) id];
+            const ShelfOf mine(q.shelf);
             place(j, row, &q.tile);
             mergeTile(*q.merger, b, s, flows, g, ref, &q.tile);
             detailPass(q.tile, f, q);
             colourPass(q.tile, f, q);
             store(j, row, q.tile, q);
+            q.shelf.give(std::move(q.rgb));
             tick();
         });
         if (cancelled) return -100;
