@@ -17,11 +17,7 @@ class LauncherLogicTest {
 
     @Test fun flingDownCloses() = assertEquals(0f, DrawerController.settleTarget(0.9f, -3000f))
 
-    @Test fun slowReleaseSnapsToNearest() {
-        assertEquals(1f, DrawerController.settleTarget(0.6f, 0f))
-        assertEquals(0f, DrawerController.settleTarget(0.4f, 0f))
-    }
-
+    /** Since 2.1.0. Before, the finger had to get to the middle of the screen, from either side. */
     @Test fun aThirdOfTheWaySaysWhereTheFingerGoes() {
         assertEquals(1f, DrawerController.settleTarget(0.34f, 0f, wasOpen = false))
         assertEquals(0f, DrawerController.settleTarget(0.25f, 0f, wasOpen = false))
