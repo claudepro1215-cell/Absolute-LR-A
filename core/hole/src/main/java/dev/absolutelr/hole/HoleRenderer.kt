@@ -62,6 +62,7 @@ internal class HoleRenderer(private val context: Context) {
     private var wideB: Target? = null
     private var halo: Target? = null
     private var ratio = 0f
+    private var glowSide = 0
     private var plateElev = Float.NaN
     private var plateOuter = Float.NaN
 
@@ -139,7 +140,7 @@ internal class HoleRenderer(private val context: Context) {
         timers = IntArray(0); asked = 0; answered = 0; gpuMs = -1f
     }
 
-    private fun forgetSmall() { small = null; glowA = null; glowB = null; wideA = null; wideB = null; halo = null; ratio = 0f }
+    private fun forgetSmall() { small = null; glowA = null; glowB = null; wideA = null; wideB = null; halo = null; ratio = 0f; glowSide = 0 }
 
     private fun prepare() {
         val ext = glGetString(GL_EXTENSIONS).orEmpty()
@@ -227,16 +228,17 @@ internal class HoleRenderer(private val context: Context) {
     /** The glow is always as wide on the screen, whatever the quality: its textures only depend on the shape of the screen. */
     private fun shape(w: Int, h: Int) {
         val r = w.toFloat() / h
-        if (abs(r - ratio) < 0.004f) return
+        val long = minOf(GLOW, maxOf(w, h) / 4) // on a tiny canvas it would cost more than the picture
+        if (long == glowSide && abs(r - ratio) < 0.004f) return
         release(small); release(glowA); release(glowB); release(wideA); release(wideB); release(halo)
-        val gh = if (r < 1f) GLOW else (GLOW / r).toInt().coerceAtLeast(32)
+        val gh = (if (r < 1f) long else (long / r).toInt()).coerceAtLeast(32)
         val gw = (gh * r).toInt().coerceAtLeast(32)
         fun make(unit: Int, a: Int, b: Int) = Target(0, texture(unit, a, b, GL_RGBA16F, GL_LINEAR), a, b).withBuffer()
         small = make(SMALL, gw, gh)
         glowA = make(FREE, gw, gh); glowB = make(FREE, gw, gh)
         wideA = make(FREE, gw / 4, gh / 4); wideB = make(WIDE, gw / 4, gh / 4)
         halo = make(HALO, gw, gh)
-        ratio = r
+        ratio = r; glowSide = long
         problem("shape")
     }
 
@@ -357,7 +359,7 @@ internal class HoleRenderer(private val context: Context) {
     private companion object {
         const val TAG = "LrHole"
         const val PARAMS = 14
-        /** Height of the glow: an eighth of a tall screen. */
+        /** Long side of the glow: an eighth of a tall screen. */
         const val GLOW = 340
         /** Seconds that a copy of the matter goes round before starting again. */
         const val WIND = 26.0
