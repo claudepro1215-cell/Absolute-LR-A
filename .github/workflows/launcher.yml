@@ -41,7 +41,7 @@ jobs:
       # only for a commit that says [emulador]: the version before, built the same way, to measure one against the other
       - name: Versión anterior
         if: contains(github.event.head_commit.message, '[emulador]')
-        env: { ANTES: launcher-4, GITHUB_RUN_NUMBER: "1" }
+        env: { ANTES: launcher-3, GITHUB_RUN_NUMBER: "1" }
         run: |
           git fetch -q --depth 1 origin "$ANTES" && git worktree add -q ../antes FETCH_HEAD
           (cd ../antes && ~/.lr-gradle/gradle-8.9/bin/gradle --no-daemon --console=plain -q :apps:launcher:assembleRelease)
