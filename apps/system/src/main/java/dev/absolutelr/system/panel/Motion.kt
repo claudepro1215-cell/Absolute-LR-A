@@ -21,6 +21,7 @@ class Motion(val pieces: Int) {
     var speed = 0f; private set
     private var goal = 0f
     private var held = true
+    private var slow = 0
 
     /** Faster or slower, as the person chose. */
     var pace = 1f
@@ -39,7 +40,9 @@ class Motion(val pieces: Int) {
 
     /** Moves everything [seconds] forward. False when there is nothing left to move. */
     fun step(seconds: Float): Boolean {
-        val dt = seconds.coerceIn(0f, 0.034f) * pace // after a hitch it goes on from where it was, it does not leap to where it should be
+        // after a hitch it goes on from where it was, it does not leap to where it should be; but if everything is slow, slow motion would be worse
+        slow = if (seconds > 0.05f) slow + 1 else 0
+        val dt = seconds.coerceIn(0f, if (slow > 2) 0.12f else 0.034f) * pace
         val out = held || goal > 0.5f
         val before = lead
         if (!held) spring(lead, speed, goal, if (out) 28f else 34f, if (out) 0.90f else 1f, dt) { p, s -> lead = p; speed = s }

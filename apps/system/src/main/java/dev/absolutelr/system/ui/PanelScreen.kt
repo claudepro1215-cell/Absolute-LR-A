@@ -435,7 +435,7 @@ private fun Header(clock: Clock, now: Now, two: Boolean, flow: Flowing, modifier
     // with two pages, two marks: the light goes from one to the other with them
     val marks = if (!two) Modifier else Modifier.drawBehind {
         val w = 20.dp.toPx(); val h = 3.dp.toPx(); val gap = 6.dp.toPx()
-        val x = size.width - 28.dp.toPx() - w - gap / 2; val y = size.height + 1.dp.toPx() // under the battery: the date can be long
+        val x = size.width - 28.dp.toPx() - w - gap / 2; val y = size.height + 3.dp.toPx() // under the battery: the date can be long
         val at = 1 - flow.side().coerceIn(0f, 1f)
         for (i in 0..1) drawRoundRect(Space.Titanium, Offset(x + i * (w + gap), y), Size(w, h), CornerRadius(h / 2), alpha = 0.28f)
         drawRoundRect(Space.Ice, Offset(x + at * (w + gap), y), Size(w, h), CornerRadius(h / 2))

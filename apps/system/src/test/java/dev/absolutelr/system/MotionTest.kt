@@ -92,6 +92,14 @@ class MotionTest {
         assertTrue(m.lead - before < 0.45f)
     }
 
+    @Test fun `on a phone that cannot keep up it still arrives on time`() {
+        val m = Motion(14)
+        m.send(1f, 0f)
+        var n = 0
+        while (m.step(0.2f)) n++
+        assertTrue("$n frames of 200 ms", n <= 12)
+    }
+
     @Test fun `the pace changes the time and not the shape`() {
         val slow = Motion(14).apply { pace = 0.6f }; val fast = Motion(14).apply { pace = 1.8f }
         slow.send(1f, 0f); fast.send(1f, 0f)

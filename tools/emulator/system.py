@@ -136,7 +136,7 @@ sh('settings put system screen_off_timeout 1800000; settings put secure show_ime
 sh(f'pm grant {FAKE} android.permission.WRITE_SECURE_SETTINGS; pm grant {FAKE} android.permission.POST_NOTIFICATIONS; appops set {FAKE} WRITE_SETTINGS allow')
 for k in (SAVE, FAST, EXTREME): sh(f'settings put system {k} 0')
 sh(f'am start -W -n {FAKE}/com.miui.powercenter.PowerMainActivity', timeout=90); time.sleep(3); sh('input keyevent 3')
-sh('settings put global hide_error_dialogs 1')
+sh('settings put global hide_error_dialogs 1; wm disable-blur 1')  # here the blur is done by the processor
 time.sleep(15)
 a, b = sorted(map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])); W, H = a, b
 note(f'pantalla {W}×{H}')
@@ -203,7 +203,9 @@ note('ventanas: ' + str(windows()))
 ok('LR Panel borde' in windows(), 'el servicio puso la franja', 'no está la franja del borde')
 m0 = pss(); note(f'memoria con el panel cerrado, sin haberlo abierto: {m0[0]:.0f} MB (gráficos {m0[1]:.0f})')
 pull(); time.sleep(0.12); shot('abriendo'); time.sleep(3.5)
-if not ok(panel(), 'se abre con el dedo desde arriba a la derecha', 'no se abre con el dedo'): shot('no_abre')
+if not ok(panel(), 'se abre con el dedo desde arriba a la derecha', 'no se abre con el dedo'):
+    shot('no_abre'); note('panel: ' + ' | '.join(l.split(': ', 1)[-1] for l in sh('logcat -d -s LrPanel').strip().split('\n')[-8:]))
+    note(sh('dumpsys input | grep -A3 -iE "cancel|TouchStates" | head -30'))
 alive('al abrir'); shot('abierto')
 m1 = pss(); note(f'memoria con el panel abierto y el agujero quieto: {m1[0]:.0f} MB (gráficos {m1[1]:.0f})')
 

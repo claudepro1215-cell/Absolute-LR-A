@@ -13,6 +13,7 @@ import android.hardware.display.DisplayManager
 import android.os.Debug
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import android.view.Display
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -166,6 +167,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
                     if (pulling) stage.hold((e.rawY - from - slop) / high)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (e.actionMasked == MotionEvent.ACTION_CANCEL) Log.i(TAG, "the system took the finger away at ${stage.now}")
                     val v = speed?.run { addMovement(copy); computeCurrentVelocity(1000); yVelocity } ?: 0f
                     speed?.recycle(); speed = null
                     if (pulling) go(e.actionMasked == MotionEvent.ACTION_UP && (if (abs(v) > 500 * density) v > 0 else stage.now > 0.22f), v)
@@ -305,6 +307,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         if (shown) return
         val begun = System.nanoTime()
         shown = true
+        Log.i(TAG, "comes")
         f.decor.visibility = View.VISIBLE
         f.place.flags = f.place.flags and HIDDEN.inv() or LayoutParams.FLAG_NOT_FOCUSABLE
         f.willBeLively()
@@ -318,6 +321,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         val f = frame ?: return
         if (!shown) return
         shown = false
+        Log.i(TAG, "gone")
         f.still()
         f.haze(0f)
         f.owner.go(Lifecycle.State.CREATED)
@@ -363,6 +367,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
 
     private fun go(open: Boolean, velocity: Float) {
         if (!shown) return
+        Log.i(TAG, "${if (open) "opens" else "closes"} from ${stage.now} at ${velocity.roundToInt()} px/s")
         if (!open) focus(false) else leaving.clear()
         frame?.lively()
         frame?.fluency?.begin()
@@ -376,7 +381,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     fun open(notices: Boolean = false) { if (awake && !lock.isKeyguardLocked) { if (!shown) stage.startAt(notices && notices()); show(); go(true, 0f) } }
 
     /** At once, without movement: the screen went off, or the phone was turned. */
-    private fun shut() { if (shown) { leaving.clear(); focus(false); stage.jump(false); frame?.fluency?.off(); hide() } }
+    private fun shut() { if (shown) { Log.i(TAG, "shut"); leaving.clear(); focus(false); stage.jump(false); frame?.fluency?.off(); hide() } }
 
     override fun close() { if (shown) go(false, 0f) }
 
@@ -431,6 +436,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     companion object {
         private const val HIDDEN = LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE
         private const val BLUR = 84f
+        private const val TAG = "LrPanel"
         /** Since the panel was made, and the last test. */
         @Volatile var fluid: Fluid? = null; private set
         @Volatile var trial: Trial? = null; private set
