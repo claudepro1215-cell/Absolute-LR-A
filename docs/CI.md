@@ -51,13 +51,17 @@ Bitrise › la compilación › pestaña **Artifacts** › `LR-System-…apk` o 
 - `…-compilacion.log`: el registro completo, para cuando falla;
 - `…-capturas.zip` y, con emulador, `…-emulador.txt` y `…-emulador.zip`.
 
-Si el nombre termina en `CLAVE-TEMPORAL`, faltaban los secretos: sirve para probar, pero **no se instala encima** de otra versión.
-
 ## Firma
 
-La clave anterior (`b2c0172963a6…`) vivía solo en la caché de GitHub Actions, y no se puede sacar sin correr Actions. La nueva es un archivo
-que guarda su dueño, y nunca está en el repo. Android no instala una app encima de otra con distinta firma: al pasar a la clave nueva hay
-que desinstalar cada app **una vez**. Después se actualizan normalmente, en cualquier servicio.
+Las apps instaladas llevan la firma `b2c0172963a6de0d9fcfac12447b8c2d0a9afe6aa9c99bc5d30a092bc287d34a`, y se conserva. Con otra, Android no
+instala encima.
+
+`tools/ci/build.sh` **nunca genera una clave**. Se detiene, antes de compilar, si falta alguno de los cuatro secretos, si la clave no se abre
+o si su huella no es esa. Al final revisa también el APK, y no lo entrega si la firma es otra.
+
+La clave original vive en la caché privada de GitHub Actions, de donde solo la puede leer un trabajo de Actions. Hay que recuperarla una vez
+y cargarla después en los secretos (el alias original es `lrci`). GitHub borra esa caché a los 7 días sin uso. La última lectura fue el
+24-dic-2026 a las 2:00 de Argentina.
 
 ## CircleCI, si hace falta
 
