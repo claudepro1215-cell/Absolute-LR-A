@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.Lr
@@ -68,6 +69,7 @@ import dev.absolutelr.design.lrPressable
 import dev.absolutelr.system.panel.Flowing
 import dev.absolutelr.system.panel.PanelActions
 import dev.absolutelr.system.panel.Stage
+import dev.absolutelr.system.phone.Door
 import dev.absolutelr.system.phone.Notice
 import dev.absolutelr.system.phone.Stack
 import kotlinx.coroutines.delay
@@ -82,7 +84,7 @@ fun ago(time: Long, now: Long = System.currentTimeMillis()): String {
 
 /** The notifications of the phone in the glass of the house. The finger to the right takes one away; to the left, it goes back to the controls. */
 @Composable
-internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid: Float, accent: Color, flow: Flowing, actions: PanelActions, pull: NestedScrollConnection) {
+internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid: Float, accent: Color, flow: Flowing, actions: PanelActions, pull: NestedScrollConnection, door: Door = Door.OPEN) {
     Column(Modifier.fillMaxSize().page(flow, left = true)) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().nestedScroll(pull).pointerInput(actions) { detectTapGestures { actions.close() } }, list,
@@ -92,8 +94,14 @@ internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid:
                 Column(Modifier.fillParentMaxWidth().fillParentMaxHeight(0.72f).arrive(4, flow, left = true), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     LrIcon(LrIcons.Hole, tint = Space.Sky.copy(alpha = 0.75f), size = 44.dp)
                     Spacer(Modifier.height(12.dp))
-                    LrText("Sin notificaciones", style = Lr.type.headline)
-                    Which(actions)
+                    // an empty page is only the truth if Android is handing them over
+                    LrText(when (door) { Door.OPEN -> "Sin notificaciones"; Door.WAITING -> "Conectando con Android"; Door.SHUT -> "Android no conectó las notificaciones" }, style = Lr.type.headline, textAlign = TextAlign.Center)
+                    if (door == Door.SHUT) {
+                        Spacer(Modifier.height(8.dp))
+                        LrText("El permiso está dado, pero no llega ninguna. Apagalo y volvé a prenderlo.", style = Lr.type.label, color = Lr.colors.textSecondary, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(14.dp))
+                        Choice("Abrir el permiso", accent, Modifier) { actions.noticeAccess() }
+                    } else Which(actions)
                 }
             }
             itemsIndexed(all, key = { _, s -> s.packageName }) { i, s ->
@@ -186,7 +194,7 @@ private fun One(n: Notice, open: Boolean, many: Boolean, accent: Color, actions:
         if (open && n.picture != null) Image(n.picture, null, Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(max = 210.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
         if (open && n.acts.isNotEmpty()) Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             n.acts.take(3).forEach { a ->
-                Box(Modifier.weight(1f, fill = n.acts.size > 1).height(38.dp).lrPressable(role = Role.Button) { actions.noticeAct(n.key, a.index) }.glass(19.dp, 0.75f, accent) { if (a.reply) 1f else 0f }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f, fill = n.acts.size > 1).height(38.dp).lrPressable(role = Role.Button) { actions.noticeAct(n.key, a) }.glass(19.dp, 0.75f, accent) { if (a.reply) 1f else 0f }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                     LrText(a.title, style = Lr.type.caption, color = Space.Ice, maxLines = 1)
                 }
             }

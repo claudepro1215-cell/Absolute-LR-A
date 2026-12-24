@@ -130,6 +130,7 @@ import dev.absolutelr.system.data.Tile
 import dev.absolutelr.system.panel.Flowing
 import dev.absolutelr.system.panel.PanelActions
 import dev.absolutelr.system.panel.Stage
+import dev.absolutelr.system.phone.Door
 import dev.absolutelr.system.phone.Face
 import dev.absolutelr.system.phone.How
 import dev.absolutelr.system.phone.Now
@@ -161,10 +162,11 @@ fun LivePanel(app: App, actions: PanelActions, flow: Flowing, blurred: () -> Boo
     val playing by app.media.now.collectAsState()
     val stacks by app.notices.all.collectAsState()
     val changed by app.phone.changed.collectAsState()
+    val door by app.notices.door.collectAsState()
     var allowed by remember { mutableStateOf(app.notices.allowed()) }
     LifecycleStartEffect(app) { allowed = app.notices.allowed(); onStopOrDispose { } }
     SystemTheme(look.accent) {
-        PanelScreen(now, playing, look, busy, message, rememberClock(), blurred(), rememberBars(), flow, actions, notices = if (over && look.notices && allowed) stacks else null, live = true, changed = changed)
+        PanelScreen(now, playing, look, busy, message, rememberClock(), blurred(), rememberBars(), flow, actions, notices = if (over && look.notices && allowed) stacks else null, live = true, changed = changed, door = door)
     }
 }
 
@@ -229,7 +231,7 @@ private fun turn(row: Int, column: Int) = (row * 1.75f + column * 0.72f).roundTo
 fun PanelScreen(
     now: Now, playing: Playing?, look: Look, busy: Set<String>, message: String?, clock: Clock, blurred: Boolean, bars: PaddingValues, flow: Flowing, actions: PanelActions, modifier: Modifier = Modifier,
     /** Null: the panel has only one page. */
-    notices: List<Stack>? = null, live: Boolean = false, changed: Int = 0,
+    notices: List<Stack>? = null, live: Boolean = false, changed: Int = 0, door: Door = Door.OPEN,
 ) {
     val accent = Color(look.accent.argb)
     val solid = if (blurred) look.solid else (look.solid + 0.16f).coerceAtMost(1f)
@@ -255,7 +257,7 @@ fun PanelScreen(
         var head by remember { mutableStateOf(with(density) { 20.dp + 60.sp.toDp() + small.toDp() }) }
         BoxWithConstraints(Modifier.fillMaxSize().padding(bars).then(if (notices != null) Modifier.pages(flow, actions) else Modifier)) {
             Controls(now, playing, look, busy, solid, accent, flow, actions, pull, scroll, head + Gap, maxHeight)
-            if (notices != null) NoticesPage(notices, list, head + Gap, solid, accent, flow, actions, pull)
+            if (notices != null) NoticesPage(notices, list, head + Gap, solid, accent, flow, actions, pull, door)
             Header(
                 clock, now, notices != null, flow,
                 Modifier.padding(horizontal = Side).onSizeChanged { head = with(density) { it.height.toDp() } }.graphicsLayer {

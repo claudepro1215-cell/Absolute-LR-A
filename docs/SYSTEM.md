@@ -130,6 +130,19 @@ Sin compilar en GitHub todavía. Probado: física del cierre, shader (Skia) y mo
   no lo acepta, abre su pantalla o el panel de Xiaomi. No hay grabador propio. Android contesta «bien» a esa orden aunque el panel no la
   atienda: que de verdad empiece a grabar **se comprueba en el 12T Pro**. Teléfono › Copiar informe dice qué se encontró.
 
+### Correcciones antes de compilarla
+
+- **«Sin notificaciones» solo si es cierto** (`Door`). Con el permiso dado pero sin conexión, algo que HyperOS puede dejar así al cerrar la app, la
+  página quedaba vacía o mostraba la lista vieja. Ahora pide la conexión dos veces como mucho, solo con el panel abierto; si no llega, lo
+  dice y abre el permiso. Teléfono › Copiar informe dice si está conectada.
+- **El botón tocado es el que se aprieta** (`stillThere`). Iba por posición: si la app cambiaba sus botones en ese instante, podía apretar otro.
+  Se busca en la notificación como está ahora; si ya no está, se avisa. Las respuestas también usan la última versión, no la del momento
+  en que se cerró el panel.
+- **Lo que Android no quitó vuelve a verse** a los 2,6 s de descartarlo. Antes quedaba oculto hasta la siguiente novedad.
+- **Wi‑Fi**: al reabrir el panel sin red ya no muestra la banda de la conexión anterior.
+- **Sonido, No molestar y linterna**: un rechazo de HyperOS se avisa y no cierra la app, que se llevaba el servicio con ella.
+- **Franja**: si Android no da la ventana del panel, el movimiento no queda esperando al dedo (gastaba batería sin mostrar nada).
+
 ## Lo que no es obvio
 
 - **Una ventana por encima de la barra de estado no recibe sus *insets*.** Android solo se los da a las que están debajo. Por eso

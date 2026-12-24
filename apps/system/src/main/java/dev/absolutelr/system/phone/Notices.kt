@@ -36,9 +36,10 @@ import kotlinx.coroutines.launch
  * that one did not give this. It writes nothing down: Android has the list, and it is only asked for while the panel is open.
  */
 class NoticeAccess : NotificationListenerService() {
-    override fun onListenerConnected() { live = this; news() }
-    override fun onListenerDisconnected() { if (live === this) live = null }
-    override fun onDestroy() { if (live === this) live = null; super.onDestroy() }
+    override fun onListenerConnected() { live = this; App.get(this).notices.joined(true) }
+    override fun onListenerDisconnected() = left()
+    override fun onDestroy() { left(); super.onDestroy() }
+    private fun left() { if (live === this) { live = null; App.get(this).notices.joined(false) } }
     override fun onNotificationPosted(n: StatusBarNotification?) = news()
     override fun onNotificationRemoved(n: StatusBarNotification?) = news()
     override fun onNotificationRankingUpdate(m: RankingMap?) = news()
@@ -46,8 +47,6 @@ class NoticeAccess : NotificationListenerService() {
 
     companion object { @Volatile var live: NoticeAccess? = null; private set }
 }
-
-@Immutable data class NoticeAct(val title: String, val index: Int, val reply: Boolean)
 
 @Immutable
 data class Notice(
@@ -68,6 +67,10 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
     val all: StateFlow<List<Stack>> = _all
     private val asks = Channel<Unit>(Channel.CONFLATED)
     private var reading: Job? = null
+    private val _door = MutableStateFlow(Door.WAITING)
+    /** An empty list only means that there is nothing if this is open. */
+    val door: StateFlow<Door> = _door
+    private var knocking: Job? = null
     @Volatile private var raw: Map<String, StatusBarNotification> = emptyMap()
     @Volatile private var slots: List<Slot> = emptyList()
     private val leaving = Leaving()
@@ -77,12 +80,32 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
 
     fun watch() {
         if (reading != null || !allowed()) return
-        if (NoticeAccess.live == null) try { NotificationListenerService.requestRebind(who) } catch (_: Exception) { }
         reading = scope.launch(Dispatchers.Default) { for (x in asks) { try { read() } catch (_: Exception) { }; delay(90) } }
+        knock()
         changed()
     }
 
-    fun unwatch() { reading?.cancel(); reading = null }
+    fun unwatch() { reading?.cancel(); reading = null; knocking?.cancel(); knocking = null }
+
+    /** Asks Android to connect, twice at most and only with the panel open. After that it is said, instead of showing an empty page. */
+    private fun knock() {
+        knocking?.cancel()
+        if (NoticeAccess.live != null) { _door.value = Door.OPEN; return }
+        _all.value = emptyList() // what was left from the last time is not what there is now
+        _door.value = Door.WAITING
+        knocking = scope.launch {
+            repeat(2) {
+                try { NotificationListenerService.requestRebind(who) } catch (_: Exception) { }
+                delay(1500)
+            }
+            if (NoticeAccess.live == null) _door.value = Door.SHUT
+        }
+    }
+
+    /** Android connected it or let go of it. It says so on the main thread. */
+    fun joined(on: Boolean) {
+        if (on) { knocking?.cancel(); _door.value = Door.OPEN; changed() } else if (reading != null) knock()
+    }
 
     fun changed() { if (reading != null) asks.trySend(Unit) }
 
@@ -126,9 +149,11 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
             n.key, app, n.packageName, title.ifEmpty { app }, text.ifEmpty { more.lineSequence().firstOrNull().orEmpty() }, more.take(1200), if (x.`when` > 0) x.`when` else n.postTime,
             faceOf(n.packageName), x.getLargeIcon()?.let { picture(it, 132) }, big(e), n.isClearable, silent,
             if (going) (e.getInt(Notification.EXTRA_PROGRESS, 0).toFloat() / max).coerceIn(0f, 1f) else null,
-            x.actions.orEmpty().withIndex().filter { !it.value.title.isNullOrBlank() && it.value.actionIntent != null }.map { (i, a) -> NoticeAct(a.title.toString(), i, a.remoteInputs?.any { it.allowFreeFormInput } == true) },
+            acts(x),
         )
     }
+
+    private fun acts(x: Notification): List<NoticeAct> = x.actions.orEmpty().withIndex().filter { !it.value.title.isNullOrBlank() && it.value.actionIntent != null }.map { (i, a) -> NoticeAct(a.title.toString(), i, a.remoteInputs?.any { it.allowFreeFormInput } == true) }
 
     private fun name(p: String) = try { c.packageManager.run { getApplicationLabel(getApplicationInfo(p, 0)).toString() } } catch (_: Exception) { p.substringAfterLast('.') }
     private fun faceOf(p: String): ImageBitmap? = faces.get(p) ?: try { small(c.packageManager.getApplicationIcon(p), 108).also { faces.put(p, it) } } catch (_: Exception) { null }
@@ -148,30 +173,35 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
 
     private fun send(p: PendingIntent, from: ActivityOptions? = null, fill: Intent? = null): Boolean = try { p.send(c, 0, fill, null, null, null, visible(from)); true } catch (_: PendingIntent.CanceledException) { false } catch (_: Exception) { false }
 
+    /** As it is at this moment: with the panel closed nothing is read, and the app may have sent it anew while an answer was being written. */
+    private fun fresh(key: String): Notification? =
+        (try { NoticeAccess.live?.getActiveNotifications(arrayOf(key))?.firstOrNull() } catch (_: Exception) { null } ?: raw[key])?.notification
+
+    private fun find(n: Notification, seen: NoticeAct): Notification.Action? = stillThere(acts(n), seen)?.let { n.actions?.getOrNull(it.index) }
+
     /** False if the notice leads nowhere. */
     fun open(key: String, from: ActivityOptions?): Boolean {
-        val n = raw[key]?.notification ?: return false
+        val n = fresh(key) ?: return false
         val ok = n.contentIntent?.let { send(it, from) } ?: return false
         if (ok && n.flags and Notification.FLAG_AUTO_CANCEL != 0) dismiss(key)
         return ok
     }
 
-    /** True if the panel has to close: it opens a screen, or there is something to write. */
-    fun act(key: String, index: Int, from: ActivityOptions?): Boolean {
-        val a = raw[key]?.notification?.actions?.getOrNull(index) ?: return false
+    /** True if the panel has to close: it opens a screen, or there is something to write. Null if the app does not take it any more. */
+    fun act(key: String, seen: NoticeAct, from: ActivityOptions?): Boolean? {
+        val a = fresh(key)?.let { find(it, seen) } ?: return null
         if (a.remoteInputs?.any { it.allowFreeFormInput } == true) {
-            c.startActivity(Intent(c, ReplyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(ReplyActivity.KEY, key).putExtra(ReplyActivity.INDEX, index))
+            c.startActivity(Intent(c, ReplyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(ReplyActivity.KEY, key).putExtra(ReplyActivity.INDEX, seen.index).putExtra(ReplyActivity.TITLE, seen.title))
             return true
         }
-        send(a.actionIntent, from)
-        return a.actionIntent.isActivity
+        return if (send(a.actionIntent, from)) a.actionIntent.isActivity else null
     }
 
     /** What is being answered: who, and what they said. */
     fun about(key: String): Notice? = _all.value.firstNotNullOfOrNull { s -> s.all.firstOrNull { it.key == key } }
 
-    fun reply(key: String, index: Int, text: String): Boolean {
-        val a = raw[key]?.notification?.actions?.getOrNull(index) ?: return false
+    fun reply(key: String, seen: NoticeAct, text: String): Boolean {
+        val a = fresh(key)?.let { find(it, seen) } ?: return false
         val inputs = a.remoteInputs ?: return false
         val fill = Intent()
         RemoteInput.addResultsToIntent(inputs, fill, Bundle().apply { inputs.forEach { if (it.allowFreeFormInput) putCharSequence(it.resultKey, text) } })
@@ -188,6 +218,8 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
         leaving.go(all, System.currentTimeMillis())
         drop(all)
         try { door.cancelNotifications(all.toTypedArray()) } catch (_: Exception) { }
+        // if Android did not take one away, it has to be seen again, and nobody would say so
+        scope.launch { delay(leaving.hold + 100); changed() }
     }
 
     /** All the ones that are on the page and can go. */

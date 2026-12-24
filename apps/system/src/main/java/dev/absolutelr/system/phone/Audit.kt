@@ -68,7 +68,7 @@ object Audit {
                 PanelWindow.fluid.let { f -> if (f == null) Fact("Movimiento", "Todavía sin medir", "Abrí y cerrá el panel una vez") else Fact("Movimiento", f.text(), "Primer cuadro en ${f.firstMs} ms, a ${f.hz} Hz") },
                 PanelWindow.trial.let { t -> if (t == null) Fact("Prueba de fluidez", "Sin hacer") else Fact("Prueba de fluidez (${t.cycles} veces)", t.fluid?.text() ?: "Sin datos", "Memoria de la app: ${t.memoryBefore} MB antes, ${t.memoryAfter} MB después") },
                 HoleReport.last.let { h -> if (h == null) Fact("Agujero negro", "Sin medir", "Dejá el panel abierto un par de segundos") else Fact("Agujero negro", "${h.fps} cuadros por segundo a ${h.width} × ${h.height}", String.format(Locale("es", "AR"), "%.1f ms por cuadro", h.cost) + when (h.brake) { Brake.NONE -> ""; Brake.BATTERY -> ", bajado por la batería"; Brake.HEAT -> ", bajado por el calor"; Brake.SLOW -> ", bajado para no trabar" } + if (HoleReport.stumbles > 0) "; se detuvo y volvió a arrancar ${HoleReport.stumbles} veces" else "") },
-                Fact("Notificaciones LR", if (!app.notices.allowed()) "Sin acceso" else if (app.prefs.look.value.notices) "Con acceso, página activa" else "Con acceso, página apagada"),
+                Fact("Notificaciones LR", if (!app.notices.allowed()) "Sin acceso" else if (app.prefs.look.value.notices) "Con acceso, página activa" else "Con acceso, página apagada", if (!app.notices.allowed()) null else if (NoticeAccess.live != null) "Android la tiene conectada" else "Android no la tiene conectada"),
             )),
             Facts("Modos de batería", modes(app.phone.modes)),
         )

@@ -154,7 +154,7 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
         (modes.watched + listOf(Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS), Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE), Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION), Settings.Global.getUriFor("mobile_data")))
             .forEach { c.contentResolver.registerContentObserver(it, false, eyes) }
         try { net.registerDefaultNetworkCallback(links, main) } catch (_: Exception) { }
-        scope.launch { lampFound.join(); if (reading != null && lamp != null) { cameras.registerTorchCallback(torch, main); ask() } }
+        scope.launch { lampFound.join(); if (reading != null && lamp != null) { try { cameras.registerTorchCallback(torch, main) } catch (_: Exception) { }; ask() } }
         scope.launch { if (modes.tidy()) { say("Apagué un ahorro de Android que la versión 0.1 había dejado prendido por su cuenta."); ask() } }
     }
 
@@ -163,6 +163,7 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
         if (watching > 0) return
         val r = reading ?: return
         r.cancel(); reading = null; later?.cancel()
+        caps = null // the network may be another one, or none, the next time; Android only speaks if there is one
         try { c.unregisterReceiver(news) } catch (_: Exception) { }
         c.contentResolver.unregisterContentObserver(eyes)
         try { net.unregisterNetworkCallback(links) } catch (_: Exception) { }
@@ -314,15 +315,18 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
 
     fun turn() { try { Settings.System.putInt(c.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (turns()) 0 else 1) } catch (_: Exception) { } }
 
-    fun quiet() = notes.setInterruptionFilter(if (quietOn()) NotificationManager.INTERRUPTION_FILTER_ALL else NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+    // a refusal here must not close the app: the service would go with it
+    fun quiet() { try { notes.setInterruptionFilter(if (quietOn()) NotificationManager.INTERRUPTION_FILTER_ALL else NotificationManager.INTERRUPTION_FILTER_PRIORITY) } catch (_: SecurityException) { refused() } }
+    private fun refused() = say("HyperOS no aceptó el cambio. Mantené apretado el botón para hacerlo en su pantalla.")
 
     /** Sound, vibration, silence, and round again. */
     fun ring() {
-        audio.ringerMode = when (audio.ringerMode) {
+        val next = when (audio.ringerMode) {
             AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE
             AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
             else -> AudioManager.RINGER_MODE_NORMAL
         }
+        try { audio.ringerMode = next } catch (_: SecurityException) { refused() }
     }
 
     /** Through the bridge. It is only taken as done when Android itself says that it changed. */

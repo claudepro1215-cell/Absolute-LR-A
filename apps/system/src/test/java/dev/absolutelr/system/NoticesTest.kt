@@ -1,10 +1,13 @@
 package dev.absolutelr.system
 
 import dev.absolutelr.system.phone.Leaving
+import dev.absolutelr.system.phone.NoticeAct
 import dev.absolutelr.system.phone.Slot
+import dev.absolutelr.system.phone.stillThere
 import dev.absolutelr.system.phone.withHeads
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,5 +34,23 @@ class NoticesTest {
     @Test fun `what cannot be dismissed stays`() {
         val fixed = chat.map { if (it.head) it.copy(clearable = false) else it }
         assertEquals(setOf("one", "two"), withHeads(setOf("one", "two"), fixed))
+    }
+
+    private val file = NoticeAct("Archivar", 0, false)
+    private val bin = NoticeAct("Eliminar", 1, false)
+    private val answer = NoticeAct("Responder", 2, true)
+
+    @Test fun `the button that was touched, and never another one that took its place`() {
+        assertEquals(file, stillThere(listOf(file, bin, answer), file))
+        assertEquals("it moved", file.copy(index = 1), stillThere(listOf(bin.copy(index = 0), file.copy(index = 1)), file))
+        assertNull("another one is in its place", stillThere(listOf(bin.copy(index = 0)), file))
+        assertNull("nothing is left", stillThere(emptyList(), file))
+        assertNull("two with the same name: it does not guess", stillThere(listOf(file.copy(index = 3), file.copy(index = 4)), file))
+    }
+
+    @Test fun `an answer goes to the only place that takes one`() {
+        assertEquals(answer.copy(title = "Contestar", index = 0), stillThere(listOf(answer.copy(title = "Contestar", index = 0), bin), answer))
+        assertNull("two people: it does not guess", stillThere(listOf(NoticeAct("A Ana", 0, true), NoticeAct("A Beto", 1, true)), answer))
+        assertNull(stillThere(listOf(file, bin), answer))
     }
 }

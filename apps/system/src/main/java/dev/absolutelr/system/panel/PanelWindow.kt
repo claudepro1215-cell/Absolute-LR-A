@@ -168,6 +168,8 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
                         // closing and caught on the way: it goes on from where it is, without a jump
                         from += -stage.now * high
                         show()
+                        // Android did not give it a window: this finger has nothing to pull, and the movement must not be left waiting for it
+                        if (!shown) { pulling = false; from = Float.POSITIVE_INFINITY }
                     }
                     if (pulling) stage.hold((e.rawY - from - slop) / high)
                 }

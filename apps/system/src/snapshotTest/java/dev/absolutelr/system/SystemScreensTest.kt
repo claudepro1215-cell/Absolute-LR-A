@@ -24,6 +24,7 @@ import dev.absolutelr.system.panel.Health
 import dev.absolutelr.system.panel.Motion
 import dev.absolutelr.system.panel.PanelActions
 import dev.absolutelr.system.panel.Stage
+import dev.absolutelr.system.phone.Door
 import dev.absolutelr.system.phone.Face
 import dev.absolutelr.system.phone.Fact
 import dev.absolutelr.system.phone.Facts
@@ -60,8 +61,8 @@ class SystemScreensTest {
         override fun play() = Unit; override fun next() = Unit; override fun previous() = Unit; override fun openPlayer() = Unit
         override fun original() = Unit; override fun customize() = Unit; override fun settings() = Unit
         override fun slide(dx: Float, width: Float) = Unit; override fun turn(notices: Boolean, velocity: Float) = Unit; override fun origin() = null
-        override fun notice(key: String) = Unit; override fun noticeAct(key: String, index: Int) = Unit; override fun dismiss(keys: List<String>) = Unit; override fun clearNotices() = Unit; override fun originalNotices() = Unit
-        override fun noticeSettings(packageName: String) = Unit; override fun noticeApps() = Unit
+        override fun notice(key: String) = Unit; override fun noticeAct(key: String, act: NoticeAct) = Unit; override fun dismiss(keys: List<String>) = Unit; override fun clearNotices() = Unit; override fun originalNotices() = Unit
+        override fun noticeSettings(packageName: String) = Unit; override fun noticeApps() = Unit; override fun noticeAccess() = Unit
     }
 
     /** The movement stopped at one moment: the real springs, so many milliseconds after letting go. */
@@ -119,9 +120,10 @@ class SystemScreensTest {
         Stack("Descargas", "b", listOf(Notice("b1", "Descargas", "b", "LR-System-0.2.apk", "Descargando", "Descargando", t, null, null, clearable = false, progress = 0.62f))),
         Stack("Gmail", "c", listOf(Notice("c1", "Gmail", "c", "Facultad de Ingeniería", "Inscripción a finales: el sistema abre el lunes a las 8 y cierra el jueves a las 20. Revisá las correlativas antes.", "Inscripción a finales: el sistema abre el lunes a las 8 y cierra el jueves a las 20. Revisá las correlativas antes.", t - 200 * minute, null, null, silent = true))),
     ) }
-    private fun notices(all: List<Stack>, flow: Flowing) = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), null, Look(), setOf("saver", "wifi"), null, clock, true, bars, flow, Nothing, notices = all) } } }
+    private fun notices(all: List<Stack>, flow: Flowing, door: Door = Door.OPEN) = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), null, Look(), setOf("saver", "wifi"), null, clock, true, bars, flow, Nothing, notices = all, door = door) } } }
     @Test fun notices() = notices(some(), At(3000, side = 1f))
     @Test fun notices_none() = notices(emptyList(), At(3000, side = 1f))
+    @Test fun notices_not_connected() = notices(emptyList(), At(3000, side = 1f), Door.SHUT)
     @Test fun notices_between() = notices(some(), At(3000, side = 0.45f))
     @Test fun waiting_for_the_phone() = notices(some(), open)
 

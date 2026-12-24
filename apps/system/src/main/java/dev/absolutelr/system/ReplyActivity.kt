@@ -52,6 +52,7 @@ import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
 import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
+import dev.absolutelr.system.phone.NoticeAct
 import dev.absolutelr.system.ui.Space
 import dev.absolutelr.system.ui.SystemTheme
 import dev.absolutelr.system.ui.glass
@@ -72,7 +73,7 @@ class ReplyActivity : ComponentActivity() {
     private fun show(i: Intent) {
         val app = App.get(this)
         val key = i.getStringExtra(KEY)
-        val index = i.getIntExtra(INDEX, -1)
+        val act = NoticeAct(i.getStringExtra(TITLE).orEmpty(), i.getIntExtra(INDEX, -1), reply = true)
         val n = key?.let(app.notices::about)
         if (n == null) { finish(); return }
         setContent {
@@ -83,7 +84,7 @@ class ReplyActivity : ComponentActivity() {
             val rise = remember { Animatable(0f) }
             LaunchedEffect(Unit) { focus.requestFocus() }
             LaunchedEffect(Unit) { rise.animateTo(1f, spring(0.86f, 420f)) }
-            fun send() { if (text.isBlank()) return; if (app.notices.reply(key, index, text.trim())) finish() else failed = true }
+            fun send() { if (text.isBlank()) return; if (app.notices.reply(key, act, text.trim())) finish() else failed = true }
             SystemTheme(look.accent) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = rise.value.coerceIn(0f, 1f) }.background(Space.Void.copy(alpha = 0.72f)).pointerInput(Unit) { detectTapGestures { finish() } }.safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
                     Column(
@@ -111,5 +112,5 @@ class ReplyActivity : ComponentActivity() {
         }
     }
 
-    companion object { const val KEY = "key"; const val INDEX = "index" }
+    companion object { const val KEY = "key"; const val INDEX = "index"; const val TITLE = "title" }
 }

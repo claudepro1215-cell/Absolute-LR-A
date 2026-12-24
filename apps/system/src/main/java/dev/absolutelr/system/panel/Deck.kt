@@ -2,6 +2,7 @@ package dev.absolutelr.system.panel
 
 import android.accessibilityservice.AccessibilityService
 import android.app.ActivityOptions
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -11,6 +12,8 @@ import dev.absolutelr.system.data.Tile
 import dev.absolutelr.system.link.Link
 import dev.absolutelr.system.link.Order
 import dev.absolutelr.system.link.Orders
+import dev.absolutelr.system.phone.NoticeAccess
+import dev.absolutelr.system.phone.NoticeAct
 import dev.absolutelr.system.phone.Phone
 
 /** Where the panel is shown: over everything (the service) or inside the app, to look at it before giving any permission. */
@@ -36,9 +39,11 @@ interface PanelActions : Host {
     fun brightness(v: Float); fun auto(); fun volume(v: Float); fun soundHold(); fun displayHold()
     fun play(); fun next(); fun previous(); fun openPlayer()
     fun original(); fun customize(); fun settings()
-    fun notice(key: String); fun noticeAct(key: String, index: Int); fun dismiss(keys: List<String>); fun clearNotices(); fun originalNotices()
+    fun notice(key: String); fun noticeAct(key: String, act: NoticeAct); fun dismiss(keys: List<String>); fun clearNotices(); fun originalNotices()
     /** The screen of Android where the notices of one app are turned off and on again; and the one with all the apps. */
     fun noticeSettings(packageName: String); fun noticeApps()
+    /** Where Android gives and takes the access of this page. */
+    fun noticeAccess()
 }
 
 /** Touching does the thing if it can be done; if it cannot, it opens the place where it can. Holding always opens that place. */
@@ -120,8 +125,10 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
     override fun original() = act(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
     override fun originalNotices() = act(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
 
-    override fun notice(key: String) { if (app.notices.open(key, host.origin())) host.close() }
-    override fun noticeAct(key: String, index: Int) { if (app.notices.act(key, index, host.origin())) host.close() }
+    override fun notice(key: String) { if (app.notices.open(key, host.origin())) host.close() else phone.say("Esta notificación no abre ninguna pantalla.") }
+    override fun noticeAct(key: String, act: NoticeAct) {
+        when (app.notices.act(key, act, host.origin())) { true -> host.close(); false -> Unit; null -> phone.say("La app ya no acepta «${act.title}».") }
+    }
     override fun dismiss(keys: List<String>) = app.notices.dismiss(*keys.toTypedArray())
     override fun clearNotices() = app.notices.clear()
     override fun noticeSettings(packageName: String) = open(
@@ -129,6 +136,11 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
     )
     override fun noticeApps() = open(page("android.settings.ALL_APPS_NOTIFICATION_SETTINGS"), page("android.settings.NOTIFICATION_SETTINGS"), page(Settings.ACTION_SETTINGS))
+
+    override fun noticeAccess() = open(
+        page(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(app, NoticeAccess::class.java).flattenToString()),
+        page(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+    )
 
     override fun customize() = open(Intent(app, MainActivity::class.java).putExtra(MainActivity.PAGE, MainActivity.PAGE_PANEL))
     override fun settings() = open(page(Settings.ACTION_SETTINGS))

@@ -4,7 +4,7 @@ package dev.absolutelr.system.phone
  * What was dismissed a moment ago. Android takes its time to take a notice away, and if the list is read in between, the notice is still
  * there: it would come back to the page and leave again. If the app sends it anew after that, it is news and it is shown.
  */
-class Leaving(private val hold: Long = 2_500) {
+class Leaving(val hold: Long = 2_500) {
     private val gone = HashMap<String, Long>()
 
     @Synchronized fun go(keys: Collection<String>, now: Long) { gone.values.removeAll { now - it > hold }; keys.forEach { gone[it] = now } }

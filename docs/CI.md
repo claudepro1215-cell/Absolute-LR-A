@@ -79,7 +79,7 @@ Un commit con `[pc]` en el mensaje se compila en la PC de Agustín, con un ejecu
 repositorio, que es privado: un ejecutor corre lo que diga el repositorio.
 
 1. Ubuntu en WSL: `sudo apt update && sudo apt install -y curl unzip zip git`.
-2. En GitHub, `Absolute-LR-M` › Settings › Actions › Runners › New self-hosted runner › Linux, x64. Correr esos comandos en Ubuntu.
+2. En GitHub, `Absolute-LR-A` › Settings › Actions › Runners › New self-hosted runner › Linux, x64. Correr esos comandos en Ubuntu.
    Cuando pregunte por etiquetas adicionales, escribir `lr-pc`.
 3. Mientras `./run.sh` esté abierto, la PC toma los trabajos. Se cierra con Ctrl+C.
 
