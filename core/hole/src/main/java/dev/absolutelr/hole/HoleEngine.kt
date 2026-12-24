@@ -35,6 +35,8 @@ internal class HoleEngine(
     @Volatile var status = HoleStatus(); private set
     /** The last second that was measured, also after stopping. */
     @Volatile var measured: HoleStatus? = null; private set
+    /** Frames given since it was made: whoever shows it can tell whether it goes on. */
+    @Volatile var frames = 0L; private set
 
     private val thread = HandlerThread("lr-hole", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     val handler = Handler(thread.looper)
@@ -89,6 +91,12 @@ internal class HoleEngine(
     fun visible(on: Boolean) {
         if (on == shown) return
         shown = on
+        if (on) {
+            // each time that it is seen is a new chance: what failed was then, and it may have been hours ago
+            unsupported = false; retries = 0
+            // whoever shows it forgot the live picture when it closed, also if the surface is still the same one
+            if (glass) told = false
+        }
         listen(on)
         handler.removeCallbacks(forget)
         if (on) { conditions(); wake() } else { rest(); handler.postDelayed(forget, KEEP_MS) }
@@ -179,6 +187,7 @@ internal class HoleEngine(
         // the canvas can still have the old size for a frame or two: the texture decides, the display enlarges
         renderer.eager = told
         if (!renderer.draw(rig, look, w, h, tier)) { lost(); return }
+        frames++
         if (glass && !told && renderer.ready) { told = true; Log.i(TAG, "ready: $w×$h, $tier"); main.post(onReady) }
         if (glass) spent = if (spent == 0f) renderer.cost else spent * 0.9f + renderer.cost * 0.1f
         count(now)
@@ -202,6 +211,7 @@ internal class HoleEngine(
         counted++
         val t = now - countFrom
         if (t >= 1_000_000_000L) {
+            retries = 0 // a whole second going well: the stumbles of before do not count any more
             status = HoleStatus(((counted - 1) * 1e9 / t).roundToInt(), w, h, governor.brake, cost = spent)
             measured = status
             counted = 1; countFrom = now
@@ -211,6 +221,15 @@ internal class HoleEngine(
     private fun again(now: Long) {
         val wait = (due - now) / 1_000_000L
         if (wait > 14L) { napping = true; handler.postDelayed(tick, wait - 7L) } else Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    /** From nothing, on the same surface. */
+    fun restart() {
+        Log.i(TAG, "starts again: shown $shown, surface ${surface?.isValid}, attached ${renderer.attached}, scheduled $scheduled, napping $napping")
+        val s = surface
+        rest(); renderer.stop()
+        unsupported = false; retries = 0; told = false
+        if (s != null && s.isValid && renderer.start(s)) wake()
     }
 
     fun pulse(strength: Float) = post { if (!look.calm && look.power != Power.STILL) { rig.pulse(strength); wake() } }

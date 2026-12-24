@@ -106,7 +106,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     // ------------------------------------------------------------ the strip
 
     private fun upright() = service.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-    private fun wanted() = awake && upright() && !lock.isKeyguardLocked && look.zone != Zone.OFF
+    private fun wanted() = awake && upright() && !locked() && look.zone != Zone.OFF
     /** The page of the notifications: only if the person gave access to them and wants it. */
     private fun notices() = look.notices && app.notices.allowed()
 
@@ -126,7 +126,11 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         try { wm.addView(s, s.place.apply { width = wide; height = tall }); strip = s; placed(Place.LISTENING) } catch (e: Exception) { Log.e(TAG, "no place for the strip", e); app.diary.fault("al poner la franja del gesto", e); placed(Place.FAILED) }
     }
 
-    fun screen(on: Boolean) { awake = on; if (!on) shut(); arrange() }
+    /** The person has just unlocked the phone. The lock may still answer that it is there for a moment, and nobody would say anything later. */
+    private var present = false
+    private fun locked() = !present && lock.isKeyguardLocked
+
+    fun screen(on: Boolean, unlocked: Boolean) { awake = on; present = on && (unlocked || (present && !lock.isKeyguardLocked)); if (!on) shut(); arrange(); Log.i(TAG, "screen ${if (on) "on" else "off"}, unlocked $unlocked, locked ${lock.isKeyguardLocked}, strip ${strip != null}") }
 
     private inner class Strip(c: Context) : View(c) {
         val place = params(0, 0, LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL, "LR Panel borde")
@@ -385,7 +389,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     /** The person may have given a permission since the last time. */
     fun refresh() { arrange() }
 
-    fun open(notices: Boolean = false) { if (awake && !lock.isKeyguardLocked) { if (!shown) stage.startAt(notices && notices()); show(); go(true, 0f) } }
+    fun open(notices: Boolean = false) { if (awake && !locked()) { if (!shown) stage.startAt(notices && notices()); show(); go(true, 0f) } }
 
     /** At once, without movement: the screen went off, or the phone was turned. */
     private fun shut() { if (shown) { Log.i(TAG, "shut"); leaving.clear(); focus(false); stage.jump(false); frame?.fluency?.off(); hide() } }

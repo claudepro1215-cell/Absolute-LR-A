@@ -111,4 +111,20 @@ class MotionTest {
         repeat(40) { m.send(1f, 0f); m.settle(); m.send(0f, 0f); m.settle() }
         assertEquals(0f, m.lead, 0f); assertEquals(0f, m.speed, 0f)
     }
+
+    @Test fun `the hole falls evenly in time, and is gone before the panel is`() {
+        assertEquals(0f, Motion.fallen(1f), 0.001f); assertEquals(1f, Motion.fallen(0f), 0.001f)
+        var last = 1f
+        for (i in 0..100) { val v = Motion.fallen(i / 100f); assertTrue("the more open, the less fallen", v <= last + 1e-4f); last = v }
+        val m = Motion(14).apply { jump(1f); send(0f, 0f) }
+        val seen = mutableListOf<Float>(); var gone = -1; var end = -1
+        for (n in 1..200) {
+            val busy = m.step(1 / 120f); val f = Motion.fallen(m.lead); seen += f
+            if (f >= 1f && gone < 0) gone = n
+            if (!busy) { end = n; break }
+        }
+        assertTrue("gone at $gone, the panel at $end", gone in 14 until end)
+        val steps = seen.take(gone).zipWithNext { a, b -> b - a }.drop(3).dropLast(1)
+        assertTrue("no jumps: ${steps.max()}", steps.max() < 0.09f && steps.min() > 0.02f)
+    }
 }

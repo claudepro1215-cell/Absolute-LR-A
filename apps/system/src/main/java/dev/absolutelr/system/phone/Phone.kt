@@ -194,12 +194,18 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
     fun turns() = Settings.System.getInt(c.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
 
     private fun systemInt(name: String, or: Int): Int = try { Resources.getSystem().run { getInteger(getIdentifier(name, "integer", "android")) } } catch (_: Exception) { or }
-    private val darkest = systemInt("config_screenBrightnessSettingMinimum", 1).coerceAtLeast(1)
+    /**
+     * As low as Android lets it be written. What each phone declares as its minimum (config_screenBrightnessSettingMinimum) is not the
+     * least that its screen gives, and on HyperOS the slider of the system goes below it. 1 is safe: the screen itself has a floor, and
+     * Android never goes under it. 0 is not used, because for Android it means off.
+     */
+    private val darkest = 1
+    private val declared = systemInt("config_screenBrightnessSettingMinimum", -1)
     private val brightest = systemInt("config_screenBrightnessSettingMaximum", 255)
     /** Some phones keep more steps than Android declares: if there is a higher value, that is the range. */
     @Volatile private var top = brightest
     fun brightnessRaw() = Settings.System.getInt(c.contentResolver, Settings.System.SCREEN_BRIGHTNESS, darkest)
-    val brightnessRange: String get() = "$darkest a $top"
+    val brightnessRange: String get() = "$darkest a $top" + if (declared > 1) "; el teléfono declara un mínimo de $declared" else ""
 
     private fun read(): Now {
         val k = caps

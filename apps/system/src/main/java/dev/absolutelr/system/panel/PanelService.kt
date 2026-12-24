@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 class PanelService : AccessibilityService() {
     private var window: PanelWindow? = null
     private val screen = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) { window?.screen(i.action != Intent.ACTION_SCREEN_OFF) }
+        override fun onReceive(c: Context, i: Intent) { window?.screen(i.action != Intent.ACTION_SCREEN_OFF, i.action == Intent.ACTION_USER_PRESENT) }
     }
 
     override fun onServiceConnected() {

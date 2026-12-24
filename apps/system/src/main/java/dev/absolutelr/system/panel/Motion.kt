@@ -3,6 +3,7 @@ package dev.absolutelr.system.panel
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -65,6 +66,19 @@ class Motion(val pieces: Int) {
     companion object {
         private const val REST = 0.0012f
 
+        /**
+         * How far the hole has fallen into itself when the panel is this open: 0 = whole, 1 = nothing left of it. The panel closes as
+         * (1 + x)·e^(-x), almost all of it at the beginning; this undoes that curve, so that the fall is even in time, and ends a
+         * little before the last piece is gone. Being tied to the panel and not to a clock, the finger can take it back too.
+         */
+        fun fallen(lead: Float): Float {
+            if (lead >= 1f) return 0f
+            if (lead <= 0.001f) return 1f
+            var x = 1.5f
+            repeat(14) { x = ln(1 + x) - ln(lead) }
+            return (x / 5.2f).coerceIn(0f, 1f)
+        }
+
         /** Where a spring is after [t]: [w] how stiff, [z] how damped (1 = arrives without going past). */
         inline fun spring(x: Float, v: Float, to: Float, w: Float, z: Float, t: Float, then: (Float, Float) -> Unit) {
             val d = x - to
@@ -94,4 +108,8 @@ interface Flowing {
     fun side(): Float
     /** The ring of light that leaves the corner when the panel opens: 0 … 1, or below 0 when there is none. */
     fun wave(): Float
+    /** Closing, how far the hole has fallen into itself: 0 … 1. Opening it is always 0. */
+    fun fall(): Float = 0f
+    /** Where the hole stays while it falls: as open as the panel was when it began to close. */
+    fun stay(): Float = lead()
 }

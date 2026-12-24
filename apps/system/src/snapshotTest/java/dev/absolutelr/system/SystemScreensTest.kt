@@ -65,8 +65,10 @@ class SystemScreensTest {
 
     /** The movement stopped at one moment: the real springs, so many milliseconds after letting go. */
     private class At(ms: Int, opening: Boolean = true, private val side: Float = 0f, private val wave: Float = -1f) : Flowing {
+        private val closing = !opening
         private val m = Motion(Stage.PIECES).apply { if (!opening) jump(1f); send(if (opening) 1f else 0f, 0f); repeat(ms * 240 / 1000) { step(1 / 240f) } }
         override fun lead() = m.lead; override fun at(piece: Int) = m.at(piece); override fun side() = side; override fun wave() = wave
+        override fun fall() = if (closing) Motion.fallen(m.lead) else 0f; override fun stay() = if (closing) 1f else m.lead
     }
     private val open = At(3000)
 

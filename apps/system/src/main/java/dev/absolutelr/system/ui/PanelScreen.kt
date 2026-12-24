@@ -361,11 +361,19 @@ private fun Hole(look: Look, now: Now, flow: Flowing, live: Boolean, changed: In
     val picture = painterResource(R.drawable.hole_still)
     var ready by remember { mutableStateOf(false) }
     var broken by remember { mutableStateOf(false) }
+    // the service lives for days: a stumble of the graphics is not a reason for a still picture until the phone is restarted
+    var stumbles by remember { mutableIntStateOf(0) }
+    LifecycleStartEffect(Unit) { if (broken && stumbles < 4) broken = false; onStopOrDispose { } }
     val alive by animateFloatAsState(if (live && ready) 1f else 0f, tween(if (ready) 650 else 0), label = "alive")
     val lean = if (live && look.tilt) rememberLean() else null
+    val collapse = remember { Collapse() }
     Box(
         Modifier.fillMaxSize().graphicsLayer {
-            val p = flow.lead().coerceIn(0f, 1f)
+            // closing, it stays where it was and falls into itself, instead of fading on its way to the corner
+            val p = flow.stay().coerceIn(0f, 1f)
+            val fall = flow.fall()
+            renderEffect = if (fall > 0f && size.minDimension > 0f) collapse.at(fall, size, Beside.cx, Beside.cy, Beside.shadow) else null
+            alpha = if (fall >= 1f) 0f else 1f
             scaleX = 1.125f - 0.08f * p; scaleY = scaleX
             transformOrigin = TransformOrigin(0.5f, 0.42f)
             translationX = (lean?.value?.x ?: 0f) * 7.dp.toPx() + flow.side() * 34.dp.toPx() + (1 - p) * 40.dp.toPx()
@@ -375,7 +383,7 @@ private fun Hole(look: Look, now: Now, flow: Flowing, live: Boolean, changed: In
         Box(Modifier.fillMaxSize().drawWithCache {
             val s = maxOf(size.width / picture.intrinsicSize.width, size.height / picture.intrinsicSize.height)
             val d = Size(picture.intrinsicSize.width * s, picture.intrinsicSize.height * s)
-            onDrawBehind { val a = (flow.lead() * look.hole * (1 - alive)).coerceIn(0f, 1f); if (a > 0f) translate(left = size.width - d.width) { with(picture) { draw(d, a, OnlyLight) } } }
+            onDrawBehind { val a = (flow.stay() * look.hole * (1 - alive)).coerceIn(0f, 1f); if (a > 0f) translate(left = size.width - d.width) { with(picture) { draw(d, a, OnlyLight) } } }
         })
         if (live && !broken) {
             val fast = now.tiles[Tile.PERFORMANCE]?.on == true
@@ -389,9 +397,17 @@ private fun Hole(look: Look, now: Now, flow: Flowing, live: Boolean, changed: In
                 alive = if (look.life == Life.ALIVE) 1f else 0.6f, limit = if (idle || saving) 30 else 0, floor = Tier.MEDIUM,
             )
             var view by remember { mutableStateOf<HoleGlass?>(null) }
-            AndroidView({ HoleGlass(it, Beside, dress, { ready = true }, { broken = true }).also { v -> view = v } }, Modifier.fillMaxSize().graphicsLayer { alpha = (flow.lead() * alive).coerceIn(0f, 1f) }, onRelease = { it.release() }) { it.dress(dress) }
+            AndroidView({ HoleGlass(it, Beside, dress, { ready = true; stumbles = 0 }, { broken = true; stumbles++; HoleReport.stumbles++ }).also { v -> view = v } }, Modifier.fillMaxSize().graphicsLayer { alpha = (flow.stay() * alive).coerceIn(0f, 1f) }, onRelease = { it.release() }) { it.dress(dress) }
             view?.let { v -> LifecycleStartEffect(v) { visits++; v.show(true); v.pulse(0.2f); onStopOrDispose { v.show(false); ready = false; HoleReport.last = v.measured ?: HoleReport.last } } }
             LaunchedEffect(view, flow) { val v = view ?: return@LaunchedEffect; snapshotFlow { flow.lead().let { it > 0f && it < 1f } || flow.side().let { it > 0f && it < 1f } }.collect { v.ease(it) } }
+            // open and at rest, it has to be turning: if in a second and a half nothing new was drawn, it starts again from nothing, once each time
+            LaunchedEffect(view, visits) {
+                val v = view ?: return@LaunchedEffect
+                delay(2000)
+                val n = v.frames
+                delay(1500)
+                if (v.frames == n && flow.lead() == 1f && v.isAttachedToWindow) { HoleReport.stumbles++; v.restart() }
+            }
             // a mode of the phone changed for real: it is felt here too
             var seen by remember { mutableIntStateOf(changed) }
             LaunchedEffect(changed) { if (changed != seen) { seen = changed; view?.pulse(if (fast) 0.9f else 0.45f) } }
@@ -400,7 +416,7 @@ private fun Hole(look: Look, now: Now, flow: Flowing, live: Boolean, changed: In
 }
 
 /** What the hole did the last time that the panel was open, for the report. */
-object HoleReport { @Volatile var last: HoleStatus? = null }
+object HoleReport { @Volatile var last: HoleStatus? = null; /** Times that it stopped and had to start again. */ @Volatile var stumbles = 0 }
 
 private fun busyKey(n: Now) = n.tiles.values.count { it.on } * 31 + (n.volume * 40).toInt() + (n.brightness * 40).toInt()
 

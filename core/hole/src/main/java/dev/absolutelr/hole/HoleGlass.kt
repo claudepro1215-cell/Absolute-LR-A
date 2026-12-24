@@ -39,6 +39,9 @@ class HoleGlass(context: Context, pose: Pose, look: HoleLook, onReady: () -> Uni
         loop.post { if (again) budget(); wake() }
     }
 
+    /** How many pictures it has given. */
+    val frames: Long get() = loop.frames
+    fun restart() = loop.post { restart() }
     fun pulse(strength: Float = 0.5f) = loop.pulse(strength)
     /** The interface that contains it is moving. */
     fun ease(moving: Boolean) { loop.yielding = moving }

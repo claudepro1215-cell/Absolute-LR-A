@@ -59,7 +59,7 @@ jobs:
         id: build
         shell: bash
         env:
-          LR_FAKEMIUI: ${{ (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]')) && '1' || '' }}
+          LR_FAKEMIUI: ${{ (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]') || contains(github.event.head_commit.message, '[agujero]')) && '1' || '' }}
         run: |
           [ -n "$LR_FAKEMIUI" ] || unset LR_FAKEMIUI
           gradle --no-daemon --console=plain --continue :core:hole:testDebugUnitTest :apps:system:testDebugUnitTest :apps:system:assembleRelease ${LR_FAKEMIUI:+:tools:fakemiui:assembleDebug} ${{ contains(github.event.head_commit.message, '[launcher]') && ':apps:launcher:compileReleaseKotlin :apps:launcher:testDebugUnitTest' || '' }} 2>&1 | tee build.log
@@ -70,14 +70,14 @@ jobs:
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           APK=apps/system/build/outputs/apk/release/system-release.apk
-          mkdir -p dist && cp $APK "dist/LR-System-0.2.1-b${GITHUB_RUN_NUMBER}.apk"
+          mkdir -p dist && cp $APK "dist/LR-System-0.2.2-b${GITHUB_RUN_NUMBER}.apk"
           { echo "signing: $LR_SIGNING"; "$BT/apksigner" verify --print-certs $APK | grep -E "SHA-256 digest" | sort -u; ls -l dist; "$BT/aapt2" dump badging $APK | grep -E "^package|sdkVersion|uses-permission|launchable"; } | tee verify.txt
 
       - name: APKs for the emulator
-        if: steps.build.outcome == 'success' && (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]'))
+        if: steps.build.outcome == 'success' && (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]') || contains(github.event.head_commit.message, '[agujero]'))
         run: mkdir -p emu-apks && cp dist/*.apk tools/fakemiui/build/outputs/apk/debug/fakemiui-debug.apk emu-apks/
       - uses: actions/upload-artifact@v4
-        if: steps.build.outcome == 'success' && (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]'))
+        if: steps.build.outcome == 'success' && (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]') || contains(github.event.head_commit.message, '[agujero]'))
         with:
           name: system-apks
           path: emu-apks
@@ -124,7 +124,7 @@ jobs:
   # The real app on a real Android 15, next to a stand-in for the battery centre of Xiaomi. Only when the commit asks for it: it is slow.
   emulator:
     needs: build
-    if: (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]'))
+    if: (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]') || contains(github.event.head_commit.message, '[agujero]'))
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -147,7 +147,7 @@ jobs:
           LR_EMU_LCD=432x960 LR_EMU_DPI=168 LR_EMU_GPU=swangle_indirect timeout 700 tools/emulator/boot.sh 35
           APK="$(find apks -name 'LR-System*.apk')"
           # how the service lives and dies goes first: it wants the app just installed
-          timeout 1200 python3 tools/emulator/service.py "$APK" emu/servicio || true
+          ${{ contains(github.event.head_commit.message, '[agujero]') && 'timeout 1200 python3 tools/emulator/hole.py "$APK" emu/agujero || true' || 'timeout 1200 python3 tools/emulator/service.py "$APK" emu/servicio || true' }}
           ${{ contains(github.event.head_commit.message, '[emulador]') && 'timeout 1900 python3 tools/emulator/system.py "$APK" apks/fakemiui-debug.apk shizuku.apk emu || true' || 'true' }}
       - name: Publish what happened
         if: always()
