@@ -1,10 +1,8 @@
 # LR Launcher alone: a few minutes instead of the ten of the whole ecosystem, and without touching its releases.
 name: launcher
 
+# Since 24-dec-2026 Bitrise does the builds (docs/CI.md). This one stays, only to be started by hand when there are minutes.
 on:
-  push:
-    branches: ["launcher-*"]
-    paths: ["apps/launcher/**", "core/hole/**", "core/designsystem/**", "build.gradle.kts", "settings.gradle.kts", ".github/workflows/launcher.yml", "tools/emulator/launcher.py"]
   workflow_dispatch:
 
 permissions:

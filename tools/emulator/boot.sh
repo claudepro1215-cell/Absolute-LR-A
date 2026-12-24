@@ -12,8 +12,8 @@ ADB="$ANDROID_HOME/platform-tools/adb"
 # avdmanager and the emulator have to agree on where the device lives (on CI runners their defaults differ)
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
-echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
-sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null || true
+(sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm) || true # no udev on some machines: tools/ci opens /dev/kvm
 yes | "$TOOLS/sdkmanager" --licenses > /dev/null 2>&1 || true
 "$TOOLS/sdkmanager" --install emulator platform-tools "$IMAGE" | grep -v "%" | tail -3
 echo no | "$TOOLS/avdmanager" create avd -n lr -k "$IMAGE" --device pixel_6 --force > /dev/null
