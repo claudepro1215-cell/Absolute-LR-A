@@ -27,3 +27,6 @@ include(
     ":apps:camera",
     ":apps:system",
 )
+
+// Only for the emulator tests of LR System.
+if (System.getenv("LR_FAKEMIUI") != null) include(":tools:fakemiui")
