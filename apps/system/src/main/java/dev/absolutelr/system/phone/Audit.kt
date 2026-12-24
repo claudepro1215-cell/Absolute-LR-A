@@ -1,5 +1,6 @@
 package dev.absolutelr.system.phone
 
+import android.app.ActivityManager
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Build
@@ -12,7 +13,9 @@ import dev.absolutelr.system.App
 import dev.absolutelr.system.BuildConfig
 import dev.absolutelr.system.link.Link
 import dev.absolutelr.system.link.LinkState
+import dev.absolutelr.system.panel.Diary
 import dev.absolutelr.system.panel.PanelService
+import dev.absolutelr.system.panel.Place
 import dev.absolutelr.system.panel.PanelWindow
 import dev.absolutelr.system.ui.HoleReport
 import java.io.File
@@ -35,6 +38,7 @@ object Audit {
         val screen = app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
         val themes = version(app, "com.android.thememanager")
         return listOf(
+            service(app),
             Facts("Teléfono", listOf(
                 Fact("Modelo", "${Build.MODEL} (${Build.DEVICE})", "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}"),
                 Fact("Android", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})", "Parche de seguridad ${Build.VERSION.SECURITY_PATCH}"),
@@ -59,7 +63,7 @@ object Audit {
                 Fact("Brillo guardado", "${app.phone.brightnessRaw()}", "Rango ${app.phone.brightnessRange}"),
             )),
             Facts("Panel LR", listOf(
-                Fact("Servicio", if (PanelService.running.value) "Funcionando" else if (PanelService.enabled(app)) "Activado, sin arrancar" else "Apagado", "LR System ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"),
+                Fact("Versión", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"),
                 PanelWindow.fluid.let { f -> if (f == null) Fact("Movimiento", "Todavía sin medir", "Abrí y cerrá el panel una vez") else Fact("Movimiento", f.text(), "Primer cuadro en ${f.firstMs} ms, a ${f.hz} Hz") },
                 PanelWindow.trial.let { t -> if (t == null) Fact("Prueba de fluidez", "Sin hacer") else Fact("Prueba de fluidez (${t.cycles} veces)", t.fluid?.text() ?: "Sin datos", "Memoria de la app: ${t.memoryBefore} MB antes, ${t.memoryAfter} MB después") },
                 HoleReport.last.let { h -> if (h == null) Fact("Agujero negro", "Sin medir", "Dejá el panel abierto un par de segundos") else Fact("Agujero negro", "${h.fps} cuadros por segundo a ${h.width} × ${h.height}", String.format(Locale("es", "AR"), "%.1f ms por cuadro", h.cost) + when (h.brake) { Brake.NONE -> ""; Brake.BATTERY -> ", bajado por la batería"; Brake.HEAT -> ", bajado por el calor"; Brake.SLOW -> ", bajado para no trabar" }) },
@@ -67,6 +71,30 @@ object Audit {
             )),
             Facts("Modos de batería", modes(app.phone.modes)),
         )
+    }
+
+    /** The permission, the connection and the work, each one asked to whoever knows it; and what ended it the last times. */
+    private fun service(app: App): Facts {
+        val on = PanelService.enabled(app)
+        val seen = PanelService.seen(app)
+        val d = app.diary
+        fun yes(b: Boolean?) = when (b) { true -> "Permitido"; false -> "No permitido"; null -> HIDDEN }
+        return Facts("Servicio del panel", buildList {
+            add(Fact("Permiso de accesibilidad", if (on) "Dado" else "No dado"))
+            add(Fact("Conexión", if (PanelService.running.value) "Conectado desde ${Diary.date(d.since)}" else if (on) "Sin conexión: Android lo llama «No funciona correctamente»" else "Apagado", if (seen != null) "Android también lo tiene conectado" else "Android no lo tiene conectado"))
+            add(Fact("Trabajo", when (PanelService.place.value) { Place.LISTENING -> "Esperando el gesto"; Place.RESTING -> "Apartado a propósito"; Place.PREPARING -> "Preparándose"; Place.FAILED -> "No pudo mostrarse"; null -> "Ninguno" }))
+            // see res/xml/panel_service.xml
+            if (seen != null) add(Fact("Tipo que ve Android", "${seen.feedbackType}", if (seen.feedbackType and 7 != 0) "Entra en la lista de apps que el limpiador de Xiaomi no cierra" else "Queda fuera de la lista de apps que el limpiador de Xiaomi no cierra: apagá y prendé el servicio"))
+            if (Xiaomi.here) add(Fact("Inicio automático", yes(Xiaomi.autostart(app)), "Sin él, HyperOS no deja que Android reinicie el servicio"))
+            add(Fact("Batería", if (app.getSystemService(ActivityManager::class.java).isBackgroundRestricted) "Uso de fondo restringido" else "Sin restricción de fondo de Android"))
+            if (d.cardless) add(Fact("Tarjeta en recientes", "LR System ya no la deja", "En este teléfono, sacarla cerraba el panel"))
+            val all = d.exits()
+            if (all.isEmpty()) add(Fact("Cierres de la app", "Ninguno registrado por Android"))
+            all.take(6).forEachIndexed { i, x ->
+                add(Fact(if (i == 0) "Último cierre, ${Diary.date(x.at)}" else "Cierre anterior, ${Diary.date(x.at)}", x.cause.title, listOfNotNull("código ${x.reason}", x.said.ifEmpty { null }, x.connected?.let { if (it) "con el servicio conectado" else "sin el servicio" }, x.trace).joinToString(" · ")))
+            }
+            d.fault?.let { add(Fact("Último error propio", it)) }
+        })
     }
 
     private fun modes(m: Modes): List<Fact> {

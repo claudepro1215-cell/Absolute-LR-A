@@ -1,16 +1,12 @@
 package dev.absolutelr.system.ui
 
-import android.annotation.SuppressLint
 import android.app.ActivityOptions
-import android.app.AppOpsManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.Process
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -91,19 +87,49 @@ import dev.absolutelr.system.data.Zone
 import dev.absolutelr.system.link.Link
 import dev.absolutelr.system.link.LinkState
 import dev.absolutelr.system.panel.Deck
+import dev.absolutelr.system.panel.Diary
+import dev.absolutelr.system.panel.Ending
+import dev.absolutelr.system.panel.Health
 import dev.absolutelr.system.panel.Host
 import dev.absolutelr.system.panel.PanelService
 import dev.absolutelr.system.panel.Stage
 import dev.absolutelr.system.phone.Audit
 import dev.absolutelr.system.phone.Facts
 import dev.absolutelr.system.phone.NoticeAccess
+import dev.absolutelr.system.phone.Xiaomi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /** One of the permissions: what it is for, whether it is there, and where it is given. */
 @Immutable
 class Step(val title: String, val detail: String, val done: Boolean?, val needed: Boolean, val button: String, val go: () -> Unit)
+
+/** The service stopped without the person asking for it: what is known of why, and what they can do. */
+@Immutable
+class Trouble(val title: String, val why: String, val todo: String, val onOpen: () -> Unit, val onAutostart: (() -> Unit)?) {
+    companion object {
+        /** Null if there is nothing to say: it works, it has not had time to start, or the person turned it off. */
+        fun of(health: Health, ending: Ending, fault: String?, xiaomi: Boolean, autostart: Boolean?, onOpen: () -> Unit, onAutostart: () -> Unit): Trouble? {
+            val lost = health == Health.OFF && ending is Ending.Closed && ending.exit.forced
+            if (health != Health.STUCK && health != Health.FAILED && !lost) return null
+            val why = when {
+                health == Health.FAILED -> "Android no dejó que el panel se ponga en la pantalla. " + (fault?.lineSequence()?.first()?.let { "Último error guardado: $it." } ?: "")
+                ending is Ending.Closed -> "${ending.exit.cause.title} (${Diary.date(ending.exit.at)})." + if (ending.exit.cause.ours) " Es un error de la app, no de HyperOS: copiá el informe en «Teléfono»." else ""
+                ending is Ending.LetGo -> "Android desconectó el servicio sin cerrar la app (${Diary.date(ending.at)}). No dice por qué."
+                ending is Ending.Restarted -> "El servicio no volvió a arrancar después de reiniciar el teléfono (${Diary.date(ending.at)})."
+                else -> "Android no informa la causa."
+            }
+            val blocked = xiaomi && autostart == false
+            val todo = when {
+                lost -> "Con una detención forzada, Android también apaga el permiso. Si querés seguir usando el panel, volvé a activarlo en Accesibilidad."
+                else -> "En Accesibilidad, entrá a «Panel de ABSOLUTE LR», apagalo y volvé a prenderlo: Android no vuelve a conectar por su cuenta un servicio que marcó así."
+            } + if (blocked) " Después activá «Inicio automático»: sin eso, HyperOS no deja que Android lo reinicie." else ""
+            return Trouble(if (lost) "El panel se apagó solo" else if (health == Health.FAILED) "El panel no pudo mostrarse" else "El panel no está funcionando", why.trim(), todo, onOpen, if (blocked) onAutostart else null)
+        }
+    }
+}
 
 @Composable
 fun Home(app: App, page: Int, onPage: (Int) -> Unit, visits: Int) {
@@ -112,15 +138,26 @@ fun Home(app: App, page: Int, onPage: (Int) -> Unit, visits: Int) {
     val link by Link.state.collectAsState()
     var preview by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val steps = remember(visits, running, link) { Steps(context, app).all(running, link) }
+    // the permission, the connection and the work are three things, and only the last one is shown as done
+    val place by PanelService.place.collectAsState()
+    val enabled = remember(visits, place) { PanelService.enabled(context) }
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled, place == null) { waited = false; if (enabled && place == null) { delay(PanelService.PATIENCE_MS); waited = true } }
+    val health = Health.of(enabled, place, waited)
+    val ending = remember { mutableStateOf<Ending>(Ending.None) }
+    LaunchedEffect(health, visits) { ending.value = if (health.connected) Ending.None else withContext(Dispatchers.IO) { app.diary.ending() } }
+    val autostart = remember(visits) { Xiaomi.autostart(context) }
+    val steps = remember(visits, health, link) { Steps(context, app).all(health, link) }
+    val trouble = remember(health, ending.value, autostart) { Steps(context, app).let { Trouble.of(health, ending.value, app.diary.fault, Xiaomi.here, autostart, it::accessibility, it::autostart) } }
     val facts = remember { mutableStateOf<List<Facts>>(emptyList()) }
     var tests by remember { mutableIntStateOf(0) }
     var testing by remember { mutableStateOf(false) }
-    LaunchedEffect(page, visits, link, tests) { if (page == 2) facts.value = withContext(Dispatchers.IO) { Audit.read(app) } }
+    LaunchedEffect(running) { if (!running) testing = false } // the service went away in the middle of a test
+    LaunchedEffect(page, visits, link, tests, health) { if (page == 2) facts.value = withContext(Dispatchers.IO) { Audit.read(app) } }
     SystemTheme(look.accent) {
         Box(Modifier.fillMaxSize().background(Space.Abyss)) {
             Pages(
-                page, onPage, running, steps, look, app.prefs::change, facts.value,
+                page, onPage, running, steps, look, app.prefs::change, facts.value, health = health, trouble = trouble,
                 onShow = { if (!PanelService.open()) preview = true },
                 onRestricted = { Steps(context, app).details() },
                 testing = testing,
@@ -162,21 +199,23 @@ private class Steps(private val c: Context, private val app: App) {
     private fun open(vararg all: Intent) { for (i in all) try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { } }
     fun details() = open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
 
-    /** HyperOS asks for a permission of its own to open a screen from behind. Android has no public name for it: null = unknown. */
-    @SuppressLint("DiscouragedPrivateApi")
-    private fun popup(): Boolean? = try {
-        val m = AppOpsManager::class.java.getMethod("checkOpNoThrow", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java)
-        (m.invoke(c.getSystemService(AppOpsManager::class.java), 10021, Process.myUid(), c.packageName) as Int) == AppOpsManager.MODE_ALLOWED
-    } catch (_: Throwable) { null }
+    fun accessibility() = open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    fun autostart() = open(*Xiaomi.autostartScreens(), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
 
-    fun all(running: Boolean, link: LinkState): List<Step> = buildList {
-        add(Step("Accesibilidad", "Es lo único que Android acepta para dibujar sobre la barra de estado. El servicio no lee la pantalla.", running || PanelService.enabled(c), true, "Activar") {
-            open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        })
+    fun all(health: Health, link: LinkState): List<Step> = buildList {
+        add(Step(
+            "Accesibilidad", when (health) {
+                Health.STARTING -> "El permiso está dado. Android está conectando el servicio."
+                Health.STUCK -> "El permiso está dado, pero el servicio no está conectado. Apagalo y volvé a prenderlo."
+                Health.FAILED -> "El servicio está conectado, pero no pudo mostrar el panel. Apagalo y volvé a prenderlo."
+                else -> "Es lo único que Android acepta para dibujar sobre la barra de estado. El servicio no lee la pantalla."
+            }, health.connected, true, if (health == Health.OFF) "Activar" else "Abrir", ::accessibility,
+        ))
         add(Step("Modificar ajustes del sistema", "Brillo y giro de pantalla.", app.phone.canWrite, true, "Permitir") { open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, self)) })
         add(Step("No molestar", "No molestar y modo silencio.", app.phone.canQuiet, false, "Permitir") { open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
         add(Step("Mostrar sobre otras apps", "Para apartarse cuando un video o un juego oculta la barra de estado. Sin esto, ahí se pierde el primer toque arriba a la derecha.", Settings.canDrawOverlays(c), false, "Permitir") { open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, self)) })
-        if (Build.MANUFACTURER.equals("Xiaomi", true)) add(Step("Ventanas en segundo plano", "Permiso de HyperOS para abrir Ajustes y las apps LR desde el panel.", popup(), false, "Abrir") {
+        if (Xiaomi.here) add(Step("Inicio automático", "Permiso de HyperOS para que Android vuelva a iniciar el panel si algo cierra la app, o al reiniciar el teléfono. No la deja trabajando de fondo.", Xiaomi.autostart(c), false, "Abrir", ::autostart))
+        if (Xiaomi.here) add(Step("Ventanas en segundo plano", "Permiso de HyperOS para abrir Ajustes y las apps LR desde el panel.", Xiaomi.popup(c), false, "Abrir") {
             open(Intent("miui.intent.action.APP_PERM_EDITOR").setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")).putExtra("extra_pkgname", c.packageName), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
         })
         add(Step("Música", "Muestra el título y la tapa de lo que suena.", app.media.allowed(), false, "Permitir") { open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
@@ -200,16 +239,22 @@ private class Steps(private val c: Context, private val app: App) {
 @Composable
 fun Pages(
     page: Int, onPage: (Int) -> Unit, running: Boolean, steps: List<Step>, look: Look, change: ((Look) -> Look) -> Unit, facts: List<Facts>, onShow: () -> Unit, onRestricted: () -> Unit, onCopy: () -> Unit,
-    testing: Boolean = false, onMeasure: () -> Unit = { },
+    testing: Boolean = false, onMeasure: () -> Unit = { }, health: Health = if (running) Health.WORKING else Health.OFF, trouble: Trouble? = null,
 ) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 14.dp)) {
             LrText("LR System", style = Lr.type.numericLarge)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(if (running && look.zone != Zone.OFF) Space.Mint else Space.Dim))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(if (health.connected && look.zone != Zone.OFF) Space.Mint else if (health == Health.STUCK || health == Health.FAILED) Lr.colors.warning else Space.Dim))
                 Spacer(Modifier.width(8.dp))
                 LrText(
-                    if (!running) "El panel está apagado" else when (look.zone) { Zone.OFF -> "El panel no responde al gesto"; Zone.RIGHT -> "Deslizá desde arriba a la derecha"; Zone.FULL -> "Deslizá desde arriba" },
+                    when (health) {
+                        Health.OFF -> "El panel está apagado"
+                        Health.STARTING -> "Conectando el panel"
+                        Health.STUCK -> "Permiso dado, servicio sin conexión"
+                        Health.FAILED -> "Conectado, sin lugar en la pantalla"
+                        else -> when (look.zone) { Zone.OFF -> "El panel no responde al gesto"; Zone.RIGHT -> "Deslizá desde arriba a la derecha"; Zone.FULL -> "Deslizá desde arriba" }
+                    },
                     style = Lr.type.label, color = Lr.colors.textSecondary,
                 )
             }
@@ -225,7 +270,7 @@ fun Pages(
             label = "page",
         ) { page ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).windowInsetsPadding(WindowInsets.navigationBars), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (page) { 0 -> Permits(steps, onRestricted, onShow); 1 -> Shape(look, change, onShow); else -> Phone(facts, running, testing, onCopy, onMeasure) }
+                when (page) { 0 -> Permits(steps, trouble, onRestricted, onShow); 1 -> Shape(look, change, onShow); else -> Phone(facts, running, testing, onCopy, onMeasure) }
                 Spacer(Modifier.height(20.dp))
             }
         }
@@ -247,7 +292,17 @@ private fun Act(text: String, strong: Boolean = true, modifier: Modifier = Modif
 }
 
 @Composable
-private fun Permits(steps: List<Step>, onRestricted: () -> Unit, onShow: () -> Unit) {
+private fun Permits(steps: List<Step>, trouble: Trouble?, onRestricted: () -> Unit, onShow: () -> Unit) {
+    if (trouble != null) Card(trouble.title) {
+        LrText(trouble.why, style = Lr.type.body, color = Lr.colors.warning)
+        Spacer(Modifier.height(6.dp))
+        LrText(trouble.todo, style = Lr.type.body, color = Lr.colors.textSecondary)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Act("Accesibilidad", tap = trouble.onOpen)
+            if (trouble.onAutostart != null) Act("Inicio automático", strong = false, tap = trouble.onAutostart)
+        }
+    }
     Card {
         LrText("Probalo antes de dar permisos: el panel se abre acá dentro con el estado real del teléfono.", style = Lr.type.body, color = Lr.colors.textSecondary)
         Spacer(Modifier.height(12.dp))

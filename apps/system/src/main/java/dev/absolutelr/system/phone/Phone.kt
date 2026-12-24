@@ -94,12 +94,16 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
     private val asks = Channel<Unit>(Channel.CONFLATED)
     private var reading: Job? = null
     private var caps: NetworkCapabilities? = null
-    private val lamp: String? = try {
-        cameras.cameraIdList.firstOrNull {
-            val k = cameras.getCameraCharacteristics(it)
-            k.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true && k.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
-        }
-    } catch (_: Exception) { null }
+    @Volatile private var lamp: String? = null
+    /** Asked away from the main thread: when the phone has just started, the cameras take their time to answer, and the service is starting too. */
+    private val lampFound = scope.launch(Dispatchers.IO) {
+        lamp = try {
+            cameras.cameraIdList.firstOrNull {
+                val k = cameras.getCameraCharacteristics(it)
+                k.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true && k.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+            }
+        } catch (_: Exception) { null }
+    }
     @Volatile private var lit = false
 
     private val news = object : BroadcastReceiver() {
@@ -123,7 +127,11 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
         override fun onTorchModeChanged(id: String, on: Boolean) { if (id == lamp) { lit = on; ask() } }
     }
 
+    /** The panel and its preview inside the app watch at the same time: the last one that goes turns it off. */
+    private var watching = 0
+
     fun watch() {
+        watching++
         if (reading != null) return
         Link.refresh()
         reading = scope.launch(Dispatchers.Default) { for (x in asks) { val n = read(); _now.update { n.copy(battery = it.battery, charging = it.charging) } } }
@@ -145,11 +153,13 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
         (modes.watched + listOf(Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS), Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE), Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION), Settings.Global.getUriFor("mobile_data")))
             .forEach { c.contentResolver.registerContentObserver(it, false, eyes) }
         try { net.registerDefaultNetworkCallback(links, main) } catch (_: Exception) { }
-        if (lamp != null) cameras.registerTorchCallback(torch, main)
+        scope.launch { lampFound.join(); if (reading != null && lamp != null) { cameras.registerTorchCallback(torch, main); ask() } }
         scope.launch { if (modes.tidy()) { say("Apagué un ahorro de Android que la versión 0.1 había dejado prendido por su cuenta."); ask() } }
     }
 
     fun unwatch() {
+        if (watching > 0) watching--
+        if (watching > 0) return
         val r = reading ?: return
         r.cancel(); reading = null; later?.cancel()
         try { c.unregisterReceiver(news) } catch (_: Exception) { }

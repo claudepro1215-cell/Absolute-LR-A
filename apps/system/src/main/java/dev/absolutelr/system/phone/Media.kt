@@ -35,6 +35,7 @@ class Media(private val c: Context) {
     val now: StateFlow<Playing?> = _now
     private var chosen: MediaController? = null
     private var watching = false
+    private var watchers = 0
 
     private fun door() = c.getSystemService(NotificationManager::class.java).run { doors.firstOrNull { isNotificationListenerAccessGranted(it) } }
     fun allowed() = door() != null
@@ -47,6 +48,7 @@ class Media(private val c: Context) {
     }
 
     fun watch() {
+        watchers++
         if (watching) return
         val who = door() ?: return
         try {
@@ -57,6 +59,8 @@ class Media(private val c: Context) {
     }
 
     fun unwatch() {
+        if (watchers > 0) watchers--
+        if (watchers > 0) return
         if (watching) sessions.removeOnActiveSessionsChangedListener(changes)
         watching = false
         chosen?.unregisterCallback(updates)

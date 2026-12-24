@@ -21,6 +21,7 @@ debajo, intacto y siempre accesible.
 | `phone/Modes` | Ahorro y rendimiento de Xiaomi: leer, cambiar y comprobar |
 | `phone/Notices` + `ReplyActivity` | Página de notificaciones (opcional) y la ventana para responder |
 | `link/Orders` + `LinkService` | Las 35 órdenes exactas que acepta el proceso con permisos de ADB (Shizuku). Se va a los 30 s |
+| `panel/Health` + `Diary` | Estado real del servicio y por qué terminó la última vez |
 | `phone/Audit` | Informe del teléfono |
 
 ## Movimiento (0.2)
@@ -71,6 +72,38 @@ notificaciones con códigos de verificación.
 
 `tools/fakemiui` + `tools/emulator/system.py`: la app real en Android 15 junto a un centro de batería de Xiaomi de mentira, con las
 mismas claves, permisos y nombres. Corre si el commit dice `[emulador]`.
+
+## Persistencia del servicio en HyperOS (0.2.1)
+
+**Causa.** Al sacar una app de recientes, HyperOS no hace lo que hace Android: llama a su propio limpiador (`ProcessSceneCleaner`,
+«SwipeUpClean»), que cierra **todos** los procesos del paquete. Se salva una app con servicio de accesibilidad solo si está en su lista
+dinámica (`ProcessPolicy.updateDynamicWhiteList`), que para una app instalada por la persona exige
+
+- `(feedbackType & 7) != 0`: hablado (1), háptico (2) o audible (4); y
+- al momento de limpiar, un servicio en primer plano o `adj <= 200` (`isProcessImportant`). Un servicio de accesibilidad conectado da 100.
+
+Hasta 0.2.0 LR System declaraba `feedbackGeneric` (16), así que quedaba afuera. Cerrado el proceso, Android marca el servicio como
+caído y pide reiniciarlo; HyperOS consulta «Inicio automático» (`AppOps 10008`, `canRestartServiceLocked`) y, sin ese permiso, lo rechaza.
+Un servicio caído no se vuelve a conectar hasta que se apaga y se prende: eso es «No funciona correctamente».
+
+Fuentes: código descompilado de MIUI 14 (`chrmhoffmann/miui-services`) y de HyperOS 1.0.4 / Android 14 (`raghavt20/miui-services`), SD Maid n.º 2892 (mismo síntoma; el cambio de tipo, probado en MIUI 14) y `SuzalShrestha/reelblock` PR 4 (registros en un Redmi con Android 15).
+**HyperOS 3 no está publicado: que conserve esa regla se comprueba en el teléfono.**
+
+**Qué se hizo.**
+
+1. El tipo es `feedbackHaptic|feedbackGeneric`. Es lo que el panel hace (vibra bajo el dedo). Una prueba impide volver atrás.
+2. `Health` separa permiso dado, servicio conectado y servicio con su franja puesta. Antes, el permiso solo ya se mostraba como listo.
+3. `Diary` guarda cuándo se conectó y cómo terminó, y lee de `ApplicationExitInfo` por qué se cerró el proceso. No vigila nada.
+4. Una excepción al preparar el panel ya no cierra la app; buscar la linterna ya no espera a las cámaras en el hilo principal al arrancar;
+   cerrar la vista previa ya no deja sin novedades al panel.
+5. Red de seguridad: si Android registra un cierre por recientes con el servicio conectado, la app deja de dejar su tarjeta
+   (`finishAndRemoveTask` al salir). En un teléfono donde el punto 1 alcanza, no cambia nada.
+
+**Qué no se hace.** Ni servicio en primer plano, ni alarmas, ni reinicios propios, ni proceso aparte (HyperOS cierra el paquete entero), ni
+volver a prender el permiso. Si HyperOS cierra el proceso, la app no puede avisar hasta que se la abre: no hay nada corriendo.
+
+`tools/emulator/service.py` recorre los siete casos en Android 15 (commit con `[servicio]`). Android puro no tiene el limpiador de Xiaomi:
+ahí se comprueba que se cumplen las dos condiciones que su código mira.
 
 ## Lo que no es obvio
 

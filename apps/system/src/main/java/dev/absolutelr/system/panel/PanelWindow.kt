@@ -68,7 +68,7 @@ data class Trial(val cycles: Int, val fluid: Fluid?, val memoryBefore: Int, val 
  * It stays out of the way with the phone locked, lying down, or with the status bar hidden by an app: there HyperOS answers as always.
  */
 @SuppressLint("ViewConstructor")
-class PanelWindow(private val service: AccessibilityService, private val app: App) : Host {
+class PanelWindow(private val service: AccessibilityService, private val app: App, private val placed: (Place) -> Unit) : Host {
     private val wm = service.getSystemService(WindowManager::class.java)
     private val lock = service.getSystemService(KeyguardManager::class.java)
     private val scope = CoroutineScope(AndroidUiDispatcher.Main + SupervisorJob())
@@ -116,13 +116,14 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         strip = null
         if (old != null) try { wm.removeViewImmediate(old) } catch (_: Exception) { }
         watchBar(wanted())
-        if (!wanted()) { shut(); if (!upright()) forget(); return }
+        if (!wanted()) { shut(); if (!upright()) forget(); placed(Place.RESTING); return }
         val m = wm.currentWindowMetrics
         high = m.bounds.height() * 0.40f
         val tall = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top.coerceAtLeast((24 * density).toInt())
         val wide = if (look.zone == Zone.FULL || notices()) LayoutParams.MATCH_PARENT else m.bounds.width() / 2
         val s = Strip(service)
-        try { wm.addView(s, s.place.apply { width = wide; height = tall }); strip = s } catch (_: Exception) { }
+        // if Android says no, it is not listening, and it is said so; the next change of the phone tries again
+        try { wm.addView(s, s.place.apply { width = wide; height = tall }); strip = s; placed(Place.LISTENING) } catch (e: Exception) { Log.e(TAG, "no place for the strip", e); app.diary.fault("al poner la franja del gesto", e); placed(Place.FAILED) }
     }
 
     fun screen(on: Boolean) { awake = on; if (!on) shut(); arrange() }
@@ -194,7 +195,8 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     private fun watchBar(on: Boolean) {
         if (!on) { probe?.let { (w, v) -> try { w.removeViewImmediate(v) } catch (_: Exception) { } }; probe = null; return }
         if (probe != null || !Settings.canDrawOverlays(app)) return
-        val c = app.createDisplayContext(app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        // only a help: without it the panel works the same, see [step]
+        val c = try { app.createDisplayContext(app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null) } catch (_: Exception) { return }
         val w = c.getSystemService(WindowManager::class.java)
         val v = object : View(c) {
             override fun onApplyWindowInsets(i: WindowInsets): WindowInsets { post { strip?.let(through = !barVisible()) }; return super.onApplyWindowInsets(i) }

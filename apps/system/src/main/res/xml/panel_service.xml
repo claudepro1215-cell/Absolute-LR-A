@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  feedbackHaptic is what the panel does (it vibrates under the finger), and it is also what keeps it alive on Xiaomi: the cleaner of
+  HyperOS spares the app of an accessibility service only if its type is spoken, haptic or audible (feedbackType & 7). With
+  feedbackGeneric alone (16), swiping LR System out of the recent apps killed the service. See docs/SYSTEM.md.
+-->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFeedbackType="feedbackHaptic|feedbackGeneric"
     android:canRetrieveWindowContent="false"
     android:description="@string/service_about"
     android:isAccessibilityTool="false"

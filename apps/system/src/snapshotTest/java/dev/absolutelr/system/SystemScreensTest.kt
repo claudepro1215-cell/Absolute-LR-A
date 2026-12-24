@@ -16,7 +16,11 @@ import com.android.resources.NightMode
 import dev.absolutelr.system.data.Accent
 import dev.absolutelr.system.data.Look
 import dev.absolutelr.system.data.Tile
+import dev.absolutelr.system.panel.Cause
+import dev.absolutelr.system.panel.Ending
+import dev.absolutelr.system.panel.Exit
 import dev.absolutelr.system.panel.Flowing
+import dev.absolutelr.system.panel.Health
 import dev.absolutelr.system.panel.Motion
 import dev.absolutelr.system.panel.PanelActions
 import dev.absolutelr.system.panel.Stage
@@ -34,6 +38,7 @@ import dev.absolutelr.system.ui.Pages
 import dev.absolutelr.system.ui.PanelScreen
 import dev.absolutelr.system.ui.Step
 import dev.absolutelr.system.ui.SystemTheme
+import dev.absolutelr.system.ui.Trouble
 import org.junit.Rule
 import org.junit.Test
 
@@ -131,6 +136,11 @@ class SystemScreensTest {
     private fun page(n: Int) = paparazzi.snapshot { SystemTheme(Accent.ULTRAMARINE) { Box(Modifier.fillMaxSize().background(Color(0xFF050819))) { Pages(n, { }, n == 1, steps, Look(), { }, facts, { }, { }, { }) } } }
 
     @Test fun app_permits() = page(0)
+    @Test fun app_trouble() = paparazzi.snapshot {
+        val ending = Ending.Closed(Exit(1_798_000_000_000, Cause.SWIPED, 13, "SwipeUpClean", true))
+        val broken = listOf(Step("Accesibilidad", "El permiso está dado, pero el servicio no está conectado. Apagalo y volvé a prenderlo.", false, true, "Abrir") { }) + steps.drop(1)
+        SystemTheme(Accent.ULTRAMARINE) { Box(Modifier.fillMaxSize().background(Color(0xFF050819))) { Pages(0, { }, false, broken, Look(), { }, facts, { }, { }, { }, health = Health.STUCK, trouble = Trouble.of(Health.STUCK, ending, null, true, false, { }, { })) } }
+    }
     @Test fun app_panel() = page(1)
     @Test fun app_phone() = page(2)
 }
