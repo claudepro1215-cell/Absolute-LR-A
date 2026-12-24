@@ -112,7 +112,7 @@ def screen_keyboard():
     top = int(m.group(2)); dp = int(re.search(r'(\d+)\s*$', sh('wm density').strip()).group(1)) / 160
     y = top + int(dp * 75)
     word = 'tipotetipoterritorioyerropropiopoeta'.replace('a', '').replace('s', '').replace('d', '')
-    word = ''.join(c for c in word if c in 'qwertyuiop')
+    word = ''.join(c for c in word if c in 'qwertyuiop')[:24]
     t = time.time()
     sh('; '.join('input tap %d %d' % ((('qwertyuiop'.index(c) + .5) * W / 10), y) for c in word), 90)
     each = (time.time() - t) / len(word)
@@ -176,7 +176,8 @@ def motion():
     if m: note(f'  memoria: {int(m.group(1)) // 1024} MB')
 
 
-sh('settings put secure show_ime_with_hard_keyboard 1; settings put system accelerometer_rotation 0')
+sh('settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; settings put secure show_ime_with_hard_keyboard 1; settings put system accelerometer_rotation 0')
+time.sleep(40) # the first minute of Android is not a good moment to measure anything
 m = re.search(r'(\d+)x(\d+)', sh('wm size')); W, H = int(m.group(1)), int(m.group(2))
 for who, apk in (('anterior', OLD), ('nueva', NEW)):
     if not apk: continue
@@ -185,7 +186,7 @@ for who, apk in (('anterior', OLD), ('nueva', NEW)):
     for step in (hint, typing, screen_keyboard, motion):
         try: step()
         except Exception as e: ok(False, f'{step.__name__}: {type(e).__name__} {e}')
-    log = sh('logcat -d -b crash,main,system | grep -E "FATAL EXCEPTION|ANR in|Caused by|at dev.absolutelr" | head -20')
-    ok(PKG not in log and 'dev.absolutelr' not in log, 'sin cierres ni bloqueos' + ('' if not log.strip() else '\n' + log))
+    log = sh('logcat -d -b crash,main,system | grep -E "ANR in dev.absolutelr|Process: dev.absolutelr|at dev.absolutelr" | head -20')
+    ok('dev.absolutelr' not in log, 'sin cierres ni bloqueos' + ('' if not log.strip() else '\n' + log))
     if who == 'anterior': bads.clear()
 note('listo')

@@ -121,7 +121,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Boot
-        run: LR_EMU_MEM=4096 tools/emulator/boot.sh 35
+        run: LR_EMU_MEM=4096 LR_EMU_LCD=480x1040 LR_EMU_DPI=200 tools/emulator/boot.sh 35
       - name: Use it
         shell: bash
         env:
