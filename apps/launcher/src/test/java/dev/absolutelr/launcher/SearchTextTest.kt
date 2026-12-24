@@ -12,7 +12,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -30,7 +29,7 @@ class SearchTextTest {
     /** The search as in the launcher: on another thread and late, here much later than in a phone. */
     private class Slow(scope: CoroutineScope, late: Long) {
         val asked = MutableStateFlow("")
-        val answers = asked.conflate().map { delay(late); SearchModel(it) }.flowOn(Dispatchers.Default)
+        val answers = asked.map { delay(late); SearchModel(it) }.flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.Eagerly, SearchModel())
     }
 
