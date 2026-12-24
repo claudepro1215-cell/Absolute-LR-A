@@ -72,3 +72,16 @@ Los APK quedan en la pestaña *Artifacts* del trabajo.
 ## GitHub Actions
 
 `system.yml` y `launcher.yml` compilan sin clave con cada subida, si hay minutos. No publican nada: el resultado queda tres días como artifact.
+
+### En tu PC (`[pc]`)
+
+Un commit con `[pc]` en el mensaje se compila en la PC de Agustín, con un ejecutor propio de GitHub, sin gastar minutos. Solo para este
+repositorio, que es privado: un ejecutor corre lo que diga el repositorio.
+
+1. Ubuntu en WSL: `sudo apt update && sudo apt install -y curl unzip zip git`.
+2. En GitHub, `Absolute-LR-M` › Settings › Actions › Runners › New self-hosted runner › Linux, x64. Correr esos comandos en Ubuntu.
+   Cuando pregunte por etiquetas adicionales, escribir `lr-pc`.
+3. Mientras `./run.sh` esté abierto, la PC toma los trabajos. Se cierra con Ctrl+C.
+
+La primera vez descarga el SDK de Android en `~/android-sdk` (`tools/ci/pc.sh`). El APK sale sin firmar y queda en `~/lr-resultados`. La
+clave no pasa por GitHub ni por el ejecutor: la usa después `tools/ci/sign.sh`, a mano, en la misma PC.
