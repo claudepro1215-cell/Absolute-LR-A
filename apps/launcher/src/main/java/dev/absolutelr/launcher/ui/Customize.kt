@@ -210,7 +210,7 @@ internal fun CustomizeScreen(
                             Choice("Consumo", HolePower.entries, settings.holePower, { it.label }) { v -> u { it.copy(holePower = v) } }
                             Caption(settings.holePower.detail + ".")
                             HoleReadout(hole)
-                            Toggle("Bajar solo cuando hace falta", settings.holeAutoSave, "Pasa a bajo consumo con el ahorro de batería o con 20 % o menos") { v -> u { it.copy(holeAutoSave = v) } }
+                            Toggle("Bajar solo cuando hace falta", settings.holeAutoSave, "Baja a 60 cuadros por segundo con el ahorro de batería o con 20 % o menos. La definición no cambia") { v -> u { it.copy(holeAutoSave = v) } }
                             Header("Aspecto")
                             Slider("Intensidad de la luz", settings.holeIntensity, 0.3f..1.6f, ::pct) { v -> u { it.copy(holeIntensity = step(v)) } }
                             if (settings.holePower != HolePower.STILL) Slider("Velocidad de giro", settings.holeSpeed, 0.1f..3f, { String.format(Locale.getDefault(), "%.1f×", it) }) { v -> u { it.copy(holeSpeed = step(v)) } }
@@ -366,8 +366,16 @@ private fun HoleReadout(hole: HoleLink) {
         Brake.SLOW -> " Bajó porque no llegaba a tiempo."
         Brake.NONE -> ""
     }
-    val doing = if (s.resting) "Ahora mismo no dibuja nada" else "Medido ahora: ${s.fps} por segundo, a ${s.width}×${s.height}"
-    LrText("$doing.$why", style = Lr.type.caption, color = Lr.colors.accent, modifier = Modifier.padding(vertical = LrSpacing.xs))
+    val r = s.rhythm
+    fun ms(v: Float) = String.format(Locale.getDefault(), "%.1f ms", v)
+    val doing = if (s.resting) "Ahora mismo no dibuja nada." else buildString {
+        append("Medido ahora: ${s.fps} por segundo, a ${s.width}×${s.height}.")
+        if (r.frames > 0) append(" Entre cuadros: ${ms(r.median)}, y el 99 % en ${ms(r.p99)} o menos. Llegaron tarde ${r.late} de ${r.frames}.")
+        if (r.cpu > 0f) append(" Cada uno ocupa ${ms(r.cpu)} de procesador")
+        if (r.cpu > 0f && r.gpu > 0f) append(" y ${ms(r.gpu)} de gráficos")
+        if (r.cpu > 0f) append(".")
+    }
+    LrText("$doing$why", style = Lr.type.caption, color = Lr.colors.accent, modifier = Modifier.padding(vertical = LrSpacing.xs))
 }
 
 @Composable

@@ -1,7 +1,7 @@
 #version 300 es
 precision mediump float;
 // Quarter-size glow. First pass (uKnee > 0) keeps only the brightest light.
-uniform sampler2D uTex;
+uniform mediump sampler2D uTex;
 uniform highp vec2 uStep;
 uniform float uKnee;
 in highp vec2 vUv;

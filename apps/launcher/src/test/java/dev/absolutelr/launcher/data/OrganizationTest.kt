@@ -56,6 +56,14 @@ class SettingsTest {
         assertEquals(IconSide.RIGHT, LauncherSettings.decode(s.copy(iconSide = IconSide.RIGHT).encode()).iconSide)
     }
 
+    @Test fun theHoleOf21MovesToFullFluidityOnlyOnce() {
+        assertEquals(HolePower.SMOOTH, LauncherSettings.decode("v=2\nholePower=BALANCED").holePower)
+        // chosen on purpose, before or now
+        assertEquals(HolePower.SAVER, LauncherSettings.decode("v=2\nholePower=SAVER").holePower)
+        assertEquals(HolePower.STILL, LauncherSettings.decode("v=2\nholePower=STILL").holePower)
+        assertEquals(HolePower.BALANCED, LauncherSettings.decode(LauncherSettings(holePower = HolePower.BALANCED).encode()).holePower)
+    }
+
     @Test fun brokenNumbersDoNotBreakTheLauncher() {
         val s = LauncherSettings.decode("v=2\nholeLight=NaN\nholeSpeed=-4\nboxOpacity=9\nrowPad=900\ntextScale=Infinity")
         assertEquals(1f, s.holeIntensity); assertEquals(0.1f, s.holeSpeed); assertEquals(1f, s.boxOpacity); assertEquals(22, s.rowPadDp); assertEquals(1f, s.textScale)

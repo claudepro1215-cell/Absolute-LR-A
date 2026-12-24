@@ -40,9 +40,9 @@ enum class HoleFrame(val label: String) { SIDE("Lateral"), CENTER("Central"), HO
 enum class HoleTone(val label: String) { ULTRAMARINE("Ultramarino"), MARINE("Marino"), SILVER("Plata") }
 
 enum class HolePower(val label: String, val detail: String) {
-    SMOOTH("Fluido", "60 cuadros por segundo"),
-    BALANCED("Equilibrado", "30 cuadros por segundo"),
-    SAVER("Bajo consumo", "12 cuadros por segundo, menos resolución y sin polvo"),
+    SMOOTH("Fluido", "Toda la frecuencia de la pantalla, hasta 120 cuadros por segundo"),
+    BALANCED("Equilibrado", "60 cuadros por segundo, con la misma definición"),
+    SAVER("Bajo consumo", "30 cuadros por segundo, menos resolución y sin polvo"),
     STILL("Quieto", "Se dibuja una vez y no gasta nada más"),
 }
 
@@ -90,8 +90,8 @@ data class LauncherSettings(
     val holeIntensity: Float = 1f,
     /** How fast matter turns: 1 = as designed. */
     val holeSpeed: Float = 1f,
-    val holePower: HolePower = HolePower.BALANCED,
-    /** Goes down to low consumption by itself with battery saver on or 20 % or less. */
+    val holePower: HolePower = HolePower.SMOOTH,
+    /** Goes down to 60 frames per second by itself with battery saver on or 20 % or less. */
     val holeAutoSave: Boolean = true,
     val holeStars: Boolean = true,
     val holeDust: Boolean = true,
@@ -198,7 +198,7 @@ data class LauncherSettings(
     }
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
 
         /** True for what 1.x saved. */
         fun isOld(text: String): Boolean = text.lineSequence().none { it.startsWith("v=") }
@@ -218,7 +218,10 @@ data class LauncherSettings(
                 showAlphabetRail = b("rail", d.showAlphabetRail), showWidgets = b("widgets", d.showWidgets),
                 backdrop = enumOr(m["backdrop"], d.backdrop), holeFrame = enumOr(m["holeFrame"], d.holeFrame), holeTone = enumOr(m["holeTone"], d.holeTone),
                 holeIntensity = f("holeLight", d.holeIntensity, 0.3f, 1.6f), holeSpeed = f("holeSpeed", d.holeSpeed, 0.1f, 3f),
-                holePower = enumOr(m["holePower"], d.holePower), holeAutoSave = b("holeAuto", d.holeAutoSave),
+                holePower = enumOr(m["holePower"], d.holePower).let { p ->
+                    // until 2.1 "balanced" was the default, and 30 frames per second: whoever had it gets the new default, once
+                    if (p == HolePower.BALANCED && (m["v"]?.toIntOrNull() ?: 0) < 3) d.holePower else p
+                }, holeAutoSave = b("holeAuto", d.holeAutoSave),
                 holeStars = b("holeStars", d.holeStars), holeDust = b("holeDust", d.holeDust),
                 sort = enumOr(m["sort"], d.sort), filter = enumOr(m["filter"], d.filter), boxTab = enumOr(m["boxTab"], d.boxTab),
                 boxOpacity = f("boxOpacity", d.boxOpacity, 0.5f, 1f),

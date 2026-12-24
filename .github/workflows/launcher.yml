@@ -1,5 +1,6 @@
-# LR Launcher: compiles and tests without any key. What comes out is not signed, is kept for three days for whoever has access to the
-# repository, and is not published. The key of LR is not here (docs/CI.md, «Firma»).
+# LR Launcher: tests, APK and screens on a machine of GitHub. It only runs with the repository public, where it is free.
+# The key is never in the repository. If its two secrets are in Settings › Secrets, the APK comes out signed; without them, unsigned (docs/CI.md, «Firma»).
+# Pull requests do not start it, so nobody else's code gets near the secrets.
 name: launcher
 on:
   push:
@@ -12,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,8 +27,68 @@ jobs:
             ~/.lr-gradle
           key: gradle-launcher-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Pruebas, APK y capturas
-        env: { LR_SIN_FIRMA: "1", LR_OUT: "${{ github.workspace }}/ci-out" }
+        env:
+          LR_OUT: ${{ github.workspace }}/ci-out
+          LR_SIN_FIRMA: ${{ secrets.LR_KEYSTORE_B64 == '' && '1' || '' }}
+          LR_KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
+          LR_KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
+          LR_KEY_ALIAS: lr # not a secret; as one, GitHub would cross out these two letters all over the record
+          LR_KEY_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }} # the key has the same one
         run: tools/ci/build.sh launcher
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: launcher, path: ci-out, retention-days: 3 }
+      # only for a commit that says [emulador]: the version before, built the same way, to measure one against the other
+      - name: Versión anterior
+        if: contains(github.event.head_commit.message, '[emulador]')
+        env: { ANTES: launcher-4, GITHUB_RUN_NUMBER: "1" }
+        run: |
+          git fetch -q --depth 1 origin "$ANTES" && git worktree add -q ../antes FETCH_HEAD
+          (cd ../antes && ~/.lr-gradle/gradle-8.9/bin/gradle --no-daemon --console=plain -q :apps:launcher:assembleRelease)
+          mkdir -p antes && cp ../antes/apps/launcher/build/outputs/apk/release/launcher-release-unsigned.apk antes/antes.apk
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[emulador]')
+        with: { name: antes, path: antes, retention-days: 3 }
+  # a draft, which only the owner sees: from there it is signed, away from GitHub, and delivered
+  borrador:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "launcher-$GITHUB_RUN_NUMBER" out/* --draft --title "LR Launcher $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+  # the hole on a real Android 15, before and now: rhythm, size and screens
+  emulador:
+    needs: build
+    if: contains(github.event.head_commit.message, '[emulador]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: APK de prueba, con una clave descartable que no sale de esta máquina
+        run: |
+          mkdir -p emu; cp out/antes.apk emu/antes.apk; cp $(ls out/LR-Launcher-*.apk | grep -v PRUEBA | head -1) emu/ahora.apk
+          keytool -genkeypair -noprompt -keystore emu/prueba.jks -storepass emulador -alias p -keyalg RSA -validity 2 -dname CN=prueba 2>/dev/null
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for f in antes ahora; do "$BT/zipalign" -f -p 4 emu/$f.apk emu/$f-a.apk; "$BT/apksigner" sign --ks emu/prueba.jks --ks-pass pass:emulador emu/$f-a.apk; done
+      - name: El agujero, antes y ahora
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 270x600, LR_EMU_DPI: "105", LR_EMU_GPU: swangle_indirect }
+        run: |
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 1200 python3 tools/emulator/fluido.py emu/antes-a.apk emu/ahora-a.apk emu/fluido || true
+          (cd emu && zip -qr fluido.zip fluido)
+          gh release create "launcher-emulador-$GITHUB_RUN_NUMBER" emu/fluido.zip --draft --title "Launcher, emulador $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+          grep -q '^0 problemas' emu/fluido/resumen.txt

@@ -54,10 +54,10 @@ Bitrise › la compilación › pestaña **Artifacts** › `LR-System-…apk` o 
 ## Firma
 
 Desde el 24-dic-2026, LR System y LR Launcher comparten **una sola clave**: alias `lr`, RSA de 4096 bits, válida hasta 2066. Su huella SHA-256 es
-`c02f790bf307e4c503afaba41edb144c86662bdd1ac695823425d2771e4e58b4`.
+`ad27f83e854870ee8093ae860414feb9524f3bf7fcd818a56325bde046be316f`.
 
 - Reemplaza a la clave anterior (`b2c01729…`), que se abandonó. Hay que desinstalar una vez las versiones firmadas con ella.
-- La clave no está en el repositorio ni en GitHub. La tiene Agustín, en `lr-firma.p12` y su contraseña. **Si se pierde, hay que volver a
+- La clave no está en el repositorio ni en GitHub. La tiene el dueño, en `lr-firma-nueva.p12` y su contraseña. Reemplaza a `c02f790b…`, que nunca firmó ninguna app. **Si se pierde, hay que volver a
   desinstalar todo.**
 - Ningún proceso genera claves. `tools/ci/build.sh` se detiene antes de compilar si falta un secreto, si la clave no se abre o si la huella
   no es esa. Al final revisa también el APK.

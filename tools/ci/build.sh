@@ -77,6 +77,14 @@ if [ ${#FAKE[@]} -gt 0 ]; then cp tools/fakemiui/build/outputs/apk/debug/fakemiu
   (cd "$OUT" && sha256sum "$APK_NAME.apk")
 } | tee -a "$SUMMARY"
 
+# ---- the same Launcher under another name, to try it next to the one that is installed (never signed here: it is not the app)
+if [ "$WHAT" = launcher ]; then
+  if (unset LR_KEYSTORE_PATH; gradle -Pprueba=1 ":apps:launcher:assembleRelease") >> "$LOG" 2>&1; then
+    cp apps/launcher/build/outputs/apk/release/launcher-release-unsigned.apk "$OUT/$NAME-$VERSION-b$NUMBER-PRUEBA-SIN-FIRMA.apk"
+    echo "de prueba: $("$BT/aapt2" dump badging "$OUT/$NAME-$VERSION-b$NUMBER-PRUEBA-SIN-FIRMA.apk" | head -1)"
+  else echo "de prueba: falló, ver el registro"; fi | tee -a "$SUMMARY"
+fi
+
 # ---- the screens, drawn with example data. If they fail, the APK is still good
 if [ -z "${LR_SIN_CAPTURAS:-}" ]; then
   if gradle -Psnapshots --continue ":apps:$WHAT:recordPaparazziDebug" > "$OUT/$NAME-capturas.log" 2>&1; then echo "capturas: bien"; else echo "capturas: con fallas, ver el registro"; fi | tee -a "$SUMMARY"

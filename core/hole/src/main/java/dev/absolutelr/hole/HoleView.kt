@@ -10,6 +10,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
@@ -21,7 +22,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** What the hole is really doing, measured. [fps] is what was drawn in the last second; 0 while it rests. */
-data class HoleStatus(val fps: Int = 0, val width: Int = 0, val height: Int = 0, val brake: Brake = Brake.NONE, val resting: Boolean = false)
+data class HoleStatus(
+    val fps: Int = 0, val width: Int = 0, val height: Int = 0, val brake: Brake = Brake.NONE, val resting: Boolean = false, val rhythm: Rhythm = Rhythm(),
+)
 
 /**
  * The hole on screen, as a surface behind the interface. It draws on its own thread, so a busy interface does not make it
@@ -30,8 +33,12 @@ data class HoleStatus(val fps: Int = 0, val width: Int = 0, val height: Int = 0,
  * What it costs, by situation:
  *  - out of sight: nothing. The thread sleeps; its textures stay for a minute and a half, so that coming home soon does not
  *    start again from zero, or until Android asks for memory ([trim]);
- *  - at rest with [Power.STILL]: nothing, once the picture is finished;
- *  - otherwise, the frames per second of its [Tier]. Between frames the thread sleeps instead of waking with every refresh.
+ *  - at rest with [Power.STILL]: nothing, once the picture is drawn;
+ *  - otherwise, the frames of its [Tier], each lasting the same number of refreshes of the display ([Pacer]). If there is time between them,
+ *    the thread sleeps instead of waking with every refresh.
+ *
+ * Android says when each frame is going to be seen. The matter is drawn where it has to be at that moment, and the frame is handed over with that
+ * time written on it: how long it takes to draw does not show in the movement.
  */
 class HoleView(context: Context, private val onUnsupported: () -> Unit) : SurfaceView(context), SurfaceHolder.Callback {
     private val main = Handler(Looper.getMainLooper())
@@ -43,9 +50,16 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
     @Volatile var depth = 0f
         set(value) { if (value != field) { field = value; loop.nudge() } }
 
-    @Volatile var status = HoleStatus(); private set
+    /** The last second. Asking for it turns on the measuring of the graphics chip, for as long as somebody keeps asking. */
+    val status: HoleStatus get() { askedAt = SystemClock.uptimeMillis(); return measured }
+    @Volatile private var measured = HoleStatus()
+    @Volatile private var askedAt = 0L
 
     private var released = false
+    /** Refreshes per second of the display, for when Android does not say it with the frame. */
+    @Volatile private var refresh = 60f
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); display?.refreshRate?.let { if (it > 1f) refresh = it } }
 
     init {
         holder.addCallback(this)
@@ -76,7 +90,7 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
     }
 
     override fun surfaceCreated(h: SurfaceHolder) { }
-    override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) { val s = h.surface; loop.post { window(s, w, height) } }
+    override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) { val s = h.surface; loop.post { window(s) } }
 
     /** Waits for the thread: the surface stops being valid when this returns. */
     override fun surfaceDestroyed(h: SurfaceHolder) {
@@ -98,7 +112,7 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
     }
 
     /** Everything here runs on its thread, except [post], [nudge] and [finish]. */
-    private inner class Loop : Choreographer.FrameCallback {
+    private inner class Loop : Choreographer.VsyncCallback {
         private val thread = HandlerThread("lr-hole", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
         val handler = Handler(thread.looper)
         val rig = Rig()
@@ -107,33 +121,34 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
         @Volatile var tier = governor.tier; private set
         var shown = false; private set
         private var surface: Surface? = null
-        private var w = 0
-        private var h = 0
         private var unsupported = false
         private var retries = 0
 
         @Volatile private var scheduled = false
         /** Sleeping until the next frame is due: a gesture may wake it before. */
         @Volatile private var napping = false
+        private val pacer = Pacer()
+        private val meter = Meter()
         private var last = 0L
-        private var due = 0L
+        private var seen = 0L
         private var drawnDepth = 0f
         private var counted = 0
+        private var seconds = 0
         private var countFrom = 0L
+        private var hiddenAt = 0L
 
         private val receiver = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { conditions() } }
         private val heat = PowerManager.OnThermalStatusChangedListener { conditions() }
         private var listening = false
-        private val tick = Runnable { napping = false; Choreographer.getInstance().postFrameCallback(this) }
+        private val tick = Runnable { napping = false; Choreographer.getInstance().postVsyncCallback(this) }
 
         fun post(action: Loop.() -> Unit) { handler.post { if (thread.isAlive) action() } }
 
-        fun nudge() { if (napping || !scheduled) handler.post { if (napping) { handler.removeCallbacks(tick); due = 0L; tick.run() } else wake() } }
+        fun nudge() { if (napping || !scheduled) handler.post { if (napping) { handler.removeCallbacks(tick); pacer.reset(); tick.run() } else wake() } }
 
         // ------------------------------------------------------------ surface and visibility
 
-        fun window(s: Surface, nw: Int, nh: Int) {
-            w = nw; h = nh
+        fun window(s: Surface) {
             if (unsupported || !s.isValid) return
             if (surface !== s || !renderer.attached) {
                 surface = s
@@ -152,7 +167,11 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
             shown = on
             listen(on)
             handler.removeCallbacks(forget)
-            if (on) { conditions(); wake() } else { rest(); handler.postDelayed(forget, KEEP_MS) }
+            if (on) {
+                // each time that it is seen again after a while is a new chance: what went slow, or failed, was then
+                if (hiddenAt > 0L && SystemClock.elapsedRealtime() - hiddenAt > FORGIVE_MS) governor = Governor(look.power)
+                conditions(); wake()
+            } else { hiddenAt = SystemClock.elapsedRealtime(); rest(); handler.postDelayed(forget, KEEP_MS) }
         }
 
         /** Someone is playing, or using another app for a while: that memory is worth more to them. */
@@ -208,38 +227,52 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
 
         fun wake() {
             if (scheduled || !shown || surface == null || unsupported) return
-            scheduled = true; last = 0L; due = 0L; counted = 0; countFrom = 0L
-            Choreographer.getInstance().postFrameCallback(this)
+            scheduled = true; last = 0L; seen = 0L; counted = 0; countFrom = 0L; seconds = 0
+            pacer.reset(); meter.reset()
+            Choreographer.getInstance().postVsyncCallback(this)
         }
 
         private fun rest() {
-            Choreographer.getInstance().removeFrameCallback(this)
+            Choreographer.getInstance().removeVsyncCallback(this)
             handler.removeCallbacks(tick)
             scheduled = false; napping = false
-            status = status.copy(fps = 0, resting = true)
+            measured = measured.copy(fps = 0, resting = true)
         }
 
-        override fun doFrame(now: Long) {
+        override fun onVsync(data: Choreographer.FrameData) {
             if (!scheduled || surface == null) { scheduled = false; return }
+            val now = data.frameTimeNanos
+            // from one refresh to the next, as the display is going now: it changes by itself between 60 and 120 per second
+            val lines = data.frameTimelines
+            var beat = if (lines.size > 1) lines[1].expectedPresentationTimeNanos - lines[0].expectedPresentationTimeNanos else 0L
+            if (beat !in 3_000_000L..50_000_000L) beat = (1e9 / refresh).toLong()
+
             val travelling = abs(depth - drawnDepth) > 0.0005f || !rig.still
             val still = look.power == Power.STILL
-            // the person is inside the list: the hole is almost covered and what matters is that the list moves well
+            // the person is inside the list: the hole is dimmed behind it, and what matters most is that the list moves well
             val inside = depth > 0.98f && !travelling
-            val fps = when { travelling && tier != Tier.SAVER -> maxOf(tier.fps, 60); travelling -> 30; inside -> minOf(tier.fps, 12); else -> tier.fps }
-            val period = 1_000_000_000L / fps
-            if (now + 2_000_000L < due) { again(now); return }
-            val gap = if (last == 0L) period else now - last
-            val wasLate = last != 0L && !travelling && gap > period * 1.6f
-            due = if (due == 0L || now - due > period) now + period else due + period
+            val fps = when { travelling && tier != Tier.SAVER -> maxOf(tier.fps, 60); inside -> minOf(tier.fps, 60); else -> tier.fps }
+            if (!pacer.turn(now, beat, fps)) { again(now); return }
+
+            var due = data.preferredFrameTimeline.expectedPresentationTimeNanos
+            if (due <= now || due - now > 200_000_000L) due = now + 2 * beat
+            if (due <= seen) due = seen + beat // never two at the same time, nor back
+            val step = if (seen == 0L) pacer.stride * beat else due - seen
+            seen = due
+            val gap = if (last == 0L) 0L else now - last
             last = now
+            val late = gap > 0L && pacer.late(gap, beat)
+
             val d = depth
-            rig.step(gap / 1e9f, d, look.pace, look.calm, still)
+            rig.step(step / 1e9f, d, look.pace, look.calm, still)
             drawnDepth = d
-            // the canvas can still have the old size for a frame or two: the texture decides, the display enlarges
-            if (!renderer.draw(rig, look, w, h, tier)) { lost(); return }
+            renderer.timing = SystemClock.uptimeMillis() - askedAt < 2_500L
+            if (!renderer.draw(rig, look, tier, due)) { lost(); return }
+            if (gap > 0L) meter.frame(gap / 1e6f, late, renderer.cpuMs)
+            if (renderer.gpuMs > 0f) meter.gpu(renderer.gpuMs)
             count(now)
-            if (!travelling && !inside && governor.frame(wasLate)) settle()
-            if (still && rig.still && renderer.refined && abs(depth - drawnDepth) <= 0.0005f) { rest(); return }
+            if (!travelling && !inside && gap > 0L && governor.frame(late)) settle()
+            if (still && rig.still && abs(depth - drawnDepth) <= 0.0005f) { rest(); return }
             again(now)
         }
 
@@ -258,14 +291,16 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
             counted++
             val t = now - countFrom
             if (t >= 1_000_000_000L) {
-                status = HoleStatus(((counted - 1) * 1e9 / t).roundToInt(), w, h, governor.brake)
+                retries = 0 // a whole second going well: the stumbles of before do not count any more
+                measured = HoleStatus(((counted - 1) * 1e9 / t).roundToInt(), renderer.canvasW, renderer.canvasH, governor.brake, rhythm = meter.read())
                 counted = 1; countFrom = now
+                if (++seconds == 5) measured.let { Log.i(TAG, "${it.fps}/s at ${it.width}×${it.height}, $tier, ${it.brake}, ${it.rhythm}") }
             }
         }
 
         private fun again(now: Long) {
-            val wait = (due - now) / 1_000_000L
-            if (wait > 14L) { napping = true; handler.postDelayed(tick, wait - 7L) } else Choreographer.getInstance().postFrameCallback(this)
+            val wait = pacer.wait(now) / 1_000_000L
+            if (wait > 20L) { napping = true; handler.postDelayed(tick, wait - 12L) } else Choreographer.getInstance().postVsyncCallback(this)
         }
 
         fun finish() {
@@ -273,5 +308,5 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
         }
     }
 
-    private companion object { const val TAG = "LrHole"; const val KEEP_MS = 90_000L }
+    private companion object { const val TAG = "LrHole"; const val KEEP_MS = 90_000L; const val FORGIVE_MS = 300_000L }
 }

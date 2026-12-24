@@ -17,21 +17,26 @@ actualizar desde 1.2 se guarda una copia, «Antes de la 2.0», para poder volver
 
 ## El agujero negro (`core/hole`)
 
-Es el motor de LR Gaming (`apps/gaming`, OpenGL ES 3) llevado a un módulo aparte, con tonos, pantalla vertical y una política de
-consumo propia. LR Gaming sigue con su copia; cuando las ramas se junten puede usar este módulo.
+Nació del motor de LR Gaming (OpenGL ES 3) y desde la 2.2 tiene el suyo. LR Gaming sigue con su copia.
 
-El recorrido de la luz se calcula solo cuando cambia la composición y queda en texturas; cada cuadro es apenas leerlas. Se dibuja en su
-propio hilo, en una superficie detrás de la interfaz, y el agrandado lo hace el hardware de la pantalla.
+Todo se dibuja en una sola pasada, directo a la pantalla y a su resolución. El recorrido de la luz no se calcula por píxel: alrededor de un agujero
+que no gira depende de dos números, así que `Lens.kt` los calcula todos una vez, en una tabla de 512 × 256, y cada píxel busca el suyo. El borde de la
+sombra es un círculo y la línea de luz que lo rodea tiene fórmula: cada píxel recibe su promedio exacto, sin escalones. El resplandor se calcula a un
+octavo del tamaño. No hay texturas del tamaño de la pantalla, y moverse o acercarse cuesta lo mismo que estar quieto.
 
 | Consumo | Cuadros por segundo | Resolución | Otros |
 |---|---|---|---|
-| Fluido | 60 | 60 % | polvo |
-| Equilibrado (de fábrica) | 30 | 50 % | polvo |
-| Bajo consumo | 12 | 34 % | sin polvo; tampoco se piden 120 Hz |
-| Quieto | 0 | 50 % | se dibuja una vez |
+| Fluido (de fábrica) | los de la pantalla, hasta 120 | 100 % | polvo |
+| Equilibrado | 60 | 100 % | polvo |
+| Bajo consumo | 30 | 75 % | sin polvo; tampoco se piden 120 Hz |
+| Quieto | 0 | 100 % | se dibuja una vez |
 
-- Baja solo a bajo consumo con el ahorro de batería, con 20 % o menos sin cargar, o si Android avisa que el teléfono está caliente.
-- Con la caja de apps abierta baja a 12, para no competir con el desplazamiento de la lista.
+- **Ritmo** (`Pacer`): cada cuadro dura siempre la misma cantidad de refrescos. Android dice cuándo se va a ver, la materia se dibuja donde tiene que
+  estar en ese momento, y el cuadro se entrega con esa hora.
+- Con el ahorro de batería, con 20 % o menos sin cargar, o tibio, baja a 60. Si Android avisa que está muy caliente, a 30. **Nunca baja la
+  definición por eso**: hasta la 2.1 pasaba a 12 cuadros y al 34 %, y de ahí salían los tirones y el pixelado. Solo si los cuadros no llegan a tiempo
+  pierde algo de resolución, y a los cinco minutos de no verlo vuelve a intentar.
+- Con la caja de apps abierta va a 60.
 - Fuera de vista no dibuja; al minuto y medio devuelve su memoria.
 - Personalizar › Fondo muestra lo que de verdad está dibujando, medido.
 - Si el teléfono no puede, queda una imagen fija. Si el Launcher se cerrara dos veces seguidas al arrancar, el agujero se apaga

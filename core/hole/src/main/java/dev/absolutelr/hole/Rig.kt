@@ -43,16 +43,16 @@ data class HoleLook(
 /** The moving parts, without any graphics: given what is wanted and the time gone by, says how things are now. */
 class Rig(start: Pose = Pose()) {
     var pose = start; private set
-    /** Turned phase of the disk. */
-    var spin = 60f; private set
-    var time = 40f; private set
+    /** Turned phase of the disk. Double: after a few hours on screen, a Float can no longer tell one frame from the next. */
+    var spin = 60.0; private set
+    var time = 40.0; private set
     var energy = 0f; private set
     var wave = -1f; private set
     var reveal = 0f; private set
     /** 1 = black. A surface that has just appeared starts here and fades in, instead of popping. */
     var black = 1f; private set
     var zoom = 1f; private set
-    /** The composition moved in this step: the paths of light have to be computed again. */
+    /** The composition moved in this step. */
     var moved = true; private set
 
     private var target = start
@@ -82,14 +82,15 @@ class Rig(start: Pose = Pose()) {
         if (quiet) { kick = 0f; wave = -1f } else kick *= exp(-d * 1.5f)
         if (!frozen) {
             speed += (pace * (1f + 5.5f * kick) - speed) * (1 - exp(-d * 3.5f))
-            time += d * pace
-            spin += d * speed
+            time += d.toDouble() * pace
+            spin += d.toDouble() * speed
         }
         energy += (kick - energy) * (1 - exp(-d * 6f))
         if (wave > 0f) { wave -= d * (3.5f + 26f / wave.coerceAtLeast(1f)); if (wave < 2f) wave = -1f }
         val near = depth.coerceIn(0f, 1f)
         zoom = 1f + 0.16f * near * (2f - near) + 0.05f * energy
 
+        if (pose == target && v.all { it == 0f }) { moved = false; return } // almost always: nothing to work out, and nothing to allocate
         val before = pose
         if (calm) { pose = target; v.fill(0f) } else {
             val w = 6f
@@ -119,12 +120,16 @@ class Rig(start: Pose = Pose()) {
     }
 }
 
-/** One level of quality. [scale] is over the pixels of the screen: the display hardware does the enlarging, for free. */
-enum class Tier(val scale: Float, val steps: Int, val samples: Int, val fps: Int, val dust: Int) {
-    SAVER(0.34f, 90, 3, 12, 0),
-    LOW(0.40f, 110, 4, 30, 30),
-    MEDIUM(0.50f, 130, 6, 30, 60),
-    HIGH(0.60f, 160, 8, 60, 90),
+/**
+ * One level of quality. [scale] is over the pixels of the screen, and what is missing is enlarged by the display. The levels that the phone
+ * chooses by itself for the battery or the heat give up frames, never definition; only frames that do not arrive in time can take some of it.
+ * [fps] is a ceiling: the real rate is always a whole part of what the display is doing ([Pacer]).
+ */
+enum class Tier(val scale: Float, val fps: Int, val dust: Int) {
+    SAVER(0.75f, 30, 0),
+    LOW(0.85f, 60, 60),
+    MEDIUM(1f, 60, 90),
+    HIGH(1f, 120, 90),
 }
 
 /** Why the hole is drawing below what was asked. */
@@ -150,8 +155,8 @@ class Governor(power: Power) {
 
     /** [heat] = Android's thermal status; [saving] = battery saver on, or battery low, if the person allows it to count. */
     fun conditions(heat: Int, saving: Boolean) {
-        ceiling = when { saving || heat >= 3 -> Tier.SAVER; heat == 2 -> Tier.LOW; else -> Tier.HIGH }
-        why = when { saving -> Brake.BATTERY; heat >= 2 -> Brake.HEAT; else -> Brake.NONE }
+        ceiling = when { heat >= 3 -> Tier.SAVER; saving || heat == 2 -> Tier.MEDIUM; else -> Tier.HIGH }
+        why = when { heat >= 2 -> Brake.HEAT; saving -> Brake.BATTERY; else -> Brake.NONE }
     }
 
     /** One frame drawn, [wasLate] if it missed its turn. Returns true when the level changed. */

@@ -5,23 +5,32 @@ import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
 import android.opengl.EGLDisplay
+import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.opengl.GLES30.*
 import android.util.Log
 import android.view.Surface
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.sin
 
 /**
- * Draws the hole with OpenGL ES 3. Three kinds of work, by how often they are needed:
+ * Draws the hole with OpenGL ES 3, straight to the screen and at its full size. By how often it is needed:
  *
- *  - once: the noise of the disk;
- *  - only when the composition moves: the path of light around the hole for every pixel (the expensive part), kept in textures;
- *  - every frame: matter, stars and glow, which are only texture reads.
+ *  - once: the noise of the disk and the paths of light ([Lens]);
+ *  - only when the disk changes shape: its light without the matter, in a small texture;
+ *  - every frame: the whole picture in one pass, plus its glow, which is worked out at an eighth of the size.
+ *
+ * There is no picture in between, of the size of the screen, to write and read again: memory is what a phone pays most for. And nothing
+ * depends on the size or on the place, so that moving, getting closer or changing the quality costs the same as standing still.
  *
  * OpenGL and not Vulkan: one full-screen triangle per pass gains nothing from Vulkan's CPU savings. And not AGSL: it cannot
- * keep the paths of light between frames, nor draw at a lower resolution than the interface.
+ * keep its own rhythm apart from the interface.
  *
- * Every method runs on the thread of [HoleView]. Born in LR Gaming (apps/gaming); here it learned tones, portrait screens and to
- * keep its context while the launcher is out of sight.
+ * Every method runs on the thread of [HoleView]. Once it is going, a frame allocates nothing.
  */
 internal class HoleRenderer(private val context: Context) {
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
@@ -29,25 +38,50 @@ internal class HoleRenderer(private val context: Context) {
     private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
     private var config: EGLConfig? = null
 
+    /** With the places of what changes in each frame already looked up. */
     private class Program(val id: Int) {
-        private val places = HashMap<String, Int>()
-        fun at(name: String) = places.getOrPut(name) { glGetUniformLocation(id, name) }
+        val params = glGetUniformLocation(id, "uP")
+        val step = glGetUniformLocation(id, "uStep")
+        val knee = glGetUniformLocation(id, "uKnee")
+        val grain = glGetUniformLocation(id, "uGrain")
     }
-    private class Target(val fbo: Int, val textures: IntArray, val w: Int, val h: Int)
+    private class Target(val fbo: Int, val texture: Int, val w: Int, val h: Int)
 
-    private var programs = emptyMap<String, Program>()
-    private var noise = 0
-    private var paths: Target? = null
-    private var scene: Target? = null
-    private var glow = emptyList<Target>()
-    private var wide = emptyList<Target>()
-    private var vao = 0
-    private var width = 0
-    private var height = 0
-    private var light = GL_R11F_G11F_B10F
+    private var whole: Program? = null
+    private var little: Program? = null
+    private var plate: Program? = null
+    private var blur: Program? = null
+    private var join: Program? = null
+    private var dust: Program? = null
+    private var plateTarget: Target? = null
+    /** The picture small, two steps of the narrow glow, two of the wide one, and both together. */
+    private var small: Target? = null
+    private var glowA: Target? = null
+    private var glowB: Target? = null
+    private var wideA: Target? = null
+    private var wideB: Target? = null
+    private var halo: Target? = null
+    private var ratio = 0f
+    private var plateElev = Float.NaN
+    private var plateOuter = Float.NaN
 
-    // -1 = nothing pending; otherwise, next strip to redo with fine sampling
-    private var strip = 0
+    private val full = FloatArray(PARAMS * 4)
+    private val eighth = FloatArray(PARAMS * 4)
+    private val color = intArrayOf(GL_COLOR_ATTACHMENT0)
+    private val measure = IntArray(1)
+
+    // time of the graphics chip, only while somebody asks for it
+    private var timers = IntArray(0)
+    private var asked = 0
+    private var answered = 0
+    /** Measures how long the graphics chip takes. It is not free, so only while it is being looked at. */
+    var timing = false
+    /** What it took in some recent frame, in ms, or a negative number if there is nothing new. */
+    var gpuMs = -1f; private set
+    /** What this thread took to give the orders of the last frame, in ms. */
+    var cpuMs = 0f; private set
+    var canvasW = 0; private set
+    var canvasH = 0; private set
 
     /** Returns false if this device cannot draw it; the interface then shows the still version. */
     fun start(window: Surface): Boolean = try {
@@ -99,36 +133,53 @@ internal class HoleRenderer(private val context: Context) {
         EGL14.eglReleaseThread()
         glContext = EGL14.EGL_NO_CONTEXT
         display = EGL14.EGL_NO_DISPLAY
-        programs = emptyMap(); noise = 0; vao = 0; width = 0; height = 0; strip = 0
-        paths = null; scene = null; glow = emptyList(); wide = emptyList()
+        whole = null; little = null; plate = null; blur = null; join = null; dust = null; plateTarget = null
+        forgetSmall()
+        plateElev = Float.NaN; plateOuter = Float.NaN
+        timers = IntArray(0); asked = 0; answered = 0; gpuMs = -1f
     }
+
+    private fun forgetSmall() { small = null; glowA = null; glowB = null; wideA = null; wideB = null; halo = null; ratio = 0f }
 
     private fun prepare() {
         val ext = glGetString(GL_EXTENSIONS).orEmpty()
-        light = when {
-            ext.contains("GL_EXT_color_buffer_float") -> GL_R11F_G11F_B10F
-            ext.contains("GL_EXT_color_buffer_half_float") -> GL_RGBA16F
-            else -> error("no floating point targets")
-        }
+        check(ext.contains("GL_EXT_color_buffer_float") || ext.contains("GL_EXT_color_buffer_half_float")) { "no floating point targets" }
         fun text(name: String) = context.assets.open("hole/$name").bufferedReader().use { it.readText() }
         val quad = text("quad.vert")
-        programs = mapOf(
-            "noise" to link(quad, text("noise.frag")), "geo" to link(quad, text("geodesic.frag")), "scene" to link(quad, text("scene.frag")),
-            "blur" to link(quad, text("blur.frag")), "final" to link(quad, text("final.frag")), "dust" to link(text("dust.vert"), text("dust.frag")),
-        )
+        val hole = text("hole.frag")
+        // almost every phone can blend between the cells of the table by itself; if not, the shader does it
+        val filters = ext.contains("GL_OES_texture_float_linear")
+        val how = if (filters) "#define FILTERS\n" else ""
+        val noise = link(quad, text("noise.frag"))
+        whole = link(quad, hole, how)
+        little = link(quad, hole, how + "#define SMALL\n")
+        plate = link(quad, text("plate.frag"))
+        blur = link(quad, text("blur.frag"))
+        join = link(quad, text("halo.frag"))
+        dust = link(text("dust.vert"), text("dust.frag"))
         val v = IntArray(1)
-        glGenVertexArrays(1, v, 0); vao = v[0]; glBindVertexArray(vao)
-        glDisable(GL_DEPTH_TEST); glDisable(GL_DITHER)
-        noise = texture(512, 256, GL_RGBA8, GL_LINEAR, repeat = true, levels = 9)
-        val f = framebuffer(intArrayOf(noise))
-        glUseProgram(programs.getValue("noise").id)
-        cover(f, 512, 256)
-        glDeleteFramebuffers(1, intArrayOf(f), 0)
-        glBindTexture(GL_TEXTURE_2D, noise); glGenerateMipmap(GL_TEXTURE_2D)
+        glGenVertexArrays(1, v, 0); glBindVertexArray(v[0])
+        glDisable(GL_DEPTH_TEST); glDisable(GL_DITHER); glDisable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE)
+
+        val lens = texture(LENS, Lens.WIDTH, Lens.HEIGHT, GL_RGBA32F, if (filters) GL_LINEAR else GL_NEAREST)
+        val cells = Lens.table()
+        val bytes = ByteBuffer.allocateDirect(cells.size * 4).order(ByteOrder.nativeOrder())
+        bytes.asFloatBuffer().put(cells)
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, Lens.WIDTH, Lens.HEIGHT, GL_RGBA, GL_FLOAT, bytes)
+        check(lens != 0)
+
+        val grain = Target(0, texture(NOISE, 512, 256, GL_RGBA8, GL_LINEAR, repeatX = true, repeatY = true, levels = 9), 512, 256).withBuffer()
+        glUseProgram(noise.id)
+        cover(grain)
+        glDeleteFramebuffers(1, intArrayOf(grain.fbo), 0); glDeleteProgram(noise.id)
+        glActiveTexture(GL_TEXTURE0 + NOISE); glGenerateMipmap(GL_TEXTURE_2D)
+
+        plateTarget = Target(0, texture(PLATE, 128, 256, GL_RGBA16F, GL_LINEAR, repeatX = true, levels = 9), 128, 256).withBuffer()
+        timers = if (ext.contains("GL_EXT_disjoint_timer_query")) IntArray(4).also { glGenQueries(4, it, 0) } else IntArray(0)
         problem("prepare")
     }
 
-    private fun link(vertex: String, fragment: String): Program {
+    private fun link(vertex: String, fragment: String, how: String = ""): Program {
         fun compile(kind: Int, src: String): Int {
             val s = glCreateShader(kind)
             glShaderSource(s, src); glCompileShader(s)
@@ -137,155 +188,184 @@ internal class HoleRenderer(private val context: Context) {
             return s
         }
         val a = compile(GL_VERTEX_SHADER, vertex)
-        val b = compile(GL_FRAGMENT_SHADER, fragment)
+        val b = compile(GL_FRAGMENT_SHADER, if (how.isEmpty()) fragment else fragment.replaceFirst("\n", "\n" + how)) // after #version, which has to be first
         val p = glCreateProgram()
         glAttachShader(p, a); glAttachShader(p, b); glLinkProgram(p)
         val ok = IntArray(1); glGetProgramiv(p, GL_LINK_STATUS, ok, 0)
         check(ok[0] != 0) { "program: " + glGetProgramInfoLog(p) }
         glDeleteShader(a); glDeleteShader(b)
+        // each texture has its place for good: nothing to say again in every frame
+        glUseProgram(p)
+        fun seat(name: String, unit: Int) { val at = glGetUniformLocation(p, name); if (at >= 0) glUniform1i(at, unit) }
+        seat("uLens", LENS); seat("uNoise", NOISE); seat("uPlate", PLATE); seat("uHalo", HALO); seat("uSmall", SMALL); seat("uTex", FREE); seat("uGlow", FREE); seat("uWide", WIDE)
         return Program(p)
     }
 
-    private fun texture(w: Int, h: Int, format: Int, filter: Int, repeat: Boolean = false, levels: Int = 1): Int {
+    /** Leaves it in its [unit]. */
+    private fun texture(unit: Int, w: Int, h: Int, format: Int, filter: Int, repeatX: Boolean = false, repeatY: Boolean = false, levels: Int = 1): Int {
         val t = IntArray(1)
-        glGenTextures(1, t, 0); glBindTexture(GL_TEXTURE_2D, t[0])
+        glGenTextures(1, t, 0); glActiveTexture(GL_TEXTURE0 + unit); glBindTexture(GL_TEXTURE_2D, t[0])
         glTexStorage2D(GL_TEXTURE_2D, levels, format, w, h)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, if (levels > 1) GL_LINEAR_MIPMAP_LINEAR else filter)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter)
-        val wrap = if (repeat) GL_REPEAT else GL_CLAMP_TO_EDGE
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, if (repeatX) GL_REPEAT else GL_CLAMP_TO_EDGE)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, if (repeatY) GL_REPEAT else GL_CLAMP_TO_EDGE)
         return t[0]
     }
 
-    private fun framebuffer(textures: IntArray): Int {
+    private fun Target.withBuffer(): Target {
         val f = IntArray(1)
         glGenFramebuffers(1, f, 0); glBindFramebuffer(GL_FRAMEBUFFER, f[0])
-        textures.forEachIndexed { i, t -> glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, t, 0) }
-        glDrawBuffers(textures.size, IntArray(textures.size) { GL_COLOR_ATTACHMENT0 + it }, 0)
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0)
         val s = glCheckFramebufferStatus(GL_FRAMEBUFFER)
         check(s == GL_FRAMEBUFFER_COMPLETE) { "framebuffer 0x${s.toString(16)}" }
-        return f[0]
+        return Target(f[0], texture, w, h)
     }
 
-    private fun target(w: Int, h: Int, filter: Int, vararg formats: Int): Target {
-        val t = IntArray(formats.size) { texture(w, h, formats[it], filter) }
-        return Target(framebuffer(t), t, w, h)
+    private fun release(t: Target?) { if (t != null) { glDeleteFramebuffers(1, intArrayOf(t.fbo), 0); glDeleteTextures(1, intArrayOf(t.texture), 0) } }
+
+    /** The glow is always as wide on the screen, whatever the quality: its textures only depend on the shape of the screen. */
+    private fun shape(w: Int, h: Int) {
+        val r = w.toFloat() / h
+        if (abs(r - ratio) < 0.004f) return
+        release(small); release(glowA); release(glowB); release(wideA); release(wideB); release(halo)
+        val gh = if (r < 1f) GLOW else (GLOW / r).toInt().coerceAtLeast(32)
+        val gw = (gh * r).toInt().coerceAtLeast(32)
+        fun make(unit: Int, a: Int, b: Int) = Target(0, texture(unit, a, b, GL_RGBA16F, GL_LINEAR), a, b).withBuffer()
+        small = make(SMALL, gw, gh)
+        glowA = make(FREE, gw, gh); glowB = make(FREE, gw, gh)
+        wideA = make(FREE, gw / 4, gh / 4); wideB = make(WIDE, gw / 4, gh / 4)
+        halo = make(HALO, gw, gh)
+        ratio = r
+        problem("shape")
     }
 
-    private fun release(t: Target?) { if (t != null) { glDeleteFramebuffers(1, intArrayOf(t.fbo), 0); glDeleteTextures(t.textures.size, t.textures, 0) } }
-
-    private fun freeTargets() {
-        release(paths); release(scene); (glow + wide).forEach(::release)
-        paths = null; scene = null; glow = emptyList(); wide = emptyList()
+    /** One triangle over everything that there is. What was there before is not needed: a phone would bring it back from memory for nothing. */
+    private fun cover(t: Target) {
+        glBindFramebuffer(GL_FRAMEBUFFER, t.fbo); glViewport(0, 0, t.w, t.h)
+        glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, color, 0)
+        glDrawArrays(GL_TRIANGLES, 0, 3)
     }
 
-    private fun resize(w: Int, h: Int) {
-        freeTargets()
-        width = w; height = h
-        paths = target(w, h, GL_NEAREST, GL_RGBA16F, if (light == GL_RGBA16F) GL_RGBA16F else GL_RG16F, GL_RGBA8)
-        // the coverage is also read enlarged, by the glow
-        glBindTexture(GL_TEXTURE_2D, paths!!.textures[2])
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-        scene = target(w, h, GL_LINEAR, light)
-        glow = List(2) { target(maxOf(w / 4, 1), maxOf(h / 4, 1), GL_LINEAR, light) }
-        wide = List(2) { target(maxOf(w / 16, 1), maxOf(h / 16, 1), GL_LINEAR, light) }
-        strip = 0
-        problem("resize")
+    private fun blur(p: Program, from: Target, to: Target, x: Float, y: Float) {
+        glActiveTexture(GL_TEXTURE0 + FREE); glBindTexture(GL_TEXTURE_2D, from.texture)
+        glUniform2f(p.step, x / to.w, y / to.h)
+        cover(to)
     }
 
-    private fun cover(fbo: Int, w: Int, h: Int) { glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h); glDrawArrays(GL_TRIANGLES, 0, 3) }
+    private fun side(what: Int, otherwise: Int): Int = if (EGL14.eglQuerySurface(display, surface, what, measure, 0) && measure[0] > 0) measure[0] else otherwise
 
-    private fun bind(p: Program, vararg textures: Pair<String, Int>) = textures.forEachIndexed { i, (name, t) ->
-        glActiveTexture(GL_TEXTURE0 + i); glBindTexture(GL_TEXTURE_2D, t); glUniform1i(p.at(name), i)
-    }
+    private fun put(at: Int, x: Float, y: Float, z: Float = 0f, w: Float = 0f) { full[at * 4] = x; full[at * 4 + 1] = y; full[at * 4 + 2] = z; full[at * 4 + 3] = w }
+    private fun put(at: Int, c: FloatArray) = put(at, c[0], c[1], c[2])
 
-    private fun Program.f(name: String, v: Float) = glUniform1f(at(name), v)
-    private fun Program.f(name: String, x: Float, y: Float) = glUniform2f(at(name), x, y)
-    private fun Program.f(name: String, v: FloatArray) = glUniform3f(at(name), v[0], v[1], v[2])
-
-    /** Draws one frame of [w]×[h] pixels. Returns false if the surface or the context is gone. */
-    fun draw(rig: Rig, look: HoleLook, w: Int, h: Int, tier: Tier): Boolean {
-        if (surface == EGL14.EGL_NO_SURFACE || w <= 0 || h <= 0) return false
-        val fresh = w != width || h != height
-        if (fresh) resize(w, h)
+    /** What the shaders have to know, in the order of hole.frag. Clocks are kept in Double and arrive here already folded into one turn. */
+    private fun fill(rig: Rig, look: HoleLook, w: Int, h: Int) {
         val pose = rig.pose
-        val cx = pose.cx * w
-        val cy = (1f - pose.cy) * h
-        val unit = pose.shadow * h / 2.598f // the shadow of a hole is 2.6 times its horizon
-        light(rig, tier, fresh, cx, cy, unit, w, h)
+        put(0, pose.cx * w, (1f - pose.cy) * h, pose.shadow * h / 2.598f * rig.zoom) // the shadow of a hole is 2.6 times its horizon
+        put(1, cos(pose.roll), sin(pose.roll), sin(pose.elev), cos(pose.elev))
+        put(2, pose.outer, rig.reveal, rig.wave, rig.energy)
+        val cycle = rig.spin / WIND
+        val a = cycle - floor(cycle)
+        val b = cycle + 0.5 - floor(cycle + 0.5)
+        val mix = abs(2 * a - 1)
+        put(3, ((a - 0.5) * WIND).toFloat(), ((b - 0.5) * WIND).toFloat(), (mix * mix * (3 - 2 * mix)).toFloat(), (rig.time % HOUR).toFloat())
+        val drift = rig.time * 0.0035
+        put(4, (0.13 * floor(cycle) % 1.0).toFloat(), ((0.13 * floor(cycle + 0.5) + 0.31) % 1.0).toFloat(), cos(drift).toFloat(), sin(drift).toFloat())
+        put(5, pose.gain * look.intensity, rig.black, pose.reach, if (look.stars) pose.sky else 0f)
+        put(6, pose.left, pose.right, pose.top, pose.bottom)
+        put(7, 1f / w, 1f / h)
+        val t = look.tone
+        put(8, t.cold); put(9, t.mid); put(10, t.hot); put(11, t.white); put(12, t.ring); put(13, t.nebula)
+    }
 
-        val p = paths!!
-        val s = scene!!
-        glDisable(GL_BLEND)
-        programs.getValue("scene").run {
-            glUseProgram(id)
-            f("uTime", rig.time); f("uSpin", rig.spin); f("uEnergy", rig.energy); f("uShift", 0f); f("uWave", rig.wave); f("uReveal", rig.reveal)
-            f("uOuter", pose.outer); f("uElev", pose.elev); f("uSkyGain", if (look.stars) pose.sky else 0f)
-            val t = look.tone
-            f("uCold", t.cold); f("uMid", t.mid); f("uHot", t.hot); f("uWhite", t.white); f("uRing", t.ring); f("uNebula", t.nebula)
-            bind(this, "uHits" to p.textures[0], "uSky" to p.textures[1], "uCover" to p.textures[2], "uNoise" to noise)
+    /** Draws one frame, to be seen at the time [due] in ns (0 = as soon as possible). Returns false if the surface or the context is gone. */
+    fun draw(rig: Rig, look: HoleLook, tier: Tier, due: Long): Boolean {
+        if (surface == EGL14.EGL_NO_SURFACE) return false
+        val begun = System.nanoTime()
+        // the canvas that there is, whatever was asked for: it changes some frames later
+        val w = side(EGL14.EGL_WIDTH, canvasW)
+        val h = side(EGL14.EGL_HEIGHT, canvasH)
+        if (w <= 0 || h <= 0) return false
+        canvasW = w; canvasH = h
+        shape(w, h)
+        fill(rig, look, w, h)
+        val timed = clockStart()
+
+        val pose = rig.pose
+        if (pose.elev != plateElev || pose.outer != plateOuter) {
+            plateElev = pose.elev; plateOuter = pose.outer
+            glUseProgram(plate!!.id); glUniform4fv(plate!!.params, PARAMS, full, 0)
+            cover(plateTarget!!)
+            glActiveTexture(GL_TEXTURE0 + PLATE); glGenerateMipmap(GL_TEXTURE_2D)
         }
-        glBindFramebuffer(GL_FRAMEBUFFER, s.fbo)
-        glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, intArrayOf(GL_COLOR_ATTACHMENT0), 0)
-        cover(s.fbo, w, h)
-        if (tier.dust > 0 && look.dust && look.power != Power.STILL) programs.getValue("dust").run {
-            glUseProgram(id)
-            f("uRes", w.toFloat(), h.toFloat()); f("uCenter", cx, cy); f("uScale", unit); f("uRoll", pose.roll); f("uElev", pose.elev); f("uTime", rig.time); f("uEnergy", rig.energy); f("uSize", minOf(w, h) / 330f)
-            glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE)
+
+        val s = small!!
+        System.arraycopy(full, 0, eighth, 0, full.size)
+        val k = s.h.toFloat() / h
+        eighth[0] = full[0] * s.w / w; eighth[1] = full[1] * k; eighth[2] = full[2] * k
+        eighth[28] = 1f / s.w; eighth[29] = 1f / s.h
+        glUseProgram(little!!.id); glUniform4fv(little!!.params, PARAMS, eighth, 0)
+        cover(s)
+        val b = blur!!
+        glUseProgram(b.id)
+        glUniform1f(b.knee, 0.9f); blur(b, s, glowA!!, 1f, 0f)
+        glUniform1f(b.knee, 0f); blur(b, glowA!!, glowB!!, 0f, 1f)
+        blur(b, glowB!!, wideA!!, 1f, 0f); blur(b, wideA!!, wideB!!, 0f, 1f)
+        blur(b, wideB!!, wideA!!, 1.35f, 0f); blur(b, wideA!!, wideB!!, 0f, 1.35f)
+        glBindTexture(GL_TEXTURE_2D, glowB!!.texture)
+        glUseProgram(join!!.id)
+        cover(halo!!)
+
+        glUseProgram(whole!!.id); glUniform4fv(whole!!.params, PARAMS, full, 0)
+        glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, w, h)
+        glDrawArrays(GL_TRIANGLES, 0, 3)
+        if (tier.dust > 0 && look.dust && look.power != Power.STILL) {
+            val d = dust!!
+            glUseProgram(d.id); glUniform4fv(d.params, PARAMS, full, 0); glUniform4f(d.grain, minOf(w, h) / 330f, 0f, 0f, 0f)
+            glEnable(GL_BLEND)
             glDrawArrays(GL_POINTS, 0, tier.dust)
             glDisable(GL_BLEND)
         }
-        blur(s.textures[0], glow[0], 1f, 0f, 0.9f); blur(glow[0].textures[0], glow[1], 0f, 1f)
-        blur(glow[1].textures[0], wide[0], 1f, 0f); blur(wide[0].textures[0], wide[1], 0f, 1f)
-        blur(wide[1].textures[0], wide[0], 1.35f, 0f); blur(wide[0].textures[0], wide[1], 0f, 1.35f)
-        programs.getValue("final").run {
-            glUseProgram(id)
-            f("uGain", pose.gain * look.intensity); f("uBlack", rig.black); f("uReach", pose.reach)
-            glUniform3f(at("uZoom"), pose.cx, 1f - pose.cy, rig.zoom)
-            glUniform4f(at("uShade"), pose.left, pose.right, pose.top, pose.bottom)
-            bind(this, "uScene" to s.textures[0], "uGlow" to glow[1].textures[0], "uWide" to wide[1].textures[0], "uCover" to p.textures[2])
-        }
-        cover(0, w, h)
+        if (timed) { glEndQuery(ELAPSED); asked++ }
+        if (due > 0L) EGLExt.eglPresentationTimeANDROID(display, surface, due)
+        cpuMs = (System.nanoTime() - begun) / 1e6f
         return EGL14.eglSwapBuffers(display, surface)
     }
 
-    /**
-     * The paths of light. While the hole travels, one sample per pixel in every frame; when it stops, the same picture is
-     * refined strip by strip over the next frames, so that no single frame pays for all of it.
-     */
-    private fun light(rig: Rig, tier: Tier, fresh: Boolean, cx: Float, cy: Float, unit: Float, w: Int, h: Int) {
-        val moving = rig.moved || fresh
-        if (moving) strip = 0
-        if (!moving && strip >= STRIPS) return
-        val pose = rig.pose
-        programs.getValue("geo").run {
-            glUseProgram(id)
-            f("uRes", w.toFloat(), h.toFloat()); f("uCenter", cx, cy); f("uScale", unit); f("uElev", pose.elev); f("uRoll", pose.roll); f("uOuter", pose.outer)
-            glUniform1i(at("uSteps"), if (moving) minOf(tier.steps, 110) else tier.steps + 60)
-            glUniform1i(at("uSamples"), if (moving) 1 else tier.samples)
+    /** Never waits for an answer: it picks up the ones that are ready, and does not ask again until there is room. */
+    private fun clockStart(): Boolean {
+        gpuMs = -1f
+        if (timers.isEmpty()) return false
+        if (answered < asked) {
+            val q = timers[answered % timers.size]
+            glGetQueryObjectuiv(q, GL_QUERY_RESULT_AVAILABLE, measure, 0)
+            if (measure[0] != 0) {
+                glGetQueryObjectuiv(q, GL_QUERY_RESULT, measure, 0)
+                answered++
+                val ms = (measure[0].toLong() and 0xffffffffL) / 1e6f
+                glGetIntegerv(DISJOINT, measure, 0) // the chip changed its speed or was taken away in the middle: that one does not count
+                if (measure[0] == 0 && ms > 0f && ms < 500f) gpuMs = ms
+            }
         }
-        glDisable(GL_BLEND)
-        if (!moving) {
-            glEnable(GL_SCISSOR_TEST)
-            val top = h * strip / STRIPS
-            glScissor(0, top, w, h * (strip + 1) / STRIPS - top)
-            strip++
-        }
-        cover(paths!!.fbo, w, h)
-        glDisable(GL_SCISSOR_TEST)
-    }
-
-    /** True when the picture is as good as it is going to get: the still mode can stop here. */
-    val refined: Boolean get() = strip >= STRIPS
-
-    private fun blur(from: Int, to: Target, x: Float, y: Float, knee: Float = 0f) = programs.getValue("blur").run {
-        glUseProgram(id)
-        f("uStep", x / to.w, y / to.h); f("uKnee", knee)
-        bind(this, "uTex" to from)
-        cover(to.fbo, to.w, to.h)
+        if (!timing || asked - answered >= timers.size) return false
+        glBeginQuery(ELAPSED, timers[asked % timers.size])
+        return true
     }
 
     private fun problem(where: String) { val e = glGetError(); check(e == GL_NO_ERROR) { "$where: 0x${e.toString(16)}" } }
 
-    private companion object { const val TAG = "LrHole"; const val STRIPS = 10 }
+    private companion object {
+        const val TAG = "LrHole"
+        const val PARAMS = 14
+        /** Height of the glow: an eighth of a tall screen. */
+        const val GLOW = 340
+        /** Seconds that a copy of the matter goes round before starting again. */
+        const val WIND = 26.0
+        /** Everything that repeats fits a whole number of times in it (dust.vert, hole.frag). */
+        const val HOUR = 3600.0
+        // the place of each texture
+        const val LENS = 0; const val NOISE = 1; const val PLATE = 2; const val HALO = 3; const val SMALL = 4; const val FREE = 5; const val WIDE = 6
+        // GL_EXT_disjoint_timer_query
+        const val ELAPSED = 0x88BF; const val DISJOINT = 0x8FBB
+    }
 }

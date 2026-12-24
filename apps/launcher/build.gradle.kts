@@ -14,8 +14,8 @@ android {
         applicationId = "dev.absolutelr.launcher"
         minSdk = 33
         targetSdk = 35
-        versionCode = 4 // the real one: minutes since 2026, in the root build file
-        versionName = "2.1.1"
+        versionCode = 5 // the real one: minutes since 2026, in the root build file
+        versionName = "2.2.0"
     }
 
     buildTypes {
@@ -24,6 +24,11 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+    }
+    // -Pprueba: the same app under another name, to try it next to the one that is installed, without touching it
+    if (providers.gradleProperty("prueba").isPresent) {
+        buildTypes.getByName("release") { applicationIdSuffix = ".prueba"; versionNameSuffix = "-prueba" }
+        sourceSets.getByName("release").res.srcDir("src/prueba/res")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

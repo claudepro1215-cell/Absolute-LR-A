@@ -11,11 +11,11 @@ class RigTest {
     @Test fun `turns for ever and at the pace that was asked`() {
         val slow = Rig(); val fast = Rig()
         slow.run(10f) { step(it, pace = 0.5f) }; fast.run(10f) { step(it, pace = 2f) }
-        assertTrue(slow.spin > 60f)
-        assertEquals(4f, (fast.spin - 60f) / (slow.spin - 60f), 0.4f)
+        assertTrue(slow.spin > 60.0)
+        assertEquals(4.0, (fast.spin - 60) / (slow.spin - 60), 0.4)
     }
 
-    @Test fun `at rest the paths of light are not computed again`() {
+    @Test fun `at rest only the matter moves`() {
         val r = Rig(Pose()); r.aim(Pose(cx = 0.9f)); r.run(4f) { step(it) }
         assertTrue(r.still); assertFalse(r.moved); assertEquals(0.9f, r.pose.cx, 0f)
         val spin = r.spin
@@ -33,7 +33,7 @@ class RigTest {
 
     @Test fun `frozen, matter stops and the picture gets finished`() {
         val r = Rig(); r.aim(Pose(cx = 0.8f)); r.run(3f) { step(it, frozen = true) }
-        assertEquals(60f, r.spin, 0f); assertEquals(40f, r.time, 0f); assertTrue(r.still)
+        assertEquals(60.0, r.spin, 0.0); assertEquals(40.0, r.time, 0.0); assertTrue(r.still)
     }
 
     @Test fun `calm jumps instead of travelling`() {
@@ -46,6 +46,13 @@ class RigTest {
         val a = Rig(); val b = Rig(); a.aim(Pose(cx = 1f)); b.aim(Pose(cx = 1f))
         a.run(0.5f, 30) { step(it) }; b.run(0.5f, 120) { step(it) }
         assertEquals(a.pose.cx, b.pose.cx, 0.002f)
+    }
+
+    @Test fun `after a whole day on screen every frame still moves the same`() {
+        val r = Rig(); r.run(3f) { step(it) }
+        repeat(24 * 3600 * 10) { r.step(0.1f) }
+        val steps = (1..240).map { val before = r.spin; r.step(1 / 120f); r.spin - before }
+        assertTrue(steps.all { kotlin.math.abs(it - 1 / 120.0) < 1e-6 })
     }
 
     @Test fun `a pulse ends by itself`() {
@@ -63,9 +70,17 @@ class GovernorTest {
 
     @Test fun `low battery and heat bring it down and it comes back`() {
         val g = Governor(Power.SMOOTH)
-        g.conditions(0, saving = true); assertEquals(Tier.SAVER, g.tier); assertEquals(Brake.BATTERY, g.brake)
-        g.conditions(2, saving = false); assertEquals(Tier.LOW, g.tier); assertEquals(Brake.HEAT, g.brake)
+        g.conditions(0, saving = true); assertEquals(Tier.MEDIUM, g.tier); assertEquals(Brake.BATTERY, g.brake)
+        g.conditions(2, saving = false); assertEquals(Tier.MEDIUM, g.tier); assertEquals(Brake.HEAT, g.brake)
+        g.conditions(3, saving = false); assertEquals(Tier.SAVER, g.tier); assertEquals(Brake.HEAT, g.brake)
         g.conditions(0, saving = false); assertEquals(Tier.HIGH, g.tier); assertEquals(Brake.NONE, g.brake)
+    }
+
+    @Test fun `low battery never touches the definition nor goes under 60`() {
+        for (p in listOf(Power.SMOOTH, Power.BALANCED)) {
+            val g = Governor(p); g.conditions(0, saving = true)
+            assertEquals(1f, g.tier.scale, 0f); assertEquals(60, g.tier.fps)
+        }
     }
 
     @Test fun `missed frames bring it down, and three falls are enough`() {
@@ -83,6 +98,6 @@ class GovernorTest {
 
     @Test fun `the levels go from less to more`() {
         val t = Tier.entries
-        assertTrue(t.zipWithNext().all { (a, b) -> a.scale < b.scale && a.fps <= b.fps && a.steps < b.steps })
+        assertTrue(t.zipWithNext().all { (a, b) -> a.scale <= b.scale && a.fps <= b.fps && a.dust <= b.dust })
     }
 }

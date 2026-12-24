@@ -11,7 +11,7 @@ OUT=${LR_OUT:-${BITRISE_DEPLOY_DIR:-$ROOT/ci-out}}
 mkdir -p "$OUT" "$ROOT/ci-emu"
 # the certificate of LR System and LR Launcher since 24-dec-2026. It is public: it says which key signed, it does not let anybody sign
 # shellcheck disable=SC2034
-LR_SIGNATURE=c02f790bf307e4c503afaba41edb144c86662bdd1ac695823425d2771e4e58b4
+LR_SIGNATURE=ad27f83e854870ee8093ae860414feb9524f3bf7fcd818a56325bde046be316f
 NUMBER=${BITRISE_BUILD_NUMBER:-${CIRCLE_BUILD_NUM:-${GITHUB_RUN_NUMBER:-0}}}
 VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' "apps/$WHAT/build.gradle.kts" | head -1)
 export ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
