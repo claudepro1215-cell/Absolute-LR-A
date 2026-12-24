@@ -14,6 +14,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -25,11 +26,14 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +46,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
@@ -53,6 +59,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.absolutelr.design.LrSheet
 import dev.absolutelr.launcher.DrawerContent
@@ -71,11 +80,17 @@ import dev.absolutelr.launcher.data.HomeItem
 import dev.absolutelr.launcher.data.HomeStyle
 import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.Organization
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val SWIPE_DOWN_PX_S = 1500f
+
+/** Part of the height that the finger travels from home to the box. */
+private const val REACH = 0.62f
 
 @Composable
 fun LauncherScreen(vm: LauncherViewModel, widgets: LauncherWidgets) {
@@ -97,7 +112,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     val layout by vm.layout.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val loaded by vm.loaded.collectAsStateWithLifecycle()
-    val search by vm.search.collectAsStateWithLifecycle()
+    val search = vm.search.collectAsStateWithLifecycle() // read only by the search: a letter does not compose all this again
     val letters by vm.letters.collectAsStateWithLifecycle()
     val org by vm.organization.collectAsStateWithLifecycle()
     val widgetIds by vm.widgetIds.collectAsStateWithLifecycle()
@@ -115,6 +130,9 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     val focus = LocalFocusManager.current
     val view = LocalView.current
     val searchFocus = remember { FocusRequester() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val presence = remember { Presence(scope, here = vm.home.value.ready) }
+    presence.motion = motion
 
     var sheet by remember { mutableStateOf<LauncherSheet>(LauncherSheet.None) }
     var lastSheet by remember { mutableStateOf<LauncherSheet>(LauncherSheet.None) }
@@ -153,8 +171,10 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     drawer.onClose = {
         keyboard?.hide()
         focus.clearFocus()
-        vm.setQuery("")
     }
+
+    // what is written goes to the search, and only in this direction
+    LaunchedEffect(Unit) { state.text.follow(vm::setQuery) }
 
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
@@ -167,8 +187,28 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     LaunchedEffect(Unit) { vm.lrProblem.collect { showSheet(LauncherSheet.LrTrouble(it)) } }
 
     // closed: the next time it starts from the section the person chose
-    LaunchedEffect(drawer.isVisible, settings.boxTab) { if (!drawer.isVisible) state.reset(settings.boxTab) }
-    LaunchedEffect(drawer.isOpen) { if (drawer.isOpen && vm.settings.value.searchOnOpen && !state.fromRail) state.searching = true }
+    LaunchedEffect(settings.boxTab) { if (!drawer.isMoved) state.reset(settings.boxTab) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { drawer.isVisible }.collectLatest { seen ->
+            if (seen) { state.tidy(vm.settings.value.boxTab); return@collectLatest }
+            state.stale = true
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                // it closed because an app was opened: the work waits until home has finished coming back, not in the middle of it
+                lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
+                delay(450)
+            }
+            state.tidy(vm.settings.value.boxTab)
+        }
+    }
+    LaunchedEffect(Unit) {
+        snapshotFlow { drawer.isOpen }.collect { open -> if (open && vm.settings.value.searchOnOpen && !state.fromRail) state.searching = true }
+    }
+
+    // home comes in when its apps are known, and settles again each time that the person comes back to it
+    LaunchedEffect(home.ready) { if (!home.ready) delay(1_200); presence.ready() }
+    val left = remember { booleanArrayOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { left[0] = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (left[0]) { left[0] = false; presence.back() } }
 
     // what is behind: with the hole or black, the system does not have to draw the wallpaper underneath
     LaunchedEffect(settings.backdrop) {
@@ -183,7 +223,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     // [SearchPane] asks for the keyboard when it is ready; leaving it, the keyboard goes
     LaunchedEffect(state.searching) { if (!state.searching) { keyboard?.hide(); focus.clearFocus() } }
 
-    // window blur behind the drawer, in a few steps (a binder call per step, not per frame). Only over the wallpaper of the phone:
+    // window blur behind the drawer, in steps (a binder call per step, not per frame). Only over the wallpaper of the phone:
     // the hole is already dimmed by the box, and blurring it on every one of its frames would cost more than drawing it
     LaunchedEffect(settings.blur, settings.backdrop) {
         val w = activity?.window ?: return@LaunchedEffect
@@ -193,8 +233,8 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             runCatching { w.setBackgroundBlurRadius(0) }
             return@LaunchedEffect
         }
-        snapshotFlow { (drawer.progress * 6).roundToInt() }.distinctUntilChanged().collect { step ->
-            runCatching { w.setBackgroundBlurRadius(step * 14) }
+        snapshotFlow { (drawer.progress * 14).roundToInt() }.distinctUntilChanged().collect { step ->
+            runCatching { w.setBackgroundBlurRadius(step * 6) }
         }
     }
 
@@ -202,12 +242,15 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     val density = LocalDensity.current
     LaunchedEffect(loaded, home, settings.iconSizeDp, settings.iconShape) {
         if (!loaded) return@LaunchedEffect
-        val favs = home.favorites.flatMap { c -> when (c) { is HomeCell.AppCell -> listOf(c.entry); is HomeCell.FolderCell -> c.apps.take(4) } } + home.dock
+        val favs = home.favorites.flatMap { c -> when (c) { is HomeCell.AppCell -> listOf(c.entry); is HomeCell.FolderCell -> c.apps.take(4) } } + home.dock + home.floating
         with(density) {
             vm.repo.prefetch(favs, listIcon(settings).roundToPx(), settings.iconShape)
-            val first = (box.all as? DrawerContent.Alphabetical)?.model?.rows?.mapNotNull { (it as? AppRow)?.value }?.take(40).orEmpty()
+            val first = (box.all as? DrawerContent.Alphabetical)?.model?.rows?.mapNotNull { (it as? AppRow)?.value }.orEmpty()
             val size = if (settings.drawerStyle == DrawerStyle.LIST) listIcon(settings) else settings.iconSizeDp.dp
-            vm.repo.prefetch(first, size.roundToPx(), settings.iconShape)
+            vm.repo.prefetch(first.take(40), size.roundToPx(), settings.iconShape)
+            // the rest of the list, unhurried: scrolling fast must not find empty places
+            delay(900)
+            vm.repo.prefetch(first.drop(40).take(80), size.roundToPx(), settings.iconShape)
         }
     }
 
@@ -246,7 +289,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     fun perform(action: GestureAction, appKey: String) {
         when (action) {
             GestureAction.NONE -> Unit
-            GestureAction.SEARCH -> { state.searching = true; drawer.animateTo(1f) }
+            GestureAction.SEARCH -> { state.tidy(settings.boxTab); state.searching = true; drawer.animateTo(1f) }
             GestureAction.DRAWER -> drawer.animateTo(1f)
             GestureAction.NOTIFICATIONS -> if (!expandNotifications(context)) vm.toast("El sistema no permite abrir las notificaciones desde el launcher")
             GestureAction.CUSTOMIZE -> openCustomize()
@@ -255,13 +298,13 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     }
 
     BackHandler(enabled = true) {}
-    BackHandler(enabled = drawer.isVisible) { if (state.searching && drawer.isOpen) { vm.setQuery(""); state.searching = false } else drawer.animateTo(0f) }
+    BoxBack(drawer) { if (state.searching && drawer.isOpen) { state.text.clear(); state.searching = false } else drawer.animateTo(0f) }
 
     LauncherBackdrop(settings, hole, peek = customizing)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screenHeight = maxHeight
-        drawer.heightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        drawer.heightPx = (constraints.maxHeight * REACH).coerceAtLeast(1f)
         val widthPx = constraints.maxWidth.toFloat()
         val dragState = rememberDraggableState { dy -> drawer.dragBy(dy) }
         val currentSettings by rememberUpdatedState(settings)
@@ -269,7 +312,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             state = dragState,
             orientation = Orientation.Vertical,
             onDragStopped = { velocity ->
-                val wasClosed = !drawer.isVisible
+                val wasClosed = !drawer.isMoved
                 drawer.settle(-velocity)
                 if (wasClosed && velocity > SWIPE_DOWN_PX_S) perform(currentSettings.swipeDown, "")
             },
@@ -307,10 +350,10 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
         // for when home has more than fits and scrolls by itself: what it has left over moves the box
         val leftover = remember {
             object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset = if (drawer.isVisible) Offset(0f, drawer.dragBy(available.y)) else Offset.Zero
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset = if (drawer.isMoved) Offset(0f, drawer.dragBy(available.y)) else Offset.Zero
                 override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
                     if (available.y < 0f && source == NestedScrollSource.UserInput) Offset(0f, drawer.dragBy(available.y)) else Offset.Zero
-                override suspend fun onPreFling(available: Velocity): Velocity { if (!drawer.isVisible) return Velocity.Zero; drawer.settle(-available.y); return available }
+                override suspend fun onPreFling(available: Velocity): Velocity { if (!drawer.isMoved) return Velocity.Zero; drawer.settle(-available.y); return available }
                 override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                     if (available.y > SWIPE_DOWN_PX_S) { perform(currentSettings.swipeDown, ""); return available }
                     return Velocity.Zero
@@ -318,7 +361,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             }
         }
 
-        if (!customizing) {
+        if (!customizing) CompositionLocalProvider(LocalPresence provides presence) {
             HomeContent(
                 home = home,
                 settings = settings,
@@ -339,8 +382,11 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     .graphicsLayer {
                         // read only here (draw phase): dragging never recomposes the home page
                         val p = drawer.progress
-                        alpha = (1f - p * 1.6f).coerceAtLeast(0f)
-                        val s = when (settings.transition) { BoxTransition.APPROACH -> 1f + 0.10f * p; BoxTransition.RISE -> 1f - 0.05f * p; BoxTransition.FADE -> 1f }
+                        val here = presence.pageAt
+                        alpha = (1f - p * 1.6f).coerceAtLeast(0f) * here.coerceIn(0f, 1f)
+                        // over the hole or black there is nothing that needs the page to be painted apart in order to fade
+                        compositingStrategy = if (settings.backdrop == Backdrop.WALLPAPER) CompositingStrategy.Auto else CompositingStrategy.ModulateAlpha
+                        val s = (0.96f + 0.04f * here) * when (settings.transition) { BoxTransition.APPROACH -> 1f + 0.10f * p; BoxTransition.RISE -> 1f - 0.05f * p; BoxTransition.FADE -> 1f }
                         scaleX = s
                         scaleY = s
                     }
@@ -349,7 +395,28 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             )
         }
 
-        if (drawer.isVisible && !customizing) {
+        val boxActions = remember(settings.drawerStyle) {
+            BoxActions(
+                onOpen = { e, r, fromSearch ->
+                    hole.pulse(0.3f)
+                    if (fromSearch) vm.setQuery(state.text.now) // the history keeps what was written, up to the last letter
+                    vm.launch(e, r, revealOptions(view, r), fromSearch)
+                },
+                onMenu = appMenu,
+                onGroupMenu = { g -> showSheet(LauncherSheet.GroupActions(g, settings.drawerStyle == DrawerStyle.CUSTOM)) },
+                onNewGroup = {
+                    if (settings.drawerStyle == DrawerStyle.CUSTOM) showSheet(LauncherSheet.TextInput("Nueva sección", "") { n -> vm.addSection(n); closeSheet() })
+                    else showSheet(LauncherSheet.TextInput("Nueva categoría", "") { n -> vm.addCategory(n); closeSheet() })
+                },
+                onCustomize = { openCustomize(CustomizeTab.APPS) },
+                loadShortcuts = vm::shortcuts,
+                shortcutIcon = { s, px -> vm.repo.shortcutIcon(s, px) },
+                onShortcut = vm::startShortcut,
+                onClearHistory = vm::clearSearchHistory,
+                onClearRecents = vm::clearRecents,
+            )
+        }
+        if (!customizing) Ready(drawer, loaded) {
             // the veil does not travel with the box: scaled, it would leave the edges uncovered
             val veil = if (settings.lessTransparency) 1f else settings.boxOpacity
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Space.Void, alpha = veil * drawer.progress) })
@@ -369,43 +436,29 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             ) {
                 AppBox(
                     model = box,
-                    search = search,
+                    search = { search.value },
                     settings = settings,
                     repo = vm.repo,
                     drawer = drawer,
                     state = state,
                     searchFocus = searchFocus,
                     loaded = loaded,
-                    actions = BoxActions(
-                        onQuery = vm::setQuery,
-                        onOpen = { e, r, fromSearch -> hole.pulse(0.3f); vm.launch(e, r, revealOptions(view, r), fromSearch) },
-                        onMenu = appMenu,
-                        onGroupMenu = { g -> showSheet(LauncherSheet.GroupActions(g, settings.drawerStyle == DrawerStyle.CUSTOM)) },
-                        onNewGroup = {
-                            if (settings.drawerStyle == DrawerStyle.CUSTOM) showSheet(LauncherSheet.TextInput("Nueva sección", "") { n -> vm.addSection(n); closeSheet() })
-                            else showSheet(LauncherSheet.TextInput("Nueva categoría", "") { n -> vm.addCategory(n); closeSheet() })
-                        },
-                        onCustomize = { openCustomize(CustomizeTab.APPS) },
-                        loadShortcuts = vm::shortcuts,
-                        shortcutIcon = { s, px -> vm.repo.shortcutIcon(s, px) },
-                        onShortcut = vm::startShortcut,
-                        onClearHistory = vm::clearSearchHistory,
-                        onClearRecents = vm::clearRecents,
-                    ),
+                    actions = boxActions,
                 )
             }
         }
 
         // ---- the alphabet: one, shared by home and the box, so it does not move when one becomes the other
         val railOnHome = settings.homeStyle != HomeStyle.GRID
-        if (settings.showAlphabetRail && !customizing && letters.isNotEmpty() && !state.searching && (railOnHome || drawer.isVisible)) {
+        if (settings.showAlphabetRail && !customizing && letters.isNotEmpty()) RailPlace({ !state.searching && (railOnHome || drawer.isVisible) }) { on, light ->
             val marks = remember(letters) { letters.map { it.first } }
             AlphabetRail(
                 letters = marks, hand = settings.hand, wave = settings.railWave && !motion.reduced, screenHeight = screenHeight,
                 onStar = { state.focus = null; drawer.animateTo(0f) },
-                onLetter = { c -> state.letter(c); if (!drawer.isOpen) drawer.animateTo(1f) },
+                onLetter = { c -> state.tidy(settings.boxTab); state.letter(c); if (!drawer.isOpen) drawer.animateTo(1f) },
                 onRelease = { state.focus = null },
-                alpha = { if (railOnHome) 1f else drawer.progress },
+                enabled = on,
+                alpha = { light() * presence.pageAt.coerceIn(0f, 1f) * (if (railOnHome) 1f else drawer.progress) },
             )
         }
 
@@ -558,6 +611,40 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             }
         }
     }
+}
+
+/**
+ * The box, ready behind home before it is asked for. Composing it takes several frames, and until 2.0.1 that happened in the first
+ * moment of every opening, right under the finger. Closed, it is measured but not placed: it is neither drawn nor touched.
+ */
+@Composable
+private fun Ready(drawer: DrawerController, loaded: Boolean, content: @Composable BoxScope.() -> Unit) {
+    var warm by remember { mutableStateOf(false) }
+    LaunchedEffect(loaded) { if (loaded) { delay(700); warm = true } } // once home has finished coming in
+    if (!warm && !drawer.isVisible) return
+    Box(
+        Modifier.fillMaxSize().layout { what, limits ->
+            val p = what.measure(limits)
+            layout(p.width, p.height) { if (drawer.isVisible) p.place(0, 0) }
+        },
+        content = content,
+    )
+}
+
+/** On its own so that opening and closing does not compose the whole screen again. */
+@Composable
+private fun BoxBack(drawer: DrawerController, onBack: () -> Unit) = BackHandler(enabled = drawer.isVisible, onBack = onBack)
+
+/** The alphabet leaves and comes back with the search, instead of being there in one frame and not in the next. */
+@Composable
+private fun BoxScope.RailPlace(wanted: () -> Boolean, rail: @Composable BoxScope.(on: Boolean, light: () -> Float) -> Unit) {
+    val ask by rememberUpdatedState(wanted)
+    val on by remember { derivedStateOf { ask() } }
+    val light = remember { Animatable(if (on) 1f else 0f) }
+    val motion = LocalMotion.current
+    LaunchedEffect(on) { light.animateTo(if (on) 1f else 0f, motion.quick()) }
+    val gone by remember { derivedStateOf { light.value == 0f } }
+    if (on || !gone) rail(on) { light.value }
 }
 
 /** Clip-reveal from the icon's bounds; the window manager animates it, not us. */

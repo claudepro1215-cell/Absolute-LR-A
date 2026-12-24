@@ -245,6 +245,12 @@ class LauncherScreensTest {
 
     @Test fun home_floating_wallpaper() = home(LauncherSettings(showFloating = true, floatingSide = FloatingSide.RIGHT, backdrop = Backdrop.WALLPAPER, clockAlign = ClockAlign.CENTER, clockStyle = ClockStyle.STACKED))
 
+    /** Nobody has put anything on home: the only home that explains how. */
+    @Test fun home_untouched() = home(LauncherSettings(showFloating = true), cells = HomeModel(ready = true, untouched = true))
+
+    /** Apps only in the floating column: nothing to explain. */
+    @Test fun home_onlyFloating() = home(LauncherSettings(showFloating = true), cells = model.copy(favorites = emptyList(), dock = emptyList(), ready = true))
+
     private fun box(settings: LauncherSettings, search: SearchModel = SearchModel(), content: BoxModel = box, pinned: Int = -1, set: BoxState.() -> Unit = {}) {
         val r = repo()
         paparazzi.snapshot {
@@ -255,7 +261,7 @@ class LauncherScreensTest {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     Behind(settings)
                     Box(Modifier.fillMaxSize().background(Space.Void.copy(alpha = if (settings.lessTransparency) 1f else settings.boxOpacity)))
-                    AppBox(content, search, settings, r, drawer, state, remember { FocusRequester() }, BoxActions(), loaded = true)
+                    AppBox(content, { search }, settings, r, drawer, state, remember { FocusRequester() }, BoxActions(), loaded = true)
                     if (!state.searching) AlphabetRail(letters.map { it.first }, settings.hand, settings.railWave, maxHeight, {}, {}, {}, enabled = false, pinned = pinned)
                 }
             }
@@ -272,7 +278,7 @@ class LauncherScreensTest {
 
     @Test fun box_grid() = box(LauncherSettings(drawerStyle = DrawerStyle.GRID, iconShape = IconShape.LR))
 
-    @Test fun box_search() = box(LauncherSettings(), SearchModel("ca", listOf("Calculadora", "Calendario", "Cámara", "LR Camera").map(::byName))) { searching = true }
+    @Test fun box_search() = box(LauncherSettings(), SearchModel("ca", listOf("Calculadora", "Calendario", "Cámara", "LR Camera").map(::byName))) { searching = true; text.write("ca") }
 
     @Test fun box_searchBefore() = box(LauncherSettings(), SearchModel(history = listOf("whats", "banco"), recents = box.recents)) { searching = true }
 

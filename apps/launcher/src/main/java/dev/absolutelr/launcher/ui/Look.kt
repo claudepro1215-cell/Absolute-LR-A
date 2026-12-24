@@ -39,6 +39,9 @@ import dev.absolutelr.launcher.data.MotionSpeed
 data class MotionSpeedSpec(val scale: Float) {
     val reduced: Boolean get() = scale == 0f
     fun <T> panel(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 560f * maxOf(scale, 0.01f))
+
+    /** The box between home and open. It ends when what is left cannot be seen, not one hundredth before with a jump. */
+    fun travel(): SpringSpec<Float> = spring(dampingRatio = 0.95f, stiffness = 640f * maxOf(scale, 0.01f), visibilityThreshold = 0.0008f)
     fun <T> quick(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = if (reduced) 100_000f else 1500f * scale)
     fun <T> soft(): SpringSpec<T> = spring(dampingRatio = 0.86f, stiffness = if (reduced) 100_000f else 380f * scale)
 

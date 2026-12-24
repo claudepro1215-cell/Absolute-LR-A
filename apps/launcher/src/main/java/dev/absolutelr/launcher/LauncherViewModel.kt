@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -81,6 +82,10 @@ data class HomeModel(
     val favorites: List<HomeCell> = emptyList(),
     val dock: List<AppEntry> = emptyList(),
     val floating: List<AppEntry> = emptyList(),
+    /** The installed apps are known. Before that, an empty home does not mean anything. */
+    val ready: Boolean = false,
+    /** The person has not put any app on home, in any of its places: the only case where it has to be explained how. */
+    val untouched: Boolean = false,
 )
 
 /** The drawer, already shaped for the chosen style (built off the main thread). */
@@ -159,6 +164,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             },
             dock = l.dock.mapNotNull { byKey[it] },
             floating = l.floating.mapNotNull { byKey[it] },
+            ready = list.isNotEmpty(), untouched = list.isNotEmpty() && l.isEmpty,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeModel())
 
@@ -212,17 +218,24 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, BoxModel())
 
-    val search: StateFlow<SearchModel> = combine(
-        allApps, orgStore.value, _query, usageStore.value,
-        settingsStore.settings.map { it.searchFuzzy to it.searchHidden }.distinctUntilChanged(),
-    ) { every, org, q, u, (fuzzy, withHidden) ->
+    /** Everything that a search needs and that no letter changes: prepared once, not with each of them. */
+    private class Pool(val apps: List<AppEntry>, val uses: Usage, val recents: List<AppEntry>, val fuzzy: Boolean)
+
+    private val pool: Flow<Pool> = combine(
+        allApps, orgStore.value, usageStore.value, settingsStore.settings.map { it.searchFuzzy to it.searchHidden }.distinctUntilChanged(),
+    ) { every, org, u, (fuzzy, withHidden) ->
         val list = if (withHidden) every else every.filter { it.key !in org.hidden }
         val byKey = list.associateBy { it.key }
+        Pool(list, u, u.recent.mapNotNull { byKey[it] }, fuzzy)
+    }
+
+    /** The answer to what is written. Its [SearchModel.query] says to which text it answers; it is never shown as the text. */
+    val search: StateFlow<SearchModel> = combine(pool, _query) { p, q -> p to q }.conflate().map { (p, q) ->
         SearchModel(
             query = q,
-            apps = if (q.isBlank()) emptyList() else AppSearch.rank(q, list, { it.searchKey }, { u.count(it.key) }, fuzzy).take(24),
-            history = u.queries,
-            recents = u.recent.mapNotNull { byKey[it] },
+            apps = if (q.isBlank()) emptyList() else AppSearch.rank(q, p.apps, { it.searchKey }, { p.uses.count(it.key) }, p.fuzzy).take(24),
+            history = p.uses.queries,
+            recents = p.recents,
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, SearchModel())
 

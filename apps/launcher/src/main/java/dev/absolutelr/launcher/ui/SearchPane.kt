@@ -33,6 +33,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +53,6 @@ import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIconButton
 import dev.absolutelr.design.LrIcons
-import dev.absolutelr.design.LrSearchField
 import dev.absolutelr.design.LrSpacing
 import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
@@ -61,6 +62,8 @@ import dev.absolutelr.launcher.data.LauncherSettings
 import dev.absolutelr.launcher.data.SearchPlace
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Search. By default the field sits on the keyboard and the results grow from it upwards, best first: the answer is next to the
@@ -68,13 +71,14 @@ import kotlinx.coroutines.flow.first
  */
 @Composable
 internal fun SearchPane(
-    search: SearchModel, settings: LauncherSettings, repo: AppRepository, drawer: DrawerController, focus: FocusRequester, actions: BoxActions, onClose: () -> Unit,
+    results: () -> SearchModel, text: SearchText, settings: LauncherSettings, repo: AppRepository, drawer: DrawerController, focus: FocusRequester, actions: BoxActions, onClose: () -> Unit,
 ) {
+    val search = results()
     val below = settings.searchPlace == SearchPlace.BOTTOM
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
-        // the keyboard comes up once the box has finished opening: two animations at once stutter
-        snapshotFlow { drawer.isOpen }.first { it }
+        // the keyboard comes up when the box is all but open: two animations at once stutter, and waiting for the very end is noticed
+        snapshotFlow { drawer.progress > 0.9f }.first { it }
         runCatching { focus.requestFocus() }
         keyboard?.show()
     }
@@ -83,23 +87,26 @@ internal fun SearchPane(
         LaunchedEffect(search.query, search.apps.size, top?.key) {
             if (search.query.trim().length < 2 || search.apps.size != 1 || top == null) return@LaunchedEffect
             delay(280) // time to finish the word: another letter starts this again
-            actions.onOpen(top, null, true)
+            // only if that is still what is written: the results may be the ones of the letter before
+            if (text.now == search.query) actions.onOpen(top, null, true)
         }
     }
+    val scope = rememberCoroutineScope()
+    val latest by rememberUpdatedState(results)
     val field = @Composable {
         Row(Modifier.fillMaxWidth().padding(horizontal = LrSpacing.m, vertical = LrSpacing.s), verticalAlignment = Alignment.CenterVertically) {
             LrIconButton(LrIcons.ChevronLeft, "Cerrar la búsqueda", onClose)
             Spacer(Modifier.width(4.dp))
-            LrSearchField(
-                value = search.query, onValueChange = actions.onQuery, placeholder = "Buscar apps", modifier = Modifier.weight(1f),
-                onSubmit = { top?.let { actions.onOpen(it, null, true) } }, focusRequester = focus,
-            )
+            SearchField(text, "Buscar apps", Modifier.weight(1f), focus) {
+                val wanted = text.now
+                scope.launch { withTimeoutOrNull(1_500) { SearchText.answer(snapshotFlow { latest() }, wanted) }?.apps?.firstOrNull()?.let { actions.onOpen(it, null, true) } }
+            }
         }
     }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
         if (!below) field()
         Box(Modifier.weight(1f)) {
-            if (search.query.isBlank()) Before(search, settings, repo, drawer, actions, below) else Results(search, settings, repo, drawer, actions, below)
+            if (search.query.isBlank()) Before(search, text, settings, repo, drawer, actions, below) else Results(search, settings, repo, drawer, actions, below)
         }
         if (below) field()
     }
@@ -107,7 +114,7 @@ internal fun SearchPane(
 
 /** Nothing written yet: what was searched and what was opened lately. */
 @Composable
-private fun Before(search: SearchModel, settings: LauncherSettings, repo: AppRepository, drawer: DrawerController, actions: BoxActions, below: Boolean) {
+private fun Before(search: SearchModel, text: SearchText, settings: LauncherSettings, repo: AppRepository, drawer: DrawerController, actions: BoxActions, below: Boolean) {
     val m = marginsFor(settings)
     LazyColumn(Modifier.fillMaxSize().nestedScroll(drawer.nestedScroll), reverseLayout = below, contentPadding = PaddingValues(vertical = LrSpacing.s)) {
         if (settings.searchHistory && search.history.isNotEmpty()) item(key = "history") {
@@ -119,7 +126,7 @@ private fun Before(search: SearchModel, settings: LauncherSettings, repo: AppRep
                     LrText(
                         q, style = Lr.type.label, color = Lr.colors.textSecondary,
                         modifier = Modifier.clip(RoundedCornerShape(50)).background(Lr.colors.surface)
-                            .lrPressable(role = Role.Button) { actions.onQuery(q) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                            .lrPressable(role = Role.Button) { text.write(q) }.padding(horizontal = 14.dp, vertical = 10.dp),
                     )
                 }
                 LrText("Borrar", style = Lr.type.label, color = Lr.colors.accent, modifier = Modifier.lrPressable(role = Role.Button, onClick = actions.onClearHistory).padding(10.dp))
@@ -136,9 +143,11 @@ private fun Results(search: SearchModel, settings: LauncherSettings, repo: AppRe
     val context = LocalContext.current
     val m = marginsFor(settings)
     val top = search.apps.firstOrNull()
-    val loaded by loadedFor(top?.key.orEmpty(), { null }) { top?.let { actions.loadShortcuts(it) } }
+    // asked for once the word stops changing: with fast typing the best result changes with each letter
+    val loaded by loadedFor(top?.key.orEmpty(), { null }) { top?.let { delay(140); actions.loadShortcuts(it) } }
     val shortcuts = loaded.orEmpty()
     val state = rememberLazyListState()
+    val motion = LocalMotion.current
     LaunchedEffect(search.query) { state.scrollToItem(0) } // the best one is always in sight
     LazyColumn(Modifier.fillMaxSize().nestedScroll(drawer.nestedScroll), state, reverseLayout = below, contentPadding = PaddingValues(vertical = LrSpacing.s)) {
         if (top != null) item(key = "top", contentType = "top") {
@@ -149,7 +158,7 @@ private fun Results(search: SearchModel, settings: LauncherSettings, repo: AppRe
             }
         }
         items(search.apps.drop(1), key = { it.key }, contentType = { "app" }) { e ->
-            AppListRow(e, repo, listIcon(settings), { a, r -> actions.onOpen(a, r, true) }, actions.onMenu, Modifier.padding(start = m.start, end = LrSpacing.m), follow = true)
+            AppListRow(e, repo, listIcon(settings), { a, r -> actions.onOpen(a, r, true) }, actions.onMenu, Modifier.then(if (motion.reduced) Modifier else Modifier.animateItem(motion.quick(), motion.quick(), null)).padding(start = m.start, end = LrSpacing.m), follow = true)
         }
         if (top == null) item(key = "none") {
             LrText("Ninguna app se llama así", style = Lr.type.body, color = Lr.colors.textSecondary, modifier = Modifier.padding(horizontal = m.start + 16.dp, vertical = LrSpacing.m))

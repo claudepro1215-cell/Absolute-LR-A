@@ -15,7 +15,7 @@ android {
         minSdk = 33
         targetSdk = 35
         versionCode = 4 // the real one: minutes since 2026, in the root build file
-        versionName = "2.0.1"
+        versionName = "2.1.0"
     }
 
     buildTypes {

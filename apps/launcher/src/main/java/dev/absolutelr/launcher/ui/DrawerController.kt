@@ -11,6 +11,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -31,7 +32,7 @@ class DrawerController(private val scope: CoroutineScope) {
     /** The hole behind follows the gesture. Called on every step: it must not touch composition. */
     var onProgress: (Float) -> Unit = {}
 
-    /** Screen height in px; the drag distance that maps to a full open. */
+    /** The drag distance in px that maps to a full open: what a thumb travels, not the whole screen. */
     var heightPx: Float = 1f
 
     /** Called whenever a close starts (clear search, hide keyboard). */
@@ -40,8 +41,14 @@ class DrawerController(private val scope: CoroutineScope) {
     /** Motion speed from the user's settings (REDUCED = no animation). */
     var motion: MotionSpeedSpec = MotionSpeedSpec.NORMAL
 
-    val isVisible: Boolean by derivedStateOf { progress > 0.001f }
+    val isVisible: Boolean by derivedStateOf { progress > SEEN }
     val isOpen: Boolean by derivedStateOf { progress > 0.999f }
+
+    /** Not to be read in composition: it changes with the very first pixel. */
+    val isMoved: Boolean get() = progress > 0f
+
+    /** Where it was at rest the last time: from there, a third of the way is enough to say where it is going. */
+    private var wasOpen = false
 
     private var job: Job? = null
 
@@ -54,33 +61,37 @@ class DrawerController(private val scope: CoroutineScope) {
     }
 
     /** Decide open/closed from release velocity (px/s, positive = finger moving up). */
-    fun settle(velocityUp: Float) = animateTo(settleTarget(progress, velocityUp), velocityUp)
+    fun settle(velocityUp: Float) = animateTo(settleTarget(progress, velocityUp, wasOpen), velocityUp)
 
     fun animateTo(target: Float, velocityUp: Float = 0f) {
         job?.cancel()
         if (target == 0f) onClose()
-        if (motion.reduced) {
+        wasOpen = target == 1f
+        if (motion.reduced || progress == target) {
             progress = target
             return
         }
-        job = scope.launch {
+        // starts in this very moment, not after the next turn of the main thread
+        job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             animate(
                 initialValue = progress,
                 targetValue = target,
                 initialVelocity = velocityUp / heightPx,
-                animationSpec = motion.panel(),
-            ) { value, _ -> progress = value }
+                animationSpec = motion.travel(),
+            ) { value, _ -> progress = value.coerceIn(0f, 1f) }
         }
     }
 
     /** Fully open without animation (screenshot tests, restoring state). */
     fun snapOpen() {
         job?.cancel()
+        wasOpen = true
         progress = 1f
     }
 
     fun snapClosed() {
         job?.cancel()
+        wasOpen = false
         progress = 0f
         onClose()
     }
@@ -111,13 +122,17 @@ class DrawerController(private val scope: CoroutineScope) {
     }
 
     companion object {
-        const val FLING_PX_S = 1200f
+        const val FLING_PX_S = 900f
 
-        /** A fling decides by direction; a slow release snaps to the nearer end. */
-        fun settleTarget(progress: Float, velocityUp: Float): Float = when {
+        /** Below this nothing of the box can be seen: the rest of the way it must not get between the finger and home. */
+        const val SEEN = 0.004f
+        private const val LEAVES = 0.32f
+
+        /** A fling decides by direction; a slow release goes where the finger was taking it, or back if it hardly moved. */
+        fun settleTarget(progress: Float, velocityUp: Float, wasOpen: Boolean = false): Float = when {
             velocityUp > FLING_PX_S -> 1f
             velocityUp < -FLING_PX_S -> 0f
-            progress > 0.5f -> 1f
+            progress > (if (wasOpen) 1f - LEAVES else LEAVES) -> 1f
             else -> 0f
         }
     }

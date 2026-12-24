@@ -66,7 +66,8 @@ jobs:
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           APK=apps/launcher/build/outputs/apk/release/launcher-release.apk
-          mkdir -p dist && cp $APK "dist/LR-Launcher-2.0.1-b${GITHUB_RUN_NUMBER}.apk"
+          mkdir -p dist && V=$(grep -oP 'versionName = "\K[^"]+' apps/launcher/build.gradle.kts)
+          cp $APK "dist/LR-Launcher-$V-b${GITHUB_RUN_NUMBER}.apk"
           { echo "signing: $LR_SIGNING"; "$BT/apksigner" verify --print-certs $APK | grep -E "SHA-256 digest" | sort -u; ls -l dist; "$BT/aapt2" dump badging $APK | grep -E "^package|sdkVersion|uses-permission|launchable"; } | tee verify.txt
 
       - name: Screens (Paparazzi)
@@ -83,6 +84,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # the last build of the version before stays next to the new one: to compare, and to go back
+          V=$(grep -oP 'versionName = "\K[^"]+' apps/launcher/build.gradle.kts)
+          mkdir -p prev && gh release download launcher-build -p 'LR-Launcher-*.apk' -D prev 2>/dev/null || true
+          rm -f prev/LR-Launcher-"$V"-*.apk; mv prev/*.apk dist/ 2>/dev/null || true
           gh release delete launcher-build --cleanup-tag -y 2>/dev/null || true
           gh release create launcher-build dist/*.apk $(ls launcher-screens.zip shots.log 2>/dev/null) --prerelease --target "$GITHUB_SHA" --title "LR Launcher (#${GITHUB_RUN_NUMBER})" \
             --notes "Compilación de la rama ${GITHUB_REF_NAME}. Se instala encima de la anterior. Las capturas usan apps de ejemplo y una imagen fija del agujero negro."
@@ -105,3 +110,33 @@ jobs:
           } > run.md
           git init -q -b ci-launcher && git add run.md && git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "launcher ${{ github.run_number }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-launcher
+
+  # Uses it on an emulator, next to the version before. Apart from the build: the APK does not wait for this.
+  try:
+    needs: build
+    if: "!contains(github.event.head_commit.message, '[sin emulador]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot
+        run: LR_EMU_MEM=4096 tools/emulator/boot.sh 35
+      - name: Use it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pip install -q pillow
+          mkdir -p apk && gh release download launcher-build -p '*.apk' -D apk && ls apk
+          V=$(grep -oP 'versionName = "\K[^"]+' apps/launcher/build.gradle.kts)
+          OLD=$(ls apk/*.apk | grep -v -- "-$V-" | head -1)
+          timeout 900 python3 tools/emulator/launcher.py "$(ls apk/*-$V-*.apk)" out "$OLD" 2>&1 | tail -150
+      - name: Results on the ci-launcher-try branch
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out && cd out && cp ../emulator.log . 2>/dev/null || true
+          git init -q -b ci-launcher-try && git add . && git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "try ${{ github.run_number }} ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-launcher-try

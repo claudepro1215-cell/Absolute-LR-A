@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Uses LR Launcher on a booted emulator, and does the same with the version before to compare.
+
+It checks the search with fast typing (the text and the order, letter by letter), the explanation that has to leave when an app is
+added, and how much work each frame gives to the main thread when the box opens and when home comes back.
+The emulator has no GPU: the milliseconds only serve to compare one version with the other, not to know how it goes on a phone.
+
+usage: launcher.py NEW.apk OUTDIR [OLD.apk]
+"""
+import os, re, statistics, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+NEW, OUT, OLD = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else '')
+PKG = 'dev.absolutelr.launcher'
+ADB = os.path.join(os.environ['ANDROID_HOME'], 'platform-tools', 'adb')
+os.makedirs(OUT, exist_ok=True)
+notes, bads = [], []
+
+
+def adb(*a, timeout=60):
+    try: r = subprocess.run([ADB, *a], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired: note(f'sin respuesta: {a}'); return ''
+    return (r.stdout + r.stderr).decode('utf-8', 'replace')
+
+
+def sh(c, timeout=60): return adb('shell', c, timeout=timeout)
+def note(s):
+    notes.append(s); print(s, flush=True)
+    open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(bads)} problemas\n' + '\n'.join(bads))
+def ok(cond, what):
+    if not cond: bads.append(f'{who}: {what}')
+    note(f'  {"bien" if cond else "MAL "} {what}'); return cond
+def shot(name): open(os.path.join(OUT, f'{who}_{name}.png'), 'wb').write(subprocess.run([ADB, 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+
+
+def nodes():
+    for _ in range(4):
+        x = sh('rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml >/dev/null 2>&1; cat /sdcard/w.xml', 40)
+        if '<hierarchy' in x:
+            try: return [e.attrib for e in ET.fromstring(x[x.index('<?xml'):x.rindex('>') + 1]).iter('node')]
+            except (ET.ParseError, ValueError): pass
+        time.sleep(0.5)
+    return []
+
+
+def said(e): return e.get('text', '') + '|' + e.get('content-desc', '')
+def middle(e): a, b, c, d = map(int, re.findall(r'-?\d+', e['bounds'])); return (a + c) // 2, (b + d) // 2
+def find(label, ns=None): return next((e for e in (nodes() if ns is None else ns) if label.lower() in said(e).lower()), None)
+def tap(label, wait=1.2):
+    e = find(label)
+    if e is None: ok(False, f'no aparece «{label}»'); return False
+    sh('input tap %d %d' % middle(e)); time.sleep(wait); return True
+def written():
+    e = next((e for e in nodes() if e.get('class') == 'android.widget.EditText'), None)
+    return None if e is None else e.get('text', '')
+def keys(*k): sh('input keyevent ' + ' '.join(k))
+
+
+W, H = 1080, 2400
+def open_box(wait=1.5): sh(f'input swipe {W // 2} {int(H * .72)} {W // 2} {int(H * .30)} 180'); time.sleep(wait)
+def home(wait=1.2): keys('KEYCODE_HOME'); time.sleep(wait)
+
+
+def install(apk):
+    adb('uninstall', PKG)
+    note('  ' + adb('install', '-r', apk, timeout=120).strip().splitlines()[-1])
+    sh(f'cmd package set-home-activity {PKG}/.LauncherActivity'); sh(f'cmd package compile -m speed-profile -f {PKG}', 120)
+    home(6)
+
+
+def open_search():
+    home(1); open_box(1.5)
+    return tap('Buscar', 1.5)
+
+
+# ------------------------------------------------------------------ what was asked: long words, deleting, correcting in the middle
+WORDS = ['electroencefalografista', 'mercadopagoysupermercado', 'desoxirribonucleico', 'calculadoracientifica', 'otorrinolaringologo']
+
+
+def typing():
+    good = total = 0
+    for w in WORDS:
+        if not open_search(): return
+        steps = []
+        sh(f'input text {w}'); steps.append((w, 'escribir rápido'))
+        got = written()
+        want = w; results = [(got, want, 'escribir rápido')]
+        keys(*['KEYCODE_DEL'] * 6); want = want[:-6]; results.append((written(), want, 'borrar seis'))
+        keys(*['KEYCODE_DPAD_LEFT'] * 5); keys('KEYCODE_DEL', 'KEYCODE_DEL'); sh('input text xyzw')
+        i = len(want) - 5; want = want[:i - 2] + 'xyzw' + want[i:]; i += 2; results.append((written(), want, 'corregir en el medio'))
+        sh('input text qwerty'); want = want[:i] + 'qwerty' + want[i:]; results.append((written(), want, 'seguir en el mismo lugar'))
+        keys('KEYCODE_MOVE_END'); sh(f'input text {w[:8]}'); want += w[:8]; results.append((written(), want, 'volver a escribir al final'))
+        for got, wanted, what in results:
+            total += 1; good += got == wanted
+            if got != wanted: note(f'  MAL  {what}: quedó «{got}», se escribió «{wanted}»')
+    ok(good == total, f'búsqueda: {good} de {total} textos quedaron exactamente como se escribieron')
+    if not open_search(): return
+    sh('input text settings'); time.sleep(1); shot('busqueda')
+    ok(find('Settings') is not None, 'la búsqueda muestra el resultado')
+    keys('KEYCODE_ENTER'); time.sleep(3)
+    ok('settings' in sh('dumpsys activity activities | grep -m1 topResumedActivity').lower(), 'Ir abre lo que se escribió')
+
+
+def screen_keyboard():
+    """Touches on the keyboard of the phone: the other way in, the one of a finger."""
+    if not open_search(): return
+    d = sh('dumpsys window InputMethod')
+    m = re.search(r'touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)', d)
+    if not m: note('  el teclado en pantalla no está: no se prueba con toques'); return
+    top = int(m.group(2)); dp = int(re.search(r'(\d+)\s*$', sh('wm density').strip()).group(1)) / 160
+    y = top + int(dp * 75)
+    word = 'tipotetipoterritorioyerropropiopoeta'.replace('a', '').replace('s', '').replace('d', '')
+    word = ''.join(c for c in word if c in 'qwertyuiop')
+    t = time.time()
+    sh('; '.join('input tap %d %d' % ((('qwertyuiop'.index(c) + .5) * W / 10), y) for c in word), 90)
+    each = (time.time() - t) / len(word)
+    got = written(); shot('teclado')
+    ok(got == word, f'con toques en el teclado, {each * 1000:.0f} ms por letra: «{got}»')
+
+
+# ------------------------------------------------------------------ the explanation
+HINT = 'Mantené presionada una app'
+
+
+def hint():
+    ok(find(HINT) is not None, 'sin ninguna app agregada, explica cómo agregarlas')
+    shot('inicio_sin_apps')
+    open_box(1.5)
+    e = find('Settings')
+    if e is None: ok(False, 'no aparece Settings en la caja'); return
+    x, y = middle(e); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1.5)
+    if not tap('columna flotante', 1.5): return
+    home(2); shot('inicio_con_columna')
+    ok(find(HINT) is None, 'con una app en la columna flotante, el mensaje se fue')
+    sh(f'am force-stop {PKG}'); home(0)
+    seen = 0
+    for i in range(4): seen += find(HINT) is not None
+    ok(seen == 0, 'cerrado y vuelto a abrir, el mensaje no aparece en ningún momento')
+    ok(find('Settings') is not None, 'y la app sigue en la columna')
+
+
+# ------------------------------------------------------------------ work of the main thread, frame by frame
+def frames(do):
+    sh(f'dumpsys gfxinfo {PKG} reset'); do()
+    out = sh(f'dumpsys gfxinfo {PKG} framestats'); ui = []; cols = None
+    for l in out.splitlines():
+        p = l.strip().strip(',').split(',')
+        if p[0] == 'Flags': cols = p
+        elif cols and len(p) >= len(cols) - 1 and p[0].isdigit():
+            r = dict(zip(cols, map(int, p)))
+            if r['Flags'] == 0 or r['Flags'] == 1: ui.append((r['SyncQueued'] - r['HandleInputStart']) / 1e6)
+    return [u for u in ui if 0 < u < 5000]
+
+
+def say(what, u):
+    if not u: note(f'  {what}: sin cuadros'); return
+    s = sorted(u); note(f'  {what}: {len(u)} cuadros · hilo principal: mediana {statistics.median(u):.1f} ms, 95 % {s[int(len(s) * .95)]:.1f} ms, peor {s[-1]:.1f} ms · {sum(x > 8.3 for x in u)} pasan de 8,3 ms')
+
+
+def motion():
+    home(4)
+    say('primera apertura', frames(lambda: open_box(0.8)))
+    home(1.5)
+    a = []; b = []
+    for _ in range(10): a += frames(lambda: open_box(0.8)); b += frames(lambda: home(0.8))
+    say('abrir la caja, diez veces', a); say('volver al inicio, diez veces', b)
+    c = []
+    for _ in range(4): sh('am start -a android.settings.SETTINGS'); time.sleep(1.6); c += frames(lambda: home(1.0))
+    say('volver desde una app', c)
+    m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo {PKG}'))
+    if m: note(f'  memoria: {int(m.group(1)) // 1024} MB')
+
+
+sh('settings put secure user_setup_complete 0; settings put secure show_ime_with_hard_keyboard 1; settings put system accelerometer_rotation 0')
+m = re.search(r'(\d+)x(\d+)', sh('wm size')); W, H = int(m.group(1)), int(m.group(2))
+for who, apk in (('anterior', OLD), ('nueva', NEW)):
+    if not apk: continue
+    note(f'== {who}: {os.path.basename(apk)}'); sh('logcat -c')
+    install(apk)
+    for step in (hint, typing, screen_keyboard, motion):
+        try: step()
+        except Exception as e: ok(False, f'{step.__name__}: {type(e).__name__} {e}')
+    log = sh('logcat -d -b crash,main,system | grep -E "FATAL EXCEPTION|ANR in|Caused by|at dev.absolutelr" | head -20')
+    ok(PKG not in log and 'dev.absolutelr' not in log, 'sin cierres ni bloqueos' + ('' if not log.strip() else '\n' + log))
+    if who == 'anterior': bads.clear()
+note('listo')

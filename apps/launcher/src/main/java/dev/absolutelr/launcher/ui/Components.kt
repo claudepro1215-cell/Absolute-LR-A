@@ -1,6 +1,8 @@
 package dev.absolutelr.launcher.ui
 
 import android.graphics.Rect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,8 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -62,13 +67,24 @@ internal fun AppIconImage(entry: AppEntry, repo: AppRepository, size: Dp, modifi
     val bitmap by loadedFor(repo.iconId(entry, px, shape), { repo.cachedIcon(entry, px, shape) }) { repo.icon(entry, px, shape) }
     Box(modifier.size(size)) {
         val b = bitmap
+        // the ones that were ready are simply there; only the ones that were waited for fade in
+        val waited = remember { booleanArrayOf(false) }
         if (b != null) {
-            Image(bitmap = b, contentDescription = null, modifier = Modifier.fillMaxSize())
+            if (waited[0]) Late(b) else Image(bitmap = b, contentDescription = null, modifier = Modifier.fillMaxSize())
         } else {
+            waited[0] = true
             // placeholder in the final silhouette: no layout jump when the icon arrives
             Box(Modifier.fillMaxSize().clip(shapeFor(shape, size)).background(Lr.colors.surfaceRaised.copy(alpha = 0.55f)))
         }
     }
+}
+
+@Composable
+private fun Late(b: ImageBitmap) {
+    val light = remember { Animatable(0f) }
+    val motion = LocalMotion.current
+    LaunchedEffect(Unit) { if (motion.reduced) light.snapTo(1f) else light.animateTo(1f, tween(150)) }
+    Image(bitmap = b, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = light.value })
 }
 
 /** Grid tile: icon + optional label. Reports its bounds for the clip-reveal launch. */

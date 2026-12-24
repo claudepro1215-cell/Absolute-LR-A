@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -92,7 +96,6 @@ import android.content.pm.ShortcutInfo
 
 /** Everything the app box needs to call back into the screen. */
 internal class BoxActions(
-    val onQuery: (String) -> Unit = {},
     val onOpen: (AppEntry, Rect?, Boolean) -> Unit = { _, _, _ -> },
     val onMenu: (AppEntry) -> Unit = {},
     val onGroupMenu: (Group) -> Unit = {},
@@ -105,7 +108,7 @@ internal class BoxActions(
     val onClearRecents: () -> Unit = {},
 )
 
-/** What the app box is showing. Outlives the box itself, which only exists while it can be seen. */
+/** What the app box is showing. Outlives the box itself. */
 @Stable
 internal class BoxState(first: BoxTab) {
     var tab by mutableStateOf(first)
@@ -123,6 +126,9 @@ internal class BoxState(first: BoxTab) {
     /** Opened from the alphabet: the person already knows where they are going, no keyboard. */
     var fromRail = false
 
+    /** Goes up each time that the box closes. It stays ready behind home, so the lists have to be told to go back to the start. */
+    var round by mutableIntStateOf(0)
+
     fun letter(c: Char) {
         searching = false
         tab = BoxTab.ALL
@@ -132,7 +138,16 @@ internal class BoxState(first: BoxTab) {
         byLetter = true
     }
 
-    fun reset(first: BoxTab) { tab = first; searching = false; focus = null; target = null; byLetter = false; fromRail = false }
+    /** What is written in the search. */
+    val text = SearchText()
+
+    /** It was closed and nobody has tidied it up yet. */
+    var stale = false
+
+    fun reset(first: BoxTab) { tab = first; searching = false; focus = null; target = null; byLetter = false; fromRail = false; stale = false; text.clear(); round++ }
+
+    /** To be called before anything that opens the box: it always starts from the beginning. */
+    fun tidy(first: BoxTab) { if (stale) reset(first) }
 }
 
 /** Part of the height left free above the first letter: the list starts where the thumb reaches, as in the reference. */
@@ -146,7 +161,8 @@ private const val TAIL = 0.42f
 @Composable
 internal fun AppBox(
     model: BoxModel,
-    search: SearchModel,
+    /** Read only by the search itself: a letter does not compose the rest again. */
+    search: () -> SearchModel,
     settings: LauncherSettings,
     repo: AppRepository,
     drawer: DrawerController,
@@ -173,7 +189,7 @@ internal fun AppBox(
             label = "box",
         ) { tab ->
             when {
-                tab == null -> SearchPane(search, settings, repo, drawer, searchFocus, actions) { actions.onQuery(""); state.searching = false }
+                tab == null -> SearchPane(search, state.text, settings, repo, drawer, searchFocus, actions) { state.text.clear(); state.searching = false }
                 !loaded -> Box(Modifier.fillMaxSize())
                 tab == BoxTab.ALL -> {
                     val content = model.all
@@ -181,8 +197,8 @@ internal fun AppBox(
                     when {
                         // letters lead to the A–Z list; if that is what is already there, nothing changes under the finger
                         state.byLetter && !(list && settings.sort == AppSort.AZ) -> AppList(model.letters, "A–Z", count(model, settings), emptyList(), settings, repo, drawer, state, actions, head, tail)
-                        content is DrawerContent.Groups -> GroupsBody(content, model, settings, repo, drawer, actions, head, tail)
-                        content is DrawerContent.Alphabetical && !list -> GridBody(content.model, model, settings, repo, drawer, actions, head, tail)
+                        content is DrawerContent.Groups -> GroupsBody(content, model, settings, repo, drawer, state, actions, head, tail)
+                        content is DrawerContent.Alphabetical && !list -> GridBody(content.model, model, settings, repo, drawer, state, actions, head, tail)
                         content is DrawerContent.Alphabetical -> AppList(content.model, "Aplicaciones", count(model, settings), strip(model, settings), settings, repo, drawer, state, actions, head, tail, footer = true)
                     }
                 }
@@ -192,7 +208,10 @@ internal fun AppBox(
             }
         }
         // on narrow screens or with large text, the sections keep only their icon
-        if (!state.searching) BottomBar(state, settings, labels = maxWidth >= 380.dp && settings.textScale <= 1.2f, Modifier.align(Alignment.BottomCenter))
+        val labels = maxWidth >= 380.dp && settings.textScale <= 1.2f
+        AnimatedVisibility(!state.searching, Modifier.align(Alignment.BottomCenter), enter = fadeIn(motion.quick()) + slideInVertically(motion.panel()) { it / 4 }, exit = fadeOut(motion.quick()) + slideOutVertically(motion.quick()) { it / 4 }) {
+            BottomBar(state, settings, labels, Modifier)
+        }
     }
 }
 
@@ -238,6 +257,7 @@ private fun AppList(
     drawer: DrawerController, state: BoxState, actions: BoxActions, head: Dp, tail: Dp, footer: Boolean = false,
 ) {
     val list = rememberLazyListState()
+    LaunchedEffect(state.round) { list.scrollToItem(0) }
     val headPx = with(LocalDensity.current) { head.roundToPx() }
     LaunchedEffect(state.target, model) {
         val c = state.target ?: return@LaunchedEffect
@@ -293,6 +313,7 @@ private fun ShortList(
     actions: BoxActions, head: Dp, tail: Dp, action: Pair<String, () -> Unit>? = null,
 ) {
     val list = rememberLazyListState()
+    LaunchedEffect(state.round) { list.scrollToItem(0) }
     val m = marginsFor(settings)
     val cascade = settings.cascade && !LocalMotion.current.reduced
     LazyColumn(state = list, modifier = Modifier.fillMaxSize().nestedScroll(drawer.nestedScroll), contentPadding = PaddingValues(bottom = tail)) {
@@ -316,9 +337,10 @@ private fun spacingOf(settings: LauncherSettings): Dp = when (settings.gridSpaci
 @Composable
 private fun GridBody(
     grid: DrawerModel<AppEntry>, model: BoxModel, settings: LauncherSettings, repo: AppRepository, drawer: DrawerController,
-    actions: BoxActions, head: Dp, tail: Dp,
+    state: BoxState, actions: BoxActions, head: Dp, tail: Dp,
 ) {
     val cells = rememberLazyGridState()
+    LaunchedEffect(state.round) { cells.scrollToItem(0) }
     val m = marginsFor(settings)
     LazyVerticalGrid(
         columns = GridCells.Fixed(settings.gridColumns),
@@ -350,14 +372,16 @@ private fun GridBody(
 @Composable
 private fun GroupsBody(
     content: DrawerContent.Groups, model: BoxModel, settings: LauncherSettings, repo: AppRepository,
-    drawer: DrawerController, actions: BoxActions, head: Dp, tail: Dp,
+    drawer: DrawerController, state: BoxState, actions: BoxActions, head: Dp, tail: Dp,
 ) {
+    val list = rememberLazyListState()
+    LaunchedEffect(state.round) { list.scrollToItem(0) }
     val cols = settings.gridColumns
     val sp = spacingOf(settings)
     val m = marginsFor(settings)
     val left = if (settings.hand == Hand.LEFT) m.start else LrSpacing.m
     val right = if (settings.hand == Hand.LEFT) LrSpacing.m else m.end
-    LazyColumn(modifier = Modifier.fillMaxSize().nestedScroll(drawer.nestedScroll), contentPadding = PaddingValues(bottom = tail)) {
+    LazyColumn(state = list, modifier = Modifier.fillMaxSize().nestedScroll(drawer.nestedScroll), contentPadding = PaddingValues(bottom = tail)) {
         item(key = "head", contentType = "head") {
             Box(Modifier.padding(start = left, end = right)) { Head("Aplicaciones", count(model, settings), strip(model, settings), settings, repo, actions, head, wide = true) }
         }
@@ -490,4 +514,5 @@ private fun Modifier.rowLayer(index: Int, list: LazyListState, drawer: DrawerCon
     val f = state.focus
     if (f != null && letter != null && f != letter) light *= 0.26f
     alpha = light
+    compositingStrategy = CompositingStrategy.ModulateAlpha // a row has nothing on top of anything: no copy of it to one side
 }

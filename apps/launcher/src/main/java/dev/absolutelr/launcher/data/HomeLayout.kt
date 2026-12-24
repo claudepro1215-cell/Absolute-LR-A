@@ -25,6 +25,9 @@ data class HomeLayout(
     /** Optional second column of floating apps. Independent: an app may also be a favourite. */
     val floating: List<String> = emptyList(),
 ) {
+    /** Nothing was put on home, in any of its places. */
+    val isEmpty: Boolean get() = grid.isEmpty() && dock.isEmpty() && floating.isEmpty()
+
     fun isFloating(key: String) = key in floating
 
     /** Adds to / removes from the floating column. Null if it is full. */

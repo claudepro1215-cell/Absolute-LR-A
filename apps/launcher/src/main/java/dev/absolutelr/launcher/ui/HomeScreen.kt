@@ -19,6 +19,12 @@ import android.content.IntentFilter
 import android.graphics.Rect
 import android.os.BatteryManager
 import android.provider.AlarmClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +46,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -141,9 +150,10 @@ internal fun HomeContent(
                 ) {
                     ClockHeader(settings, preview)
                     InfoLine(settings, preview)
+                    val presence = LocalPresence.current
                     if (settings.eco == EcoStyle.CARDS) {
                         Spacer(Modifier.height(18.dp))
-                        LrCards(lrApps, repo, onOpenLr, Modifier.padding(start = 6.dp, end = 12.dp))
+                        LrCards(lrApps, repo, onOpenLr, Modifier.arrive(0, presence).padding(start = 6.dp, end = 12.dp))
                     }
                     if (settings.showWidgets && widgets != null && !preview) {
                         Spacer(Modifier.height(LrSpacing.m))
@@ -152,21 +162,21 @@ internal fun HomeContent(
                     Spacer(Modifier.height(14.dp))
                     val floating = settings.showFloating
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        if (floating && settings.floatingSide == FloatingSide.LEFT) FloatingColumn(home.floating, repo, settings, onOpen, onAppMenu)
+                        if (floating && settings.floatingSide == FloatingSide.LEFT) FloatingColumn(home.floating, home.ready, repo, settings, onOpen, onAppMenu)
                         Column(Modifier.weight(1f)) {
                             if (settings.eco == EcoStyle.ROWS) LrRows(lrApps, repo, listIcon(settings), settings.showFavoriteIcons, onOpenLr)
                             when (settings.homeStyle) {
-                                HomeStyle.LIST -> FavoritesList(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
+                                HomeStyle.LIST -> FavoritesList(home.favorites, home.untouched, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
                                 HomeStyle.GRID -> FavoritesGrid(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
                                 HomeStyle.MINIMAL -> Unit
                             }
                         }
-                        if (floating && settings.floatingSide == FloatingSide.RIGHT) FloatingColumn(home.floating, repo, settings, onOpen, onAppMenu)
+                        if (floating && settings.floatingSide == FloatingSide.RIGHT) FloatingColumn(home.floating, home.ready, repo, settings, onOpen, onAppMenu)
                     }
                 }
             }
             if (settings.showDock && home.dock.isNotEmpty()) {
-                Box(Modifier.padding(start = m.start - 14.dp, end = m.end)) { Dock(home.dock, repo, settings, onOpen, onAppMenu) }
+                Box(Modifier.arrive(7, LocalPresence.current).padding(start = m.start - 14.dp, end = m.end)) { Dock(home.dock, repo, settings, onOpen, onAppMenu) }
                 Spacer(Modifier.height(LrSpacing.m))
             }
         }
@@ -367,26 +377,28 @@ private fun InfoLine(settings: LauncherSettings, preview: Boolean) {
 
 @Composable
 private fun FavoritesList(
-    cells: List<HomeCell>, settings: LauncherSettings, repo: AppRepository,
+    cells: List<HomeCell>, untouched: Boolean, settings: LauncherSettings, repo: AppRepository,
     onOpen: (AppEntry, Rect?) -> Unit, onAppMenu: (AppEntry) -> Unit, onOpenFolder: (String) -> Unit, onFolderMenu: (String) -> Unit,
 ) {
-    if (cells.isEmpty()) {
+    // only for whoever has not put any app on home yet, here, in the floating column or below: nobody else needs to be told how
+    AnimatedVisibility(untouched, enter = fadeIn(LocalMotion.current.soft()), exit = fadeOut(LocalMotion.current.quick()) + shrinkVertically(LocalMotion.current.panel())) {
         LrText(
             "Mantené presionada una app en el cajón para sumarla a favoritos",
             style = Lr.type.body.copy(shadow = LabelShadow), color = Lr.colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = LrSpacing.s),
         )
-        return
     }
+    if (cells.isEmpty()) return
     val icon = listIcon(settings)
+    val presence = LocalPresence.current
     Column {
-        cells.forEach { c ->
+        cells.forEachIndexed { i, c -> key(c.id) { Box(Modifier.follow(i).arrive(i + 1, presence)) {
             when (c) {
                 is HomeCell.AppCell -> AppListRow(c.entry, repo, icon, onOpen, onAppMenu, large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true)
                 is HomeCell.FolderCell -> FolderRow(c.name, c.apps, repo, icon, { onOpenFolder(c.id) }, { onFolderMenu(c.id) },
                     large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true)
             }
-        }
+        } } }
     }
 }
 
@@ -397,8 +409,8 @@ private fun FavoritesGrid(
 ) {
     val cols = settings.gridColumns
     Column {
-        cells.chunked(cols).forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
+        cells.chunked(cols).forEachIndexed { i, row ->
+            Row(Modifier.fillMaxWidth().arrive(i + 1, LocalPresence.current)) {
                 row.forEach { c ->
                     Box(Modifier.weight(1f)) {
                         when (c) {
@@ -420,23 +432,30 @@ private fun FavoritesGrid(
  */
 @Composable
 private fun FloatingColumn(
-    apps: List<AppEntry>, repo: AppRepository, settings: LauncherSettings,
+    apps: List<AppEntry>, ready: Boolean, repo: AppRepository, settings: LauncherSettings,
     onOpen: (AppEntry, Rect?) -> Unit, onAppMenu: (AppEntry) -> Unit,
 ) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(percent = 50)
     val icon = settings.floatingIconDp.dp
+    val motion = LocalMotion.current
+    val presence = LocalPresence.current
+    // an app that is added later grows in; the ones that were already there come with the rest of home
+    val settled = remember { booleanArrayOf(false) }
+    SideEffect { if (ready) settled[0] = true }
     Column(
         Modifier
+            .arrive(1, presence, flat = false)
             .padding(start = if (settings.floatingSide == FloatingSide.LEFT) 14.dp else 4.dp, end = if (settings.floatingSide == FloatingSide.RIGHT) 10.dp else 4.dp, bottom = 6.dp)
             .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(shape)
             .background(Lr.colors.surface.copy(alpha = if (LocalFeel.current.solid) 1f else 0.62f))
+            .then(if (motion.reduced) Modifier else Modifier.animateContentSize(motion.panel()))
             .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (apps.isEmpty()) {
+        if (apps.isEmpty() && ready) {
             Box(
                 Modifier
                     .size(icon)
@@ -448,8 +467,12 @@ private fun FloatingColumn(
                 contentAlignment = Alignment.Center,
             ) { LrIcon(LrIcons.Plus, tint = Lr.colors.textSecondary, size = 20.dp) }
         }
-        apps.forEach { e ->
-            AppTile(e, repo, icon, settings.floatingLabels, onOpen, onAppMenu, Modifier.width(icon + 16.dp))
+        apps.forEachIndexed { i, e ->
+            key(e.key) {
+                val grown = remember { Animatable(if (settled[0] && !motion.reduced) 0.3f else 1f) }
+                LaunchedEffect(Unit) { grown.animateTo(1f, motion.soft()) }
+                AppTile(e, repo, icon, settings.floatingLabels, onOpen, onAppMenu, Modifier.follow(i, 4f).arrive(i + 2, presence).graphicsLayer { scaleX = grown.value; scaleY = grown.value; alpha = grown.value.coerceIn(0f, 1f) }.width(icon + 16.dp))
+            }
         }
     }
 }
