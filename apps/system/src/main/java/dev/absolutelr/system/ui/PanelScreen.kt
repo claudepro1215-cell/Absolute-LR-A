@@ -504,7 +504,7 @@ private fun NetCard(icon: ImageVector, title: String, face: Face, busy: Boolean,
 private fun Button(t: Tile, face: Face, busy: Boolean, label: Boolean, solid: Float, accent: Color, tap: () -> Unit, hold: () -> Unit, modifier: Modifier) {
     val k by lit(face.on)
     val o by waiting(busy)
-    val name = if ((t == Tile.SOUND && face.detail.isNotEmpty()) || (t == Tile.SAVER && face.on && face.how == How.OPENS && face.detail.startsWith("Ahorro"))) face.detail else t.title
+    val name = if (t == Tile.SOUND && face.detail.isNotEmpty()) face.detail else if (t == Tile.SAVER && face.detail == "Ahorro extremo") "Extremo" else t.title
     Box(
         modifier
             .semantics(mergeDescendants = true) { contentDescription = t.title; stateDescription = face.detail + face.how.spoken() }
