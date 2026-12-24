@@ -1,8 +1,12 @@
-# LR System: compiles and tests without any key. What comes out is not signed, is kept for three days for whoever has access to the
-# repository, and is not published. The key of LR is not here (docs/CI.md, «Firma»).
+# LR System: tests, APK and screens on a machine of GitHub. The result is kept as an artifact and is not published anywhere else.
+# It only runs with the repository public, where it is free: with it private, the job is skipped and spends nothing.
+# The key is never in the repository. If its four secrets are in Settings › Secrets, the APK comes out signed; without them, unsigned.
+# Pull requests do not start it, so nobody else's code gets near the secrets (docs/CI.md, «Firma»).
 name: system
 on:
-  workflow_dispatch: # not with each push: what compiles this branch is .circleci/config.yml
+  push:
+    branches: ["system-*"]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -10,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -23,7 +28,13 @@ jobs:
             ~/.lr-gradle
           key: gradle-system-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Pruebas, APK y capturas
-        env: { LR_SIN_FIRMA: "1", LR_OUT: "${{ github.workspace }}/ci-out" }
+        env:
+          LR_OUT: ${{ github.workspace }}/ci-out
+          LR_SIN_FIRMA: ${{ secrets.LR_KEYSTORE_B64 == '' && '1' || '' }}
+          LR_KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
+          LR_KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
+          LR_KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
+          LR_KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
         run: tools/ci/build.sh system
       - uses: actions/upload-artifact@v4
         if: always()

@@ -71,4 +71,5 @@ Los APK quedan en la pestaña *Artifacts* del trabajo.
 
 ## GitHub Actions
 
-`system.yml` corre en `ubuntu-latest`, sin clave y solo a mano. No publica nada: el resultado queda tres días como artifact.
+`system.yml` corre en `ubuntu-latest` con cada subida, solo si el repositorio es público (ahí es gratis). Firma si están los cuatro secretos en
+Settings › Secrets and variables › Actions; si no, sale sin firma. El resultado queda tres días como artifact.
