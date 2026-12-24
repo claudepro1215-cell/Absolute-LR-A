@@ -17,6 +17,8 @@ class HoleGlass(context: Context, pose: Pose, look: HoleLook, onReady: () -> Uni
     private val loop = HoleEngine(context, true, pose, look, { place() }, onReady, onUnsupported)
     private var surface: Surface? = null
     private var released = false
+    private var canvasW = 0
+    private var canvasH = 0
     val status: HoleStatus get() = loop.status
     /** The last second that was measured, also after stopping. */
     val measured: HoleStatus? get() = loop.measured
@@ -54,13 +56,19 @@ class HoleGlass(context: Context, pose: Pose, look: HoleLook, onReady: () -> Uni
         val s = surface ?: return
         if (width == 0 || height == 0) return
         val (w, h) = scaled(loop.tier, width, height)
+        canvasW = w; canvasH = h
         t.setDefaultBufferSize(w, h)
         loop.post { window(s, w, h) }
     }
 
     override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) { surface = Surface(t); place() }
     override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) = place()
-    override fun onSurfaceTextureUpdated(t: SurfaceTexture) = Unit
+
+    /**
+     * Hidden and shown again, Android makes the layer anew and gives the canvas the size of the view, without telling anybody
+     * (TextureView.getTextureLayer). The hole draws fewer pixels than that and lets the display enlarge them, so it is asked for again.
+     */
+    override fun onSurfaceTextureUpdated(t: SurfaceTexture) { if (canvasW > 0) t.setDefaultBufferSize(canvasW, canvasH) }
 
     /** Waits for the thread: the surface stops being valid when this returns. */
     override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean {

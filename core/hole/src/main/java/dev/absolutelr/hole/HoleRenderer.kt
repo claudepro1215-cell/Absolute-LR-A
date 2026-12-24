@@ -250,9 +250,18 @@ internal class HoleRenderer(private val context: Context, private val glass: Boo
             glUniform4f(at("uShade"), pose.left, pose.right, pose.top, pose.bottom)
             bind(this, "uScene" to s.textures[0], "uGlow" to glow[1].textures[0], "uWide" to wide[1].textures[0], "uCover" to p.textures[2])
         }
-        cover(0, w, h)
+        // the last pass covers the canvas that there is, whatever its size: it belongs to whoever shows it, and it can change without a word
+        val cw = side(EGL14.EGL_WIDTH, w)
+        val ch = side(EGL14.EGL_HEIGHT, h)
+        if (cw != canvasW || ch != canvasH) { canvasW = cw; canvasH = ch; Log.i(TAG, "canvas $cw×$ch for a picture of $w×$h") }
+        cover(0, cw, ch)
         return hand(begun)
     }
+
+    private val measure = IntArray(1)
+    private var canvasW = 0
+    private var canvasH = 0
+    private fun side(which: Int, otherwise: Int) = if (EGL14.eglQuerySurface(display, surface, which, measure, 0) && measure[0] > 0) measure[0] else otherwise
 
     /** What the last frame took, drawn and finished, in ms. Only known inside an interface; 0 = not measured. */
     var cost = 0f; private set

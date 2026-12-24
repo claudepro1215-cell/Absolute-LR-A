@@ -53,3 +53,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release create "system-$GITHUB_RUN_NUMBER" out/* --draft --title "LR System $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+  # only for a commit that says [emulador]: the place of the hole on an Android 15, also on an older build, to prove that the test sees it
+  emulador:
+    needs: build
+    if: contains(github.event.head_commit.message, '[emulador]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ANTES: system-7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: system, path: out }
+      - name: APK de prueba, con una clave descartable que no sale de esta máquina
+        run: |
+          mkdir -p emu; cp out/LR-System-*.apk emu/ahora.apk
+          A=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq ".[]|select(.tag_name==\"$ANTES\")|.assets[]|select(.name|endswith(\".apk\"))|.id" | head -1)
+          gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$A" > emu/antes.apk
+          keytool -genkeypair -noprompt -keystore emu/prueba.jks -storepass emulador -alias p -keyalg RSA -validity 2 -dname CN=prueba 2>/dev/null
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for f in antes ahora; do "$BT/zipalign" -f -p 4 emu/$f.apk emu/$f-a.apk; "$BT/apksigner" sign --ks emu/prueba.jks --ks-pass pass:emulador emu/$f-a.apk; done
+          python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
+      - name: Lugar del agujero
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 432x960, LR_EMU_DPI: "168", LR_EMU_GPU: swangle_indirect }
+        run: |
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 1500 python3 tools/emulator/place.py emu/ahora-a.apk emu/lugar emu/antes-a.apk || true
+          (cd emu && zip -qr lugar.zip lugar)
+          gh release create "emulador-$GITHUB_RUN_NUMBER" emu/lugar.zip --draft --title "Emulador $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+          grep -q '^0 problemas' emu/lugar/resumen.txt

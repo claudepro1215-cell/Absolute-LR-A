@@ -143,6 +143,13 @@ Sin compilar en GitHub todavía. Probado: física del cierre, shader (Skia) y mo
 - **Sonido, No molestar y linterna**: un rechazo de HyperOS se avisa y no cierra la app, que se llevaba el servicio con ella.
 - **Franja**: si Android no da la ventana del panel, el movimiento no queda esperando al dedo (gastaba batería sin mostrar nada).
 
+## Agujero fuera de lugar (0.2.4)
+
+Desde la segunda apertura, el agujero aparecía a la mitad de tamaño, abajo a la izquierda y cortado en el centro. `TextureView`, al ocultarse y
+volver, rehace su capa y devuelve el lienzo al tamaño de la vista sin avisar; LR seguía dibujando a la escala de su calidad (0,5) y llenaba
+un cuarto. La posición (`Beside`) siempre estuvo bien. Ahora el último paso cubre el lienzo que haya, medido en cada cuadro, y la vista
+vuelve a pedir el suyo. `tools/emulator/place.py` lo comprueba al reabrir, al girar y al cambiar el tamaño de la pantalla.
+
 ## Lo que no es obvio
 
 - **Una ventana por encima de la barra de estado no recibe sus *insets*.** Android solo se los da a las que están debajo. Por eso
