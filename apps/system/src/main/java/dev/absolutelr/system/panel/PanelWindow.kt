@@ -358,7 +358,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         val f = frame ?: return
         f.fluency.end()
         fluid = f.fluency.read(f.decor.display?.refreshRate ?: 0f) ?: fluid
-        if (open) { focus(true); f.quiet() } else hide()
+        if (open) f.quiet() else hide()
         resting?.complete(Unit); resting = null
     }
 
@@ -369,7 +369,9 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     private fun go(open: Boolean, velocity: Float) {
         if (!shown) return
         Log.i(TAG, "${if (open) "opens" else "closes"} from ${stage.now} at ${velocity.roundToInt()} px/s")
-        if (!open) focus(false) else leaving.clear()
+        // from the moment that it is going to open, the back button is its own: whoever regrets it does not wait for the end
+        focus(open)
+        if (open) leaving.clear()
         frame?.lively()
         frame?.fluency?.begin()
         stage.pace = look.speed
