@@ -57,7 +57,7 @@ def keys(*k): sh('input keyevent ' + ' '.join(k))
 
 
 W, H = 1080, 2400
-def open_box(wait=1.5): sh(f'input swipe {W // 2} {int(H * .72)} {W // 2} {int(H * .30)} 180'); time.sleep(wait)
+def open_box(wait=1.5): sh(f'input swipe {W // 2} {int(H * .84)} {W // 2} {int(H * .22)} 220'); time.sleep(wait)
 def home(wait=1.2): sh('am start -a android.intent.action.MAIN -c android.intent.category.HOME'); time.sleep(wait)
 
 
@@ -124,10 +124,26 @@ def screen_keyboard():
 HINT = 'Mantené presionada una app'
 
 
+def openings():
+    def seen(): ns = nodes(); return find('Aplicaciones', ns) is not None, ns
+    n = 0
+    for i in range(6):
+        sh(f'am force-stop {PKG}'); home(2.5); open_box(1.2); o, ns = seen(); n += o
+        if not o: shot(f'no_abrio_{i}'); note('  no abrió: ' + ' / '.join(said(e) for e in ns if said(e) != '|')[:200])
+    ok(n == 6, f'recién iniciado, el primer deslizamiento abre la caja: {n} de 6')
+    n = 0
+    for i in range(6): home(1); open_box(1.0); n += seen()[0]
+    ok(n == 6, f'después, abre siempre: {n} de 6')
+    n = 0
+    for i in range(6): # a short way, slowly, and the finger stops before letting go: a third is enough
+        home(1); sh(f'input motionevent DOWN {W // 2} {int(H * .80)}; ' + '; '.join(f'input motionevent MOVE {W // 2} {int(H * (.80 - .03 * k))}' for k in range(1, 11)) + f'; sleep 0.3; input motionevent UP {W // 2} {int(H * .50)}'); time.sleep(1); n += seen()[0]
+    note(f'  con un recorrido corto y sin impulso: {n} de 6')
+
+
 def hint():
     ok(find(HINT) is not None, 'sin ninguna app agregada, explica cómo agregarlas')
     shot('inicio_sin_apps')
-    open_box(1.5)
+    home(1); open_box(1.5)
     ns = nodes(); app = next((a for a in ('Calendar', 'Camera', 'Chrome', 'Clock', 'Contacts') if find(a, ns)), None); shot('caja')
     if app is None: ok(False, 'la caja no muestra las apps'); return
     e = find(app, ns)
@@ -183,7 +199,7 @@ for who, apk in (('anterior', OLD), ('nueva', NEW)):
     if not apk: continue
     note(f'== {who}: {os.path.basename(apk)}'); sh('logcat -c')
     install(apk)
-    for step in (hint, typing, screen_keyboard, motion):
+    for step in (openings, hint, typing, screen_keyboard, motion):
         try: step()
         except Exception as e: ok(False, f'{step.__name__}: {type(e).__name__} {e}')
     log = sh('logcat -d -b crash,main,system | grep -E "ANR in dev.absolutelr|Process: dev.absolutelr|at dev.absolutelr" | head -20')
