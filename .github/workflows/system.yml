@@ -1,6 +1,6 @@
 # LR System: tests, APK and screens on a machine of GitHub. The result is kept as an artifact and is not published anywhere else.
 # It only runs with the repository public, where it is free: with it private, the job is skipped and spends nothing.
-# The key is never in the repository. If its four secrets are in Settings › Secrets, the APK comes out signed; without them, unsigned.
+# The key is never in the repository. If its two secrets are in Settings › Secrets, the APK comes out signed; without them, unsigned.
 # Pull requests do not start it, so nobody else's code gets near the secrets (docs/CI.md, «Firma»).
 name: system
 on:
@@ -33,8 +33,8 @@ jobs:
           LR_SIN_FIRMA: ${{ secrets.LR_KEYSTORE_B64 == '' && '1' || '' }}
           LR_KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
           LR_KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
-          LR_KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
-          LR_KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
+          LR_KEY_ALIAS: lr # not a secret; as one, GitHub would cross out these two letters all over the record
+          LR_KEY_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }} # the key has the same one
         run: tools/ci/build.sh system
       - uses: actions/upload-artifact@v4
         if: always()
