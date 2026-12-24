@@ -118,7 +118,8 @@ def windows():
 
 
 def panel(): return windows().get('LR Panel') is True
-def pull(x=0.8, ms=220, far=0.55): sh(f'input swipe {int(W * x)} 6 {int(W * x)} {int(H * far)} {ms}')
+START = [6]
+def pull(x=0.8, ms=220, far=0.55): sh(f'input swipe {int(W * x)} {START[0]} {int(W * x)} {int(H * far)} {ms}')
 def back(): sh('input keyevent 4')
 def shade(on):
     """The shade of a Pixel listens to every touch of the screen and takes the ones of the bar for itself; the one of HyperOS does not (0.1 proved it on the phone)."""
@@ -193,9 +194,11 @@ for _ in range(3):  # its permission is asked for from the app
 
 # ---------------------------------------------------------------- the panel inside the app: where each button is
 sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(3)
+SEE = [box(e) for e in nodes() if e.get('text') == 'Ver el panel']
 tap_text('Ver el panel', 3.5)
 shot('panel_en_la_app')
 B = {e['content-desc']: box(e) for e in nodes() if e.get('content-desc')}
+if SEE: B['Ver el panel'] = SEE[0]
 for t in ('Ahorro', 'Rendimiento'): ok(t in B, f'el botón «{t}» está', f'falta el botón «{t}»')
 note('botones: ' + ', '.join(sorted(B)))
 back(); time.sleep(1.5)
@@ -207,9 +210,34 @@ note('ventanas: ' + str(windows()))
 shade(False)
 ok('LR Panel borde' in windows(), 'el servicio puso la franja', 'no está la franja del borde')
 m0 = pss(); note(f'memoria con el panel cerrado, sin haberlo abierto: {m0[0]:.0f} MB (gráficos {m0[1]:.0f})')
-pull(); time.sleep(0.12); shot('abriendo'); time.sleep(3.5)
-if not ok(panel(), 'se abre con el dedo desde arriba a la derecha', 'no se abre con el dedo'):
-    shot('no_abre'); note('panel: ' + said_panel())
+def works(how):
+    """Whether the finger opens it this way. A Pixel has listeners of its own on the whole screen that can take a touch away from everybody else."""
+    sh('logcat -c'); pull(); time.sleep(4); yes = panel(); note(f'gesto, {how}: ' + ('abre' if yes else 'no abre') + ' · ' + said_panel(4))
+    return yes
+open(os.path.join(OUT, 'entrada.txt'), 'w').write(sh('dumpsys input'))
+note('oyentes de toda la pantalla: ' + ', '.join(sorted(set(re.findall(r"name=[^,]*?((?:\[Gesture Monitor\]|\S*[Mm]onitor)[^',]*)", sh('dumpsys input'))) | set(re.findall(r"'(?:\w+ )?([^']*)'[^\n]*SPY", sh('dumpsys input'))))))
+HOW = None
+def try_all():
+    global HOW
+    if works('sobre el inicio del Pixel'): HOW = 'inicio'; return
+    START[0] = 18
+    if works('más abajo en la barra'): HOW = 'más abajo'; return
+    START[0] = 6
+    sh('am start -n com.android.settings/.Settings'); time.sleep(4)
+    if works('sobre otra app'): HOW = 'otra app'; return
+    sh('input keyevent 3'); time.sleep(1); sh('cmd statusbar disable-for-setup true'); time.sleep(1)
+    if works('con la cortina y los gestos del Pixel apagados'): HOW = 'sin gestos'; return
+    sh('cmd statusbar disable-for-setup false')
+    # the launcher of the Pixel out of the way
+    sh('pm disable-user --user 0 com.google.android.apps.nexuslauncher'); time.sleep(3); sh(f'am start -n {FAKE}/com.miui.powercenter.PowerMainActivity'); time.sleep(2)
+    if works('sin el inicio del Pixel'): HOW = 'sin inicio'; return
+    sh('pm enable com.google.android.apps.nexuslauncher')
+try_all()
+if not ok(HOW, f'se abre con el dedo desde arriba a la derecha ({HOW})', 'no se abre con el dedo'): shot('no_abre')
+if not HOW:  # the rest is still worth looking at: opened from the button of the app
+    def pull(x=0.8, ms=220, far=0.55):
+        if far < 0.3: return
+        sh(f'am start -n {PKG}/.MainActivity --ei page 0'); time.sleep(1.2); tap(B['Ver el panel'], 0.1)
 alive('al abrir'); shot('abierto')
 m1 = pss(); note(f'memoria con el panel abierto y el agujero quieto: {m1[0]:.0f} MB (gráficos {m1[1]:.0f})')
 

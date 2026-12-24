@@ -9,7 +9,7 @@ Todo corre como apps normales: **no hace falta root ni flashear nada** para prob
 |---|---|---|
 | `apps/camera` | **LR Camera**: motor RAW propio (LR Fusion 2), Live Photos, video hasta lo que dé la cámara, galería y diagnóstico | 1.1, falta validar en el teléfono ([auditoría](docs/CAMERA-AUDIT.md)) |
 | `apps/launcher` | LR Launcher: inicio y caja de apps, agujero negro vivo, abre LR Gaming y LR Center ([detalle](docs/LAUNCHER.md)) | 2.0, falta validar en el teléfono |
-| `apps/system` | LR System: panel de ajustes rápidos propio sobre HyperOS, sin root, e informe del teléfono ([detalle](docs/SYSTEM.md)) | 0.1, falta validar en el teléfono |
+| `apps/system` | LR System: panel de ajustes rápidos propio sobre HyperOS, sin root, e informe del teléfono ([detalle](docs/SYSTEM.md)) | 0.2: movimiento nuevo, agujero vivo, modos nativos de Xiaomi; falta medir en el teléfono |
 | `apps/center` | LR Center: estado general, tendencias, térmico, batería, memoria | 0.2 |
 | `apps/cameraprobe` | LR Camera Probe: inventario de lo que publican las cámaras | 0.2; reemplazado por el explorador de LR Camera |
 | `core/designsystem` | LR Design System: tokens, tipografía, movimiento, componentes Compose | en uso |
