@@ -251,7 +251,8 @@ fun PanelScreen(
         val list = rememberLazyListState()
         // the pages go under the heading, so that nothing cuts what comes from above; the first guess is right with the usual size of letter
         val density = LocalDensity.current
-        var head by remember { mutableStateOf(with(density) { 20.dp + 60.sp.toDp() + Lr.type.body.lineHeight.toDp() }) }
+        val small = Lr.type.body.lineHeight
+        var head by remember { mutableStateOf(with(density) { 20.dp + 60.sp.toDp() + small.toDp() }) }
         BoxWithConstraints(Modifier.fillMaxSize().padding(bars).then(if (notices != null) Modifier.pages(flow, actions) else Modifier)) {
             Controls(now, playing, look, busy, solid, accent, flow, actions, pull, scroll, head + Gap, maxHeight)
             if (notices != null) NoticesPage(notices, list, head + Gap, solid, accent, flow, actions, pull)
