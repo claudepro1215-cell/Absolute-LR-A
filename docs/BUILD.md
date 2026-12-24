@@ -39,43 +39,8 @@ en una versión fijada por su huella SHA-256.
 
 ## 3. Firma
 
-Ninguna clave ni contraseña está en el repo. Orden de preferencia:
-
-1. **Clave del proyecto en GitHub Secrets** (recomendado a largo plazo, ver abajo).
-2. **Clave de CI** (actual): se generó una sola vez dentro de Actions con contraseña
-   aleatoria y vive solo en la caché privada del repo. Huella SHA-256 del certificado:
-   `b2c0172963a6de0d9fcfac12447b8c2d0a9afe6aa9c99bc5d30a092bc287d34a`.
-   Límite: GitHub borra una entrada de caché si no se usa durante 7 días. Cada
-   compilación la usa, pero si el repo pasa una semana sin compilar, la clave se
-   pierde y habría que desinstalar las apps una vez.
-
-Si la huella del certificado en `ci-status` cambia, las apps instaladas no se van a
-poder actualizar encima: avisame antes de instalar.
-
-### Pasar a la clave del proyecto (cuando estés en una PC)
-
-```bash
-keytool -genkeypair -v -keystore lr-test.keystore -alias lrtest \
-  -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=ABSOLUTE LR Test"
-```
-
-`keytool` viene con Android Studio (`<Android Studio>/jbr/bin/keytool`). Usá una
-contraseña nueva y larga. Codificá el archivo en base64:
-
-- PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("lr-test.keystore")) | Set-Clipboard`
-- Linux/WSL: `base64 -w0 lr-test.keystore`
-
-En GitHub: *repo → Settings → Secrets and variables → Actions → New repository secret*:
-
-| Secret | Valor |
-|---|---|
-| `LR_KEYSTORE_B64` | el base64 del archivo |
-| `LR_KEYSTORE_PASSWORD` | la contraseña |
-| `LR_KEY_ALIAS` | `lrtest` |
-| `LR_KEY_PASSWORD` | la misma contraseña |
-
-Guardá el archivo y la contraseña en un gestor de contraseñas. El cambio de clave
-requiere desinstalar las apps **una vez**; después actualizan normalmente para siempre.
+LR System y LR Launcher usan una sola clave desde el 24-dic-2026. Ningún proceso de esta rama genera claves. Todo está en
+[CI.md](CI.md), «Firma».
 
 ## 4. Compilar en tu PC (opcional)
 

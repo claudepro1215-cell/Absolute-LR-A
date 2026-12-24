@@ -9,9 +9,9 @@ case "$WHAT" in system) NAME=LR-System ;; launcher) NAME=LR-Launcher ;; *) echo 
 # where the platform collects what can be downloaded
 OUT=${LR_OUT:-${BITRISE_DEPLOY_DIR:-$ROOT/ci-out}}
 mkdir -p "$OUT" "$ROOT/ci-emu"
-# the certificate of every LR app that is installed. It is public: it only says which key signed, it does not let anybody sign
+# the certificate of LR System and LR Launcher since 24-dec-2026. It is public: it says which key signed, it does not let anybody sign
 # shellcheck disable=SC2034
-ORIGINAL_SIGNATURE=b2c0172963a6de0d9fcfac12447b8c2d0a9afe6aa9c99bc5d30a092bc287d34a
+LR_SIGNATURE=c02f790bf307e4c503afaba41edb144c86662bdd1ac695823425d2771e4e58b4
 NUMBER=${BITRISE_BUILD_NUMBER:-${CIRCLE_BUILD_NUM:-0}}
 VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' "apps/$WHAT/build.gradle.kts" | head -1)
 export ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}

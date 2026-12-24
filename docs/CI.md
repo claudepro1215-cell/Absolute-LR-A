@@ -30,7 +30,7 @@ Límites leídos el 24-dic-2026 en bitrise.io/pricing y circleci.com/pricing. Pu
 ## Conectar Bitrise (una sola vez)
 
 1. Entrar a bitrise.io con la cuenta de GitHub y crear el espacio de trabajo gratuito.
-2. *New project › Configure Bitrise CI*, repositorio `Absolute-LR-M`, **privado**, rama principal `system-bitrise`.
+2. *New project › Configure Bitrise CI*, repositorio `Absolute-LR-M`, **privado**, rama principal `system-3`.
 3. Si propone una configuración propia, elegir la que está en el repositorio (*Configuration YAML › Store in repository*, `bitrise.yml`).
 4. Aceptar el *webhook*, para que compile con cada subida.
 5. En *Workflows › Secrets*, cargar los cuatro secretos de la firma: `LR_KEYSTORE_B64`, `LR_KEYSTORE_PASSWORD`, `LR_KEY_ALIAS`,
@@ -53,15 +53,15 @@ Bitrise › la compilación › pestaña **Artifacts** › `LR-System-…apk` o 
 
 ## Firma
 
-Las apps instaladas llevan la firma `b2c0172963a6de0d9fcfac12447b8c2d0a9afe6aa9c99bc5d30a092bc287d34a`, y se conserva. Con otra, Android no
-instala encima.
+Desde el 24-dic-2026, LR System y LR Launcher comparten **una sola clave**: alias `lr`, RSA de 4096 bits, válida hasta 2066. Su huella SHA-256 es
+`c02f790bf307e4c503afaba41edb144c86662bdd1ac695823425d2771e4e58b4`.
 
-`tools/ci/build.sh` **nunca genera una clave**. Se detiene, antes de compilar, si falta alguno de los cuatro secretos, si la clave no se abre
-o si su huella no es esa. Al final revisa también el APK, y no lo entrega si la firma es otra.
-
-La clave original vive en la caché privada de GitHub Actions, de donde solo la puede leer un trabajo de Actions. Hay que recuperarla una vez
-y cargarla después en los secretos (el alias original es `lrci`). GitHub borra esa caché a los 7 días sin uso. La última lectura fue el
-24-dic-2026 a las 2:00 de Argentina.
+- Reemplaza a la clave anterior (`b2c01729…`), que se abandonó. Hay que desinstalar una vez las versiones firmadas con ella.
+- La clave no está en el repositorio ni en GitHub. La tiene Agustín, en `lr-firma.p12` y su contraseña. **Si se pierde, hay que volver a
+  desinstalar todo.**
+- Ningún proceso genera claves. `tools/ci/build.sh` se detiene antes de compilar si falta un secreto, si la clave no se abre o si la huella
+  no es esa. Al final revisa también el APK.
+- `LR_SIN_FIRMA=1` compila y prueba sin clave. Sale un APK `…-SIN-FIRMA` que Android no instala; `tools/ci/sign.sh` lo firma donde esté la clave.
 
 ## CircleCI, si hace falta
 
@@ -71,4 +71,4 @@ Los APK quedan en la pestaña *Artifacts* del trabajo.
 
 ## GitHub Actions
 
-`.github/workflows/system.yml` y `launcher.yml` siguen en su lugar, pero en estas ramas solo arrancan a mano.
+`system.yml` y `launcher.yml` compilan sin clave con cada subida, si hay minutos. No publican nada: el resultado queda tres días como artifact.

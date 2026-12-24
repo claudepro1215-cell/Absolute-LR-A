@@ -16,8 +16,8 @@ plugins {
  * Signing — test builds are signed with the project's own key when CI (or your PC)
  * provides it through environment variables. Nothing secret lives in the repo:
  *   LR_KEYSTORE_PATH, LR_KEYSTORE_PASSWORD, LR_KEY_ALIAS, LR_KEY_PASSWORD
- * In GitHub Actions they come from repository Secrets (see docs/BUILD.md).
- * Without them the build falls back to the machine's default debug key.
+ * They are set by tools/ci/build.sh, which first checks that it is the key of LR (docs/CI.md).
+ * Without them a release APK comes out unsigned; it never gets another key.
  *
  * Versioning — versionCode follows the CI run number, so each APK installs over the
  * previous one and you can tell builds apart in Settings › Apps.

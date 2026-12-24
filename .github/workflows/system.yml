@@ -1,159 +1,32 @@
-# LR System alone (the panel): a few minutes instead of the ten of the whole ecosystem, and without touching its releases.
+# LR System: compiles and tests without any key. What comes out is not signed, is kept for three days for whoever has access to the
+# repository, and is not published. The key of LR is not here (docs/CI.md, «Firma»).
 name: system
-
-# Since 24-dec-2026 Bitrise does the builds (docs/CI.md). This one stays, only to be started by hand when there are minutes.
 on:
+  push:
+    branches: ["system-*"]
   workflow_dispatch:
-
 permissions:
-  contents: write # pre-release of LR System and the ci-system branch
-
+  contents: read
 concurrency:
   group: system-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
         with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
-          cache-read-only: false
-
-      # The same key as the rest of the ecosystem (docs/BUILD.md). It is only read here: if it is missing, the build says so
-      # and uses a throwaway one, and never replaces it.
-      - name: Restore CI signing key
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.lr-ci-key
-          key: lr-ci-key-v1
-      - name: Select signing key
-        env:
-          KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
-        run: |
-          dir="$HOME/.lr-ci-key"
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lr.keystore"
-            { echo "LR_KEYSTORE_PATH=$RUNNER_TEMP/lr.keystore"; echo "LR_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"; echo "LR_KEY_ALIAS=$KEY_ALIAS"; echo "LR_KEY_PASSWORD=$KEY_PASSWORD"; echo "LR_SIGNING=project-key"; } >> "$GITHUB_ENV"
-          elif [ -f "$dir/key.p12" ]; then
-            pass="$(cat "$dir/pass")"; echo "::add-mask::$pass"
-            { echo "LR_KEYSTORE_PATH=$dir/key.p12"; echo "LR_KEYSTORE_PASSWORD=$pass"; echo "LR_KEY_ALIAS=lrci"; echo "LR_KEY_PASSWORD=$pass"; echo "LR_SIGNING=ci-cache-key"; } >> "$GITHUB_ENV"
-          else
-            keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/tmp.p12" -storetype PKCS12 -storepass throwaway -alias tmp -keyalg RSA -keysize 2048 -validity 30 -dname "CN=throwaway"
-            { echo "LR_KEYSTORE_PATH=$RUNNER_TEMP/tmp.p12"; echo "LR_KEYSTORE_PASSWORD=throwaway"; echo "LR_KEY_ALIAS=tmp"; echo "LR_KEY_PASSWORD=throwaway"; echo "LR_SIGNING=throwaway"; } >> "$GITHUB_ENV"
-          fi
-
-      - name: Tests and APK
-        id: build
-        shell: bash
-        env:
-          LR_FAKEMIUI: ${{ (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]') || contains(github.event.head_commit.message, '[agujero]')) && '1' || '' }}
-        run: |
-          [ -n "$LR_FAKEMIUI" ] || unset LR_FAKEMIUI
-          gradle --no-daemon --console=plain --continue :core:hole:testDebugUnitTest :apps:system:testDebugUnitTest :apps:system:assembleRelease ${LR_FAKEMIUI:+:tools:fakemiui:assembleDebug} ${{ contains(github.event.head_commit.message, '[launcher]') && ':apps:launcher:compileReleaseKotlin :apps:launcher:testDebugUnitTest' || '' }} 2>&1 | tee build.log
-
-      - name: Verify the APK
-        if: steps.build.outcome == 'success'
-        shell: bash
-        run: |
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          APK=apps/system/build/outputs/apk/release/system-release.apk
-          mkdir -p dist && cp $APK "dist/LR-System-0.2.2-b${GITHUB_RUN_NUMBER}.apk"
-          { echo "signing: $LR_SIGNING"; "$BT/apksigner" verify --print-certs $APK | grep -E "SHA-256 digest" | sort -u; ls -l dist; "$BT/aapt2" dump badging $APK | grep -E "^package|sdkVersion|uses-permission|launchable"; } | tee verify.txt
-
-      - name: APKs for the emulator
-        if: steps.build.outcome == 'success' && (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]') || contains(github.event.head_commit.message, '[agujero]'))
-        run: mkdir -p emu-apks && cp dist/*.apk tools/fakemiui/build/outputs/apk/debug/fakemiui-debug.apk emu-apks/
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.lr-gradle
+          key: gradle-system-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Pruebas, APK y capturas
+        env: { LR_SIN_FIRMA: "1", LR_OUT: "${{ github.workspace }}/ci-out" }
+        run: tools/ci/build.sh system
       - uses: actions/upload-artifact@v4
-        if: steps.build.outcome == 'success' && (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]') || contains(github.event.head_commit.message, '[agujero]'))
-        with:
-          name: system-apks
-          path: emu-apks
-          retention-days: 3
-
-      - name: Screens (Paparazzi)
-        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[sin capturas]')
-        continue-on-error: true
-        shell: bash
-        run: |
-          gradle --no-daemon --console=plain -Psnapshots --continue :apps:system:recordPaparazziDebug 2>&1 | tee shots.log | tail -60
-          (cd apps/system/src/test/snapshots 2>/dev/null || cd apps/system/build/reports/paparazzi/debug; zip -qr "$GITHUB_WORKSPACE/system-screens.zip" images) || true
-
-      - name: Publish
-        if: steps.build.outcome == 'success' && env.LR_SIGNING != 'throwaway'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE: ${{ github.ref_name }}-build # one for each branch: the ones of the others stay as they are
-        run: |
-          gh release delete "$RELEASE" --cleanup-tag -y 2>/dev/null || true
-          gh release create "$RELEASE" dist/*.apk $(ls system-screens.zip shots.log 2>/dev/null) --prerelease --target "$GITHUB_SHA" --title "LR System (#${GITHUB_RUN_NUMBER})" \
-            --notes "Compilación de la rama ${GITHUB_REF_NAME}. Se instala encima de la anterior. Las capturas usan datos de ejemplo."
-
-      - name: Summary on a branch of its own
         if: always()
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/s" && cd "$RUNNER_TEMP/s"
-          {
-            echo "# system ${{ github.run_number }} · ${GITHUB_SHA} · ${{ steps.build.outcome }}"
-            grep -E "^e: |error:|What went wrong|FAILED|Execution failed|Missing class|R8:|BUILD" "$GITHUB_WORKSPACE/build.log" | head -150 || true
-            for f in $(find "$GITHUB_WORKSPACE/apps/system/build/test-results" "$GITHUB_WORKSPACE/core/hole/build/test-results" "$GITHUB_WORKSPACE/apps/launcher/build/test-results" -name "TEST-*.xml" 2>/dev/null); do grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" || true; done
-            cat "$GITHUB_WORKSPACE/verify.txt" 2>/dev/null || true
-            grep -E "FAILED|Exception|Error|^e: |Caused by|at dev.absolutelr" "$GITHUB_WORKSPACE/shots.log" 2>/dev/null | head -80 || true
-            echo "## warnings"; grep -E "^w: .*(apps/system|core/hole)" "$GITHUB_WORKSPACE/build.log" | sort -u | head -40 || true
-            echo "## tail"; tail -40 "$GITHUB_WORKSPACE/build.log"
-          } > run.md
-          git init -q -b "ci-${GITHUB_REF_NAME}" && git add run.md && git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "system ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "ci-${GITHUB_REF_NAME}"
-
-  # The real app on a real Android 15, next to a stand-in for the battery centre of Xiaomi. Only when the commit asks for it: it is slow.
-  emulator:
-    needs: build
-    if: (contains(github.event.head_commit.message, '[emulador]') || contains(github.event.head_commit.message, '[servicio]') || contains(github.event.head_commit.message, '[agujero]'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: system-apks
-          path: apks
-      - name: Make room
-        run: sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost "$ANDROID_HOME"/ndk || true
-      - name: Use the app
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LR_EMU_MEM: "3584"
-        run: |
-          pip install --quiet --break-system-packages pillow
-          # Shizuku's official release, a fixed version, only inside this throwaway emulator
-          URL=$(gh api repos/RikkaApps/Shizuku/releases/tags/v13.6.0 --jq '[.assets[].browser_download_url | select(endswith(".apk"))][0]') && curl -fsSL -o shizuku.apk "$URL" || rm -f shizuku.apk
-          LR_EMU_LCD=432x960 LR_EMU_DPI=168 LR_EMU_GPU=swangle_indirect timeout 700 tools/emulator/boot.sh 35
-          APK="$(find apks -name 'LR-System*.apk')"
-          # how the service lives and dies goes first: it wants the app just installed
-          ${{ contains(github.event.head_commit.message, '[agujero]') && 'timeout 1200 python3 tools/emulator/hole.py "$APK" emu/agujero || true' || 'timeout 1200 python3 tools/emulator/service.py "$APK" emu/servicio || true' }}
-          ${{ contains(github.event.head_commit.message, '[emulador]') && 'timeout 1900 python3 tools/emulator/system.py "$APK" apks/fakemiui-debug.apk shizuku.apk emu || true' || 'true' }}
-      - name: Publish what happened
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE: ${{ github.ref_name }}-emulator
-        run: |
-          mkdir -p emu; cp emulator.log emu/ 2>/dev/null || true
-          zip -qr emulator.zip emu
-          gh release delete "$RELEASE" --cleanup-tag -y 2>/dev/null || true
-          gh release create "$RELEASE" emulator.zip --prerelease --target "$GITHUB_SHA" --title "LR System en emulador (#${GITHUB_RUN_NUMBER})" --notes "La app real en Android 15 con un centro de batería de Xiaomi de mentira. Encuentra cierres y comprueba que se tocan las puertas correctas; no dice nada de la fluidez ni de HyperOS en el teléfono."
+        with: { name: system, path: ci-out, retention-days: 3 }
