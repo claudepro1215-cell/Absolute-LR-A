@@ -206,6 +206,7 @@ internal class HoleRenderer(private val context: Context, private val glass: Boo
     /** Draws one frame of [w]×[h] pixels. Returns false if the surface or the context is gone. */
     fun draw(rig: Rig, look: HoleLook, w: Int, h: Int, tier: Tier): Boolean {
         if (surface == EGL14.EGL_NO_SURFACE || w <= 0 || h <= 0) return false
+        val begun = System.nanoTime()
         val fresh = w != width || h != height
         if (fresh) resize(w, h)
         val pose = rig.pose
@@ -215,7 +216,7 @@ internal class HoleRenderer(private val context: Context, private val glass: Boo
         light(rig, tier, fresh, cx, cy, unit, w, h)
         if (glass && !ready) { // still working out where the light goes: nothing to see yet, and hardly anything to do
             glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, w, h); glClearColor(0f, 0f, 0f, 0f); glClear(GL_COLOR_BUFFER_BIT)
-            return EGL14.eglSwapBuffers(display, surface)
+            return hand(begun)
         }
 
         val p = paths!!
@@ -250,6 +251,23 @@ internal class HoleRenderer(private val context: Context, private val glass: Boo
             bind(this, "uScene" to s.textures[0], "uGlow" to glow[1].textures[0], "uWide" to wide[1].textures[0], "uCover" to p.textures[2])
         }
         cover(0, w, h)
+        return hand(begun)
+    }
+
+    /** What the last frame took, drawn and finished, in ms. Only known inside an interface; 0 = not measured. */
+    var cost = 0f; private set
+
+    /**
+     * Gives the frame to whoever shows it. Inside an interface, only once it is really finished: handed over before, the
+     * interface would have to wait for it in the middle of its own frame, and it is the one that must never be late.
+     */
+    private fun hand(begun: Long): Boolean {
+        if (glass) {
+            val done = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+            glClientWaitSync(done, GL_SYNC_FLUSH_COMMANDS_BIT, 400_000_000L)
+            glDeleteSync(done)
+            cost = (System.nanoTime() - begun) / 1e6f
+        }
         return EGL14.eglSwapBuffers(display, surface)
     }
 

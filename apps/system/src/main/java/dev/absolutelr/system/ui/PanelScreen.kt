@@ -18,6 +18,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -25,6 +26,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +38,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +56,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,6 +90,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -113,6 +118,7 @@ import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
 import dev.absolutelr.hole.HoleGlass
 import dev.absolutelr.hole.HoleLook
+import dev.absolutelr.hole.HoleStatus
 import dev.absolutelr.hole.Pose
 import dev.absolutelr.hole.Power
 import dev.absolutelr.hole.Tier
@@ -241,13 +247,23 @@ fun PanelScreen(
     Box(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().backdrop(flow, veil).pointerInput(actions) { detectTapGestures { actions.close() } })
         if (look.hole > 0.01f) Hole(look, now, flow, live && look.life != Life.STILL, changed)
-        Column(Modifier.fillMaxSize().padding(bars)) {
-            Header(clock, now, notices != null, flow, Modifier.padding(horizontal = Side).arrive(0, flow))
-            Spacer(Modifier.height(Gap))
-            Box(Modifier.weight(1f).fillMaxWidth().then(if (notices != null) Modifier.pages(flow, actions) else Modifier)) {
-                Controls(now, playing, look, busy, solid, accent, flow, actions, pull)
-                if (notices != null) NoticesPage(notices, solid, accent, flow, actions, pull)
-            }
+        val scroll = rememberScrollState()
+        val list = rememberLazyListState()
+        // the pages go under the heading, so that nothing cuts what comes from above; the first guess is right with the usual size of letter
+        val density = LocalDensity.current
+        var head by remember { mutableStateOf(with(density) { 20.dp + 60.sp.toDp() + Lr.type.body.lineHeight.toDp() }) }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(bars).then(if (notices != null) Modifier.pages(flow, actions) else Modifier)) {
+            Controls(now, playing, look, busy, solid, accent, flow, actions, pull, scroll, head + Gap, maxHeight)
+            if (notices != null) NoticesPage(notices, list, head + Gap, solid, accent, flow, actions, pull)
+            Header(
+                clock, now, notices != null, flow,
+                Modifier.padding(horizontal = Side).onSizeChanged { head = with(density) { it.height.toDp() } }.graphicsLayer {
+                    // it goes up with whichever page is seen
+                    val a = scroll.value.toFloat()
+                    val b = if (notices == null) 0f else if (list.firstVisibleItemIndex > 0) size.height * 2 else list.firstVisibleItemScrollOffset.toFloat()
+                    translationY = -(a + (b - a) * flow.side().coerceIn(0f, 1f))
+                }.arrive(0, flow),
+            )
         }
         AnimatedVisibility(message != null, Modifier.align(Alignment.BottomCenter).padding(bars).padding(horizontal = Side, vertical = 18.dp), fadeIn() + slideInVertically { it / 2 }, fadeOut() + slideOutVertically { it / 3 }) {
             val last = remember { mutableStateOf("") }
@@ -277,16 +293,26 @@ internal fun Modifier.page(flow: Flowing, left: Boolean) = graphicsLayer {
 }
 
 @Composable
-private fun Controls(now: Now, playing: Playing?, look: Look, busy: Set<String>, solid: Float, accent: Color, flow: Flowing, actions: PanelActions, pull: NestedScrollConnection) {
+private fun Controls(
+    now: Now, playing: Playing?, look: Look, busy: Set<String>, solid: Float, accent: Color, flow: Flowing, actions: PanelActions, pull: NestedScrollConnection, scroll: ScrollState, head: Dp, room: Dp,
+) {
+    // a button for something this phone does not have is not shown
+    val rows = look.tiles.filter { it in now.tiles || now.tiles.isEmpty() }.chunked(4)
+    // when it does not fit by a little, everything gives up a little; by a lot, it scrolls
+    val tall = if (look.labels) 80f else 70f
+    val over = head.value + 78f + 176f + rows.size * tall + 46f + (rows.size + 3) * Gap.value - room.value
+    val give = if (over <= 0f) 0f else if (over <= 30f + rows.size * 7f) over else 30f + rows.size * 7f
+    val row = 176f - minOf(30f, give * 0.6f).coerceAtLeast(give - rows.size * 7f)
+    val each = if (rows.isEmpty()) tall else tall - (give - (176f - row)) / rows.size
     Column(
-        Modifier.fillMaxSize().page(flow, left = false).nestedScroll(pull).verticalScroll(rememberScrollState()).pointerInput(actions) { detectTapGestures { actions.close() } }.padding(horizontal = Side),
+        Modifier.fillMaxSize().page(flow, left = false).nestedScroll(pull).verticalScroll(scroll).pointerInput(actions) { detectTapGestures { actions.close() } }.padding(start = Side, end = Side, top = head),
         verticalArrangement = Arrangement.spacedBy(Gap),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
             NetCard(Glyphs.Wifi, "Wi‑Fi", now.wifi, "wifi" in busy, solid, accent, actions::wifi, actions::wifiHold, Modifier.weight(1f).arrive(turn(1, 2), flow, drift = 0.4f))
             NetCard(Glyphs.Data, "Datos móviles", now.data, "data" in busy, solid, accent, actions::data, actions::dataHold, Modifier.weight(1f).arrive(turn(1, 0), flow, drift = 0.8f))
         }
-        Row(Modifier.height(176.dp), horizontalArrangement = Arrangement.spacedBy(Gap)) {
+        Row(Modifier.height(row.dp), horizontalArrangement = Arrangement.spacedBy(Gap)) {
             Player(playing, solid, accent, actions, Modifier.weight(2f).fillMaxHeight().arrive(turn(2, 2), flow, drift = 0.5f))
             Lift(
                 "Brillo", Glyphs.Sun, now.brightness, solid, accent, look.haptics, actions::brightness, actions::displayHold, Modifier.weight(1f).fillMaxHeight().arrive(turn(2, 1), flow, drift = 0.8f), enabled = now.canBrightness,
@@ -294,16 +320,13 @@ private fun Controls(now: Now, playing: Playing?, look: Look, busy: Set<String>,
             )
             Lift("Volumen", if (now.volume == 0f) Glyphs.Mute else Glyphs.Volume, now.volume, solid, accent, look.haptics, actions::volume, actions::soundHold, Modifier.weight(1f).fillMaxHeight().arrive(turn(2, 0), flow, drift = 1.1f))
         }
-        // a button for something this phone does not have is not shown
-        val rows = look.tiles.filter { it in now.tiles || now.tiles.isEmpty() }.chunked(4)
-        rows.forEachIndexed { i, row ->
+        rows.forEachIndexed { i, four ->
             Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                row.forEachIndexed { j, t -> key(t) { Button(t, now.tiles[t] ?: Face(), t.id in busy, look.labels, solid, accent, { actions.tile(t) }, { actions.tileHold(t) }, Modifier.weight(1f).arrive(turn(3 + i, 3 - j), flow, drift = 0.5f + 0.25f * j)) } }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                four.forEachIndexed { j, t -> key(t) { Button(t, now.tiles[t] ?: Face(), t.id in busy, look.labels, solid, accent, { actions.tile(t) }, { actions.tileHold(t) }, Modifier.weight(1f).height(each.dp).arrive(turn(3 + i, 3 - j), flow, drift = 0.5f + 0.25f * j)) } }
+                repeat(4 - four.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         Foot(listOf(Triple(LrIcons.Sliders, "Personalizar", actions::customize), Triple(Glyphs.Original, "Panel original", actions::original), Triple(Glyphs.Gear, "Ajustes", actions::settings)), solid, accent, flow, left = false)
-        Spacer(Modifier.height(4.dp))
     }
 }
 
@@ -366,13 +389,17 @@ private fun Hole(look: Look, now: Now, flow: Flowing, live: Boolean, changed: In
             )
             var view by remember { mutableStateOf<HoleGlass?>(null) }
             AndroidView({ HoleGlass(it, Beside, dress, { ready = true }, { broken = true }).also { v -> view = v } }, Modifier.fillMaxSize().graphicsLayer { alpha = (flow.lead() * alive).coerceIn(0f, 1f) }, onRelease = { it.release() }) { it.dress(dress) }
-            view?.let { v -> LifecycleStartEffect(v) { visits++; v.show(true); v.pulse(0.28f); onStopOrDispose { v.show(false); ready = false } } }
+            view?.let { v -> LifecycleStartEffect(v) { visits++; v.show(true); v.pulse(0.2f); onStopOrDispose { v.show(false); ready = false; HoleReport.last = v.measured ?: HoleReport.last } } }
+            LaunchedEffect(view, flow) { val v = view ?: return@LaunchedEffect; snapshotFlow { flow.lead().let { it > 0f && it < 1f } || flow.side().let { it > 0f && it < 1f } }.collect { v.ease(it) } }
             // a mode of the phone changed for real: it is felt here too
             var seen by remember { mutableIntStateOf(changed) }
             LaunchedEffect(changed) { if (changed != seen) { seen = changed; view?.pulse(if (fast) 0.9f else 0.45f) } }
         }
     }
 }
+
+/** What the hole did the last time that the panel was open, for the report. */
+object HoleReport { @Volatile var last: HoleStatus? = null }
 
 private fun busyKey(n: Now) = n.tiles.values.count { it.on } * 31 + (n.volume * 40).toInt() + (n.brightness * 40).toInt()
 
@@ -407,7 +434,7 @@ private fun Header(clock: Clock, now: Now, two: Boolean, flow: Flowing, modifier
     // with two pages, two marks: the light goes from one to the other with them
     val marks = if (!two) Modifier else Modifier.drawBehind {
         val w = 20.dp.toPx(); val h = 3.dp.toPx(); val gap = 6.dp.toPx()
-        val x = size.width / 2 - w - gap / 2; val y = size.height + 2.dp.toPx()
+        val x = size.width - 28.dp.toPx() - w - gap / 2; val y = size.height + 1.dp.toPx() // under the battery: the date can be long
         val at = 1 - flow.side().coerceIn(0f, 1f)
         for (i in 0..1) drawRoundRect(Space.Titanium, Offset(x + i * (w + gap), y), Size(w, h), CornerRadius(h / 2), alpha = 0.28f)
         drawRoundRect(Space.Ice, Offset(x + at * (w + gap), y), Size(w, h), CornerRadius(h / 2))
@@ -478,7 +505,7 @@ private fun Button(t: Tile, face: Face, busy: Boolean, label: Boolean, solid: Fl
     val o by waiting(busy)
     val name = if ((t == Tile.SOUND && face.detail.isNotEmpty()) || (t == Tile.SAVER && face.on && face.how == How.OPENS && face.detail.startsWith("Ahorro"))) face.detail else t.title
     Box(
-        modifier.height(if (label) 80.dp else 70.dp)
+        modifier
             .semantics(mergeDescendants = true) { contentDescription = t.title; stateDescription = face.detail + face.how.spoken() }
             .lrPressable(role = Role.Button, onLongClick = hold, onClick = tap)
             .glass(Round, solid, accent, { o }) { k },

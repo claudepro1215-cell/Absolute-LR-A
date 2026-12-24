@@ -30,7 +30,11 @@ internal class HoleEngine(
     private val main = Handler(Looper.getMainLooper())
     private val power = context.getSystemService(PowerManager::class.java)
     @Volatile var depth = 0f
+    /** The interface is moving: the hole takes half of the turns, or none if its frames are expensive for this phone. */
+    @Volatile var yielding = false
     @Volatile var status = HoleStatus(); private set
+    /** The last second that was measured, also after stopping. */
+    @Volatile var measured: HoleStatus? = null; private set
 
     private val thread = HandlerThread("lr-hole", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     val handler = Handler(thread.looper)
@@ -45,6 +49,7 @@ internal class HoleEngine(
     private var unsupported = false
     private var retries = 0
     private var told = false
+    private var spent = 0f
 
     @Volatile private var scheduled = false
     /** Sleeping until the next frame is due: a gesture may wake it before. */
@@ -160,9 +165,10 @@ internal class HoleEngine(
         val still = look.power == Power.STILL
         // the person is inside the list: the hole is almost covered and what matters is that the list moves well
         val inside = depth > 0.98f && !travelling
-        val fps = when { travelling && tier != Tier.SAVER -> maxOf(tier.fps, 60); travelling -> 30; inside -> minOf(tier.fps, 12); else -> if (look.limit > 0) minOf(tier.fps, look.limit) else tier.fps }
+        val fps = when { travelling && tier != Tier.SAVER -> maxOf(tier.fps, 60); travelling -> 30; inside -> minOf(tier.fps, 12); else -> if (look.limit > 0) minOf(tier.fps, look.limit) else tier.fps }.let { if (yielding) minOf(it, 30) else it }
         val period = 1_000_000_000L / fps
         if (now + 2_000_000L < due) { again(now); return }
+        if (yielding && renderer.cost > 7f) { last = 0L; due = now + period; again(now); return }
         val gap = if (last == 0L) period else now - last
         val wasLate = last != 0L && !travelling && gap > period * 1.6f
         due = if (due == 0L || now - due > period) now + period else due + period
@@ -174,8 +180,9 @@ internal class HoleEngine(
         renderer.eager = told
         if (!renderer.draw(rig, look, w, h, tier)) { lost(); return }
         if (glass && !told && renderer.ready) { told = true; main.post(onReady) }
+        if (glass) spent = if (spent == 0f) renderer.cost else spent * 0.9f + renderer.cost * 0.1f
         count(now)
-        if (!travelling && !inside && (!glass || told) && governor.frame(wasLate)) settle()
+        if (!travelling && !inside && (!glass || told) && governor.frame(wasLate || (glass && renderer.cost > period / 1e6f * 0.6f))) settle()
         if (still && rig.still && renderer.refined && abs(depth - drawnDepth) <= 0.0005f) { rest(); return }
         again(now)
     }
@@ -195,7 +202,8 @@ internal class HoleEngine(
         counted++
         val t = now - countFrom
         if (t >= 1_000_000_000L) {
-            status = HoleStatus(((counted - 1) * 1e9 / t).roundToInt(), w, h, governor.brake)
+            status = HoleStatus(((counted - 1) * 1e9 / t).roundToInt(), w, h, governor.brake, cost = spent)
+            measured = status
             counted = 1; countFrom = now
         }
     }

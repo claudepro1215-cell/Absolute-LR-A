@@ -18,6 +18,8 @@ class HoleGlass(context: Context, pose: Pose, look: HoleLook, onReady: () -> Uni
     private var surface: Surface? = null
     private var released = false
     val status: HoleStatus get() = loop.status
+    /** The last second that was measured, also after stopping. */
+    val measured: HoleStatus? get() = loop.measured
 
     init {
         isOpaque = false
@@ -38,6 +40,8 @@ class HoleGlass(context: Context, pose: Pose, look: HoleLook, onReady: () -> Uni
     }
 
     fun pulse(strength: Float = 0.5f) = loop.pulse(strength)
+    /** The interface that contains it is moving. */
+    fun ease(moving: Boolean) { loop.yielding = moving }
     fun show(visible: Boolean) = loop.post { visible(visible) }
     fun trim() = loop.post { if (!shown) renderer.stop() }
     fun release() { if (!released) { released = true; loop.finish() } }

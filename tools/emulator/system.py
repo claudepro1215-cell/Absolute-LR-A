@@ -136,7 +136,7 @@ sh('settings put system screen_off_timeout 1800000; settings put secure show_ime
 sh(f'pm grant {FAKE} android.permission.WRITE_SECURE_SETTINGS; pm grant {FAKE} android.permission.POST_NOTIFICATIONS; appops set {FAKE} WRITE_SETTINGS allow')
 for k in (SAVE, FAST, EXTREME): sh(f'settings put system {k} 0')
 sh(f'am start -W -n {FAKE}/com.miui.powercenter.PowerMainActivity', timeout=90); time.sleep(3); sh('input keyevent 3')
-if '540x1200' not in sh('wm size'): sh('wm size 540x1200; wm density 210')
+sh('settings put global hide_error_dialogs 1')
 time.sleep(15)
 a, b = sorted(map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])); W, H = a, b
 note(f'pantalla {W}×{H}')
@@ -144,9 +144,22 @@ note(f'pantalla {W}×{H}')
 # what 0.1 would have left saved: the update must keep it and add the performance button
 sh(f'am start -W -n {PKG}/.MainActivity', timeout=90); time.sleep(6)
 sh(f'am force-stop {PKG}')
-old = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"zone\">RIGHT</string><string name=\"accent\">ULTRAMARINE</string><float name=\"hole\" value=\"0.72\" /><string name=\"tiles\">bluetooth,torch,saver,rotation,location,quiet,sound,plane,nfc,shot,gaming,center</string></map>"
-open('panel.xml', 'w').write(old); adb('push', 'panel.xml', '/data/local/tmp/panel.xml')
-sh(f'mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/panel.xml /data/data/{PKG}/shared_prefs/panel.xml; chown -R $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/shared_prefs; restorecon -R /data/data/{PKG}/shared_prefs')
+def saved(life):
+    """What 0.1 would have left saved, with the hole as this part of the test needs it: this machine draws it with the processor."""
+    sh(f'am force-stop {PKG}'); time.sleep(1)
+    old = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"zone\">RIGHT</string><string name=\"accent\">ULTRAMARINE</string><float name=\"hole\" value=\"0.72\" /><string name=\"tiles\">bluetooth,torch,saver,rotation,location,quiet,sound,plane,nfc,shot,gaming,center</string><string name=\"life\">" + life + "</string></map>"
+    open('panel.xml', 'w').write(old); adb('push', 'panel.xml', '/data/local/tmp/panel.xml')
+    sh(f'mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/panel.xml /data/data/{PKG}/shared_prefs/panel.xml; chown -R $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/shared_prefs; restorecon -R /data/data/{PKG}/shared_prefs')
+saved('STILL')
+
+def service():
+    sh(f'settings put secure enabled_accessibility_services {SERVICE}; settings put secure accessibility_enabled 1'); time.sleep(5)
+
+def frozen():
+    """Android writes down where every thread was when an app stopped answering."""
+    l = sh('ls /data/anr').split()
+    for f in l[-3:]: open(os.path.join(OUT, 'anr_' + f), 'w').write(sh(f'cat /data/anr/{f}', timeout=90)[:600000])
+    return [f for f in l if PKG in sh(f'head -c 3000 /data/anr/{f}')]
 
 # ---------------------------------------------------------------- Shizuku, as ADB
 sh(f'appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} WRITE_SETTINGS allow; cmd notification allow_dnd {PKG}')
@@ -184,7 +197,7 @@ note('botones: ' + ', '.join(sorted(B)))
 back(); time.sleep(1.5)
 
 # ---------------------------------------------------------------- the panel over everything
-sh(f'settings put secure enabled_accessibility_services {SERVICE}; settings put secure accessibility_enabled 1'); time.sleep(4)
+service()
 sh('input keyevent 3'); time.sleep(1.5)
 note('ventanas: ' + str(windows()))
 ok('LR Panel borde' in windows(), 'el servicio puso la franja', 'no está la franja del borde')
@@ -192,17 +205,8 @@ m0 = pss(); note(f'memoria con el panel cerrado, sin haberlo abierto: {m0[0]:.0f
 pull(); time.sleep(0.12); shot('abriendo'); time.sleep(3.5)
 if not ok(panel(), 'se abre con el dedo desde arriba a la derecha', 'no se abre con el dedo'): shot('no_abre')
 alive('al abrir'); shot('abierto')
-m1 = pss(); note(f'memoria con el panel abierto y el agujero vivo: {m1[0]:.0f} MB (gráficos {m1[1]:.0f})')
+m1 = pss(); note(f'memoria con el panel abierto y el agujero quieto: {m1[0]:.0f} MB (gráficos {m1[1]:.0f})')
 
-# the hole: moves while it is seen
-time.sleep(2); p = picture(); time.sleep(1.2); q = picture()
-right = (int(W * 0.55), int(H * 0.30), W, int(H * 0.80))
-d = ImageStat.Stat(ImageChops.difference(p.crop(right), q.crop(right)).convert('L')); left = ImageStat.Stat(ImageChops.difference(p.crop((0, int(H * 0.9), W // 3, H)), q.crop((0, int(H * 0.9), W // 3, H))).convert('L'))
-note(f'cambio de la imagen en 1,2 s: {d.mean[0]:.2f} junto al agujero (máximo {d.extrema[0][1]}), {left.mean[0]:.2f} lejos')
-ok(d.mean[0] > 0.25 and d.extrema[0][1] > 12, 'el agujero negro se mueve', 'el agujero negro no se mueve')
-note('agujero: ' + ' | '.join(l.split('LrHole')[-1].strip() for l in sh('logcat -d -s LrHole').strip().split('\n')[-4:]))
-c0 = cpu(); time.sleep(5); c1 = cpu(); note(f'procesador con el panel abierto, sin GPU: app {(c1[0] - c0[0]) / 5 * 100:.0f} %, hilo del agujero {(c1[1] - c0[1]) / 5 * 100:.0f} % de un núcleo')
-shot('abierto_quieto')
 back(); time.sleep(2.2)
 ok(not panel(), 'se cierra con atrás y suelta su superficie', 'el panel no se cerró'); shot('cerrado')
 c0 = cpu(); time.sleep(10); c1 = cpu()
@@ -225,7 +229,6 @@ for i in range(40):
 time.sleep(2)
 ok(fails == 0 and not panel(), f'40 aperturas y cierres seguidos ({time.time() - t:.0f} s)', f'{fails} fallas en 40 ciclos'); alive('40 ciclos')
 time.sleep(6); m2 = pss(); note(f'memoria después de los 40: {m2[0]:.0f} MB (gráficos {m2[1]:.0f})')
-time.sleep(95); m3 = pss(); note(f'memoria un minuto y medio después: {m3[0]:.0f} MB (gráficos {m3[1]:.0f})')
 
 # ---------------------------------------------------------------- the battery modes
 def press(name, wait): pull(); time.sleep(1.6); tap(B[name], 0.18); p = shot(f'esperando_{name}'); time.sleep(wait)
@@ -282,6 +285,28 @@ ok(count() == c - 1, 'deslizar una la descarta también en el sistema', f'desliz
 back(); time.sleep(1.5); alive('notificaciones')
 sh("cmd notification post -S bigtext -t 'Facultad' uno 'Otra vez'"); sh(f'am broadcast -n {FAKE}/com.miui.powercenter.Post'); time.sleep(1.5)
 
+# ---------------------------------------------------------------- the hole, alive
+sh('logcat -c')
+if notes: saved('ALIVE')
+service(); sh('input keyevent 3'); time.sleep(1.5)
+pull(); time.sleep(9); shot('agujero_vivo'); ok(panel(), 'se abre con el agujero vivo', 'no se abre con el agujero vivo')
+m1 = pss(); note(f'memoria con el agujero vivo: {m1[0]:.0f} MB (gráficos {m1[1]:.0f})')
+time.sleep(2); p = picture(); time.sleep(1.2); q = picture()
+right = (int(W * 0.55), int(H * 0.30), W, int(H * 0.80))
+d = ImageStat.Stat(ImageChops.difference(p.crop(right), q.crop(right)).convert('L')); left = ImageStat.Stat(ImageChops.difference(p.crop((0, int(H * 0.9), W // 3, H)), q.crop((0, int(H * 0.9), W // 3, H))).convert('L'))
+note(f'cambio de la imagen en 1,2 s: {d.mean[0]:.2f} junto al agujero (máximo {d.extrema[0][1]}), {left.mean[0]:.2f} lejos')
+ok(d.mean[0] > 0.25 and d.extrema[0][1] > 12, 'el agujero negro se mueve', 'el agujero negro no se mueve')
+note('agujero: ' + ' | '.join(l.split('LrHole')[-1].strip() for l in sh('logcat -d -s LrHole').strip().split('\n')[-4:]))
+c0 = cpu(); time.sleep(5); c1 = cpu(); note(f'procesador con el panel abierto, sin GPU: app {(c1[0] - c0[0]) / 5 * 100:.0f} %, hilo del agujero {(c1[1] - c0[1]) / 5 * 100:.0f} % de un núcleo')
+shot('abierto_quieto')
+back(); time.sleep(3)
+c0 = cpu(); time.sleep(10); c1 = cpu()
+note(f'con el agujero vivo y el panel cerrado, 10 s: app {(c1[0] - c0[0]) * 10:.1f} %, hilo del agujero {(c1[1] - c0[1]) * 10:.1f} %')
+ok(c1[1] - c0[1] < 0.03, 'cerrado, el agujero no trabaja', 'cerrado, el agujero sigue trabajando')
+for i in range(8): pull(ms=150); time.sleep(1.4); back(); time.sleep(1.2)
+time.sleep(1); ok(not panel(), 'ocho veces más con el agujero vivo', 'quedó abierto'); alive('agujero vivo')
+time.sleep(95); m3 = pss(); note(f'memoria un minuto y medio después de cerrar: {m3[0]:.0f} MB (gráficos {m3[1]:.0f})')
+
 # ---------------------------------------------------------------- what the app says of itself
 sh(f'am start -n {PKG}/.MainActivity --ei page 2'); time.sleep(4); shot('app_telefono')
 texts = []
@@ -290,9 +315,12 @@ for _ in range(7):
     sh(f'input swipe {W // 2} {int(H * 0.8)} {W // 2} {int(H * 0.25)} 350'); time.sleep(0.9)
 open(os.path.join(OUT, 'informe.txt'), 'w').write('\n'.join(texts))
 for x in texts:
-    if re.search(r'cuadros|Último intento|Primer cuadro|Shizuku|Origen|centro de batería', x): note('   informe: ' + x)
+    if re.search(r'cuadros|ms por cuadro|Último intento|Primer cuadro|Shizuku|Origen|centro de batería', x): note('   informe: ' + x)
 ok(any('cuadros en' in x for x in texts), 'el informe trae la medición de fluidez', 'el informe no trae la medición')
 sh(f'am start -n {PKG}/.MainActivity --ei page 1'); time.sleep(3); shot('app_panel')
+
+f = frozen(); ok(not f, 'antes de reiniciar, nunca dejó de responder', 'dejó de responder: ' + ', '.join(f)); sh('rm -f /data/anr/*')
+open(os.path.join(OUT, 'logcat_antes.txt'), 'w').write(sh('logcat -d -t 6000'))
 
 # ---------------------------------------------------------------- after a restart
 sh('sync'); adb('reboot'); time.sleep(10); adb('wait-for-device', timeout=180)
@@ -302,6 +330,7 @@ ok('PanelService' in sh('settings get secure enabled_accessibility_services') an
 ok('NoticeAccess' in sh('settings get secure enabled_notification_listeners') and 'allow' in sh(f'appops get {PKG} WRITE_SETTINGS') and 'allow' in sh(f'appops get {PKG} SYSTEM_ALERT_WINDOW'), 'los permisos siguen dados', 'se perdió un permiso')
 pull(); time.sleep(4); shot('despues_de_reiniciar'); ok(panel(), 'y se abre', 'no se abre después de reiniciar'); back(); time.sleep(2)
 
+f = frozen(); ok(not f, 'nunca dejó de responder', 'dejó de responder: ' + ', '.join(f))
 crash = sh('logcat -d -b crash'); open(os.path.join(OUT, 'crash.txt'), 'w').write(crash)
 ok(PKG not in crash, 'ningún cierre de la app', 'hubo cierres: mirar crash.txt')
 open(os.path.join(OUT, 'logcat.txt'), 'w').write(sh('logcat -d -t 3000'))

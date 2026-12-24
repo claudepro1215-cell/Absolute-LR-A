@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrIcon
@@ -80,14 +82,14 @@ fun ago(time: Long, now: Long = System.currentTimeMillis()): String {
 
 /** The notifications of the phone in the glass of the house. The finger to the right takes one away; to the left, it goes back to the controls. */
 @Composable
-internal fun NoticesPage(all: List<Stack>, solid: Float, accent: Color, flow: Flowing, actions: PanelActions, pull: NestedScrollConnection) {
+internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid: Float, accent: Color, flow: Flowing, actions: PanelActions, pull: NestedScrollConnection) {
     Column(Modifier.fillMaxSize().page(flow, left = true)) {
         LazyColumn(
-            Modifier.weight(1f).fillMaxWidth().nestedScroll(pull).pointerInput(actions) { detectTapGestures { actions.close() } },
-            contentPadding = PaddingValues(start = Side, end = Side, bottom = Gap), verticalArrangement = Arrangement.spacedBy(Gap),
+            Modifier.weight(1f).fillMaxWidth().nestedScroll(pull).pointerInput(actions) { detectTapGestures { actions.close() } }, list,
+            contentPadding = PaddingValues(start = Side, end = Side, top = head, bottom = Gap), verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
             if (all.isEmpty()) item(key = "none") {
-                Column(Modifier.fillParentMaxSize().padding(bottom = 60.dp).arrive(4, flow, left = true), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.fillParentMaxWidth().fillParentMaxHeight(0.72f).arrive(4, flow, left = true), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     LrIcon(LrIcons.Hole, tint = Space.Sky.copy(alpha = 0.75f), size = 44.dp)
                     Spacer(Modifier.height(12.dp))
                     LrText("Sin notificaciones", style = Lr.type.headline)
@@ -116,9 +118,10 @@ private fun Group(s: Stack, solid: Float, accent: Color, actions: PanelActions, 
             val icon = s.all[0].icon
             if (icon != null) Image(icon, null, Modifier.size(20.dp).clip(RoundedCornerShape(6.dp))) else LrIcon(Glyphs.Bell, tint = Space.Titanium, size = 18.dp)
             Spacer(Modifier.width(8.dp))
-            LrText(s.app, style = Lr.type.caption, color = Lr.colors.textSecondary, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-            LrText("  ·  " + ago(s.all[0].time), style = Lr.type.caption, color = Space.Dim, maxLines = 1)
-            Spacer(Modifier.weight(0.01f))
+            Row(Modifier.weight(1f)) {
+                LrText(s.app, style = Lr.type.caption, color = Lr.colors.textSecondary, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                LrText("  ·  " + ago(s.all[0].time), style = Lr.type.caption, color = Space.Dim, maxLines = 1)
+            }
             if (expandable) Row(
                 Modifier.heightIn(min = 34.dp).semantics { contentDescription = if (open) "Plegar ${s.app}" else "Desplegar ${s.app}" }.lrPressable(role = Role.Button) { open = !open }.padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

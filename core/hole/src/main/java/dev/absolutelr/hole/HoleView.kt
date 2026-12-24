@@ -6,8 +6,8 @@ import android.view.SurfaceView
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** What the hole is really doing, measured. [fps] is what was drawn in the last second; 0 while it rests. */
-data class HoleStatus(val fps: Int = 0, val width: Int = 0, val height: Int = 0, val brake: Brake = Brake.NONE, val resting: Boolean = false)
+/** What the hole is really doing, measured. [fps] is what was drawn in the last second; 0 while it rests. [cost]: ms for each frame, only known for [HoleGlass]. */
+data class HoleStatus(val fps: Int = 0, val width: Int = 0, val height: Int = 0, val brake: Brake = Brake.NONE, val resting: Boolean = false, val cost: Float = 0f)
 
 /**
  * The hole on screen, as a surface behind the interface. It draws on its own thread, so a busy interface does not make it

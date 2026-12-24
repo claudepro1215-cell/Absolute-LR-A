@@ -7,13 +7,16 @@ import android.provider.Settings
 import android.view.Display
 import android.view.WindowManager
 import androidx.compose.runtime.Immutable
+import dev.absolutelr.hole.Brake
 import dev.absolutelr.system.App
 import dev.absolutelr.system.BuildConfig
 import dev.absolutelr.system.link.Link
 import dev.absolutelr.system.link.LinkState
 import dev.absolutelr.system.panel.PanelService
 import dev.absolutelr.system.panel.PanelWindow
+import dev.absolutelr.system.ui.HoleReport
 import java.io.File
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Immutable data class Fact(val name: String, val value: String, val note: String? = null)
@@ -59,6 +62,7 @@ object Audit {
                 Fact("Servicio", if (PanelService.running.value) "Funcionando" else if (PanelService.enabled(app)) "Activado, sin arrancar" else "Apagado", "LR System ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"),
                 PanelWindow.fluid.let { f -> if (f == null) Fact("Movimiento", "Todavía sin medir", "Abrí y cerrá el panel una vez") else Fact("Movimiento", f.text(), "Primer cuadro en ${f.firstMs} ms, a ${f.hz} Hz") },
                 PanelWindow.trial.let { t -> if (t == null) Fact("Prueba de fluidez", "Sin hacer") else Fact("Prueba de fluidez (${t.cycles} veces)", t.fluid?.text() ?: "Sin datos", "Memoria de la app: ${t.memoryBefore} MB antes, ${t.memoryAfter} MB después") },
+                HoleReport.last.let { h -> if (h == null) Fact("Agujero negro", "Sin medir", "Dejá el panel abierto un par de segundos") else Fact("Agujero negro", "${h.fps} cuadros por segundo a ${h.width} × ${h.height}", String.format(Locale("es", "AR"), "%.1f ms por cuadro", h.cost) + when (h.brake) { Brake.NONE -> ""; Brake.BATTERY -> ", bajado por la batería"; Brake.HEAT -> ", bajado por el calor"; Brake.SLOW -> ", bajado para no trabar" }) },
                 Fact("Notificaciones LR", if (!app.notices.allowed()) "Sin acceso" else if (app.prefs.look.value.notices) "Con acceso, página activa" else "Con acceso, página apagada"),
             )),
             Facts("Modos de batería", modes(app.phone.modes)),
