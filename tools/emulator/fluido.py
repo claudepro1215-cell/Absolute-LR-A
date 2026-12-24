@@ -81,10 +81,11 @@ for who, apk in (('antes', OLD), ('ahora', NEW)):
     got[who, 7] = rhythm('batería 7 %, sin cargar'); shot('07')
     if who == 'ahora':
         a, b = got[who, 80], got[who, 7]
-        ok(b is not None and b[0] > 50, 'con 7 % sigue fluido')
+        ok(b is not None and got['antes', 7] is not None and b[0] > 1.8 * got['antes', 7][0], 'con 7 %, al menos casi el doble de cuadros que antes')
         for _ in range(8): away(0.8); home(0.8)
         time.sleep(2); rhythm('después de salir y volver 8 veces')
-        sh('input keyevent 223'); time.sleep(2); sh('input keyevent 224; wm dismiss-keyguard'); home(4); rhythm('después de bloquear y desbloquear')
+        sh('input keyevent 223'); time.sleep(2); sh('input keyevent 224; wm dismiss-keyguard'); home(4)
+        c = rhythm('después de bloquear y desbloquear'); ok(c is not None and c[1] < 0.2, 'ritmo parejo')
         w, h = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1]); sh(f'input swipe {w // 2} {h * 84 // 100} {w // 2} {h * 22 // 100} 220'); time.sleep(2); shot('caja'); rhythm('con la caja abierta'); home(2)
         shot('final')
     log = adb('logcat', '-d')

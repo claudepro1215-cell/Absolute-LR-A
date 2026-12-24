@@ -271,7 +271,8 @@ class HoleView(context: Context, private val onUnsupported: () -> Unit) : Surfac
             if (gap > 0L) meter.frame(gap / 1e6f, late, renderer.cpuMs)
             if (renderer.gpuMs > 0f) meter.gpu(renderer.gpuMs)
             count(now)
-            if (!travelling && !inside && gap > 0L && governor.frame(late)) settle()
+            // the first second does not count: everything else on the phone is also arriving
+            if (!travelling && !inside && seconds > 0 && gap > 0L && governor.frame(late)) settle()
             if (still && rig.still && abs(depth - drawnDepth) <= 0.0005f) { rest(); return }
             again(now)
         }

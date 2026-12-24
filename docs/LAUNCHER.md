@@ -35,7 +35,7 @@ octavo del tamaño. No hay texturas del tamaño de la pantalla, y moverse o acer
   estar en ese momento, y el cuadro se entrega con esa hora.
 - Con el ahorro de batería, con 20 % o menos sin cargar, o tibio, baja a 60. Si Android avisa que está muy caliente, a 30. **Nunca baja la
   definición por eso**: hasta la 2.1 pasaba a 12 cuadros y al 34 %, y de ahí salían los tirones y el pixelado. Solo si los cuadros no llegan a tiempo
-  pierde algo de resolución, y a los cinco minutos de no verlo vuelve a intentar.
+  pierde algo de resolución, y vuelve a intentar enseguida; cada vez que no lo logra espera el doble.
 - Con la caja de apps abierta va a 60.
 - Fuera de vista no dibuja; al minuto y medio devuelve su memoria.
 - Personalizar › Fondo muestra lo que de verdad está dibujando, medido.

@@ -83,17 +83,26 @@ class GovernorTest {
         }
     }
 
-    @Test fun `missed frames bring it down, and three falls are enough`() {
+    private fun Governor.until(tier: Tier, late: Boolean, most: Int = 1_000_000): Int { var n = 0; while (this.tier != tier && n < most) { frame(late); n++ }; return n }
+
+    @Test fun `missed frames bring it down, one level at a time`() {
         val g = Governor(Power.SMOOTH)
-        repeat(12) { g.frame(true) }
-        assertEquals(Tier.MEDIUM, g.tier); assertEquals(Brake.SLOW, g.brake)
-        repeat(90 * 20) { g.frame(false) }
+        assertTrue(g.until(Tier.MEDIUM, late = true) in 30..180); assertEquals(Brake.SLOW, g.brake); assertEquals(1f, g.tier.scale, 0f)
+        g.until(Tier.LOW, late = true); g.until(Tier.SAVER, late = true)
+        repeat(500) { g.frame(true) }
+        assertEquals(Tier.SAVER, g.tier)
+    }
+
+    @Test fun `a stumble is not a reason`() {
+        val g = Governor(Power.SMOOTH)
+        repeat(20) { g.frame(false) }; repeat(14) { g.frame(true) }; repeat(5000) { g.frame(it % 20 == 0) }
         assertEquals(Tier.HIGH, g.tier)
-        repeat(2) { repeat(12) { g.frame(true) }; repeat(90 * 20) { g.frame(false) } }
-        assertTrue(g.tier < Tier.HIGH)
-        val stays = g.tier
-        repeat(90 * 100) { g.frame(false) }
-        assertEquals(stays, g.tier)
+    }
+
+    @Test fun `it climbs back soon after a bad moment, and waits longer each time`() {
+        val g = Governor(Power.SMOOTH)
+        val waits = (1..4).map { g.until(Tier.MEDIUM, late = true); g.until(Tier.HIGH, late = false) / 60 }
+        assertTrue("$waits", waits[0] <= 15 && waits.zipWithNext().all { (a, b) -> b >= 2 * a - 1 })
     }
 
     @Test fun `the levels go from less to more`() {

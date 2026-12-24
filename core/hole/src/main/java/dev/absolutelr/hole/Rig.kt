@@ -137,7 +137,8 @@ enum class Brake { NONE, BATTERY, HEAT, SLOW }
 
 /**
  * The budget: never above what the person chose, and below it while the battery is low, the phone is hot or frames are missed.
- * After three falls at missing frames it stops trying to climb.
+ * One stumble does not count: it takes a second and a half going badly. It tries to climb again soon the first time, and waits twice as long after each
+ * fall, so that a bad moment (a game that closes, the phone starting) does not leave it low, and a phone that cannot is left in peace.
  */
 class Governor(power: Power) {
     private val best = when (power) { Power.SMOOTH -> Tier.HIGH; Power.BALANCED, Power.STILL -> Tier.MEDIUM; Power.SAVER -> Tier.SAVER }
@@ -146,7 +147,6 @@ class Governor(power: Power) {
     private var held = best
     private var frames = 0
     private var late = 0
-    private var streak = 0
     private var calm = 0
     private var falls = 0
 
@@ -162,18 +162,19 @@ class Governor(power: Power) {
     /** One frame drawn, [wasLate] if it missed its turn. Returns true when the level changed. */
     fun frame(wasLate: Boolean): Boolean {
         val before = tier
+        val window = before.fps * 3 / 2 // a second and a half
         frames++
-        if (wasLate) { late++; streak++ } else streak = 0
+        if (wasLate) late++
         val bad = late.toFloat() / frames
-        if (streak >= 12 || (frames >= 24 && bad > 0.5f) || (frames >= 90 && bad > 0.15f)) {
+        if ((frames >= window / 3 && bad > 0.6f) || (frames >= window && bad > 0.2f)) {
             if (before != Tier.SAVER) { held = Tier.entries[before.ordinal - 1]; falls++ }
             restart(); calm = 0
-        } else if (frames >= 90) {
+        } else if (frames >= window) {
             restart()
-            if (bad < 0.02f && held < best && falls < 3) { if (++calm >= 20) { calm = 0; held = Tier.entries[held.ordinal + 1] } } else calm = 0
+            if (bad < 0.03f && held < best) { if (++calm >= 4 shl minOf(falls, 8)) { calm = 0; held = Tier.entries[held.ordinal + 1] } } else calm = 0
         }
         return tier != before
     }
 
-    private fun restart() { frames = 0; late = 0; streak = 0 }
+    private fun restart() { frames = 0; late = 0 }
 }
