@@ -57,22 +57,22 @@ class SearchTextTest {
             Snapshot.sendApplyNotifications()
             if (pause > 0) delay(pause) else yield()
             assertEquals(expected.toString(), text.now)
-            assertEquals(TextRange(cursor), text.field.selection)
+            assertEquals(TextRange(cursor), text.typed.selection)
         }
 
         suspend fun type(s: String) = s.forEach { c ->
-            text.field.edit { insert(selection.start, c.toString()) }
+            text.typed.edit { insert(selection.start, c.toString()) }
             expected.insert(cursor++, c)
             check()
         }
 
         suspend fun back(n: Int) = repeat(n) {
-            text.field.edit { delete(selection.start - 1, selection.start) }
+            text.typed.edit { delete(selection.start - 1, selection.start) }
             expected.deleteCharAt(--cursor)
             check()
         }
 
-        suspend fun moveTo(at: Int) { text.field.edit { selection = TextRange(at) }; cursor = at; check() }
+        suspend fun moveTo(at: Int) { text.typed.edit { selection = TextRange(at) }; cursor = at; check() }
     }
 
     private val long = "electroencefalografista"
@@ -100,8 +100,8 @@ class SearchTextTest {
     @Test fun `what is chosen from the history goes in whole, and typing goes on after it`() = typing(late = 30, pause = 2) {
         text.write("whats")
         Snapshot.sendApplyNotifications()
-        assertEquals(TextRange(5), text.field.selection)
-        text.field.edit { insert(selection.start, "a") }
+        assertEquals(TextRange(5), text.typed.selection)
+        text.typed.edit { insert(selection.start, "a") }
         assertEquals("whatsa", text.now)
         text.clear()
         assertEquals("", text.now)

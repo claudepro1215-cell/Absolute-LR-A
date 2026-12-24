@@ -55,12 +55,12 @@ import kotlinx.coroutines.flow.first
  */
 @Stable
 internal class SearchText(initial: String = "") {
-    val field = TextFieldState(initial)
-    val now: String get() = field.text.toString()
+    val typed = TextFieldState(initial)
+    val now: String get() = typed.text.toString()
 
     /** Something chosen instead of typed: a search from before. */
-    fun write(s: String) = field.setTextAndPlaceCursorAtEnd(s)
-    fun clear() { if (field.text.isNotEmpty()) field.clearText() }
+    fun write(s: String) = typed.setTextAndPlaceCursorAtEnd(s)
+    fun clear() { if (typed.text.isNotEmpty()) typed.clearText() }
 
     /** Tells every change, always the latest one. Nothing comes back from here to the field. */
     suspend fun follow(each: (String) -> Unit) = snapshotFlow { now }.collect { each(it) }
@@ -77,7 +77,7 @@ internal fun SearchField(text: SearchText, placeholder: String, modifier: Modifi
     val c = Lr.colors
     var focused by remember { mutableStateOf(false) }
     BasicTextField(
-        state = text.field,
+        state = text.typed,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -94,7 +94,7 @@ internal fun SearchField(text: SearchText, placeholder: String, modifier: Modifi
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
         onKeyboardAction = { onSubmit() },
         decorator = { inner ->
-            val empty = text.field.text.isEmpty()
+            val empty = text.typed.text.isEmpty()
             Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 LrIcon(LrIcons.Search, tint = c.textTertiary, size = 18.dp)
                 Spacer(Modifier.width(LrSpacing.s))
