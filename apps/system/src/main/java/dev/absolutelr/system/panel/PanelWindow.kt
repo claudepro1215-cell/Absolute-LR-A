@@ -76,6 +76,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     private val slop = ViewConfiguration.get(service).scaledTouchSlop
 
     private var awake = service.getSystemService(PowerManager::class.java).isInteractive
+    private val unlocked = Unlocked()
     private var strip: Strip? = null
     private var frame: Frame? = null
     private var shown = false
@@ -126,11 +127,9 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         try { wm.addView(s, s.place.apply { width = wide; height = tall }); strip = s; placed(Place.LISTENING) } catch (e: Exception) { Log.e(TAG, "no place for the strip", e); app.diary.fault("al poner la franja del gesto", e); placed(Place.FAILED) }
     }
 
-    /** The person has just unlocked the phone. The lock may still answer that it is there for a moment, and nobody would say anything later. */
-    private var present = false
-    private fun locked() = !present && lock.isKeyguardLocked
+    private fun locked() = unlocked.locked(lock.isKeyguardLocked)
 
-    fun screen(on: Boolean, unlocked: Boolean) { awake = on; present = on && (unlocked || (present && !lock.isKeyguardLocked)); if (!on) shut(); arrange(); Log.i(TAG, "screen ${if (on) "on" else "off"}, unlocked $unlocked, locked ${lock.isKeyguardLocked}, strip ${strip != null}") }
+    fun screen(on: Boolean, present: Boolean) { awake = on; unlocked.screen(on, present); if (!on) shut(); arrange(); Log.i(TAG, "screen ${if (on) "on" else "off"}, unlocked $present, locked ${lock.isKeyguardLocked}, strip ${strip != null}") }
 
     private inner class Strip(c: Context) : View(c) {
         val place = params(0, 0, LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL, "LR Panel borde")

@@ -113,7 +113,8 @@ ahí se comprueba que se cumplen las dos condiciones que su código mira.
   nadie volvía a avisar que había imagen viva. No se notaba porque HyperOS cerraba la app seguido; con el servicio persistente quedaba
   quieto. Ahora cada apertura empieza de cero y, si a los 3,5 s no hay cuadros nuevos, el motor arranca otra vez (una vez por apertura).
 - **Brillo.** El mínimo es 1 y no el que declara el teléfono. La pantalla tiene su propio piso y Android no baja de ahí. 0 no se usa: es apagada.
-- **Desbloqueo.** Con `USER_PRESENT` la franja vuelve aunque el bloqueo todavía conteste que está.
+- **Desbloqueo.** Con `USER_PRESENT` la franja vuelve aunque el bloqueo todavía conteste que está, también si con la huella ese aviso llega
+  antes que el de pantalla encendida (`Unlocked`, con pruebas).
 
 Sin compilar en GitHub todavía. Probado: física del cierre, shader (Skia) y motor con Android simulado. `tools/emulator/hole.py` corre con `[agujero]`.
 
