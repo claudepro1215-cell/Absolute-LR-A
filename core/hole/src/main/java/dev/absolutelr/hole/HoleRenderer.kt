@@ -23,7 +23,7 @@ import android.view.Surface
  * Every method runs on the thread of [HoleView]. Born in LR Gaming (apps/gaming); here it learned tones, portrait screens and to
  * keep its context while the launcher is out of sight.
  */
-internal class HoleRenderer(private val context: Context) {
+internal class HoleRenderer(private val context: Context, private val glass: Boolean = false) {
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var glContext: EGLContext = EGL14.EGL_NO_CONTEXT
     private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
@@ -56,7 +56,7 @@ internal class HoleRenderer(private val context: Context) {
         check(EGL14.eglInitialize(display, version, 0, version, 1)) { "eglInitialize" }
         val configs = arrayOfNulls<EGLConfig>(1)
         val n = IntArray(1)
-        val want = intArrayOf(EGL14.EGL_RENDERABLE_TYPE, 0x40, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT, EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 0, EGL14.EGL_NONE)
+        val want = intArrayOf(EGL14.EGL_RENDERABLE_TYPE, 0x40, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT, EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, if (glass) 8 else 0, EGL14.EGL_NONE)
         check(EGL14.eglChooseConfig(display, want, 0, configs, 0, 1, n, 0) && n[0] > 0) { "eglChooseConfig" }
         config = configs[0]
         // low priority: the interface, and whatever else is on screen, go first
@@ -99,7 +99,7 @@ internal class HoleRenderer(private val context: Context) {
         EGL14.eglReleaseThread()
         glContext = EGL14.EGL_NO_CONTEXT
         display = EGL14.EGL_NO_DISPLAY
-        programs = emptyMap(); noise = 0; vao = 0; width = 0; height = 0; strip = 0
+        programs = emptyMap(); noise = 0; vao = 0; width = 0; height = 0; strip = 0; ready = false
         paths = null; scene = null; glow = emptyList(); wide = emptyList()
     }
 
@@ -213,6 +213,10 @@ internal class HoleRenderer(private val context: Context) {
         val cy = (1f - pose.cy) * h
         val unit = pose.shadow * h / 2.598f // the shadow of a hole is 2.6 times its horizon
         light(rig, tier, fresh, cx, cy, unit, w, h)
+        if (glass && !ready) { // still working out where the light goes: nothing to see yet, and hardly anything to do
+            glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, w, h); glClearColor(0f, 0f, 0f, 0f); glClear(GL_COLOR_BUFFER_BIT)
+            return EGL14.eglSwapBuffers(display, surface)
+        }
 
         val p = paths!!
         val s = scene!!
@@ -240,7 +244,7 @@ internal class HoleRenderer(private val context: Context) {
         blur(wide[1].textures[0], wide[0], 1.35f, 0f); blur(wide[0].textures[0], wide[1], 0f, 1.35f)
         programs.getValue("final").run {
             glUseProgram(id)
-            f("uGain", pose.gain * look.intensity); f("uBlack", rig.black); f("uReach", pose.reach)
+            f("uGlass", if (glass) look.intensity.coerceIn(0.001f, 1f) else 0f); f("uGain", pose.gain * (if (glass) 1f else look.intensity) * rig.breath); f("uBlack", rig.black); f("uReach", pose.reach)
             glUniform3f(at("uZoom"), pose.cx, 1f - pose.cy, rig.zoom)
             glUniform4f(at("uShade"), pose.left, pose.right, pose.top, pose.bottom)
             bind(this, "uScene" to s.textures[0], "uGlow" to glow[1].textures[0], "uWide" to wide[1].textures[0], "uCover" to p.textures[2])
@@ -254,9 +258,12 @@ internal class HoleRenderer(private val context: Context) {
      * refined strip by strip over the next frames, so that no single frame pays for all of it.
      */
     private fun light(rig: Rig, tier: Tier, fresh: Boolean, cx: Float, cy: Float, unit: Float, w: Int, h: Int) {
-        val moving = rig.moved || fresh
-        if (moving) strip = 0
-        if (!moving && strip >= STRIPS) return
+        if (fresh) ready = false
+        // little by little from the beginning, or a first picture at once and then finer
+        val moving = rig.moved || (fresh && (!glass || eager))
+        val strips = if (glass) STRIPS * 2 else STRIPS
+        if (moving || fresh) strip = 0
+        if (!moving && strip >= strips) return
         val pose = rig.pose
         programs.getValue("geo").run {
             glUseProgram(id)
@@ -267,16 +274,23 @@ internal class HoleRenderer(private val context: Context) {
         glDisable(GL_BLEND)
         if (!moving) {
             glEnable(GL_SCISSOR_TEST)
-            val top = h * strip / STRIPS
-            glScissor(0, top, w, h * (strip + 1) / STRIPS - top)
+            val top = h * strip / strips
+            glScissor(0, top, w, h * (strip + 1) / strips - top)
             strip++
         }
         cover(paths!!.fbo, w, h)
         glDisable(GL_SCISSOR_TEST)
+        if (moving || strip >= strips) ready = true
     }
 
+    /** Somebody is already looking: with a new size, everything at once instead of a hole that vanishes for a moment. */
+    var eager = false
+
+    /** Every pixel knows where its light comes from. */
+    var ready = false; private set
+
     /** True when the picture is as good as it is going to get: the still mode can stop here. */
-    val refined: Boolean get() = strip >= STRIPS
+    val refined: Boolean get() = strip >= if (glass) STRIPS * 2 else STRIPS
 
     private fun blur(from: Int, to: Target, x: Float, y: Float, knee: Float = 0f) = programs.getValue("blur").run {
         glUseProgram(id)

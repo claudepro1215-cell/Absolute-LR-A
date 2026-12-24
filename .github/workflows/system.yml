@@ -4,7 +4,7 @@ name: system
 on:
   push:
     branches: ["system-*"]
-    paths: ["apps/system/**", "core/designsystem/**", "build.gradle.kts", "settings.gradle.kts", ".github/workflows/system.yml"]
+    paths: ["apps/system/**", "core/designsystem/**", "core/hole/**", "tools/emulator/**", "tools/fakemiui/**", "build.gradle.kts", "settings.gradle.kts", ".github/workflows/system.yml"]
   workflow_dispatch:
 
 permissions:
@@ -58,7 +58,7 @@ jobs:
       - name: Tests and APK
         id: build
         shell: bash
-        run: gradle --no-daemon --console=plain --continue :apps:system:testDebugUnitTest :apps:system:assembleRelease 2>&1 | tee build.log
+        run: gradle --no-daemon --console=plain --continue :core:hole:testDebugUnitTest :apps:system:testDebugUnitTest :apps:system:assembleRelease 2>&1 | tee build.log
 
       - name: Verify the APK
         if: steps.build.outcome == 'success'
@@ -66,7 +66,7 @@ jobs:
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           APK=apps/system/build/outputs/apk/release/system-release.apk
-          mkdir -p dist && cp $APK "dist/LR-System-0.1-b${GITHUB_RUN_NUMBER}.apk"
+          mkdir -p dist && cp $APK "dist/LR-System-0.2-b${GITHUB_RUN_NUMBER}.apk"
           { echo "signing: $LR_SIGNING"; "$BT/apksigner" verify --print-certs $APK | grep -E "SHA-256 digest" | sort -u; ls -l dist; "$BT/aapt2" dump badging $APK | grep -E "^package|sdkVersion|uses-permission|launchable"; } | tee verify.txt
 
       - name: Screens (Paparazzi)
@@ -97,10 +97,10 @@ jobs:
           {
             echo "# system ${{ github.run_number }} · ${GITHUB_SHA} · ${{ steps.build.outcome }}"
             grep -E "^e: |error:|What went wrong|FAILED|Execution failed|Missing class|R8:|BUILD" "$GITHUB_WORKSPACE/build.log" | head -150 || true
-            for f in $(find "$GITHUB_WORKSPACE/apps/system/build/test-results" -name "TEST-*.xml" 2>/dev/null); do grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" || true; done
+            for f in $(find "$GITHUB_WORKSPACE/apps/system/build/test-results" "$GITHUB_WORKSPACE/core/hole/build/test-results" -name "TEST-*.xml" 2>/dev/null); do grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" || true; done
             cat "$GITHUB_WORKSPACE/verify.txt" 2>/dev/null || true
             grep -E "FAILED|Exception|Error|^e: |Caused by|at dev.absolutelr" "$GITHUB_WORKSPACE/shots.log" 2>/dev/null | head -80 || true
-            echo "## warnings"; grep -E "^w: .*apps/system" "$GITHUB_WORKSPACE/build.log" | sort -u | head -40 || true
+            echo "## warnings"; grep -E "^w: .*(apps/system|core/hole)" "$GITHUB_WORKSPACE/build.log" | sort -u | head -40 || true
             echo "## tail"; tail -40 "$GITHUB_WORKSPACE/build.log"
           } > run.md
           git init -q -b ci-system && git add run.md && git -c user.name=lr-ci -c user.email=lr-ci@users.noreply.github.com commit -qm "system ${{ github.run_number }}"

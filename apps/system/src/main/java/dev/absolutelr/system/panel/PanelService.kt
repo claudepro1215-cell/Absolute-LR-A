@@ -51,7 +51,10 @@ class PanelService : AccessibilityService() {
         val running: StateFlow<Boolean> = _running
 
         /** From the app itself. False if the service is off. */
-        fun open(): Boolean { val w = live?.window ?: return false; w.open(); return true }
+        fun open(notices: Boolean = false): Boolean { val w = live?.window ?: return false; w.open(notices); return true }
+
+        /** Opens and closes it [cycles] times, measuring. False if the service is off. */
+        fun measure(cycles: Int, then: (Trial) -> Unit): Boolean { val w = live?.window ?: return false; w.measure(cycles, then); return true }
 
         fun refresh() { live?.window?.refresh() }
 

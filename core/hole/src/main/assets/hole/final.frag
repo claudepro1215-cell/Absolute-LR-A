@@ -9,6 +9,7 @@ uniform float uGain;
 uniform vec4 uShade;    // darkening at the left, right, top, bottom
 uniform float uReach;   // how far the left shade goes, as a fraction of the width
 uniform float uBlack;   // 0 … 1 swallowed by the horizon
+uniform float uGlass;   // over 0 = only the light, over transparency, and how much of it: how bright a point is, is how much it covers
 uniform vec3 uZoom;     // point that stays still, and how much closer everything looks around it
 in vec2 vUv;
 out vec4 oColor;
@@ -30,5 +31,9 @@ void main() {
     c = max(mix(vec3(dot(c, vec3(0.25, 0.60, 0.15))), c, 1.16), 0.0);
     c = c * (1.0 - uBlack);
     c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;        // no bands in the dark
-    oColor = vec4(c, 1.0);
+    if (uGlass > 0.0) {
+        c = clamp(c, 0.0, 1.0);
+        float a = clamp(dot(c, vec3(0.20, 0.50, 1.15)) - 0.0314, 0.0, 1.0);
+        oColor = vec4(min(c * vec3(0.74, 0.86, 1.10), 1.0) * a, a) * uGlass;
+    } else oColor = vec4(c, 1.0);
 }

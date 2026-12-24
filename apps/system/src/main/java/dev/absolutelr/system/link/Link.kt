@@ -71,20 +71,25 @@ object Link {
 
     fun requestPermission() { try { Shizuku.requestPermission(7) } catch (_: Throwable) { refresh() } }
 
-    /** Runs one of [Orders.ALL]. Starts the process if it is not there, and leaves it a moment in case another one follows. */
-    suspend fun run(order: String): Boolean = withContext(Dispatchers.Main.immediate) {
-        if (!usable) return@withContext false
+    /** Shizuku was started by root, and not by ADB. */
+    val root: Boolean get() = usable && try { Shizuku.getUid() == 0 } catch (_: Throwable) { false }
+
+    suspend fun run(order: String): Boolean = call(order) == 0
+
+    /** Runs one of [Orders.ALL] and returns how it ended: 0 = well. Starts the process if it is not there, and leaves it a moment in case another one follows. */
+    suspend fun call(order: String): Int = withContext(Dispatchers.Main.immediate) {
+        if (!usable) return@withContext -1
         leaving?.cancel()
         val s = service.value ?: run {
-            try { Shizuku.bindUserService(args, connection) } catch (_: Throwable) { refresh(); return@withContext false }
+            try { Shizuku.bindUserService(args, connection) } catch (_: Throwable) { refresh(); return@withContext -1 }
             withTimeoutOrNull(5_000) { service.filterNotNull().first() }
         }
-        val ok = s != null && withContext(Dispatchers.IO) { try { s.run(order) == 0 } catch (_: Exception) { false } }
+        val code = if (s == null) -1 else withContext(Dispatchers.IO) { try { s.run(order) } catch (_: Exception) { -1 } }
         leaving = scope.launch {
             delay(KEEP_MS)
             try { Shizuku.unbindUserService(args, connection, true) } catch (_: Throwable) { }
             service.value = null
         }
-        ok
+        code
     }
 }

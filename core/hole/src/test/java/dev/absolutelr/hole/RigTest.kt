@@ -54,6 +54,37 @@ class RigTest {
     }
 }
 
+class AliveTest {
+    private val at = Pose(cx = 1f, shadow = 0.2f)
+
+    @Test fun `inside an interface it is there from the first frame, and never moves from its place`() {
+        val r = Rig(at, open = true); r.aim(at)
+        repeat(600) { r.step(1 / 60f, alive = 1f); assertFalse(r.moved); assertEquals(0f, r.black, 0f); assertEquals(1f, r.reveal, 0f) }
+    }
+
+    @Test fun `it breathes softly and does not repeat itself`() {
+        val r = Rig(at, open = true); r.aim(at)
+        val light = FloatArray(60 * 120) { r.step(1 / 60f, alive = 1f); r.breath }
+        assertTrue(light.min() > 0.88f && light.max() < 1.12f && light.max() - light.min() > 0.06f)
+        for (i in 1 until light.size) assertTrue(kotlin.math.abs(light[i] - light[i - 1]) < 0.002f)
+        // no period between 2 and 60 seconds brings the same light back
+        for (p in 120..3600 step 30) assertTrue("period $p", (0 until light.size - p step 20).maxOf { kotlin.math.abs(light[it] - light[it + p]) } > 0.012f)
+    }
+
+    @Test fun `without asking for it, nothing changes for the launcher`() {
+        val r = Rig(); r.run { repeat(300) { step(1 / 60f) } }
+        assertEquals(1f, r.breath, 0f); assertEquals(1f, r.zoom, 0.0001f)
+    }
+
+    @Test fun `low battery stops at the floor that was asked, heat does not`() {
+        val g = Governor(Power.SMOOTH)
+        g.conditions(0, true, Tier.MEDIUM); assertEquals(Tier.MEDIUM, g.tier)
+        g.conditions(2, true, Tier.MEDIUM); assertEquals(Tier.LOW, g.tier)
+        g.conditions(3, true, Tier.MEDIUM); assertEquals(Tier.SAVER, g.tier)
+        g.conditions(0, true); assertEquals(Tier.SAVER, g.tier)
+    }
+}
+
 class GovernorTest {
     @Test fun `never above what was chosen`() {
         val g = Governor(Power.SAVER); repeat(5000) { g.frame(false) }

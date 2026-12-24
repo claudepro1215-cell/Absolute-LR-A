@@ -26,7 +26,8 @@ data class Playing(val title: String, val artist: String, val on: Boolean, val a
 
 /** What is playing, only while the panel is open. */
 class Media(private val c: Context) {
-    private val who = ComponentName(c, MediaAccess::class.java)
+    /** Either of the two accesses opens this door. */
+    private val doors = listOf(ComponentName(c, MediaAccess::class.java), ComponentName(c, NoticeAccess::class.java))
     private val sessions = c.getSystemService(MediaSessionManager::class.java)
     private val audio = c.getSystemService(AudioManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -35,7 +36,8 @@ class Media(private val c: Context) {
     private var chosen: MediaController? = null
     private var watching = false
 
-    fun allowed() = c.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(who)
+    private fun door() = c.getSystemService(NotificationManager::class.java).run { doors.firstOrNull { isNotificationListenerAccessGranted(it) } }
+    fun allowed() = door() != null
 
     private val changes = MediaSessionManager.OnActiveSessionsChangedListener { pick(it.orEmpty()) }
     private val updates = object : MediaController.Callback() {
@@ -45,7 +47,8 @@ class Media(private val c: Context) {
     }
 
     fun watch() {
-        if (watching || !allowed()) return
+        if (watching) return
+        val who = door() ?: return
         try {
             sessions.addOnActiveSessionsChangedListener(changes, who, main)
             watching = true

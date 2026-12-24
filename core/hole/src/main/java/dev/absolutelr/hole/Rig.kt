@@ -2,6 +2,7 @@ package dev.absolutelr.hole
 
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.sin
 
 /**
  * Where the hole is and how it is lit. Positions are fractions of the screen; [shadow] is the radius of the dark core as a
@@ -38,20 +39,28 @@ enum class Power { SMOOTH, BALANCED, SAVER, STILL }
 data class HoleLook(
     val intensity: Float = 1f, val pace: Float = 1f, val tone: Tone = Tone.ULTRAMARINE, val power: Power = Power.BALANCED, val autoSave: Boolean = true,
     val stars: Boolean = true, val dust: Boolean = true, val calm: Boolean = false,
+    /** 0 = only the matter moves; 1 = its light also breathes and the whole of it comes and goes a little. */
+    val alive: Float = 0f,
+    /** Never more frames per second than this; 0 = what the level of quality says. */
+    val limit: Int = 0,
+    /** As low as the quality goes to save battery. With heat it goes as low as it takes. */
+    val floor: Tier = Tier.SAVER,
 )
 
 /** The moving parts, without any graphics: given what is wanted and the time gone by, says how things are now. */
-class Rig(start: Pose = Pose()) {
+class Rig(start: Pose = Pose(), open: Boolean = false) {
     var pose = start; private set
     /** Turned phase of the disk. */
     var spin = 60f; private set
     var time = 40f; private set
     var energy = 0f; private set
     var wave = -1f; private set
-    var reveal = 0f; private set
+    var reveal = if (open) 1f else 0f; private set
     /** 1 = black. A surface that has just appeared starts here and fades in, instead of popping. */
-    var black = 1f; private set
+    var black = if (open) 0f else 1f; private set
     var zoom = 1f; private set
+    /** Slow changes of light. Three waves that never meet again at the same point: it does not look like something that repeats. */
+    var breath = 1f; private set
     /** The composition moved in this step: the paths of light have to be computed again. */
     var moved = true; private set
 
@@ -74,7 +83,7 @@ class Rig(start: Pose = Pose()) {
      * [depth] 0 = home, 1 = inside the app box: the hole comes a little closer.
      * [frozen] stops the matter; [calm] jumps to where it was going instead of travelling.
      */
-    fun step(dt: Float, depth: Float = 0f, pace: Float = 1f, calm: Boolean = false, frozen: Boolean = false) {
+    fun step(dt: Float, depth: Float = 0f, pace: Float = 1f, calm: Boolean = false, frozen: Boolean = false, alive: Float = 0f) {
         val d = dt.coerceIn(0f, 0.1f)
         val quiet = calm || frozen
         reveal = if (quiet) 1f else minOf(1f, reveal + d / 1.5f)
@@ -89,6 +98,10 @@ class Rig(start: Pose = Pose()) {
         if (wave > 0f) { wave -= d * (3.5f + 26f / wave.coerceAtLeast(1f)); if (wave < 2f) wave = -1f }
         val near = depth.coerceIn(0f, 1f)
         zoom = 1f + 0.16f * near * (2f - near) + 0.05f * energy
+        if (alive > 0f && !quiet) {
+            breath = 1f + alive * (0.050f * sin(time * 0.41f) + 0.032f * sin(time * 0.67f + 1.3f) + 0.020f * sin(time * 1.13f + 4.1f))
+            zoom += alive * (0.012f + 0.008f * sin(time * 0.23f + 0.6f) + 0.004f * sin(time * 0.37f + 2.2f))
+        } else breath = 1f
 
         val before = pose
         if (calm) { pose = target; v.fill(0f) } else {
@@ -149,8 +162,8 @@ class Governor(power: Power) {
     val brake: Brake get() = when { tier == best -> Brake.NONE; ceiling <= held -> why; else -> Brake.SLOW }
 
     /** [heat] = Android's thermal status; [saving] = battery saver on, or battery low, if the person allows it to count. */
-    fun conditions(heat: Int, saving: Boolean) {
-        ceiling = when { saving || heat >= 3 -> Tier.SAVER; heat == 2 -> Tier.LOW; else -> Tier.HIGH }
+    fun conditions(heat: Int, saving: Boolean, floor: Tier = Tier.SAVER) {
+        ceiling = when { heat >= 3 -> Tier.SAVER; saving -> if (heat == 2) minOf(floor, Tier.LOW) else floor; heat == 2 -> Tier.LOW; else -> Tier.HIGH }
         why = when { saving -> Brake.BATTERY; heat >= 2 -> Brake.HEAT; else -> Brake.NONE }
     }
 

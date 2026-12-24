@@ -57,8 +57,33 @@ object Audit {
             )),
             Facts("Panel LR", listOf(
                 Fact("Servicio", if (PanelService.running.value) "Funcionando" else if (PanelService.enabled(app)) "Activado, sin arrancar" else "Apagado", "LR System ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"),
-                PanelWindow.opening?.let { Fact("Última apertura", "Primer cuadro en ${it.firstMs} ms", "${it.late} de ${it.frames} cuadros tarde, a ${it.hz} Hz") } ?: Fact("Última apertura", "Todavía sin medir", "Abrí y cerrá el panel una vez"),
+                PanelWindow.fluid.let { f -> if (f == null) Fact("Movimiento", "Todavía sin medir", "Abrí y cerrá el panel una vez") else Fact("Movimiento", f.text(), "Primer cuadro en ${f.firstMs} ms, a ${f.hz} Hz") },
+                PanelWindow.trial.let { t -> if (t == null) Fact("Prueba de fluidez", "Sin hacer") else Fact("Prueba de fluidez (${t.cycles} veces)", t.fluid?.text() ?: "Sin datos", "Memoria de la app: ${t.memoryBefore} MB antes, ${t.memoryAfter} MB después") },
+                Fact("Notificaciones LR", if (!app.notices.allowed()) "Sin acceso" else if (app.prefs.look.value.notices) "Con acceso, página activa" else "Con acceso, página apagada"),
             )),
+            Facts("Modos de batería", modes(app.phone.modes)),
+        )
+    }
+
+    private fun modes(m: Modes): List<Fact> {
+        fun last(id: String) = m.last[id]?.let { o ->
+            val what = if (o.want) "prender" else "apagar"
+            buildString {
+                append("Último intento, $what: ")
+                append(if (o.done) "hecho" else if (o.denied) "HyperOS no lo permite sin «Depuración USB (ajustes de seguridad)»" else "no funcionó")
+                append(" en ${o.ms} ms")
+                if (o.way != null) append(", por ${o.way.title}")
+                if (id == "saver" && o.way == Way.KEY) append(if (o.reacted) "; HyperOS prendió o apagó el resto por su cuenta" else "; el ahorro de Android se cambió aparte")
+                if (id == "performance") append(if (o.before.isEmpty()) "; Android no muestra los límites del procesador" else "; límites del procesador: ${Modes.ghz(o.before)} → ${Modes.ghz(o.after)}")
+            }
+        } ?: "Sin usar desde que arrancó la app"
+        fun state(on: Boolean) = if (on) "Activado" else "Desactivado"
+        return listOf(
+            Fact("Origen", if (m.native) "Los de Xiaomi (centro de batería de HyperOS)" else "Este teléfono no tiene los de Xiaomi: se usa el ahorro de Android"),
+            Fact("Ahorro de batería", state(m.saver), last("saver")),
+            Fact("Rendimiento", if (m.native) state(m.performance) else "No existe acá", last("performance")),
+            Fact("Ahorro extremo", state(m.extreme), "LR System lo muestra y nunca lo cambia"),
+            Fact("Límite actual del procesador", Modes.ghz(Modes.limits()), "Lo decide HyperOS. LR System solo lo lee"),
         )
     }
 

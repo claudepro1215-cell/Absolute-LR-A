@@ -68,13 +68,12 @@ data class Now(
  * Reads the phone and changes it, with the interfaces that Android gives to any app and, for what those do not allow, with the
  * bridge ([Link]). It only watches while the panel is open: closed, nothing of this is registered.
  */
-class Phone(private val c: Context, private val scope: CoroutineScope) {
+class Phone(private val c: Context, private val scope: CoroutineScope, val modes: Modes) {
     private val wifi = c.getSystemService(WifiManager::class.java)
     private val net = c.getSystemService(ConnectivityManager::class.java)
     private val calls = c.getSystemService(TelephonyManager::class.java)
     private val places = c.getSystemService(LocationManager::class.java)
     private val audio = c.getSystemService(AudioManager::class.java)
-    private val power = c.getSystemService(PowerManager::class.java)
     private val notes = c.getSystemService(NotificationManager::class.java)
     private val cameras = c.getSystemService(CameraManager::class.java)
     private val bluetooth: BluetoothAdapter? = c.getSystemService(BluetoothManager::class.java)?.adapter
@@ -110,8 +109,11 @@ class Phone(private val c: Context, private val scope: CoroutineScope) {
                 val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
                 _now.update { it.copy(battery = level, charging = plugged) }
             } else ask()
+            // HyperOS says that the mode changed before it finishes changing it
+            if (i.action == Modes.NEWS || i.action == PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) { later?.cancel(); later = scope.launch { delay(1000); ask(); delay(2000); ask() } }
         }
     }
+    private var later: Job? = null
     private val eyes = object : ContentObserver(main) { override fun onChange(self: Boolean) = ask() }
     private val links = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(n: Network, k: NetworkCapabilities) { caps = k; ask() }
@@ -133,21 +135,23 @@ class Phone(private val c: Context, private val scope: CoroutineScope) {
             addAction(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED)
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
             addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+            addAction(Modes.NEWS)
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
             addAction("android.media.VOLUME_CHANGED_ACTION")
             addAction(Intent.ACTION_CONFIGURATION_CHANGED)
             addAction(Intent.ACTION_BATTERY_CHANGED)
         }, ContextCompat.RECEIVER_EXPORTED)
-        listOf(Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS), Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE), Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION), Settings.Global.getUriFor("mobile_data"))
+        (modes.watched + listOf(Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS), Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE), Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION), Settings.Global.getUriFor("mobile_data")))
             .forEach { c.contentResolver.registerContentObserver(it, false, eyes) }
         try { net.registerDefaultNetworkCallback(links, main) } catch (_: Exception) { }
         if (lamp != null) cameras.registerTorchCallback(torch, main)
+        scope.launch { if (modes.tidy()) { say("Apagué un ahorro de Android que la versión 0.1 había dejado prendido por su cuenta."); ask() } }
     }
 
     fun unwatch() {
         val r = reading ?: return
-        r.cancel(); reading = null
+        r.cancel(); reading = null; later?.cancel()
         try { c.unregisterReceiver(news) } catch (_: Exception) { }
         c.contentResolver.unregisterContentObserver(eyes)
         try { net.unregisterNetworkCallback(links) } catch (_: Exception) { }
@@ -157,10 +161,10 @@ class Phone(private val c: Context, private val scope: CoroutineScope) {
 
     private fun ask() { asks.trySend(Unit) }
 
-    fun say(text: String) {
+    fun say(text: String, ms: Long = 4200) {
         _message.value = text
         hush?.cancel()
-        hush = scope.launch { delay(4200); _message.value = null }
+        hush = scope.launch { delay(ms); _message.value = null }
     }
 
     // ------------------------------------------------------------ reading
@@ -175,7 +179,6 @@ class Phone(private val c: Context, private val scope: CoroutineScope) {
     fun locationOn() = places.isLocationEnabled
     fun nfcOn() = try { nfc?.isEnabled == true } catch (_: Throwable) { false }
     fun planeOn() = Settings.Global.getInt(c.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
-    fun saverOn() = power.isPowerSaveMode
     fun darkOn() = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     fun quietOn() = notes.currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
     fun turns() = Settings.System.getInt(c.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
@@ -210,7 +213,8 @@ class Phone(private val c: Context, private val scope: CoroutineScope) {
                 put(Tile.ROTATION, face(turns(), write, "Automático", "Fijo"))
                 put(Tile.QUIET, face(quietOn(), quiet))
                 put(Tile.SOUND, Face(ring != AudioManager.RINGER_MODE_NORMAL, quiet, when (ring) { AudioManager.RINGER_MODE_SILENT -> "Silencio"; AudioManager.RINGER_MODE_VIBRATE -> "Vibrar"; else -> "Sonido" }))
-                put(Tile.SAVER, face(saverOn(), direct))
+                put(Tile.SAVER, if (modes.extreme) Face(true, How.OPENS, "Ahorro extremo") else face(modes.saver, direct))
+                if (modes.native) put(Tile.PERFORMANCE, face(modes.performance, direct))
                 put(Tile.PLANE, face(planeOn(), direct))
                 if (nfc != null) put(Tile.NFC, face(nfcOn(), direct))
                 put(Tile.DARK, face(darkOn(), direct))
@@ -284,6 +288,34 @@ class Phone(private val c: Context, private val scope: CoroutineScope) {
             if (!done) say(if (Link.usable) "HyperOS no aceptó el cambio. Mantené apretado el botón para hacerlo en su pantalla." else "Shizuku se detuvo. Mantené apretado el botón para hacerlo en su pantalla.")
         }
     }
+
+    /**
+     * One of the battery modes. The button waits lit around its edge until HyperOS itself says that it changed; if it does not, it
+     * says why and [otherwise] opens the screen of Xiaomi: it never shows as done something that is not.
+     */
+    fun mode(t: Tile, otherwise: () -> Unit) {
+        if (t.id in _busy.value) return
+        val fast = t == Tile.PERFORMANCE
+        val want = !(if (fast) modes.performance else modes.saver)
+        _busy.update { it + t.id }
+        scope.launch {
+            val o = try { withContext(Dispatchers.Default) { if (fast) modes.performance(want) else modes.saver(want) } } finally { _busy.update { it - t.id } }
+            ask()
+            if (o.done) { _changed.value++; return@launch }
+            val name = if (fast) "el modo rendimiento" else "el ahorro de batería"
+            when {
+                !Link.usable -> say("Shizuku se detuvo. Abro la pantalla de Xiaomi.")
+                o.denied -> say("HyperOS no deja que Shizuku cambie $name. Activá «Depuración USB (ajustes de seguridad)» en Opciones de desarrollador.", 7000)
+                o.way != null -> say("HyperOS volvió atrás $name: lo hace con batería baja, calor u otro modo activo.", 6000)
+                else -> say("HyperOS no aceptó cambiar $name desde afuera. Abro su pantalla.")
+            }
+            if (!o.denied && o.way == null) { delay(1400); otherwise() }
+        }
+    }
+
+    private val _changed = MutableStateFlow(0)
+    /** Goes up each time that a battery mode really changed from here. */
+    val changed: StateFlow<Int> = _changed
 
     private suspend fun settled(want: Boolean, isOn: () -> Boolean): Boolean {
         repeat(20) { if (isOn() == want) return true; delay(150) }

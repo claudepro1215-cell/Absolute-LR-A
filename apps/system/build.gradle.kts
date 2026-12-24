@@ -17,7 +17,7 @@ android {
         // the one that the person turned on somewhere else
         targetSdk = 34
         versionCode = 1 // the real one: minutes since 2026, in the root build file
-        versionName = "0.1.0"
+        versionName = "0.2.0"
     }
     buildTypes {
         release {
@@ -54,6 +54,7 @@ if (providers.gradleProperty("snapshots").isPresent) {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:hole")) // the live black hole, the same engine as LR Launcher
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

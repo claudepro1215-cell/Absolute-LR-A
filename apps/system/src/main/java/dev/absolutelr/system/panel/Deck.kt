@@ -1,6 +1,7 @@
 package dev.absolutelr.system.panel
 
 import android.accessibilityservice.AccessibilityService
+import android.app.ActivityOptions
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -20,6 +21,11 @@ interface Host {
     /** The finger moves the whole panel. Returns what it used of [dy]. */
     fun drag(dy: Float): Float
     fun release(velocity: Float)
+    /** The finger moves between the controls and the notifications; [turn] ends it, with its speed in pages per second. */
+    fun slide(dx: Float, width: Float)
+    fun turn(notices: Boolean, velocity: Float)
+    /** What opens from the panel comes out of where it was touched. */
+    fun origin(): ActivityOptions?
 }
 
 /** What the person can do in the panel. */
@@ -30,6 +36,7 @@ interface PanelActions : Host {
     fun brightness(v: Float); fun auto(); fun volume(v: Float); fun soundHold(); fun displayHold()
     fun play(); fun next(); fun previous(); fun openPlayer()
     fun original(); fun customize(); fun settings()
+    fun notice(key: String); fun noticeAct(key: String, index: Int); fun dismiss(keys: List<String>); fun clearNotices(); fun originalNotices()
 }
 
 /** Touching does the thing if it can be done; if it cannot, it opens the place where it can. Holding always opens that place. */
@@ -37,8 +44,9 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
     private val phone get() = app.phone
 
     private fun open(vararg options: Intent) {
+        val from = try { host.origin()?.toBundle() } catch (_: Exception) { null }
         host.close()
-        for (i in options) try { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { }
+        for (i in options) try { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), from); return } catch (_: Exception) { }
     }
     private fun page(action: String) = Intent(action)
     private fun mine(action: String) = Intent(action, Uri.parse("package:${app.packageName}"))
@@ -58,7 +66,9 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.LOCATION -> order(t.id, Orders.LOCATION, phone::locationOn, place)
             Tile.PLANE -> order(t.id, Orders.PLANE, phone::planeOn, place)
             Tile.NFC -> order(t.id, Orders.NFC, phone::nfcOn, place)
-            Tile.SAVER -> order(t.id, Orders.SAVER, phone::saverOn, place)
+            // the extreme saver is another thing, and it is not touched from here
+            Tile.SAVER -> if (Link.usable && !phone.modes.extreme) phone.mode(t, place) else place()
+            Tile.PERFORMANCE -> if (Link.usable) phone.mode(t, place) else place()
             Tile.DARK -> order(t.id, Orders.DARK, phone::darkOn, place)
             Tile.TORCH -> phone.torch()
             Tile.ROTATION -> if (phone.canWrite) phone.turn() else open(mine(Settings.ACTION_MANAGE_WRITE_SETTINGS))
@@ -82,7 +92,7 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.ROTATION, Tile.DARK -> open(page(Settings.ACTION_DISPLAY_SETTINGS), all)
             Tile.QUIET -> open(page("android.settings.ZEN_MODE_SETTINGS"), page(Settings.ACTION_SOUND_SETTINGS), all)
             Tile.SOUND -> open(page(Settings.ACTION_SOUND_SETTINGS), all)
-            Tile.SAVER -> open(page(Intent.ACTION_POWER_USAGE_SUMMARY), page(Settings.ACTION_BATTERY_SAVER_SETTINGS), all)
+            Tile.SAVER, Tile.PERFORMANCE -> open(*(if (phone.modes.native) phone.modes.screens else emptyList()).toTypedArray(), page(Intent.ACTION_POWER_USAGE_SUMMARY), page(Settings.ACTION_BATTERY_SAVER_SETTINGS), all)
             Tile.PLANE -> open(page(Settings.ACTION_AIRPLANE_MODE_SETTINGS), page(Settings.ACTION_WIRELESS_SETTINGS), all)
             Tile.NFC -> open(page(Settings.ACTION_NFC_SETTINGS), all)
             Tile.HOTSPOT -> open(page("android.settings.TETHER_SETTINGS"), page(Settings.ACTION_WIRELESS_SETTINGS), all)
@@ -102,7 +112,14 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
     override fun previous() = app.media.previous()
     override fun openPlayer() { app.media.now.value?.packageName?.let(::launch) ?: if (!app.media.allowed()) open(page(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) else Unit }
 
-    override fun original() { host.close(); act(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS) }
+    override fun original() = act(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+    override fun originalNotices() = act(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+
+    override fun notice(key: String) { if (app.notices.open(key, host.origin())) host.close() }
+    override fun noticeAct(key: String, index: Int) { if (app.notices.act(key, index, host.origin())) host.close() }
+    override fun dismiss(keys: List<String>) = app.notices.dismiss(*keys.toTypedArray())
+    override fun clearNotices() = app.notices.clear()
+
     override fun customize() = open(Intent(app, MainActivity::class.java).putExtra(MainActivity.PAGE, MainActivity.PAGE_PANEL))
     override fun settings() = open(page(Settings.ACTION_SETTINGS))
 }

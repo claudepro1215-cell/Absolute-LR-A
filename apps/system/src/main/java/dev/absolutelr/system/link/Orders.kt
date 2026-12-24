@@ -18,8 +18,21 @@ object Orders {
     val NFC = pair("svc nfc enable" to "svc nfc disable", "cmd nfc enable-nfc" to "cmd nfc disable-nfc")
     val LOCATION = pair("cmd location set-location-enabled true" to "cmd location set-location-enabled false")
     val PLANE = pair("cmd connectivity airplane-mode enable" to "cmd connectivity airplane-mode disable")
+    /** The saver of Android. On HyperOS it is only half of it: see phone/Modes.kt. */
     val SAVER = pair("cmd power set-mode 1" to "cmd power set-mode 0")
     val DARK = pair("cmd uimode night yes" to "cmd uimode night no")
 
-    val ALL: Set<String> = listOf(WIFI, DATA, BLUETOOTH, NFC, LOCATION, PLANE, SAVER, DARK).flatMap { it.on + it.off }.toSet()
+    // ---- the modes of HyperOS: where Xiaomi keeps them, and its own button
+    private fun kept(key: String) = pair("cmd settings put system $key 1" to "cmd settings put system $key 0")
+    val MI_SAVER = kept("POWER_SAVE_MODE_OPEN")
+    val MI_PERFORMANCE = kept("POWER_PERFORMANCE_MODE_OPEN")
+    val MI_BALANCED = kept("POWER_BALANCED_MODE_OPEN")
+    /** Touches the original button of the performance mode. The same order turns it on and off. */
+    val MI_BUTTON = "cmd statusbar click-tile com.miui.securitycenter/com.miui.powercenter.powersaver.PerformanceModeTileService".let { pair(it to it) }
+    private fun asked(method: String, key: String) = "content call --uri content://com.miui.powercenter.powersaver --method $method --extra $key:b:".let { pair(it + "true" to it + "false") }
+    /** The door that the panel of Xiaomi itself uses. It only opens to the system and to root. */
+    val MI_ROOT_SAVER = asked("changePowerMode", "POWER_SAVE_MODE_OPEN")
+    val MI_ROOT_PERFORMANCE = asked("changePerformanceMode", "POWER_PERFORMANCE_MODE_OPEN")
+
+    val ALL: Set<String> = listOf(WIFI, DATA, BLUETOOTH, NFC, LOCATION, PLANE, SAVER, DARK, MI_SAVER, MI_PERFORMANCE, MI_BALANCED, MI_BUTTON, MI_ROOT_SAVER, MI_ROOT_PERFORMANCE).flatMap { it.on + it.off }.toSet()
 }

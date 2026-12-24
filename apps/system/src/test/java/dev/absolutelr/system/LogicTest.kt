@@ -4,6 +4,7 @@ import dev.absolutelr.system.data.Curve
 import dev.absolutelr.system.data.Tile
 import dev.absolutelr.system.link.Orders
 import dev.absolutelr.system.phone.Audit
+import dev.absolutelr.system.ui.ago
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,8 +40,31 @@ class LogicTest {
     }
 
     @Test fun `every order has its opposite, and none can carry another one behind`() {
-        assertEquals(24, Orders.ALL.size)
-        for (o in Orders.ALL) assertTrue(o, Regex("(svc|cmd) [a-z_]+( [a-z0-9-]+)+").matches(o))
+        assertEquals(35, Orders.ALL.size)
+        // words, one of the keys of Xiaomi, its button or its provider: nothing with which a shell could do something else
+        val word = "[a-z0-9-]+|POWER_[A-Z_]+_OPEN|com\\.miui\\.[A-Za-z.]+/com\\.miui\\.[A-Za-z.]+|--[a-z]+|content://com\\.miui\\.powercenter\\.powersaver|change[A-Za-z]+|POWER_[A-Z_]+_OPEN:b:(true|false)"
+        for (o in Orders.ALL) assertTrue(o, Regex("(svc|cmd|content) [a-z_]+( ($word))+").matches(o))
+    }
+
+    @Test fun `the modes of Xiaomi are their own, and the extreme saver is never touched`() {
+        assertEquals("cmd settings put system POWER_SAVE_MODE_OPEN 1", Orders.MI_SAVER.of(true).single())
+        assertEquals("cmd settings put system POWER_PERFORMANCE_MODE_OPEN 0", Orders.MI_PERFORMANCE.of(false).single())
+        assertTrue(Orders.ALL.none { "SUPER" in it || "freq" in it || "thermal" in it })
+    }
+
+    @Test fun `coming from 0_1 there is a performance button, and nothing else moves`() {
+        val before = Tile.read("bluetooth,torch,saver,rotation,location,quiet,sound,plane,nfc,shot,gaming,center")
+        assertEquals(Tile.DEFAULT, Tile.upgrade(before))
+        assertEquals(before, Tile.DEFAULT.take(12))
+        val mine = listOf(Tile.NFC, Tile.SAVER, Tile.LOCK)
+        assertEquals(mine + Tile.PERFORMANCE, Tile.upgrade(mine))
+        assertEquals("already there", listOf(Tile.PERFORMANCE, Tile.NFC), Tile.upgrade(listOf(Tile.PERFORMANCE, Tile.NFC)))
+        assertEquals("nobody wanted buttons", emptyList<Tile>(), Tile.upgrade(emptyList()))
+    }
+
+    @Test fun `how long ago`() {
+        assertEquals("ahora", ago(1_000_000, 1_020_000)); assertEquals("5 min", ago(0, 300_000)); assertEquals("3 h", ago(0, 3 * 3_600_000L)); assertEquals("ayer", ago(0, 30 * 3_600_000L)); assertEquals("4 días", ago(0, 100 * 3_600_000L))
+        assertEquals("the clock of the phone went back", "ahora", ago(500_000, 0))
     }
 
     @Test fun `properties of the phone`() = assertEquals(

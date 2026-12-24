@@ -60,6 +60,10 @@ object Glyphs {
     }
     val Buzz by lazy { icon("buzz") { box(8f, 4.5f, 16f, 19.5f, 2f); line(5f, 9f, 5f, 15f); line(19f, 9f, 19f, 15f); line(2.4f, 10.6f, 2.4f, 13.4f); line(21.6f, 10.6f, 21.6f, 13.4f) } }
     val Saver by lazy { icon("saver") { box(3.4f, 7.4f, 18.6f, 16.6f, 2.4f); line(21f, 10.8f, 21f, 13.2f); line(11f, 9.9f, 11f, 14.1f); line(8.9f, 12f, 13.1f, 12f) } }
+    /** The performance mode of HyperOS: two arrow heads going up. */
+    val Performance by lazy { icon("performance") { line(5.6f, 12f, 12f, 5.6f, 18.4f, 12f); line(5.6f, 18.6f, 12f, 12.2f, 18.4f, 18.6f) } }
+    val Broom by lazy { icon("broom") { line(4f, 7f, 14f, 7f); line(4f, 12f, 11f, 12f); line(4f, 17f, 9f, 17f); line(14.4f, 13.4f, 20f, 19f); line(20f, 13.4f, 14.4f, 19f) } }
+    val Panel by lazy { icon("panel") { box(4f, 4f, 10.4f, 10.4f, 2f); box(13.6f, 4f, 20f, 10.4f, 2f); box(4f, 13.6f, 10.4f, 20f, 2f); box(13.6f, 13.6f, 20f, 20f, 2f) } }
     val Plane by lazy {
         icon("plane") {
             moveTo(12f, 3f); curveTo(13.2f, 3f, 13.7f, 4.4f, 13.7f, 6f); lineTo(13.7f, 9.4f); lineTo(20.6f, 13.6f); lineTo(20.6f, 15.4f); lineTo(13.7f, 13.4f); lineTo(13.7f, 17.6f); lineTo(16f, 19.4f)
@@ -104,7 +108,7 @@ object Glyphs {
     fun of(t: Tile, detail: String = ""): ImageVector = when (t) {
         Tile.BLUETOOTH -> Bluetooth; Tile.TORCH -> Torch; Tile.LOCATION -> Location; Tile.ROTATION -> LrIcons.Rotate; Tile.QUIET -> Moon
         Tile.SOUND -> if (detail == "Silencio") Mute else if (detail == "Vibrar") Buzz else Bell
-        Tile.SAVER -> Saver; Tile.PLANE -> Plane; Tile.NFC -> Nfc; Tile.DARK -> Dark; Tile.HOTSPOT -> Hotspot; Tile.SHOT -> Shot; Tile.LOCK -> Lock
+        Tile.SAVER -> Saver; Tile.PERFORMANCE -> Performance; Tile.PLANE -> Plane; Tile.NFC -> Nfc; Tile.DARK -> Dark; Tile.HOTSPOT -> Hotspot; Tile.SHOT -> Shot; Tile.LOCK -> Lock
         Tile.GAMING -> LrIcons.Gamepad; Tile.CENTER -> LrIcons.Pulse
     }
 }

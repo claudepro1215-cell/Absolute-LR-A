@@ -2,11 +2,15 @@ package dev.absolutelr.system.panel
 
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
+import android.app.ActivityOptions
+import android.app.Dialog
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.graphics.drawable.ColorDrawable
 import android.hardware.display.DisplayManager
+import android.os.Debug
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.Display
@@ -21,10 +25,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.widget.FrameLayout
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.AndroidUiDispatcher
@@ -39,8 +40,10 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.absolutelr.system.App
+import dev.absolutelr.system.R
 import dev.absolutelr.system.data.Zone
 import dev.absolutelr.system.ui.LivePanel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -49,16 +52,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.function.Consumer
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** How the last opening went, measured on the phone itself. [firstMs]: until the first frame was ready to draw. [late]: frames that missed their turn. */
-data class Opening(val firstMs: Int, val frames: Int, val late: Int, val hz: Int)
+/** A test of the movement, done by the phone itself: what it opened and closed, how it went, and the memory before and after. */
+data class Trial(val cycles: Int, val fluid: Fluid?, val memoryBefore: Int, val memoryAfter: Int)
 
 /**
  * Two windows. The strip is a transparent piece over the status bar that waits for the finger; the panel is the rest, and while
- * it is closed it has no surface: it costs memory, not work. The panel follows the finger, and a spring ends the movement.
+ * it is closed it has no surface: it costs memory, not work. The panel follows the finger, and springs end the movement ([Stage]).
  *
  * It stays out of the way with the phone locked, lying down, or with the status bar hidden by an app: there HyperOS answers as always.
  */
@@ -73,20 +77,20 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     private var awake = service.getSystemService(PowerManager::class.java).isInteractive
     private var strip: Strip? = null
     private var frame: Frame? = null
-    private var progress by mutableFloatStateOf(0f)
     private var shown = false
-    private var move: Job? = null
     /** Android can blur what is behind (battery saver and some versions of HyperOS turn it off): without it, the panel is more solid. */
     private var blur by mutableStateOf(false)
-    private val blurNews = Consumer<Boolean> { blur = it }
+    private val blurNews = Consumer<Boolean> { blur = it; if (shown) haze(stage.now) }
     private val deck = Deck(app, this)
+    private val look get() = app.prefs.look.value
 
-    private val travel get() = wm.currentWindowMetrics.bounds.height() * 0.40f
+    private var high = wm.currentWindowMetrics.bounds.height() * 0.40f
+    private val stage = Stage(scope, { high }, ::moved, ::rested)
 
     init {
         blur = wm.isCrossWindowBlurEnabled
         wm.addCrossWindowBlurEnabledListener(blurNews)
-        scope.launch { app.prefs.look.map { it.zone }.distinctUntilChanged().collect { arrange() } }
+        scope.launch { app.prefs.look.map { it.zone to it.notices }.distinctUntilChanged().collect { arrange() } }
         // ready before the first time, in a quiet moment
         scope.launch { delay(1200); if (frame == null && wanted()) prepare() }
     }
@@ -101,7 +105,9 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     // ------------------------------------------------------------ the strip
 
     private fun upright() = service.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-    private fun wanted() = awake && upright() && !lock.isKeyguardLocked && app.prefs.look.value.zone != Zone.OFF
+    private fun wanted() = awake && upright() && !lock.isKeyguardLocked && look.zone != Zone.OFF
+    /** The page of the notifications: only if the person gave access to them and wants it. */
+    private fun notices() = look.notices && app.notices.allowed()
 
     /** Puts each thing where it has to be for how the phone is now. */
     fun arrange() {
@@ -111,10 +117,11 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         watchBar(wanted())
         if (!wanted()) { shut(); if (!upright()) forget(); return }
         val m = wm.currentWindowMetrics
-        val high = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top.coerceAtLeast((24 * density).toInt())
-        val wide = if (app.prefs.look.value.zone == Zone.FULL) LayoutParams.MATCH_PARENT else m.bounds.width() / 2
+        high = m.bounds.height() * 0.40f
+        val tall = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top.coerceAtLeast((24 * density).toInt())
+        val wide = if (look.zone == Zone.FULL || notices()) LayoutParams.MATCH_PARENT else m.bounds.width() / 2
         val s = Strip(service)
-        try { wm.addView(s, s.place.apply { width = wide; height = high }); strip = s } catch (_: Exception) { }
+        try { wm.addView(s, s.place.apply { width = wide; height = tall }); strip = s } catch (_: Exception) { }
     }
 
     fun screen(on: Boolean) { awake = on; if (!on) shut(); arrange() }
@@ -140,17 +147,28 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
             // in coordinates of the screen: the strip does not move, but the finger leaves it at once
             val copy = MotionEvent.obtain(e).apply { setLocation(e.rawX, e.rawY) }
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { from = e.rawY; pulling = false; speed = VelocityTracker.obtain().apply { addMovement(copy) } }
+                MotionEvent.ACTION_DOWN -> {
+                    // each finger comes when it wants; the display may be resting by then
+                    requestUnbufferedDispatch(e)
+                    from = e.rawY; pulling = false; speed = VelocityTracker.obtain().apply { addMovement(copy) }
+                }
                 MotionEvent.ACTION_MOVE -> {
                     speed?.addMovement(copy)
                     val dy = e.rawY - from - slop
-                    if (!pulling && dy > 0) { pulling = true; move?.cancel(); if (app.prefs.look.value.haptics) performHapticFeedback(HapticFeedbackConstants.GESTURE_START); show() }
-                    if (pulling) put((dy / travel).coerceIn(0f, 1f))
+                    if (!pulling && dy > 0) {
+                        pulling = true
+                        if (look.haptics) performHapticFeedback(HapticFeedbackConstants.GESTURE_START)
+                        if (!shown) stage.startAt(notices() && e.rawX < wm.currentWindowMetrics.bounds.width() / 2f)
+                        // closing and caught on the way: it goes on from where it is, without a jump
+                        from += -stage.now * high
+                        show()
+                    }
+                    if (pulling) stage.hold((e.rawY - from - slop) / high)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val v = speed?.run { addMovement(copy); computeCurrentVelocity(1000); yVelocity } ?: 0f
                     speed?.recycle(); speed = null
-                    if (pulling) settle(e.actionMasked == MotionEvent.ACTION_UP && (if (abs(v) > 500 * density) v > 0 else progress > 0.22f), v)
+                    if (pulling) go(e.actionMasked == MotionEvent.ACTION_UP && (if (abs(v) > 500 * density) v > 0 else stage.now > 0.22f), v)
                     pulling = false
                 }
             }
@@ -200,31 +218,77 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         fun go(s: Lifecycle.State) { registry.currentState = s }
     }
 
-    private inner class Frame(c: Context) : FrameLayout(c) {
+    /**
+     * A dialog, only because its window can blur what is behind it with each frame and in the same step as the drawing. The other
+     * way (a flag of the window) is a trip to the system for each change: 0.1 did it in seven steps, and they were noticeable.
+     */
+    private inner class Frame : Dialog(service, R.style.Theme_LrSystem_Panel) {
         val owner = Owner()
-        val place = params(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, HIDDEN, "LR Panel").apply {
-            // as fluid as the screen allows, and only while it is seen
-            val d = c.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
-            preferredRefreshRate = d?.supportedModes?.filter { it.physicalWidth == d.mode.physicalWidth }?.maxOfOrNull { it.refreshRate } ?: 0f
-        }
+        val win = window!!
+        val decor: View = win.decorView
+        val fluency = Fluency(win)
+        val place: LayoutParams = win.attributes
+        /** As fluid as the screen allows, while there is a finger or something moving. */
+        private val fastest: Float = service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).let { d -> d.supportedModes.filter { it.physicalWidth == d.mode.physicalWidth }.maxOfOrNull { it.refreshRate } ?: 0f }
+        private var radius = -1
+        private var rest: Job? = null
+        var touch = 0f to 0f
 
         init {
-            setViewTreeLifecycleOwner(owner)
-            setViewTreeSavedStateRegistryOwner(owner)
-            visibility = GONE
-            addView(ComposeView(c).apply { setContent { LivePanel(app, deck, { progress }, { blur }) } })
+            val root = object : FrameLayout(service) {
+                override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+                    touch = e.x to e.y
+                    if (e.actionMasked == MotionEvent.ACTION_DOWN) lively() else if (e.actionMasked == MotionEvent.ACTION_UP) quiet()
+                    return super.dispatchTouchEvent(e)
+                }
+            }
+            root.setViewTreeLifecycleOwner(owner)
+            root.setViewTreeSavedStateRegistryOwner(owner)
+            root.addView(ComposeView(service).apply { setContent { LivePanel(app, deck, stage, { blur }, over = true) } })
+            setCancelable(false)
+            win.setBackgroundDrawable(ColorDrawable(0))
+            win.setDecorFitsSystemWindows(false)
+            place.copyFrom(params(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, HIDDEN or LayoutParams.FLAG_HARDWARE_ACCELERATED or LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS, "LR Panel"))
+            place.windowAnimations = 0
+            win.attributes = place
+            setContentView(root)
+            decor.visibility = View.GONE
         }
 
         override fun dispatchKeyEvent(e: KeyEvent): Boolean {
-            if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) close(); return true }
+            if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) this@PanelWindow.close(); return true }
             return super.dispatchKeyEvent(e)
+        }
+
+        fun update() { win.attributes = place }
+
+        fun lively() { rest?.cancel(); if (shown && place.preferredRefreshRate != fastest) { place.preferredRefreshRate = fastest; update() } }
+
+        /** Nothing moves and nobody touches: the hole does not need every refresh that the screen can give. */
+        fun quiet() { rest?.cancel(); rest = scope.launch { delay(2600); if (shown && place.preferredRefreshRate != 0f) { place.preferredRefreshRate = 0f; update() } } }
+        fun still() { rest?.cancel() }
+        fun willBeLively() { place.preferredRefreshRate = fastest }
+
+        fun haze(p: Float) {
+            val k = if (blur) p.coerceIn(0f, 1f) else 0f
+            if (look.smooth) {
+                if (place.blurBehindRadius != 0) { place.blurBehindRadius = 0; place.flags = place.flags and LayoutParams.FLAG_BLUR_BEHIND.inv(); update() }
+                val r = (k * BLUR).roundToInt()
+                if (r != radius) { radius = r; win.setBackgroundBlurRadius(r) }
+            } else {
+                if (radius > 0) win.setBackgroundBlurRadius(0)
+                radius = 0
+                val r = (k * 6).roundToInt() * 14
+                if (r != place.blurBehindRadius) {
+                    place.flags = if (r > 0) place.flags or LayoutParams.FLAG_BLUR_BEHIND else place.flags and LayoutParams.FLAG_BLUR_BEHIND.inv()
+                    place.blurBehindRadius = r
+                    update()
+                }
+            }
         }
     }
 
-    private fun prepare(): Frame? = frame ?: Frame(service).let { f ->
-        f.owner.go(Lifecycle.State.CREATED)
-        try { wm.addView(f, f.place); frame = f; f } catch (_: Exception) { null }
-    }
+    private fun prepare(): Frame? = frame ?: try { Frame().also { it.owner.go(Lifecycle.State.CREATED); it.show(); frame = it } } catch (_: Exception) { null }
 
     /** Lets go of the panel to give its memory back. The next time it is made again. */
     fun forget() {
@@ -232,103 +296,104 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         if (shown) return
         frame = null
         f.owner.go(Lifecycle.State.DESTROYED)
-        try { wm.removeViewImmediate(f) } catch (_: Exception) { }
+        try { f.dismiss() } catch (_: Exception) { }
     }
 
-    private fun update(f: Frame) { try { wm.updateViewLayout(f, f.place) } catch (_: Exception) { } }
-
     private fun show() {
+        val f = prepare() ?: return
+        f.fluency.begin()
         if (shown) return
         val begun = System.nanoTime()
-        val f = prepare() ?: return
         shown = true
-        first = 0; ticks = 0; late = 0; last = 0L
-        f.visibility = View.VISIBLE
+        f.decor.visibility = View.VISIBLE
         f.place.flags = f.place.flags and HIDDEN.inv() or LayoutParams.FLAG_NOT_FOCUSABLE
-        update(f)
+        f.willBeLively()
+        f.update()
         f.owner.go(Lifecycle.State.RESUMED)
-        app.phone.watch(); app.media.watch()
-        f.doOnPreDraw { first = ((System.nanoTime() - begun) / 1_000_000).toInt() }
+        app.phone.watch(); app.media.watch(); if (notices()) app.notices.watch()
+        f.decor.doOnPreDraw { f.fluency.started(((System.nanoTime() - begun) / 1_000_000).toInt()) }
     }
 
     private fun hide() {
         val f = frame ?: return
         if (!shown) return
         shown = false
+        f.still()
+        f.haze(0f)
         f.owner.go(Lifecycle.State.CREATED)
-        f.visibility = View.GONE
+        f.decor.visibility = View.GONE
         f.place.flags = f.place.flags or HIDDEN
-        f.place.blurBehindRadius = 0
-        update(f)
-        app.phone.unwatch(); app.media.unwatch()
-        if (ticks > 0) _opening = Opening(first, ticks, late, (f.display?.refreshRate ?: 0f).roundToInt())
+        f.place.preferredRefreshRate = 0f
+        f.update()
+        app.phone.unwatch(); app.media.unwatch(); app.notices.unwatch()
+        gone.forEach { it() }; gone.clear()
     }
 
     /** With the panel open, the back button is its own. */
     private fun focus(on: Boolean) {
         val f = frame ?: return
         val flags = if (on) f.place.flags and LayoutParams.FLAG_NOT_FOCUSABLE.inv() else f.place.flags or LayoutParams.FLAG_NOT_FOCUSABLE
-        if (flags != f.place.flags) { f.place.flags = flags; update(f) }
+        if (flags != f.place.flags) { f.place.flags = flags; f.update() }
     }
 
-    private var last = 0L; private var first = 0; private var ticks = 0; private var late = 0
+    // ------------------------------------------------------------ the movement
 
-    private fun put(p: Float) {
-        progress = p
+    /** Things that wait until the panel is no longer in the way: half closed, or gone. */
+    private val leaving = mutableListOf<() -> Unit>()
+    private val gone = mutableListOf<() -> Unit>()
+
+    private fun haze(p: Float) { if (shown) frame?.haze(p) }
+
+    private fun moved(p: Float) {
+        haze(p)
+        if (leaving.isNotEmpty() && !stage.open && p < 0.42f) { val l = leaving.toList(); leaving.clear(); l.forEach { it() } }
+    }
+
+    private fun rested(open: Boolean) {
         val f = frame ?: return
-        // in steps: each one is a trip to the system, and one per frame would be paid in fluidity
-        val radius = if (blur) ((p.coerceIn(0f, 1f) * 6).roundToInt() * 14) else 0
-        if (shown && radius != f.place.blurBehindRadius) {
-            f.place.flags = if (radius > 0) f.place.flags or LayoutParams.FLAG_BLUR_BEHIND else f.place.flags and LayoutParams.FLAG_BLUR_BEHIND.inv()
-            f.place.blurBehindRadius = radius
-            update(f)
-        }
+        f.fluency.end()
+        fluid = f.fluency.read(f.decor.display?.refreshRate ?: 0f) ?: fluid
+        if (open) { focus(true); f.quiet() } else hide()
+        resting?.complete(Unit); resting = null
     }
+
+    private var resting: CompletableDeferred<Unit>? = null
 
     private fun calm() = Settings.Global.getFloat(service.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
-    private fun settle(open: Boolean, velocity: Float) {
-        move?.cancel()
-        val to = if (open) 1f else 0f
-        if (!open) focus(false)
-        move = scope.launch {
-            val turn = 1_000_000_000L / (frame?.display?.refreshRate ?: 60f).toLong().coerceAtLeast(30)
-            last = 0L
-            if (!calm()) animate(progress, to, velocity / travel, spring(dampingRatio = if (open) 0.88f else 1f, stiffness = 380f * app.prefs.look.value.speed, visibilityThreshold = 0.001f)) { x, _ ->
-                val t = System.nanoTime()
-                if (last > 0 && open) { ticks++; if (t - last > turn * 3 / 2) late++ }
-                last = t
-                put(x)
-            }
-            put(to)
-            if (open) focus(true) else hide()
-        }
+    private fun go(open: Boolean, velocity: Float) {
+        if (!shown) return
+        if (!open) focus(false) else leaving.clear()
+        frame?.lively()
+        frame?.fluency?.begin()
+        stage.pace = look.speed
+        if (calm()) { stage.jump(open); moved(stage.now); rested(open) } else stage.send(open, velocity)
     }
 
     /** The person may have given a permission since the last time. */
-    fun refresh() { if (wanted()) watchBar(true) }
+    fun refresh() { arrange() }
 
-    fun open() { if (awake && !lock.isKeyguardLocked) { show(); settle(true, 0f) } }
+    fun open(notices: Boolean = false) { if (awake && !lock.isKeyguardLocked) { if (!shown) stage.startAt(notices && notices()); show(); go(true, 0f) } }
 
     /** At once, without movement: the screen went off, or the phone was turned. */
-    private fun shut() { move?.cancel(); if (shown) { focus(false); put(0f); hide() } }
+    private fun shut() { if (shown) { leaving.clear(); focus(false); stage.jump(false); frame?.fluency?.off(); hide() } }
 
-    override fun close() { if (shown) settle(false, 0f) }
-    override fun global(action: Int): Boolean {
+    override fun close() { if (shown) go(false, 0f) }
+
+    override fun global(action: Int): Boolean = when (action) {
         // a capture without the panel in it
-        if (action == AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) { close(); scope.launch { move?.join(); delay(120); service.performGlobalAction(action) }; return true }
-        if (action == AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS) { scope.launch { move?.join(); service.performGlobalAction(action) }; return true }
-        return service.performGlobalAction(action)
+        AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT -> { if (shown) { gone += { scope.launch { delay(120); service.performGlobalAction(action) } }; close() } else service.performGlobalAction(action); true }
+        // the one of HyperOS starts to come down when this one is half gone: they cross, instead of waiting for each other
+        AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS, AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS -> { if (shown) { leaving += { service.performGlobalAction(action) }; close() } else service.performGlobalAction(action); true }
+        else -> service.performGlobalAction(action)
     }
 
-    override fun drag(dy: Float): Float {
-        move?.cancel()
-        val before = progress
-        put((before + dy / travel).coerceIn(0f, 1f))
-        return (progress - before) * travel
-    }
+    override fun origin(): ActivityOptions? = frame?.let { f -> val d = (56 * density).toInt(); ActivityOptions.makeClipRevealAnimation(f.decor, f.touch.first.toInt() - d / 2, f.touch.second.toInt() - d / 2, d, d) }
 
-    override fun release(velocity: Float) { if (shown) settle(if (abs(velocity) > 500 * density) velocity > 0 else progress > 0.72f, velocity) }
+    override fun drag(dy: Float): Float { frame?.lively(); return stage.drag(dy) }
+    override fun release(velocity: Float) { if (shown) go(if (abs(velocity) > 500 * density) velocity > 0 else stage.now > 0.72f, velocity) }
+    override fun slide(dx: Float, width: Float) = stage.slide(dx, width)
+    override fun turn(notices: Boolean, velocity: Float) = stage.turn(notices, velocity)
 
     fun destroy() {
         shut()
@@ -341,9 +406,33 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         forget()
     }
 
+    // ------------------------------------------------------------ measuring
+
+    private suspend fun rest(open: Boolean) { val d = CompletableDeferred<Unit>(); resting = d; go(open, 0f); withTimeoutOrNull(3000) { d.await() } }
+
+    /** Opens and closes the panel [cycles] times and says how it went. It has an end, and stops by itself if the screen goes off. */
+    fun measure(cycles: Int, then: (Trial) -> Unit) {
+        scope.launch {
+            fun memory() = Debug.MemoryInfo().also(Debug::getMemoryInfo).totalPss / 1024
+            prepare()?.fluency?.clear()
+            val before = memory()
+            var done = 0
+            repeat(cycles) {
+                if (!awake || lock.isKeyguardLocked) return@repeat
+                show(); rest(true); delay(260); rest(false); delay(180)
+                done++
+            }
+            val r = frame?.let { it.fluency.read(it.decor.display?.refreshRate ?: 0f) } ?: fluid
+            delay(600)
+            then(Trial(done, r, before, memory()).also { trial = it })
+        }
+    }
+
     companion object {
         private const val HIDDEN = LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE
-        @Volatile private var _opening: Opening? = null
-        val opening: Opening? get() = _opening
+        private const val BLUR = 84f
+        /** Since the panel was made, and the last test. */
+        @Volatile var fluid: Fluid? = null; private set
+        @Volatile var trial: Trial? = null; private set
     }
 }

@@ -21,9 +21,17 @@ class LinkService() : ILink.Stub() {
     override fun run(order: String): Int {
         if (order !in Orders.ALL) return -1
         return try {
-            val p = ProcessBuilder(order.split(' ')).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
+            val p = ProcessBuilder(order.split(' ')).redirectErrorStream(true).start()
             p.outputStream.close()
-            if (p.waitFor(4, TimeUnit.SECONDS)) p.exitValue() else { p.destroyForcibly(); -1 }
+            if (!p.waitFor(4, TimeUnit.SECONDS)) { p.destroyForcibly(); return -1 }
+            // some orders say no with words and still end well
+            val said = p.inputStream.run { ByteArray(4096).let { String(it, 0, read(it).coerceAtLeast(0)) } }
+            if ("SecurityException" in said || "Permission Denial" in said) DENIED else p.exitValue()
         } catch (_: Exception) { -1 }
+    }
+
+    companion object {
+        /** Android, or HyperOS, does not let this process do it. */
+        const val DENIED = 77
     }
 }
