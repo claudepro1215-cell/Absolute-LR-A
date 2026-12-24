@@ -2,7 +2,7 @@
 """The hole of LR Launcher on a booted emulator, the version before and the new one: how many frames reach the display, how even they are, at what size, and
 whether it goes on after leaving and coming back.
 
-The times are the ones of SurfaceFlinger, what Android really showed. The emulator has no graphics chip and its screen is tiny: this proves the rhythm and what each
+The times are the ones of SurfaceFlinger, what Android really showed. The emulator has no graphics chip, so its screen is tiny, for both to have time to spare: this proves the rhythm and what each
 version decides to draw, not how fast a phone is.
 
 usage: fluido.py OLD.apk NEW.apk OUTDIR
@@ -81,11 +81,11 @@ for who, apk in (('antes', OLD), ('ahora', NEW)):
     got[who, 7] = rhythm('batería 7 %, sin cargar'); shot('07')
     if who == 'ahora':
         a, b = got[who, 80], got[who, 7]
-        ok(b is not None and b[0] > 25, 'con 7 % sigue fluido')
+        ok(b is not None and b[0] > 50, 'con 7 % sigue fluido')
         for _ in range(8): away(0.8); home(0.8)
         time.sleep(2); rhythm('después de salir y volver 8 veces')
         sh('input keyevent 223'); time.sleep(2); sh('input keyevent 224; wm dismiss-keyguard'); home(4); rhythm('después de bloquear y desbloquear')
-        sh('input swipe 135 500 135 130 220'); time.sleep(2); shot('caja'); rhythm('con la caja abierta'); home(2)
+        w, h = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1]); sh(f'input swipe {w // 2} {h * 84 // 100} {w // 2} {h * 22 // 100} 220'); time.sleep(2); shot('caja'); rhythm('con la caja abierta'); home(2)
         shot('final')
     log = adb('logcat', '-d')
     open(os.path.join(OUT, f'{who}.log'), 'w').write(log)

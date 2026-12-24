@@ -8,7 +8,7 @@ precision highp int;
 // Built twice: as it is, straight to the screen; and with SMALL, only the light, for the glow.
 uniform highp sampler2D uLens;     // b/r after going round a, a + π and a + 2π, and the angle at which the photon leaves
 uniform mediump sampler2D uNoise;
-uniform highp sampler2D uPlate;
+uniform mediump sampler2D uPlate;
 uniform mediump sampler2D uHalo;
 uniform vec4 uP[14];
 #define CENTER uP[0].xy
@@ -91,23 +91,24 @@ vec4 disk(vec2 at, float r, vec2 g, float order) {
     vec2 u = turned + speed * PHASE;
     float lod = log2(max(g.x, order > 0.0 ? g.y : min(g.y, 0.35)) / r * 150.0), more = lod + 1.0;   // the threads are twice as fine
     lod = clamp(lod, 0.0, 5.0) + order * 0.7; more = clamp(more, 0.0, 6.0) + order * 0.7;
-    vec4 n = mix(textureLod(uNoise, vec2(u.x, lr * 0.62 + ROWS.x), lod), textureLod(uNoise, vec2(u.y + 0.37, lr * 0.62 + ROWS.y), lod), BLEND);
-    float fine = mix(textureLod(uNoise, vec2(u.x * 2.0, lr * 2.3), more).x, textureLod(uNoise, vec2(u.y * 2.0, lr * 2.3 + 0.4), more).x, BLEND);
+    // colours and matter fit in half the precision, which this phone works out two at a time
+    mediump vec4 n = mix(textureLod(uNoise, vec2(u.x, lr * 0.62 + ROWS.x), lod), textureLod(uNoise, vec2(u.y + 0.37, lr * 0.62 + ROWS.y), lod), BLEND);
+    mediump float fine = mix(textureLod(uNoise, vec2(u.x * 2.0, lr * 2.3), more).x, textureLod(uNoise, vec2(u.y * 2.0, lr * 2.3 + 0.4), more).x, BLEND);
 
-    float lanes = 0.55 + 0.45 * sin(lr * 24.0 + n.y * 6.0);
-    float thread = smoothstep(0.52, 0.86, fine) * smoothstep(0.25, 0.8, n.x);
-    float matter = 0.07 + 1.75 * pow(n.x, 2.3) * lanes + 0.55 * n.z * fine + 1.5 * thread;
+    mediump float lanes = 0.55 + 0.45 * sin(lr * 24.0 + n.y * 6.0);
+    mediump float thread = smoothstep(0.52, 0.86, fine) * smoothstep(0.25, 0.8, n.x);
+    mediump float matter = 0.07 + 1.75 * pow(n.x, 2.3) * lanes + 0.55 * n.z * fine + 1.5 * thread;
 
     float low = log(INNER * 0.9), span = log(OUTER) - low;
     float squeeze = max(g.x, g.y) / r / span;              // how much of the disk, from edge to edge, fits in this pixel
-    vec4 plate = textureLod(uPlate, vec2(turned, (lr - low) / span), log2(max(squeeze * float(textureSize(uPlate, 0).y), 1.0)));
+    mediump vec4 plate = textureLod(uPlate, vec2(turned, (lr - low) / span), log2(max(squeeze * float(textureSize(uPlate, 0).y), 1.0)));
 
-    float t = clamp(plate.x * (0.72 + 0.4 * n.x) * (1.0 + 0.35 * ENERGY), 0.0, 1.6);
-    vec3 c = mix(COLD, MID, smoothstep(0.05, 0.38, t));
+    mediump float t = clamp(plate.x * (0.72 + 0.4 * n.x) * (1.0 + 0.35 * ENERGY), 0.0, 1.6);
+    mediump vec3 c = mix(COLD, MID, smoothstep(0.05, 0.38, t));
     c = mix(c, HOT, smoothstep(0.42, 0.92, t));
     c = mix(c, WHITE, smoothstep(0.88, 1.45, t));
 
-    float e = matter * plate.y * (1.0 + 0.8 * ENERGY);
+    mediump float e = matter * plate.y * (1.0 + 0.8 * ENERGY);
     if (WAVE > 0.0) { float d = (r - WAVE) / 0.75; e += exp(-d * d) * (0.5 + n.x) * 1.5 * smoothstep(OUTER, OUTER * 0.6, r); }
     float open = smoothstep(0.0, 0.25, REVEAL * 1.25 - (r - INNER) / (OUTER - INNER));
     // the second picture of the disk hugs the shadow: where all of it fits in a few px it would only make the edge look thick

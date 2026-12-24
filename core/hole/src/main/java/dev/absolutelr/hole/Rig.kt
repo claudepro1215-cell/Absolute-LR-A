@@ -165,7 +165,7 @@ class Governor(power: Power) {
         frames++
         if (wasLate) { late++; streak++ } else streak = 0
         val bad = late.toFloat() / frames
-        if (streak >= 12 || (frames >= 90 && bad > 0.15f)) {
+        if (streak >= 12 || (frames >= 24 && bad > 0.5f) || (frames >= 90 && bad > 0.15f)) {
             if (before != Tier.SAVER) { held = Tier.entries[before.ordinal - 1]; falls++ }
             restart(); calm = 0
         } else if (frames >= 90) {

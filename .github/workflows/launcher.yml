@@ -85,7 +85,7 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for f in antes ahora; do "$BT/zipalign" -f -p 4 emu/$f.apk emu/$f-a.apk; "$BT/apksigner" sign --ks emu/prueba.jks --ks-pass pass:emulador emu/$f-a.apk; done
       - name: El agujero, antes y ahora
-        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 270x600, LR_EMU_DPI: "105", LR_EMU_GPU: swangle_indirect }
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 96x214, LR_EMU_DPI: "72", LR_EMU_GPU: swangle_indirect }
         run: |
           timeout 900 tools/emulator/boot.sh 35
           timeout 1200 python3 tools/emulator/fluido.py emu/antes-a.apk emu/ahora-a.apk emu/fluido || true
