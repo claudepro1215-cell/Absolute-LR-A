@@ -66,4 +66,7 @@ filtros, búsqueda, abecedario, presupuesto del agujero) y capturas de las panta
   por un teclado físico y reinicia el del teléfono, que suelta la tecla. Ahora esas teclas se marcan antes de llegar al campo
   (`looseDelete`). Hipótesis a partir del código de Compose 1.7: falta confirmarla en el 12T Pro con su teclado.
 - **Caja**: si se le pide volver a mitad de camino, frena y gira con la velocidad que traía. Antes se detenía en seco un cuadro.
+- **Primera apertura**: los íconos de la caja se precargan cuando la lista ya se conoce. Antes podía empezar con la lista vacía.
+- **Encendido del teléfono**: si Android contesta que no hay apps, se vuelve a preguntar tres veces y se conserva la lista anterior. Un
+  perfil que no se puede leer ya no cierra el Launcher.
 - **Pruebas**: `DrawerMotionTest`; en el emulador, borrar mantenido con el teclado en pantalla y reinicio completo del teléfono.

@@ -261,7 +261,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { delay(6_000); guard.lasted() }
         viewModelScope.launch {
             repo.changes.collectLatest {
-                allApps.value = repo.loadApps()
+                var now = repo.loadApps()
+                // a phone always has apps: an empty answer is Android not being ready yet, typical right after turning it on
+                for (wait in RETRY_MS) { if (now.isNotEmpty()) break; delay(wait); now = repo.loadApps() }
+                if (now.isNotEmpty() || allApps.value.isEmpty()) allApps.value = now
                 _loaded.value = true
             }
         }
@@ -437,6 +440,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun toast(msg: String) = Toast.makeText(getApplication<Application>(), msg, Toast.LENGTH_SHORT).show()
 
     private companion object {
+        val RETRY_MS = longArrayOf(400, 1_200, 3_000)
+
         /** Where the builds of the project are published. The repository is private: it asks to sign in to GitHub. */
         const val DOWNLOADS = "https://github.com/lunoproyt-design/Absolute-LR-M/releases"
     }

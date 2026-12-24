@@ -240,12 +240,13 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
 
     // warm the icon cache for what appears first
     val density = LocalDensity.current
-    LaunchedEffect(loaded, home, settings.iconSizeDp, settings.iconShape) {
+    val everything = box.all // it is known a moment after home: without waiting for it, the first opening found the list without icons
+    LaunchedEffect(loaded, home, everything, settings.iconSizeDp, settings.iconShape) {
         if (!loaded) return@LaunchedEffect
         val favs = home.favorites.flatMap { c -> when (c) { is HomeCell.AppCell -> listOf(c.entry); is HomeCell.FolderCell -> c.apps.take(4) } } + home.dock + home.floating
         with(density) {
             vm.repo.prefetch(favs, listIcon(settings).roundToPx(), settings.iconShape)
-            val first = (box.all as? DrawerContent.Alphabetical)?.model?.rows?.mapNotNull { (it as? AppRow)?.value }.orEmpty()
+            val first = (everything as? DrawerContent.Alphabetical)?.model?.rows?.mapNotNull { (it as? AppRow)?.value }.orEmpty()
             val size = if (settings.drawerStyle == DrawerStyle.LIST) listIcon(settings) else settings.iconSizeDp.dp
             vm.repo.prefetch(first.take(40), size.roundToPx(), settings.iconShape)
             // the rest of the list, unhurried: scrolling fast must not find empty places

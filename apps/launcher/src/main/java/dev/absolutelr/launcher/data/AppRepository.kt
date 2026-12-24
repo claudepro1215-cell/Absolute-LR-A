@@ -96,7 +96,7 @@ class AppRepository(private val context: Context) {
         for (user in userManager.userProfiles) {
             val list = try {
                 launcherApps.getActivityList(null, user)
-            } catch (e: SecurityException) {
+            } catch (e: RuntimeException) { // no permission, a profile still locked, or Android itself starting: never a reason to close
                 Log.w(TAG, "Profile $user not readable", e)
                 emptyList()
             }
