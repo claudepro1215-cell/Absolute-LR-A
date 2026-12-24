@@ -120,6 +120,10 @@ def windows():
 def panel(): return windows().get('LR Panel') is True
 def pull(x=0.8, ms=220, far=0.55): sh(f'input swipe {int(W * x)} 6 {int(W * x)} {int(H * far)} {ms}')
 def back(): sh('input keyevent 4')
+def shade(on):
+    """The shade of a Pixel listens to every touch of the screen and takes the ones of the bar for itself; the one of HyperOS does not (0.1 proved it on the phone)."""
+    sh('cmd statusbar collapse; cmd statusbar send-disable-flag ' + ('none' if on else 'statusbar-expansion')); time.sleep(0.6)
+def said_panel(k=6): return ' | '.join(l.split('LrPanel : ')[-1] for l in sh('logcat -d -s LrPanel').strip().split('\n')[-k:])
 def colour(p, b):
     """The colour inside a button, away from its icon."""
     w, h = b[2] - b[0], b[3] - b[1]
@@ -200,12 +204,12 @@ back(); time.sleep(1.5)
 service()
 sh('input keyevent 3'); time.sleep(1.5)
 note('ventanas: ' + str(windows()))
+shade(False)
 ok('LR Panel borde' in windows(), 'el servicio puso la franja', 'no está la franja del borde')
 m0 = pss(); note(f'memoria con el panel cerrado, sin haberlo abierto: {m0[0]:.0f} MB (gráficos {m0[1]:.0f})')
 pull(); time.sleep(0.12); shot('abriendo'); time.sleep(3.5)
 if not ok(panel(), 'se abre con el dedo desde arriba a la derecha', 'no se abre con el dedo'):
-    shot('no_abre'); note('panel: ' + ' | '.join(l.split(': ', 1)[-1] for l in sh('logcat -d -s LrPanel').strip().split('\n')[-8:]))
-    note(sh('dumpsys input | grep -A3 -iE "cancel|TouchStates" | head -30'))
+    shot('no_abre'); note('panel: ' + said_panel())
 alive('al abrir'); shot('abierto')
 m1 = pss(); note(f'memoria con el panel abierto y el agujero quieto: {m1[0]:.0f} MB (gráficos {m1[1]:.0f})')
 
@@ -271,8 +275,9 @@ if linked and 'Ahorro' in B:
     ok('PowerMainActivity' in top() and key(FAST) == '0', 'sin Shizuku abre la pantalla de Xiaomi', f'sin Shizuku: arriba {top().strip()[:120]}, rendimiento {key(FAST)}')
     sh('input keyevent 3'); time.sleep(1.5); shizuku(2000)
 
+note('panel: ' + said_panel())
 # ---------------------------------------------------------------- the notifications
-pull(0.2); time.sleep(2); shot('izquierda_sin_permiso'); ok(not panel(), 'sin permiso, la izquierda sigue siendo del sistema', 'la izquierda abrió el panel LR sin permiso'); sh('cmd statusbar collapse'); time.sleep(1.5)
+shade(True); pull(0.2); time.sleep(2); shot('izquierda_sin_permiso'); ok(not panel(), 'sin permiso, la izquierda sigue siendo del sistema', 'la izquierda abrió el panel LR sin permiso'); shade(False); time.sleep(1.5)
 sh(f'cmd notification allow_listener {PKG}/{PKG}.phone.NoticeAccess'); time.sleep(2)
 sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); sh('input keyevent 3'); time.sleep(1.5)
 sh("cmd notification post -S bigtext -t 'Facultad' uno 'La inscripción a finales abre el lunes a las 8 y cierra el jueves a las 20.'"); sh(f'am broadcast -n {FAKE}/com.miui.powercenter.Post'); time.sleep(2)
@@ -289,8 +294,8 @@ sh("cmd notification post -S bigtext -t 'Facultad' uno 'Otra vez'"); sh(f'am bro
 
 # ---------------------------------------------------------------- the hole, alive
 sh('logcat -c')
-if notes: saved('ALIVE')
-service(); sh('input keyevent 3'); time.sleep(1.5)
+saved('ALIVE')
+service(); shade(False); sh('input keyevent 3'); time.sleep(1.5)
 pull(); time.sleep(9); shot('agujero_vivo'); ok(panel(), 'se abre con el agujero vivo', 'no se abre con el agujero vivo')
 m1 = pss(); note(f'memoria con el agujero vivo: {m1[0]:.0f} MB (gráficos {m1[1]:.0f})')
 time.sleep(2); p = picture(); time.sleep(1.2); q = picture()
@@ -330,7 +335,7 @@ ok(until(lambda: '1' in sh('getprop sys.boot_completed', timeout=20), 240, 3), '
 sh('input keyevent 82; wm dismiss-keyguard'); time.sleep(4)
 ok('PanelService' in sh('settings get secure enabled_accessibility_services') and until(lambda: 'LR Panel borde' in windows(), 60, 2) is not None, 'después de reiniciar el panel vuelve solo', 'después de reiniciar no volvió')
 ok('NoticeAccess' in sh('settings get secure enabled_notification_listeners') and 'allow' in sh(f'appops get {PKG} WRITE_SETTINGS') and 'allow' in sh(f'appops get {PKG} SYSTEM_ALERT_WINDOW'), 'los permisos siguen dados', 'se perdió un permiso')
-pull(); time.sleep(4); shot('despues_de_reiniciar'); ok(panel(), 'y se abre', 'no se abre después de reiniciar'); back(); time.sleep(2)
+shade(False); pull(); time.sleep(5); shot('despues_de_reiniciar'); ok(panel(), 'y se abre', 'no se abre después de reiniciar'); back(); time.sleep(2)
 
 f = frozen(); ok(not f, 'nunca dejó de responder', 'dejó de responder: ' + ', '.join(f))
 crash = sh('logcat -d -b crash'); open(os.path.join(OUT, 'crash.txt'), 'w').write(crash)
