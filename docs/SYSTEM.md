@@ -105,6 +105,18 @@ volver a prender el permiso. Si HyperOS cierra el proceso, la app no puede avisa
 `tools/emulator/service.py` recorre los siete casos en Android 15 (commit con `[servicio]`). Android puro no tiene el limpiador de Xiaomi:
 ahí se comprueba que se cumplen las dos condiciones que su código mira.
 
+## Cierre del agujero, giro y brillo (0.2.2)
+
+- **Cierre.** `ui/Collapse` es un shader sobre la imagen que ya está: la luz se enrosca, cae al centro y termina en un punto. Va atado al
+  panel (`Motion.fallen`) y no a un reloj: acompaña al dedo, se puede arrepentir a mitad de camino y termina antes que la última pieza.
+- **Giro.** El motor se rendía al tercer tropiezo gráfico *de toda la vida del proceso*, y si el panel se reabría con la misma superficie
+  nadie volvía a avisar que había imagen viva. No se notaba porque HyperOS cerraba la app seguido; con el servicio persistente quedaba
+  quieto. Ahora cada apertura empieza de cero y, si a los 3,5 s no hay cuadros nuevos, el motor arranca otra vez (una vez por apertura).
+- **Brillo.** El mínimo es 1 y no el que declara el teléfono. La pantalla tiene su propio piso y Android no baja de ahí. 0 no se usa: es apagada.
+- **Desbloqueo.** Con `USER_PRESENT` la franja vuelve aunque el bloqueo todavía conteste que está.
+
+Sin compilar en GitHub todavía. Probado: física del cierre, shader (Skia) y motor con Android simulado. `tools/emulator/hole.py` corre con `[agujero]`.
+
 ## Lo que no es obvio
 
 - **Una ventana por encima de la barra de estado no recibe sus *insets*.** Android solo se los da a las que están debajo. Por eso
