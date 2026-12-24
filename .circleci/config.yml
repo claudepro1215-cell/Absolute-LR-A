@@ -1,5 +1,6 @@
 # The same as bitrise.yml on CircleCI, whose free plan asks for no card. It does nothing until the project is added there.
 # What it does is in tools/ci. How to use it: docs/CI.md
+# Without the four secrets of the key it compiles and tests just the same, and the APK comes out unsigned.
 version: 2.1
 
 parameters:
@@ -30,7 +31,7 @@ jobs:
       - unless:
           condition: << parameters.emulator >>
           steps:
-            - run: { name: "Pruebas, APK y capturas", command: "tools/ci/build.sh << parameters.what >>", no_output_timeout: 20m }
+            - run: { name: "Pruebas, APK y capturas", command: "if [ -z \"$LR_KEYSTORE_B64\" ]; then export LR_SIN_FIRMA=1; fi; tools/ci/build.sh << parameters.what >>", no_output_timeout: 20m }
       - save_cache:
           key: lr-<< parameters.what >>-v1-{{ checksum "gradle/libs.versions.toml" }}
           paths: [~/.gradle/caches/modules-2, ~/.lr-gradle]
