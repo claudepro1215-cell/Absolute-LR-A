@@ -93,11 +93,13 @@ internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid:
                     LrIcon(LrIcons.Hole, tint = Space.Sky.copy(alpha = 0.75f), size = 44.dp)
                     Spacer(Modifier.height(12.dp))
                     LrText("Sin notificaciones", style = Lr.type.headline)
+                    Which(actions)
                 }
             }
             itemsIndexed(all, key = { _, s -> s.packageName }) { i, s ->
                 Group(s, solid, accent, actions, Modifier.animateItem().arrive((2 + i * 1.6f).roundToInt().coerceAtMost(Stage.PIECES - 2), flow, left = true, drift = 0.3f + 0.12f * (i % 5)))
             }
+            if (all.isNotEmpty()) item(key = "which") { Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.Center) { Which(actions) } }
         }
         Foot(
             listOf(Triple(Glyphs.Broom, "Borrar todo", actions::clearNotices), Triple(Glyphs.Original, "Panel original", actions::originalNotices), Triple(Glyphs.Panel, "Controles") { actions.turn(false, 0f) }),
@@ -107,10 +109,18 @@ internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid:
     }
 }
 
+/** An app that was turned off sends nothing any more, so it has to be possible to find it without a notice of its own. */
+@Composable
+private fun Which(actions: PanelActions) = LrText(
+    "Elegir qué apps avisan", style = Lr.type.label, color = Space.Titanium,
+    modifier = Modifier.lrPressable(role = Role.Button) { actions.noticeApps() }.padding(horizontal = 16.dp, vertical = 12.dp),
+)
+
 @Composable
 private fun Group(s: Stack, solid: Float, accent: Color, actions: PanelActions, modifier: Modifier) {
     var open by remember { mutableStateOf(false) }
     val turned by animateFloatAsState(if (open) 1f else 0f, spring(0.8f, 420f), label = "open")
+    var asked by remember { mutableStateOf(false) } // held: what can be done with this app
     val can = s.all.filter { it.clearable }
     val expandable = s.all.size > 1 || s.all[0].run { acts.isNotEmpty() || picture != null || more.length > text.length || text.length > 80 }
     Column(modifier.fillMaxWidth().swipeAway(can.isNotEmpty() && !open) { actions.dismiss(can.map { it.key }) }.glass(Round, solid, accent).padding(vertical = 13.dp).animateContentSize(spring(0.9f, 460f))) {
@@ -130,16 +140,32 @@ private fun Group(s: Stack, solid: Float, accent: Color, actions: PanelActions, 
                 LrIcon(LrIcons.ChevronRight, Modifier.graphicsLayer { rotationZ = 90f + 180f * turned }, tint = Space.Titanium, size = 17.dp)
             } else Spacer(Modifier.height(34.dp))
         }
-        (if (open) s.all else s.all.take(1)).forEach { n -> key(n.key) { One(n, open, s.all.size > 1, accent, actions) } }
+        (if (open) s.all else s.all.take(1)).forEach { n -> key(n.key) { One(n, open, s.all.size > 1, accent, actions) { asked = !asked } } }
+        if (asked) Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // two different things: one takes away what is here; the other goes to the switch of Android for this app, and only this app
+            if (can.isNotEmpty()) Choice(if (can.size > 1) "Descartar ${can.size}" else "Descartar", accent, Modifier.weight(1f)) { asked = false; actions.dismiss(can.map { it.key }) }
+            Choice("Avisos de esta app", accent, Modifier.weight(1f)) { actions.noticeSettings(s.packageName) }
+        }
     }
 }
 
 @Composable
-private fun One(n: Notice, open: Boolean, many: Boolean, accent: Color, actions: PanelActions) {
+private fun Choice(text: String, accent: Color, modifier: Modifier, tap: () -> Unit) =
+    Box(modifier.height(38.dp).lrPressable(role = Role.Button, onClick = tap).glass(19.dp, 0.75f, accent).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+        LrText(text, style = Lr.type.caption, color = Space.Ice, maxLines = 1)
+    }
+
+@Composable
+private fun One(n: Notice, open: Boolean, many: Boolean, accent: Color, actions: PanelActions, hold: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().then(if (open && many) Modifier.swipeAway(n.clearable) { actions.dismiss(listOf(n.key)) } else Modifier)
-            .lrPressable(role = Role.Button) { actions.notice(n.key) }
-            .semantics { if (n.clearable) customActions = listOf(CustomAccessibilityAction("Descartar") { actions.dismiss(listOf(n.key)); true }) }
+            .lrPressable(role = Role.Button, onLongClick = hold) { actions.notice(n.key) }
+            .semantics {
+                customActions = listOfNotNull(
+                    if (n.clearable) CustomAccessibilityAction("Descartar") { actions.dismiss(listOf(n.key)); true } else null,
+                    CustomAccessibilityAction("Avisos de ${n.app}") { actions.noticeSettings(n.packageName); true },
+                )
+            }
             .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = if (open) 8.dp else 0.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

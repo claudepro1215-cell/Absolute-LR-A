@@ -54,12 +54,27 @@ class LogicTest {
 
     @Test fun `coming from 0_1 there is a performance button, and nothing else moves`() {
         val before = Tile.read("bluetooth,torch,saver,rotation,location,quiet,sound,plane,nfc,shot,gaming,center")
-        assertEquals(Tile.DEFAULT, Tile.upgrade(before))
+        assertEquals(Tile.DEFAULT, Tile.record(Tile.upgrade(before)))
         assertEquals(before, Tile.DEFAULT.take(12))
         val mine = listOf(Tile.NFC, Tile.SAVER, Tile.LOCK)
         assertEquals(mine + Tile.PERFORMANCE, Tile.upgrade(mine))
         assertEquals("already there", listOf(Tile.PERFORMANCE, Tile.NFC), Tile.upgrade(listOf(Tile.PERFORMANCE, Tile.NFC)))
         assertEquals("nobody wanted buttons", emptyList<Tile>(), Tile.upgrade(emptyList()))
+    }
+
+    @Test fun `coming from 0_2 the recorder goes to the end, once`() {
+        val mine = listOf(Tile.NFC, Tile.SAVER)
+        assertEquals(mine + Tile.RECORD, Tile.record(mine))
+        assertEquals(mine + Tile.RECORD, Tile.record(Tile.record(mine)))
+        assertEquals("nobody wanted buttons", emptyList<Tile>(), Tile.record(emptyList()))
+    }
+
+    @Test fun `the bridge only touches the button of the recorder of Xiaomi`() {
+        val o = Orders.recorder("com.miui.screenrecorder.service.QuickService")!!
+        assertEquals("cmd statusbar click-tile com.miui.screenrecorder/com.miui.screenrecorder.service.QuickService", o)
+        assertTrue(Orders.accepts(o))
+        for (bad in listOf("", "a b.C", "x.Y; reboot", "x.Y\nreboot", "../x.Y", "x.Y extra", "\$(x).Y", "x.")) assertEquals(bad, null, Orders.recorder(bad))
+        for (bad in listOf("reboot", "$o reboot", "cmd statusbar click-tile com.other/com.other.Tile", "cmd statusbar collapse")) assertTrue(bad, !Orders.accepts(bad))
     }
 
     @Test fun `how long ago`() {

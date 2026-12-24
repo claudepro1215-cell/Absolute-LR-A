@@ -81,6 +81,7 @@ object Glyphs {
         }
     }
     val Shot by lazy { icon("shot") { line(4f, 8.4f, 4f, 4f, 8.4f, 4f); line(15.6f, 4f, 20f, 4f, 20f, 8.4f); line(20f, 15.6f, 20f, 20f, 15.6f, 20f); line(8.4f, 20f, 4f, 20f, 4f, 15.6f); circle(12f, 12f, 3f) } }
+    val Record by lazy { icon("record") { circle(12f, 12f, 8.3f); circle(12f, 12f, 3.2f) } }
     val Lock by lazy { icon("lock") { box(5.4f, 10.6f, 18.6f, 20.4f, 2.4f); moveTo(8.3f, 10.4f); lineTo(8.3f, 7.4f); arcTo(3.7f, 3.7f, 0f, false, true, 15.7f, 7.4f); lineTo(15.7f, 10.4f); line(12f, 14.4f, 12f, 16.6f) } }
     val Sun by lazy {
         icon("sun") {
@@ -109,6 +110,6 @@ object Glyphs {
         Tile.BLUETOOTH -> Bluetooth; Tile.TORCH -> Torch; Tile.LOCATION -> Location; Tile.ROTATION -> LrIcons.Rotate; Tile.QUIET -> Moon
         Tile.SOUND -> if (detail == "Silencio") Mute else if (detail == "Vibrar") Buzz else Bell
         Tile.SAVER -> Saver; Tile.PERFORMANCE -> Performance; Tile.PLANE -> Plane; Tile.NFC -> Nfc; Tile.DARK -> Dark; Tile.HOTSPOT -> Hotspot; Tile.SHOT -> Shot; Tile.LOCK -> Lock
-        Tile.GAMING -> LrIcons.Gamepad; Tile.CENTER -> LrIcons.Pulse
+        Tile.GAMING -> LrIcons.Gamepad; Tile.CENTER -> LrIcons.Pulse; Tile.RECORD -> Record
     }
 }

@@ -34,5 +34,13 @@ object Orders {
     val MI_ROOT_SAVER = asked("changePowerMode", "POWER_SAVE_MODE_OPEN")
     val MI_ROOT_PERFORMANCE = asked("changePerformanceMode", "POWER_PERFORMANCE_MODE_OPEN")
 
+    /** The recorder of Xiaomi. Its button is touched, the same one of its panel; the name of the button is the one that this phone declares. */
+    const val RECORDER = "com.miui.screenrecorder"
+    private val RECORDER_BUTTON = Regex("cmd statusbar click-tile com\\.miui\\.screenrecorder/[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+    fun recorder(button: String): String? = "cmd statusbar click-tile $RECORDER/$button".takeIf { RECORDER_BUTTON.matches(it) }
+
+    /** What the process with shell permissions agrees to run. */
+    fun accepts(order: String) = order in ALL || RECORDER_BUTTON.matches(order)
+
     val ALL: Set<String> = listOf(WIFI, DATA, BLUETOOTH, NFC, LOCATION, PLANE, SAVER, DARK, MI_SAVER, MI_PERFORMANCE, MI_BALANCED, MI_BUTTON, MI_ROOT_SAVER, MI_ROOT_PERFORMANCE).flatMap { it.on + it.off }.toSet()
 }

@@ -51,7 +51,7 @@ class Prefs(private val p: SharedPreferences) {
             hole = p.getFloat("hole", d.hole).coerceIn(0f, 1f), solid = p.getFloat("solid", d.solid).coerceIn(0.2f, 1f),
             veil = p.getFloat("veil", d.veil).coerceIn(0.4f, 1f), speed = p.getFloat("speed", d.speed).coerceIn(0.6f, 1.8f),
             haptics = p.getBoolean("haptics", d.haptics), labels = p.getBoolean("labels", d.labels),
-            tiles = Tile.read(p.getString("tiles", null)).let { if (p.getInt("version", 1) < 2) Tile.upgrade(it) else it },
+            tiles = Tile.read(p.getString("tiles", null)).let { t -> if (p.getInt("version", 1) < 2) Tile.upgrade(t) else t }.let { t -> if (p.getInt("version", 1) < 3) Tile.record(t) else t },
             life = pick("life", d.life), tilt = p.getBoolean("tilt", d.tilt), smooth = p.getBoolean("smooth", d.smooth), notices = p.getBoolean("notices", d.notices),
         )
     }
@@ -62,6 +62,6 @@ class Prefs(private val p: SharedPreferences) {
         _look.value = n
         p.edit().putString("zone", n.zone.name).putString("accent", n.accent.name).putFloat("hole", n.hole).putFloat("solid", n.solid).putFloat("veil", n.veil)
             .putFloat("speed", n.speed).putBoolean("haptics", n.haptics).putBoolean("labels", n.labels).putString("tiles", Tile.write(n.tiles))
-            .putString("life", n.life.name).putBoolean("tilt", n.tilt).putBoolean("smooth", n.smooth).putBoolean("notices", n.notices).putInt("version", 2).apply()
+            .putString("life", n.life.name).putBoolean("tilt", n.tilt).putBoolean("smooth", n.smooth).putBoolean("notices", n.notices).putInt("version", 3).apply()
     }
 }

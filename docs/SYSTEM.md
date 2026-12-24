@@ -117,6 +117,18 @@ ahí se comprueba que se cumplen las dos condiciones que su código mira.
 
 Sin compilar en GitHub todavía. Probado: física del cierre, shader (Skia) y motor con Android simulado. `tools/emulator/hole.py` corre con `[agujero]`.
 
+## Notificaciones por app y grabador de Xiaomi (0.2.3)
+
+- **Descartar y desactivar son dos cosas.** Mantener apretada una notificación muestra las dos: «Descartar» la quita, y «Avisos de esta app»
+  abre el interruptor de Android para esa app y nada más. Ninguna app común puede cambiar ese interruptor por su cuenta: Android lo reserva
+  para la persona. «Elegir qué apps avisan» lleva a la lista completa, para volver a activar una que ya no manda nada.
+- **Lo descartado no vuelve.** Android tarda en sacarla, y si se leía la lista en el medio, reaparecía un instante (`Leaving`). Y al irse la
+  última de un grupo quedaba sola su cabecera: ahora se va con ella (`withHeads`).
+- **Grabador.** Faltaba porque LR nunca tuvo ese botón; no era una incompatibilidad. Se busca `com.miui.screenrecorder` y se usa el botón que
+  *ese* teléfono declara. Con Shizuku se toca ese mismo botón (`cmd statusbar click-tile`), igual que el modo rendimiento. Sin Shizuku, o si
+  no lo acepta, abre su pantalla o el panel de Xiaomi. No hay grabador propio. Android contesta «bien» a esa orden aunque el panel no la
+  atienda: que de verdad empiece a grabar **se comprueba en el 12T Pro**. Teléfono › Copiar informe dice qué se encontró.
+
 ## Lo que no es obvio
 
 - **Una ventana por encima de la barra de estado no recibe sus *insets*.** Android solo se los da a las que están debajo. Por eso

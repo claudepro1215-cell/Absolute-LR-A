@@ -37,6 +37,8 @@ interface PanelActions : Host {
     fun play(); fun next(); fun previous(); fun openPlayer()
     fun original(); fun customize(); fun settings()
     fun notice(key: String); fun noticeAct(key: String, index: Int); fun dismiss(keys: List<String>); fun clearNotices(); fun originalNotices()
+    /** The screen of Android where the notices of one app are turned off and on again; and the one with all the apps. */
+    fun noticeSettings(packageName: String); fun noticeApps()
 }
 
 /** Touching does the thing if it can be done; if it cannot, it opens the place where it can. Holding always opens that place. */
@@ -79,6 +81,7 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.LOCK -> act(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
             Tile.GAMING -> launch(Phone.GAMING)
             Tile.CENTER -> launch(Phone.CENTER)
+            Tile.RECORD -> if (Link.usable) { host.close(); phone.record { tileHold(t) } } else tileHold(t)
         }
     }
 
@@ -98,6 +101,8 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.HOTSPOT -> open(page("android.settings.TETHER_SETTINGS"), page(Settings.ACTION_WIRELESS_SETTINGS), all)
             Tile.TORCH, Tile.SHOT, Tile.LOCK -> customize()
             Tile.GAMING, Tile.CENTER -> tile(t)
+            // without a screen of its own, the panel of Xiaomi, where its button is
+            Tile.RECORD -> phone.recorderScreens.let { if (it.isEmpty()) original() else open(*it.toTypedArray()) }
         }
     }
 
@@ -119,6 +124,11 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
     override fun noticeAct(key: String, index: Int) { if (app.notices.act(key, index, host.origin())) host.close() }
     override fun dismiss(keys: List<String>) = app.notices.dismiss(*keys.toTypedArray())
     override fun clearNotices() = app.notices.clear()
+    override fun noticeSettings(packageName: String) = open(
+        page(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
+    )
+    override fun noticeApps() = open(page("android.settings.ALL_APPS_NOTIFICATION_SETTINGS"), page("android.settings.NOTIFICATION_SETTINGS"), page(Settings.ACTION_SETTINGS))
 
     override fun customize() = open(Intent(app, MainActivity::class.java).putExtra(MainActivity.PAGE, MainActivity.PAGE_PANEL))
     override fun settings() = open(page(Settings.ACTION_SETTINGS))

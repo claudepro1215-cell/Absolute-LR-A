@@ -8,7 +8,7 @@ import kotlin.system.exitProcess
 
 /**
  * The only code of LR System that runs with the permissions of ADB (uid 2000) or root (uid 0). Shizuku starts it when a button
- * needs it, and it goes away half a minute later. It runs the orders of [Orders.ALL] and refuses anything else here, on this side.
+ * needs it, and it goes away half a minute later. It runs what [Orders.accepts] and refuses anything else here, on this side.
  */
 @Keep
 class LinkService() : ILink.Stub() {
@@ -19,7 +19,7 @@ class LinkService() : ILink.Stub() {
     override fun uid(): Int = Process.myUid()
 
     override fun run(order: String): Int {
-        if (order !in Orders.ALL) return -1
+        if (!Orders.accepts(order)) return -1
         return try {
             val p = ProcessBuilder(order.split(' ')).redirectErrorStream(true).start()
             p.outputStream.close()

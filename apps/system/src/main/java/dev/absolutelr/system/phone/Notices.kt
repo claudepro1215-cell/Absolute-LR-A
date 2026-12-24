@@ -69,6 +69,8 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
     private val asks = Channel<Unit>(Channel.CONFLATED)
     private var reading: Job? = null
     @Volatile private var raw: Map<String, StatusBarNotification> = emptyMap()
+    @Volatile private var slots: List<Slot> = emptyList()
+    private val leaving = Leaving()
     private val faces = LruCache<String, ImageBitmap>(40)
 
     fun allowed() = c.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(who)
@@ -88,7 +90,10 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
 
     private fun read() {
         val door = NoticeAccess.live ?: return
-        val now = door.activeNotifications.orEmpty().filterNotNull()
+        val at = System.currentTimeMillis()
+        val there = door.activeNotifications.orEmpty().filterNotNull()
+        slots = there.map { Slot(it.key, it.groupKey.orEmpty(), it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0, it.isClearable) }
+        val now = there.filterNot { leaving.hides(it.key, it.postTime, at) }
         val ranks = door.currentRanking
         val order = ranks.orderedKeys.withIndex().associate { it.value to it.index }
         val rank = NotificationListenerService.Ranking()
@@ -178,8 +183,11 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
 
     fun dismiss(vararg keys: String) {
         val door = NoticeAccess.live ?: return
-        drop(keys.toSet())
-        try { door.cancelNotifications(keys) } catch (_: Exception) { }
+        if (keys.isEmpty()) return
+        val all = withHeads(keys.toSet(), slots)
+        leaving.go(all, System.currentTimeMillis())
+        drop(all)
+        try { door.cancelNotifications(all.toTypedArray()) } catch (_: Exception) { }
     }
 
     /** All the ones that are on the page and can go. */

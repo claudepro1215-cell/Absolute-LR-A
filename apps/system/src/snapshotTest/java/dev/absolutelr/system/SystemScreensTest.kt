@@ -61,6 +61,7 @@ class SystemScreensTest {
         override fun original() = Unit; override fun customize() = Unit; override fun settings() = Unit
         override fun slide(dx: Float, width: Float) = Unit; override fun turn(notices: Boolean, velocity: Float) = Unit; override fun origin() = null
         override fun notice(key: String) = Unit; override fun noticeAct(key: String, index: Int) = Unit; override fun dismiss(keys: List<String>) = Unit; override fun clearNotices() = Unit; override fun originalNotices() = Unit
+        override fun noticeSettings(packageName: String) = Unit; override fun noticeApps() = Unit
     }
 
     /** The movement stopped at one moment: the real springs, so many milliseconds after letting go. */

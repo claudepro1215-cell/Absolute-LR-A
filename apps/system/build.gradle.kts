@@ -17,7 +17,7 @@ android {
         // the one that the person turned on somewhere else
         targetSdk = 34
         versionCode = 1 // the real one: minutes since 2026, in the root build file
-        versionName = "0.2.2"
+        versionName = "0.2.3"
     }
     buildTypes {
         release {
