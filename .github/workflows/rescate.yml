@@ -1,0 +1,19 @@
+# Trae la clave original de la caché de Actions a la PC del dueño del repositorio. Una sola vez.
+# No corre en máquinas de GitHub: solo en el ejecutor propio con la etiqueta lr-rescate, que existe mientras corre recuperar.sh.
+# No compila, no guarda cachés, no sube artifacts y no tiene ningún permiso sobre el repositorio.
+name: Rescate de la clave original
+on:
+  push:
+    branches: [rescate-clave]
+permissions: {}
+jobs:
+  rescate:
+    runs-on: [lr-rescate]
+    timeout-minutes: 5
+    steps:
+      - name: Copiar la clave a la memoria de esta PC
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.lr-ci-key # igual que cuando se guardó: es parte del nombre de la entrada
+          key: lr-ci-key-v1
+          fail-on-cache-miss: true # si ya no está, se detiene. No crea nada
