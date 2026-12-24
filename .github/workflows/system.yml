@@ -1,0 +1,32 @@
+# LR System: compiles and tests without any key. What comes out is not signed, is kept for three days for whoever has access to the
+# repository, and is not published. The key of LR is not here (docs/CI.md, «Firma»).
+name: system
+on:
+  push:
+    branches: ["system-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: system-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.lr-gradle
+          key: gradle-system-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Pruebas, APK y capturas
+        env: { LR_SIN_FIRMA: "1", LR_OUT: "${{ github.workspace }}/ci-out" }
+        run: tools/ci/build.sh system
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: system, path: ci-out, retention-days: 3 }

@@ -81,11 +81,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build LR Camera for the emulator (throwaway key)
+      - name: Build LR Camera for the emulator
         shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
+          LR_KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
+          LR_KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
+          LR_KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/emu.p12" -storetype PKCS12 -storepass emulator -alias emu -keyalg RSA -keysize 2048 -validity 2 -dname "CN=emulator"
-          LR_KEYSTORE_PATH="$RUNNER_TEMP/emu.p12" LR_KEYSTORE_PASSWORD=emulator LR_KEY_ALIAS=emu LR_KEY_PASSWORD=emulator \
+          [ -n "$KEYSTORE_B64" ] || { echo "::error::No hay clave de firma, y no se genera otra."; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lr.p12"
+          LR_KEYSTORE_PATH="$RUNNER_TEMP/lr.p12" \
             gradle --no-daemon --console=plain -Pemulator :apps:camera:assembleRelease 2>&1 | tail -30
           mkdir -p emu
       # The system image does not fit next to everything the runner brings installed.
@@ -165,15 +171,7 @@ jobs:
             exit 0
           fi
           dir="$HOME/.lr-ci-key"
-          if [ ! -f "$dir/key.p12" ]; then
-            mkdir -p "$dir"
-            openssl rand -hex 32 > "$dir/pass"
-            keytool -genkeypair -noprompt -keystore "$dir/key.p12" -storetype PKCS12 \
-              -storepass "$(cat "$dir/pass")" -alias lrci -keyalg RSA -keysize 3072 \
-              -validity 10000 -dname "CN=ABSOLUTE LR CI"
-            echo "LR_CI_KEY_NEW=true" >> "$GITHUB_ENV"
-            echo "::warning::Se generó una clave de firma de CI nueva: los APK anteriores deben desinstalarse una vez."
-          fi
+          if [ ! -f "$dir/key.p12" ]; then echo "::error::No hay clave de firma, y no se genera otra."; exit 1; fi
           pass="$(cat "$dir/pass")"
           echo "::add-mask::$pass"
           {
@@ -189,12 +187,6 @@ jobs:
         shell: bash
         run: gradle --no-daemon --console=plain testDebugUnitTest :core:media:test assembleDebug :apps:launcher:assembleRelease :apps:camera:assembleRelease 2>&1 | tee build.log
 
-      - name: Save CI signing key
-        if: steps.build.outcome == 'success' && env.LR_CI_KEY_NEW == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.lr-ci-key
-          key: lr-ci-key-v1
 
       - name: Verify APK signatures
         if: steps.build.outcome == 'success'

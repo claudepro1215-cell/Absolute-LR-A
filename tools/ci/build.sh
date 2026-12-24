@@ -9,21 +9,18 @@ J=$(find /usr/lib/jvm -maxdepth 1 -name '*17*' 2>/dev/null | head -1 || true)
 if [ -n "$J" ] && [ -x "$J/bin/javac" ]; then export JAVA_HOME=$J PATH=$J/bin:$PATH; fi
 java -version 2>&1 | head -1
 
-# ---- the key: the original one of the installed apps, or nothing. No key is ever made here. It is looked at before anything is
-# compiled, and what is wrong is said by its name, never with its value
-stop() { echo "ERROR DE FIRMA: $1" >&2; echo "No se compiló ni se generó ninguna clave. Ver docs/CI.md, «Firma»." >&2; exit 4; }
-for V in LR_KEYSTORE_B64 LR_KEYSTORE_PASSWORD LR_KEY_ALIAS LR_KEY_PASSWORD; do
-  if [ -z "${!V:-}" ]; then stop "falta el secreto $V con la firma original."; fi
-done
-export LR_KEYSTORE_PASSWORD LR_KEY_ALIAS LR_KEY_PASSWORD
-LR_KEYSTORE_PATH=$(mktemp -u).p12
-export LR_KEYSTORE_PATH
-trap 'rm -f "${LR_KEYSTORE_PATH:?}"' EXIT
-(umask 077; printf %s "$LR_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$LR_KEYSTORE_PATH" 2>/dev/null) || stop "LR_KEYSTORE_B64 no se puede leer: está cortado o tiene algo de más."
-unset LR_KEYSTORE_B64 # Gradle and the tests do not need it
-FOUND=$(keytool -exportcert -keystore "$LR_KEYSTORE_PATH" -storetype PKCS12 -storepass:env LR_KEYSTORE_PASSWORD -alias "$LR_KEY_ALIAS" 2>/dev/null | sha256sum | cut -d' ' -f1) || stop "la clave no se abre con esa contraseña y ese alias."
-[ "$FOUND" = "$ORIGINAL_SIGNATURE" ] || stop "esta clave no es la original. Huella esperada ${ORIGINAL_SIGNATURE:0:12}…, encontrada ${FOUND:0:12}…"
-echo "firma: la clave es la original (${FOUND:0:12}…)"
+# ---- the key, before anything is compiled: it is the one of LR, or it stops. LR_SIN_FIRMA=1 is the only other way: it compiles and tests
+# without any key, and what comes out cannot be installed until sign.sh signs it where the key is
+# shellcheck source=tools/ci/key.sh
+source "$(dirname "$0")/key.sh"
+if [ -n "${LR_SIN_FIRMA:-}" ]; then
+  unset LR_KEYSTORE_PATH LR_KEYSTORE_B64 LR_KEYSTORE_PASSWORD LR_KEY_ALIAS LR_KEY_PASSWORD
+  [ -z "${LR_FAKEMIUI:-}" ] || stop "LR_FAKEMIUI necesita la clave: sin ella, Gradle crearía una de depuración."
+  FOUND="" SIGNING="sin firma" APK_NAME="$APK_NAME-SIN-FIRMA"
+else
+  take_key
+  SIGNING="LR (${FOUND:0:12}…)"
+fi
 
 # ---- the Gradle that gradle-wrapper.properties asks for (the wrapper itself, a binary, is not in the repo), checked by its hash
 URL=$(sed -n 's/^distributionUrl=//p' gradle/wrapper/gradle-wrapper.properties | tr -d '\\')
@@ -55,7 +52,7 @@ gradle --continue ":core:hole:testDebugUnitTest" ":apps:$WHAT:testDebugUnitTest"
 {
   echo "$APK_NAME"
   echo "commit: $(git rev-parse HEAD) ($(git log -1 --format=%s))"
-  echo "firma: original (${FOUND:0:12}…)"
+  echo "firma: $SIGNING"
   grep -E "^BUILD|^e: |FAILED|What went wrong|Missing class" "$LOG" | head -80 || true
   find "apps/$WHAT/build/test-results" core/hole/build/test-results -name 'TEST-*.xml' 2>/dev/null | while read -r f; do
     grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" || true
@@ -63,16 +60,19 @@ gradle --continue ":core:hole:testDebugUnitTest" ":apps:$WHAT:testDebugUnitTest"
 } | tee "$SUMMARY"
 if [ "$STATUS" != 0 ]; then echo "la compilación o las pruebas fallaron: ver $(basename "$LOG")"; exit "$STATUS"; fi
 
-APK="apps/$WHAT/build/outputs/apk/release/$WHAT-release.apk"
+APK="apps/$WHAT/build/outputs/apk/release/$WHAT-release${LR_SIN_FIRMA:+-unsigned}.apk"
 BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-# the APK itself, and not only the key: it is not handed over unless it installs over the ones that are out there
-SIGNED=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
-[ "$SIGNED" = "$ORIGINAL_SIGNATURE" ] || { echo "ERROR DE FIRMA: el APK no lleva la firma original. No se entrega." | tee -a "$SUMMARY" >&2; exit 4; }
+APKSIGNER="$BT/apksigner"
+SIGNED=""
+if [ -z "${LR_SIN_FIRMA:-}" ]; then
+  SIGNED=$(signed_by "$APK")
+  [ "$SIGNED" = "$LR_SIGNATURE" ] || { echo "ERROR DE FIRMA: el APK no lleva la firma de LR. No se entrega." | tee -a "$SUMMARY" >&2; exit 4; }
+fi
 cp "$APK" "$OUT/$APK_NAME.apk"
 cp "$APK" "ci-emu/$WHAT.apk"
 if [ ${#FAKE[@]} -gt 0 ]; then cp tools/fakemiui/build/outputs/apk/debug/fakemiui-debug.apk ci-emu/; fi
 {
-  echo "huella del APK: $SIGNED"
+  echo "huella del APK: ${SIGNED:-ninguna, falta firmarlo}"
   "$BT/aapt2" dump badging "$APK" | grep -E "^package|sdkVersion"
   (cd "$OUT" && sha256sum "$APK_NAME.apk")
 } | tee -a "$SUMMARY"
