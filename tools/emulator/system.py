@@ -224,17 +224,18 @@ ok(c1[1] - c0[1] < 0.03 and c1[0] - c0[0] < 0.25, 'cerrado no trabaja nada', 'ce
 
 # caught on the way, half open, closed with the finger, touched outside
 pull(far=0.08, ms=400); time.sleep(1.6); ok(not panel(), 'un tirón corto vuelve atrás', 'un tirón corto lo dejó abierto')
-pull(); time.sleep(0.05); back(); time.sleep(0.1); pull(); time.sleep(2.5); ok(panel(), 'abrir, atrás y abrir otra vez sin esperar', 'no se recuperó al cambiar de idea')
+pull(); time.sleep(0.05); back(); time.sleep(0.1); pull()
+saw = until(panel, 6); time.sleep(2); ok(saw is not None and panel(), 'abrir, atrás y abrir otra vez sin esperar', 'no se recuperó al cambiar de idea'); note('panel: ' + said_panel(9)); shot('cambiar_de_idea')
 sh(f'input swipe {W // 2} {int(H * 0.9)} {W // 2} {int(H * 0.35)} 140'); time.sleep(2); ok(not panel(), 'se cierra empujando hacia arriba', 'no se cierra con el dedo'); back() if panel() else None
 time.sleep(1.5)
 
 # ---------------------------------------------------------------- forty times
 t = time.time(); fails = 0
 for i in range(40):
-    pull(ms=120); time.sleep(0.55)
-    if i % 10 == 0 and not panel(): fails += 1
-    back(); time.sleep(0.45)
-    if i % 10 == 5 and panel(): time.sleep(0.6); fails += panel()
+    # each one checked, with the patience that a machine without a graphics card needs: what counts is that it never stays half way
+    pull(ms=120); fails += until(panel, 6, 0.1) is None
+    if i % 3 == 0: time.sleep(0.8)
+    back(); fails += until(lambda: not panel(), 8, 0.1) is None
 time.sleep(2)
 ok(fails == 0 and not panel(), f'40 aperturas y cierres seguidos ({time.time() - t:.0f} s)', f'{fails} fallas en 40 ciclos'); alive('40 ciclos')
 time.sleep(6); m2 = pss(); note(f'memoria después de los 40: {m2[0]:.0f} MB (gráficos {m2[1]:.0f})')
