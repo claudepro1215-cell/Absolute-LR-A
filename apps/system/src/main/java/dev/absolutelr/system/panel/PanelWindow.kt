@@ -310,7 +310,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         shown = true
         Log.i(TAG, "comes")
         f.decor.visibility = View.VISIBLE
-        f.place.flags = if (Log.isLoggable("LrNoTouch", Log.DEBUG)) f.place.flags else f.place.flags and HIDDEN.inv() or LayoutParams.FLAG_NOT_FOCUSABLE
+        f.place.flags = f.place.flags and HIDDEN.inv() or LayoutParams.FLAG_NOT_FOCUSABLE
         f.willBeLively()
         f.update()
         f.owner.go(Lifecycle.State.RESUMED)

@@ -139,13 +139,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LR_EMU_MEM: "3584"
-          ONLY: ${{ contains(github.event.head_commit.message, '[solo gesto]') && '1' || '' }}
         run: |
           pip install --quiet --break-system-packages pillow
           # Shizuku's official release, a fixed version, only inside this throwaway emulator
           URL=$(gh api repos/RikkaApps/Shizuku/releases/tags/v13.6.0 --jq '[.assets[].browser_download_url | select(endswith(".apk"))][0]') && curl -fsSL -o shizuku.apk "$URL" || rm -f shizuku.apk
           LR_EMU_LCD=432x960 LR_EMU_DPI=168 LR_EMU_GPU=swangle_indirect timeout 700 tools/emulator/boot.sh 35
-          if [ -n "$ONLY" ]; then timeout 900 python3 tools/emulator/gesto.py "$(find apks -name 'LR-System*.apk')" x x emu || true; exit 0; fi
           timeout 1900 python3 tools/emulator/system.py "$(find apks -name 'LR-System*.apk')" apks/fakemiui-debug.apk shizuku.apk emu || true
       - name: Publish what happened
         if: always()

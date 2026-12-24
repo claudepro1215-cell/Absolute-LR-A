@@ -118,12 +118,11 @@ def windows():
 
 
 def panel(): return windows().get('LR Panel') is True
-START = [6]
-def pull(x=0.8, ms=220, far=0.55): sh(f'input swipe {int(W * x)} {START[0]} {int(W * x)} {int(H * far)} {ms}')
+def pull(x=0.8, ms=220, far=0.55): sh(f'input swipe {int(W * x)} 6 {int(W * x)} {int(H * far)} {ms}')
 def back(): sh('input keyevent 4')
 def shade(on):
-    """The shade of a Pixel listens to every touch of the screen and takes the ones of the bar for itself; the one of HyperOS does not (0.1 proved it on the phone)."""
-    sh('cmd statusbar collapse; cmd statusbar send-disable-flag ' + ('none' if on else 'statusbar-expansion')); time.sleep(0.6)
+    """Plain Android hands a swipe from the top over to its own status bar, whoever has it. The HyperOS of the phone does not: 0.1 proved it. It does not either before the phone is set up."""
+    sh('cmd statusbar collapse; settings put secure user_setup_complete ' + str(int(on))); time.sleep(0.8)
 def said_panel(k=6): return ' | '.join(l.split('LrPanel : ')[-1] for l in sh('logcat -d -s LrPanel').strip().split('\n')[-k:])
 def colour(p, b):
     """The colour inside a button, away from its icon."""
@@ -138,7 +137,8 @@ note('LR System: ' + adb('install', '-r', '-g', APK).strip().split('\n')[-1])
 note('centro de batería falso: ' + adb('install', '-r', '-g', '--bypass-low-target-sdk-block', FAKE_APK).strip().split('\n')[-1])
 adb('root'); time.sleep(4); adb('wait-for-device')
 sh('settings put system screen_off_timeout 1800000; settings put secure show_ime_with_hard_keyboard 0; dumpsys battery unplug; dumpsys battery set level 80')
-sh(f'pm grant {FAKE} android.permission.WRITE_SECURE_SETTINGS; pm grant {FAKE} android.permission.POST_NOTIFICATIONS; appops set {FAKE} WRITE_SETTINGS allow')
+sh(f'pm grant {FAKE} android.permission.WRITE_SECURE_SETTINGS; appops set {FAKE} WRITE_SETTINGS allow')
+note('avisos del falso: ' + (sh(f'pm grant {FAKE} android.permission.POST_NOTIFICATIONS; cmd appops set {FAKE} POST_NOTIFICATION allow').strip()[:200] or 'permitidos'))
 for k in (SAVE, FAST, EXTREME): sh(f'settings put system {k} 0')
 sh(f'am start -W -n {FAKE}/com.miui.powercenter.PowerMainActivity', timeout=90); time.sleep(3); sh('input keyevent 3')
 sh('settings put global hide_error_dialogs 1; wm disable-blur 1')  # here the blur is done by the processor
@@ -155,6 +155,7 @@ def saved(life):
     old = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"zone\">RIGHT</string><string name=\"accent\">ULTRAMARINE</string><float name=\"hole\" value=\"0.72\" /><string name=\"tiles\">bluetooth,torch,saver,rotation,location,quiet,sound,plane,nfc,shot,gaming,center</string><string name=\"life\">" + life + "</string></map>"
     open('panel.xml', 'w').write(old); adb('push', 'panel.xml', '/data/local/tmp/panel.xml')
     sh(f'mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/panel.xml /data/data/{PKG}/shared_prefs/panel.xml; chown -R $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/shared_prefs; restorecon -R /data/data/{PKG}/shared_prefs')
+    sh(f'am force-stop {PKG}'); time.sleep(1)  # Shizuku wakes the app up at once: it may have read the old ones
 saved('STILL')
 
 def service():
@@ -210,34 +211,8 @@ note('ventanas: ' + str(windows()))
 shade(False)
 ok('LR Panel borde' in windows(), 'el servicio puso la franja', 'no está la franja del borde')
 m0 = pss(); note(f'memoria con el panel cerrado, sin haberlo abierto: {m0[0]:.0f} MB (gráficos {m0[1]:.0f})')
-def works(how):
-    """Whether the finger opens it this way. A Pixel has listeners of its own on the whole screen that can take a touch away from everybody else."""
-    sh('logcat -c'); pull(); time.sleep(4); yes = panel(); note(f'gesto, {how}: ' + ('abre' if yes else 'no abre') + ' · ' + said_panel(4))
-    return yes
-open(os.path.join(OUT, 'entrada.txt'), 'w').write(sh('dumpsys input'))
-note('oyentes de toda la pantalla: ' + ', '.join(sorted(set(re.findall(r"name=[^,]*?((?:\[Gesture Monitor\]|\S*[Mm]onitor)[^',]*)", sh('dumpsys input'))) | set(re.findall(r"'(?:\w+ )?([^']*)'[^\n]*SPY", sh('dumpsys input'))))))
-HOW = None
-def try_all():
-    global HOW
-    if works('sobre el inicio del Pixel'): HOW = 'inicio'; return
-    START[0] = 18
-    if works('más abajo en la barra'): HOW = 'más abajo'; return
-    START[0] = 6
-    sh('am start -n com.android.settings/.Settings'); time.sleep(4)
-    if works('sobre otra app'): HOW = 'otra app'; return
-    sh('input keyevent 3'); time.sleep(1); sh('cmd statusbar disable-for-setup true'); time.sleep(1)
-    if works('con la cortina y los gestos del Pixel apagados'): HOW = 'sin gestos'; return
-    sh('cmd statusbar disable-for-setup false')
-    # the launcher of the Pixel out of the way
-    sh('pm disable-user --user 0 com.google.android.apps.nexuslauncher'); time.sleep(3); sh(f'am start -n {FAKE}/com.miui.powercenter.PowerMainActivity'); time.sleep(2)
-    if works('sin el inicio del Pixel'): HOW = 'sin inicio'; return
-    sh('pm enable com.google.android.apps.nexuslauncher')
-try_all()
-if not ok(HOW, f'se abre con el dedo desde arriba a la derecha ({HOW})', 'no se abre con el dedo'): shot('no_abre')
-if not HOW:  # the rest is still worth looking at: opened from the button of the app
-    def pull(x=0.8, ms=220, far=0.55):
-        if far < 0.3: return
-        sh(f'am start -n {PKG}/.MainActivity --ei page 0'); time.sleep(1.2); tap(B['Ver el panel'], 0.1)
+pull(); time.sleep(0.12); shot('abriendo'); time.sleep(4)
+if not ok(panel(), 'se abre con el dedo desde arriba a la derecha', 'no se abre con el dedo'): shot('no_abre'); note('panel: ' + said_panel())
 alive('al abrir'); shot('abierto')
 m1 = pss(); note(f'memoria con el panel abierto y el agujero quieto: {m1[0]:.0f} MB (gráficos {m1[1]:.0f})')
 

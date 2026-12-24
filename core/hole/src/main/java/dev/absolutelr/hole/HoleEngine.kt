@@ -179,7 +179,7 @@ internal class HoleEngine(
         // the canvas can still have the old size for a frame or two: the texture decides, the display enlarges
         renderer.eager = told
         if (!renderer.draw(rig, look, w, h, tier)) { lost(); return }
-        if (glass && !told && renderer.ready) { told = true; main.post(onReady) }
+        if (glass && !told && renderer.ready) { told = true; Log.i(TAG, "ready: $w×$h, $tier"); main.post(onReady) }
         if (glass) spent = if (spent == 0f) renderer.cost else spent * 0.9f + renderer.cost * 0.1f
         count(now)
         if (!travelling && !inside && (!glass || told) && governor.frame(wasLate || (glass && renderer.cost > period / 1e6f * 0.6f))) settle()
