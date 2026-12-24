@@ -1,0 +1,32 @@
+== anterior: LR-Launcher-2.0.1-b5.apk
+  Success
+  bien es el inicio del teléfono
+  bien sin ninguna app agregada, explica cómo agregarlas
+  MAL  la caja no muestra las apps
+  MAL  no aparece «Buscar»
+  MAL  no aparece «Buscar»
+  primera apertura: 4 cuadros · hilo principal: mediana 9.9 ms, 95 % 131.6 ms, peor 131.6 ms · 2 pasan de 8,3 ms
+  abrir la caja, diez veces: 62 cuadros · hilo principal: mediana 1.6 ms, 95 % 45.0 ms, peor 191.8 ms · 16 pasan de 8,3 ms
+  volver al inicio, diez veces: sin cuadros
+  volver desde una app: 3 cuadros · hilo principal: mediana 42.8 ms, 95 % 199.5 ms, peor 199.5 ms · 3 pasan de 8,3 ms
+  memoria: 34 MB
+  bien sin cierres ni bloqueos
+== nueva: LR-Launcher-2.1.0-b9.apk
+  Success
+  bien es el inicio del teléfono
+  bien sin ninguna app agregada, explica cómo agregarlas
+  MAL  la caja no muestra las apps
+  bien búsqueda: 25 de 25 textos quedaron exactamente como se escribieron
+  bien la búsqueda muestra el resultado
+  bien Ir abre lo que se escribió
+  bien con toques en el teclado, 144 ms por letra: «tipotetipoterritorioyerr»
+  primera apertura: 11 cuadros · hilo principal: mediana 0.5 ms, 95 % 10.3 ms, peor 10.3 ms · 1 pasan de 8,3 ms
+  abrir la caja, diez veces: 88 cuadros · hilo principal: mediana 0.7 ms, 95 % 9.3 ms, peor 32.8 ms · 7 pasan de 8,3 ms
+  volver al inicio, diez veces: 47 cuadros · hilo principal: mediana 0.5 ms, 95 % 2.8 ms, peor 8.8 ms · 1 pasan de 8,3 ms
+  volver desde una app: 27 cuadros · hilo principal: mediana 0.3 ms, 95 % 30.6 ms, peor 44.2 ms · 4 pasan de 8,3 ms
+  memoria: 48 MB
+  bien sin cierres ni bloqueos
+listo
+
+1 problemas
+nueva: la caja no muestra las apps
