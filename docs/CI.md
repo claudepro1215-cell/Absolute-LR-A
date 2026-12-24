@@ -84,4 +84,5 @@ repositorio, que es privado: un ejecutor corre lo que diga el repositorio.
 3. Mientras `./run.sh` esté abierto, la PC toma los trabajos. Se cierra con Ctrl+C.
 
 La primera vez descarga el SDK de Android en `~/android-sdk` (`tools/ci/pc.sh`). El APK sale sin firmar y queda en `~/lr-resultados`. La
-clave no pasa por GitHub ni por el ejecutor: la usa después `tools/ci/sign.sh`, a mano, en la misma PC.
+clave no pasa por GitHub ni por el ejecutor: la usa después `tools/ci/firmar.sh`, a mano, en la misma PC. Busca el último LR System
+compilado, pide la contraseña sin guardarla y rechaza cualquier otra clave.
