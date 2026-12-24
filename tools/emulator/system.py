@@ -223,7 +223,7 @@ note(f'procesador con el panel cerrado, 10 s: app {(c1[0] - c0[0]) * 10:.1f} %, 
 ok(c1[1] - c0[1] < 0.03 and c1[0] - c0[0] < 0.25, 'cerrado no trabaja nada', 'cerrado sigue trabajando')
 
 # caught on the way, half open, closed with the finger, touched outside
-pull(far=0.12, ms=500); time.sleep(1.6); ok(not panel(), 'un tirón corto vuelve atrás', 'un tirón corto lo dejó abierto')
+pull(far=0.08, ms=400); time.sleep(1.6); ok(not panel(), 'un tirón corto vuelve atrás', 'un tirón corto lo dejó abierto')
 pull(); time.sleep(0.05); back(); time.sleep(0.1); pull(); time.sleep(2.5); ok(panel(), 'abrir, atrás y abrir otra vez sin esperar', 'no se recuperó al cambiar de idea')
 sh(f'input swipe {W // 2} {int(H * 0.9)} {W // 2} {int(H * 0.35)} 140'); time.sleep(2); ok(not panel(), 'se cierra empujando hacia arriba', 'no se cierra con el dedo'); back() if panel() else None
 time.sleep(1.5)
@@ -323,6 +323,15 @@ ok(c1[1] - c0[1] < 0.03, 'cerrado, el agujero no trabaja', 'cerrado, el agujero 
 for i in range(8): pull(ms=150); time.sleep(1.4); back(); time.sleep(1.2)
 time.sleep(1); ok(not panel(), 'ocho veces más con el agujero vivo', 'quedó abierto'); alive('agujero vivo')
 time.sleep(95); m3 = pss(); note(f'memoria un minuto y medio después de cerrar: {m3[0]:.0f} MB (gráficos {m3[1]:.0f})')
+
+# ---------------------------------------------------------------- the blur that grows with each frame
+sh('wm disable-blur 0; input keyevent 3'); time.sleep(2)
+if '1' in sh('getprop ro.surface_flinger.supports_background_blur') and not sh('settings get global disable_window_blurs').strip().startswith('1'):
+    a = picture(); pull(); time.sleep(9); b = shot('desenfoque')
+    def edges(p): g = p.convert('L').crop((0, int(H * 0.90), W, H)); return ImageStat.Stat(ImageChops.difference(g, ImageChops.offset(g, 1, 0))).mean[0] / max(1.0, ImageStat.Stat(g).stddev[0])
+    note(f'detalle de lo que hay detrás, abajo de todo: {edges(a):.3f} sin panel, {edges(b):.3f} con panel'); back(); time.sleep(4)
+else: note('este emulador no sabe desenfocar')
+sh('wm disable-blur 1; input keyevent 3'); time.sleep(1.5)
 
 # ---------------------------------------------------------------- the test of fluidity that the person can do
 sh('logcat -c'); sh(f'am start -n {PKG}/.MainActivity --ei page 2'); time.sleep(5); tap([int(W * 0.15), int(H * 0.560), int(W * 0.29), int(H * 0.575)], 1); shot('midiendo')

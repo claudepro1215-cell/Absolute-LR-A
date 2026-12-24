@@ -310,7 +310,6 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         shown = true
         Log.i(TAG, "comes")
         f.decor.visibility = View.VISIBLE
-        f.place.flags = f.place.flags and HIDDEN.inv() or LayoutParams.FLAG_NOT_FOCUSABLE
         f.willBeLively()
         f.update()
         f.owner.go(Lifecycle.State.RESUMED)
@@ -334,10 +333,13 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         gone.forEach { it() }; gone.clear()
     }
 
-    /** With the panel open, the back button is its own. */
+    /**
+     * With the panel open, the touches and the back button are its own. While it is being pulled they are of the strip, which has
+     * the finger; and once it leaves, of whatever is below, or of the strip again if somebody pulls before it is gone.
+     */
     private fun focus(on: Boolean) {
         val f = frame ?: return
-        val flags = if (on) f.place.flags and LayoutParams.FLAG_NOT_FOCUSABLE.inv() else f.place.flags or LayoutParams.FLAG_NOT_FOCUSABLE
+        val flags = if (on) f.place.flags and HIDDEN.inv() else f.place.flags or HIDDEN
         if (flags != f.place.flags) { f.place.flags = flags; f.update() }
     }
 
