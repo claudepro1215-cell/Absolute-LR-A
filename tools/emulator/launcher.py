@@ -58,14 +58,16 @@ def keys(*k): sh('input keyevent ' + ' '.join(k))
 
 W, H = 1080, 2400
 def open_box(wait=1.5): sh(f'input swipe {W // 2} {int(H * .72)} {W // 2} {int(H * .30)} 180'); time.sleep(wait)
-def home(wait=1.2): keys('KEYCODE_HOME'); time.sleep(wait)
+def home(wait=1.2): sh('am start -a android.intent.action.MAIN -c android.intent.category.HOME'); time.sleep(wait)
 
 
 def install(apk):
     adb('uninstall', PKG)
     note('  ' + adb('install', '-r', apk, timeout=120).strip().splitlines()[-1])
     sh(f'cmd package set-home-activity {PKG}/.LauncherActivity'); sh(f'cmd package compile -m speed-profile -f {PKG}', 120)
+    sh(f'cmd role add-role-holder --user 0 android.app.role.HOME {PKG}')
     home(6)
+    if not ok(PKG in sh('dumpsys activity activities | grep -m1 topResumedActivity'), 'es el inicio del teléfono'): raise SystemExit(shot('no_es_el_inicio'))
 
 
 def open_search():
@@ -126,9 +128,12 @@ def hint():
     ok(find(HINT) is not None, 'sin ninguna app agregada, explica cómo agregarlas')
     shot('inicio_sin_apps')
     open_box(1.5)
-    e = find('Settings')
-    if e is None: ok(False, 'no aparece Settings en la caja'); return
+    ns = nodes(); app = next((a for a in ('Calendar', 'Camera', 'Chrome', 'Clock', 'Contacts') if find(a, ns)), None); shot('caja')
+    if app is None: ok(False, 'la caja no muestra las apps'); return
+    e = find(app, ns)
     x, y = middle(e); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1.5)
+    if find('columna flotante') is None: sh(f'input swipe {W // 2} {int(H * .85)} {W // 2} {int(H * .45)} 400'); time.sleep(1)
+    shot('menu')
     if not tap('columna flotante', 1.5): return
     home(2); shot('inicio_con_columna')
     ok(find(HINT) is None, 'con una app en la columna flotante, el mensaje se fue')
@@ -136,7 +141,7 @@ def hint():
     seen = 0
     for i in range(4): seen += find(HINT) is not None
     ok(seen == 0, 'cerrado y vuelto a abrir, el mensaje no aparece en ningún momento')
-    ok(find('Settings') is not None, 'y la app sigue en la columna')
+    ok(find(app) is not None, 'y la app sigue en la columna')
 
 
 # ------------------------------------------------------------------ work of the main thread, frame by frame
@@ -171,7 +176,7 @@ def motion():
     if m: note(f'  memoria: {int(m.group(1)) // 1024} MB')
 
 
-sh('settings put secure user_setup_complete 0; settings put secure show_ime_with_hard_keyboard 1; settings put system accelerometer_rotation 0')
+sh('settings put secure show_ime_with_hard_keyboard 1; settings put system accelerometer_rotation 0')
 m = re.search(r'(\d+)x(\d+)', sh('wm size')); W, H = int(m.group(1)), int(m.group(2))
 for who, apk in (('anterior', OLD), ('nueva', NEW)):
     if not apk: continue

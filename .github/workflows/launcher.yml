@@ -4,7 +4,7 @@ name: launcher
 on:
   push:
     branches: ["launcher-*"]
-    paths: ["apps/launcher/**", "core/hole/**", "core/designsystem/**", "build.gradle.kts", "settings.gradle.kts", ".github/workflows/launcher.yml"]
+    paths: ["apps/launcher/**", "core/hole/**", "core/designsystem/**", "build.gradle.kts", "settings.gradle.kts", ".github/workflows/launcher.yml", "tools/emulator/launcher.py"]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: "!contains(github.event.head_commit.message, '[solo emulador]')"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -114,7 +115,7 @@ jobs:
   # Uses it on an emulator, next to the version before. Apart from the build: the APK does not wait for this.
   try:
     needs: build
-    if: "!contains(github.event.head_commit.message, '[sin emulador]')"
+    if: "always() && needs.build.result != 'failure' && needs.build.result != 'cancelled' && !contains(github.event.head_commit.message, '[sin emulador]')"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
