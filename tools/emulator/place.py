@@ -44,16 +44,17 @@ if len(sys.argv) > 3:
 
 ready(APK); first = where('primera', 'ahora'); shut()
 ok(first[0] > .05 and first[1] > .5, 'primera apertura: en su lugar, a la derecha', f'primera apertura: fuera de lugar {first}')
-def check(what):
+def check(what, shape=False):
+    # with another shape the hole keeps its place and takes another share of the width: it only has to stay on the right
     p = where(what.replace(' ', '_'), 'ahora'); shut()
-    ok(p[0] > .05 and abs(p[1] - first[1]) < .15 and abs(p[2] - first[2]) < .15, f'{what}: en el mismo lugar', f'{what}: se corrió, {first} → {p}')
+    ok(p[0] > .05 and (p[1] > .5 if shape else abs(p[1] - first[1]) < .15) and abs(p[2] - first[2]) < .15, f'{what}: en el mismo lugar', f'{what}: se corrió, {first} → {p}')
 for i in range(3): check(f'reabierta {i + 1}')
 for _ in range(8): pull(); time.sleep(.8); shut()
 check('después de ocho seguidas')
 pull(); time.sleep(3); sh('settings put system user_rotation 1'); time.sleep(4); shot('acostado')
 sh('settings put system user_rotation 0'); time.sleep(5); home(); check('después de girar y volver')
 W, H = size()
-sh(f'wm size {W}x{int(W * 1.78)}'); time.sleep(6); home(); check('pantalla más corta')
+sh(f'wm size {W}x{int(W * 1.78)}'); time.sleep(6); home(); check('pantalla más corta', shape=True)
 sh('wm size reset; wm density 200'); time.sleep(6); home(); check('otra densidad')
 sh('wm density reset'); time.sleep(6); home(); check('de vuelta a la normal')
 note('  lienzo: ' + said_hole()[-1500:])
