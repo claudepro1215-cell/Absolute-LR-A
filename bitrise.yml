@@ -1,0 +1,83 @@
+# LR System and LR Launcher on Bitrise, each one with its own workflows. How to use it: docs/CI.md
+# What they do is in tools/ci: here is only when, on which machine and what is kept.
+format_version: "11"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: android
+
+meta:
+  bitrise.io:
+    stack: ubuntu-latest-stable
+    # the Linux machine of the free plan
+    machine_type_id: g2.linux.medium
+
+# Only the APK and its tests start by themselves. The emulator takes several times longer and is started by hand.
+trigger_map:
+- push_branch: "system-*"
+  workflow: lr-system
+- push_branch: "launcher-*"
+  workflow: lr-launcher
+
+workflows:
+  lr-system:
+    description: "LR System: pruebas, APK y capturas."
+    before_run: [_preparar]
+    after_run: [_guardar]
+    steps:
+    - script@1:
+        title: LR System
+        inputs:
+        - content: tools/ci/build.sh system
+
+  lr-launcher:
+    description: "LR Launcher: pruebas, APK y capturas."
+    before_run: [_preparar]
+    after_run: [_guardar]
+    steps:
+    - script@1:
+        title: LR Launcher
+        inputs:
+        - content: tools/ci/build.sh launcher
+
+  lr-system-emulador:
+    description: "LR System: APK y uso en un Android 15. Se inicia a mano porque gasta muchos minutos."
+    before_run: [_preparar]
+    after_run: [_guardar]
+    envs:
+    - LR_SIN_CAPTURAS: "1"
+    - LR_FAKEMIUI: "1"
+    steps:
+    - script@1:
+        title: LR System
+        inputs:
+        - content: tools/ci/build.sh system
+    - script@1:
+        title: LR System en el emulador
+        inputs:
+        - content: tools/ci/emulator.sh system
+
+  lr-launcher-emulador:
+    description: "LR Launcher: APK y uso en un Android 15. Se inicia a mano porque gasta muchos minutos."
+    before_run: [_preparar]
+    after_run: [_guardar]
+    envs:
+    - LR_SIN_CAPTURAS: "1"
+    steps:
+    - script@1:
+        title: LR Launcher
+        inputs:
+        - content: tools/ci/build.sh launcher
+    - script@1:
+        title: LR Launcher en el emulador
+        inputs:
+        - content: tools/ci/emulator.sh launcher
+
+  _preparar:
+    steps:
+    - activate-ssh-key@4:
+        run_if: '{{getenv "SSH_RSA_PRIVATE_KEY" | ne ""}}'
+    - git-clone@8: {}
+
+  _guardar:
+    steps:
+    - deploy-to-bitrise-io@2:
+        is_always_run: true

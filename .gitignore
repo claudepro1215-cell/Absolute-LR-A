@@ -13,3 +13,8 @@ local.properties
 tools/raw-tests/run_raw
 tools/raw-tests/run_raw_san
 __pycache__/
+
+# what tools/ci leaves
+ci-out/
+ci-emu/
+emulator.log

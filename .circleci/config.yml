@@ -1,0 +1,55 @@
+# The same as bitrise.yml on CircleCI, whose free plan asks for no card. It does nothing until the project is added there.
+# What it does is in tools/ci. How to use it: docs/CI.md
+version: 2.1
+
+parameters:
+  # chosen when it is started by hand: apk (the usual), or emulador
+  modo:
+    type: enum
+    enum: [apk, emulador]
+    default: apk
+
+jobs:
+  app:
+    parameters:
+      what: { type: string }
+      emulator: { type: boolean, default: false }
+    machine: { image: "android:default" }
+    resource_class: large
+    environment: { LR_OUT: /tmp/lr-out }
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - lr-<< parameters.what >>-v1-{{ checksum "gradle/libs.versions.toml" }}
+      - when:
+          condition: << parameters.emulator >>
+          steps:
+            - run: { name: "APK", command: "LR_SIN_CAPTURAS=1 LR_FAKEMIUI=1 tools/ci/build.sh << parameters.what >>", no_output_timeout: 20m }
+            - run: { name: "Emulador", command: "tools/ci/emulator.sh << parameters.what >>", no_output_timeout: 25m }
+      - unless:
+          condition: << parameters.emulator >>
+          steps:
+            - run: { name: "Pruebas, APK y capturas", command: "tools/ci/build.sh << parameters.what >>", no_output_timeout: 20m }
+      - save_cache:
+          key: lr-<< parameters.what >>-v1-{{ checksum "gradle/libs.versions.toml" }}
+          paths: [~/.gradle/caches/modules-2, ~/.lr-gradle]
+      - store_artifacts: { path: /tmp/lr-out }
+
+workflows:
+  lr-system:
+    when: { equal: [apk, << pipeline.parameters.modo >>] }
+    jobs:
+      - app: { name: lr-system, what: system, filters: { branches: { only: /system-.*/ } } }
+  lr-launcher:
+    when: { equal: [apk, << pipeline.parameters.modo >>] }
+    jobs:
+      - app: { name: lr-launcher, what: launcher, filters: { branches: { only: /launcher-.*/ } } }
+  lr-system-emulador:
+    when: { equal: [emulador, << pipeline.parameters.modo >>] }
+    jobs:
+      - app: { name: lr-system-emulador, what: system, emulator: true, filters: { branches: { only: /system-.*/ } } }
+  lr-launcher-emulador:
+    when: { equal: [emulador, << pipeline.parameters.modo >>] }
+    jobs:
+      - app: { name: lr-launcher-emulador, what: launcher, emulator: true, filters: { branches: { only: /launcher-.*/ } } }

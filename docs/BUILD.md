@@ -1,5 +1,7 @@
 # Compilar, instalar y medir
 
+> LR System y LR Launcher ya no se compilan con GitHub Actions: ver [`CI.md`](CI.md).
+
 ## 1. Instalar en el teléfono (lo normal)
 
 Cada push a `main` compila todo y publica los APK en **Releases → "Último build"** del

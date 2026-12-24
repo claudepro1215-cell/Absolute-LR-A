@@ -1,10 +1,8 @@
 # LR System alone (the panel): a few minutes instead of the ten of the whole ecosystem, and without touching its releases.
 name: system
 
+# Since 24-dec-2026 Bitrise does the builds (docs/CI.md). This one stays, only to be started by hand when there are minutes.
 on:
-  push:
-    branches: ["system-*"]
-    paths: ["apps/system/**", "core/designsystem/**", "core/hole/**", "tools/emulator/**", "tools/fakemiui/**", "build.gradle.kts", "settings.gradle.kts", ".github/workflows/system.yml"]
   workflow_dispatch:
 
 permissions:
