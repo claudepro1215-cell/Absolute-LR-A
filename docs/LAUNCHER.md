@@ -59,3 +59,11 @@ los del APK.
 En cada compilación (`.github/workflows/launcher.yml`): pruebas unitarias (que todos los ajustes se guarden, el paso desde 1.2, orden,
 filtros, búsqueda, abecedario, presupuesto del agujero) y capturas de las pantallas reales. No hubo emulador, a pedido. **Falta comprobar en el
 12T Pro**: apertura de las dos apps, fluidez, temperatura y batería.
+
+## 2.1.1 (rama `launcher-4`, a partir de 2.1.0)
+
+- **Borrar mantenido**: hay teclados que mandan cada borrado como una tecla suelta, sin avisar que vienen de la pantalla. Compose las toma
+  por un teclado físico y reinicia el del teléfono, que suelta la tecla. Ahora esas teclas se marcan antes de llegar al campo
+  (`looseDelete`). Hipótesis a partir del código de Compose 1.7: falta confirmarla en el 12T Pro con su teclado.
+- **Caja**: si se le pide volver a mitad de camino, frena y gira con la velocidad que traía. Antes se detenía en seco un cuadro.
+- **Pruebas**: `DrawerMotionTest`; en el emulador, borrar mantenido con el teclado en pantalla y reinicio completo del teléfono.

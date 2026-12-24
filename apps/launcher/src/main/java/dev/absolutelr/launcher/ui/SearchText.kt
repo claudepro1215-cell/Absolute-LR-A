@@ -1,5 +1,6 @@
 package dev.absolutelr.launcher.ui
 
+import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,14 +75,30 @@ internal class SearchText(initial: String = "") {
     }
 }
 
+/**
+ * A delete that comes from a keyboard on the screen without saying so.
+ *
+ * Holding delete, some keyboards send one key press after another. The field restarts the keyboard after each one that it takes for
+ * a physical key while a word is being written, and a keyboard that is restarted lets go of the key: one letter goes and the rest
+ * stays. Android gives the device -1 to what no physical keyboard sent.
+ */
+internal fun looseDelete(action: Int, code: Int, device: Int, flags: Int): Boolean =
+    action == KeyEvent.ACTION_DOWN && (code == KeyEvent.KEYCODE_DEL || code == KeyEvent.KEYCODE_FORWARD_DEL) && device == -1 && flags and KeyEvent.FLAG_SOFT_KEYBOARD == 0
+
 /** The same field as always to look at. It composes again only when it goes from empty to written, not with each letter. */
 @Composable
 internal fun SearchField(text: SearchText, placeholder: String, modifier: Modifier, focus: FocusRequester, onSubmit: () -> Unit) {
     val c = Lr.colors
+    val view = LocalView.current
     var focused by remember { mutableStateOf(false) }
     BasicTextField(
         state = text.typed,
         modifier = modifier
+            .onPreviewKeyEvent { e ->
+                // the same press again, now saying where it comes from. The second time around it is not loose any more
+                val k = e.nativeKeyEvent
+                looseDelete(k.action, k.keyCode, k.deviceId, k.flags) && view.dispatchKeyEvent(KeyEvent.changeFlags(k, k.flags or KeyEvent.FLAG_SOFT_KEYBOARD))
+            }
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(LrShapes.pill)

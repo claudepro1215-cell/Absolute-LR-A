@@ -120,6 +120,26 @@ def screen_keyboard():
     ok(got == word, f'con toques en el teclado, {each * 1000:.0f} ms por letra: «{got}»')
 
 
+def hold_delete():
+    """The finger stays on the delete key of the keyboard on the screen: everything has to go, not one letter."""
+    if not open_search(): return
+    d = sh('dumpsys window InputMethod')
+    m = re.search(r'touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)', d)
+    if not m: note('  el teclado en pantalla no está: no se prueba el borrado mantenido'); return
+    top = int(m.group(2)); dp = int(re.search(r'(\d+)\s*$', sh('wm density').strip()).group(1)) / 160
+    word = 'tipotetipoterritorio'
+    def type_it(): sh('; '.join('input tap %d %d' % (('qwertyuiop'.index(c) + .5) * W / 10, top + int(dp * 75)) for c in word), 90)
+    type_it(); full = written()
+    x, y = int(W * .92), top + int(dp * 183) # third row, at the end
+    sh(f'input tap {x} {y}'); one = written(); shot('borrar_una')
+    if not ok(one == full[:-1], f'un toque en borrar quita una letra: «{full}» → «{one}»'): return
+    sh(f'input swipe {x} {y} {x} {y} 4000', 30); time.sleep(.5); left = written(); shot('borrar_todo')
+    ok(left in ('', 'Buscar apps'), f'manteniendo borrar cuatro segundos se va todo: quedó «{left}»')
+    # and once more with presses that do not say where they come from, as some keyboards send them
+    type_it(); full = written(); keys(*['KEYCODE_DEL'] * 5); got = written()
+    ok(got == full[:-5], f'cinco borrados sueltos en medio de una palabra: «{full}» → «{got}»')
+
+
 # ------------------------------------------------------------------ the explanation
 HINT = 'Mantené presionada una app'
 
@@ -140,11 +160,36 @@ def openings():
     note(f'  con un recorrido corto y sin impulso: {n} de 6')
 
 
+def quiet():
+    log = sh('logcat -d -b crash,main,system | grep -E "ANR in dev.absolutelr|Process: dev.absolutelr|at dev.absolutelr" | head -20')
+    ok('dev.absolutelr' not in log, 'sin cierres ni bloqueos' + ('' if not log.strip() else '\n' + log))
+
+
+added = []
+
+
+def restarted():
+    """The whole phone off and on again."""
+    if not added: note('  sin app agregada: no se prueba el reinicio'); return
+    quiet() # turning it off takes the record with it
+    adb('reboot'); end = time.time() + 240
+    time.sleep(15)
+    while time.time() < end and sh('getprop sys.boot_completed', 10).strip() != '1': time.sleep(4)
+    if not ok(sh('getprop sys.boot_completed', 10).strip() == '1', 'el teléfono volvió a encender'): return
+    time.sleep(25); sh('input keyevent 82'); home(5); shot('reiniciado')
+    ok(find(added[-1]) is not None, 'después de reiniciar, la app sigue en la columna')
+    ok(find(HINT) is None, 'y el mensaje de ayuda no vuelve')
+
+
 def hint():
     ok(find(HINT) is not None, 'sin ninguna app agregada, explica cómo agregarlas')
     shot('inicio_sin_apps')
-    home(1); open_box(1.5)
-    ns = nodes(); app = next((a for a in ('Calendar', 'Camera', 'Chrome', 'Clock', 'Contacts') if find(a, ns)), None); shot('caja')
+    for i in range(3): # right after installing, Android itself may still be busy; how often it opens is measured in openings()
+        home(3); open_box(2)
+        ns = nodes()
+        if find('Aplicaciones', ns) is not None: break
+        note(f'  la caja no se abrió en el intento {i + 1}')
+    app = next((a for a in ('Calendar', 'Camera', 'Chrome', 'Clock', 'Contacts') if find(a, ns)), None); shot('caja')
     if app is None: ok(False, 'la caja no muestra las apps'); return
     e = find(app, ns)
     x, y = middle(e); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1.5)
@@ -158,6 +203,7 @@ def hint():
     for i in range(4): seen += find(HINT) is not None
     ok(seen == 0, 'cerrado y vuelto a abrir, el mensaje no aparece en ningún momento')
     ok(find(app) is not None, 'y la app sigue en la columna')
+    added.append(app)
 
 
 # ------------------------------------------------------------------ work of the main thread, frame by frame
@@ -199,10 +245,9 @@ for who, apk in (('anterior', OLD), ('nueva', NEW)):
     if not apk: continue
     note(f'== {who}: {os.path.basename(apk)}'); sh('logcat -c')
     install(apk)
-    for step in (openings, hint, typing, screen_keyboard, motion):
+    for step in (openings, hint, typing, screen_keyboard, hold_delete, motion) + ((restarted,) if who == 'nueva' else ()):
         try: step()
         except Exception as e: ok(False, f'{step.__name__}: {type(e).__name__} {e}')
-    log = sh('logcat -d -b crash,main,system | grep -E "ANR in dev.absolutelr|Process: dev.absolutelr|at dev.absolutelr" | head -20')
-    ok('dev.absolutelr' not in log, 'sin cierres ni bloqueos' + ('' if not log.strip() else '\n' + log))
+    quiet()
     if who == 'anterior': bads.clear()
 note('listo')

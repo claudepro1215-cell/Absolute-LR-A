@@ -52,9 +52,13 @@ class DrawerController(private val scope: CoroutineScope) {
 
     private var job: Job? = null
 
+    /** How fast it is moving by itself, in boxes per second. 0 at rest and while the finger has it. */
+    private var speed = 0f
+
     /** dy in px, positive = finger moving down. */
     fun dragBy(dy: Float): Float {
         job?.cancel()
+        speed = 0f
         val before = progress
         progress = (progress - dy / heightPx).coerceIn(0f, 1f)
         return (before - progress) * heightPx // px actually consumed, same sign as dy
@@ -65,6 +69,9 @@ class DrawerController(private val scope: CoroutineScope) {
 
     fun animateTo(target: Float, velocityUp: Float = 0f) {
         job?.cancel()
+        // half way there and told to go elsewhere: it brakes and turns, instead of stopping dead for one frame
+        val from = if (velocityUp != 0f) velocityUp / heightPx else speed
+        speed = 0f
         if (target == 0f) onClose()
         wasOpen = target == 1f
         if (motion.reduced || progress == target) {
@@ -76,21 +83,24 @@ class DrawerController(private val scope: CoroutineScope) {
             animate(
                 initialValue = progress,
                 targetValue = target,
-                initialVelocity = velocityUp / heightPx,
+                initialVelocity = from,
                 animationSpec = motion.travel(),
-            ) { value, _ -> progress = value.coerceIn(0f, 1f) }
+            ) { value, v -> speed = v; progress = value.coerceIn(0f, 1f) }
+            speed = 0f
         }
     }
 
     /** Fully open without animation (screenshot tests, restoring state). */
     fun snapOpen() {
         job?.cancel()
+        speed = 0f
         wasOpen = true
         progress = 1f
     }
 
     fun snapClosed() {
         job?.cancel()
+        speed = 0f
         wasOpen = false
         progress = 0f
         onClose()
