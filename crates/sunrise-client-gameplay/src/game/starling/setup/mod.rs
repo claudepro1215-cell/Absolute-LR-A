@@ -412,7 +412,7 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
         #[cfg(target_os = "android")]
         Step::Sunrise(false) => (
             "Coming from Horizon Android?",
-            "Horizon Android is part of Starling now: bring your worlds and resource packs over. \
+            "Horizon Android is part of Absolute LR now: bring your worlds and resource packs over. \
              Close Horizon Android first, then, in the folder that opens, tap Use this folder and \
              Allow."
                 .into(),
@@ -426,7 +426,7 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
                 .into(),
             None,
         ),
-        Step::Start => ("Set up Starling", tr("setup.intro"), None),
+        Step::Start => ("Set up Absolute LR", tr("setup.intro"), None),
         Step::Offline => (
             "Are you sure?",
             "You will not be able to play on most servers! We highly recommend signing in with \
@@ -434,8 +434,8 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
                 .into(),
             None,
         ),
-        Step::Talking(message) => ("Set up Starling", message.clone(), None),
-        Step::AccountForm => ("Set up Starling", String::new(), None),
+        Step::Talking(message) => ("Set up Absolute LR", message.clone(), None),
+        Step::AccountForm => ("Set up Absolute LR", String::new(), None),
         Step::Code { link, .. } => (
             "Sign in with Microsoft",
             format!("On {link}, enter this code:"),
@@ -491,18 +491,18 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
         Step::Unpacking => ("Preparing the game", "Unpacking Java.".into(), None),
         Step::Preparing(line) => (
             "Preparing the game",
-            "This takes a few minutes. Keep Starling open.".into(),
+            "This takes a few minutes. Keep Absolute LR open.".into(),
             Some(line.clone()),
         ),
         #[cfg(target_os = "android")]
         Step::StartupScreen { error, .. } => (
-            "Starling is ready",
-            "Open the launcher or go straight to the game. Starling remembers your choice. Change it anytime in Settings > Launcher."
+            "Absolute LR is ready",
+            "Open the launcher or go straight to the game. Absolute LR remembers your choice. Change it anytime in Settings > Launcher."
                 .into(),
             error.clone(),
         ),
         Step::Done => (
-            "Starting Starling",
+            "Starting Absolute LR",
             "The game files are ready.".into(),
             None,
         ),
@@ -626,6 +626,7 @@ fn tr(key: &str) -> String {
 /// Words of `text` in lines no wider than `max` dp; a word wider than that (a path) is cut where
 /// it reaches the edge.
 fn wrap(ui: &Ui<'_>, size: f32, text: &str, max: f32) -> Vec<String> {
+    let text = &*sunrise_client::launcher_language::tr(text);
     let mut lines = Vec::new();
     for paragraph in text.lines() {
         let mut line = String::new();

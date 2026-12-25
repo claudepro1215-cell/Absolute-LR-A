@@ -80,6 +80,7 @@ pub mod android_control_text;
 pub mod android_control_theme;
 pub mod android_control_ui;
 pub mod benchmark;
+pub mod launcher_language;
 pub use sunrise_sim::block_entity_item;
 pub use sunrise_sim::block_pattern;
 pub use sunrise_sim::block_transform;

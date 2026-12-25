@@ -133,9 +133,10 @@ impl Login {
         let id = id.trim();
         if id.is_empty() {
             // `starling_account::CLIENT_ID`: Starling's and Sunrise's apps are not a fork's to use.
-            self.message = "Microsoft sign-in isn't available in this build yet: Absolute LR needs \
+            self.message =
+                "Microsoft sign-in isn't available in this build yet: Absolute LR needs \
                             its own app, approved by Mojang. Offline profiles work."
-                .into();
+                    .into();
             return;
         }
         if !account::legacy_client(id)
@@ -943,6 +944,7 @@ impl Drop for Login {
 }
 
 fn paragraph(ui: &mut Ui, x: f32, y: f32, w: f32, text: &str, tone: u32, max_lines: usize) -> f32 {
+    let text = &*crate::ha_launcher::client::launcher_language::tr(text);
     let limit = (w / 6.8).max(16.0) as usize;
     let mut line = String::new();
     let mut row = 0usize;

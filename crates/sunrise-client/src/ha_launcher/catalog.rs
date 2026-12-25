@@ -446,7 +446,7 @@ impl Page {
             Self::Mods => "Mods",
             Self::Packs => "Resource Pack",
             Self::Shaders => "Shaders",
-            Self::Installed => "Installed",
+            Self::Installed => "Library",
             Self::Settings => "Settings",
             Self::Skins => "Skins",
         }
@@ -479,7 +479,7 @@ impl SettingsCategory {
             Self::Launcher => "Launcher Settings",
             Self::Theme => "Theme Customization",
             Self::Controls => "Controls & HUD Layout",
-            Self::Experimental => "Experimental Stuff",
+            Self::Experimental => "Performance",
             Self::Diagnostics => "Diagnostics & Logs",
             Self::Account => "Account",
         }

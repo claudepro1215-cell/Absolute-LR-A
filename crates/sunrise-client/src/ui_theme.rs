@@ -659,6 +659,7 @@ impl<'a> Ui<'a> {
     }
     /// The advance of `text` in dp.
     pub fn measure(&self, face: Face, size: f32, text: &str) -> f32 {
+        let text = &*crate::launcher_language::tr(text);
         let px = (size * self.density * 4.0).round() / 4.0;
         Self::layout(
             self.atlas,
@@ -684,6 +685,7 @@ impl<'a> Ui<'a> {
         color: u32,
         text: &str,
     ) -> f32 {
+        let text = &*crate::launcher_language::tr(text);
         let px = (size * self.density * 4.0).round() / 4.0;
         let (x0, y0) = (self.px_x(x), self.px_y(y));
         let draw_line = if color >> 24 != 0 { Some(line) } else { None };
@@ -755,9 +757,9 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
     let small = (size * 0.25).clamp(micro(), 18.0);
     let block = size * 1.45 + small * 0.6 + small * 1.5;
     let top = (ui.h - block) / 2.0;
-    // Starling's name on its own app (Android), Sunrise's everywhere else.
+    // Absolute LR's name on its own app (Android), Sunrise's everywhere else.
     let (name, tagline) = if cfg!(target_os = "android") {
-        ("Starling", "Minecraft on Android, in Rust")
+        ("Absolute LR", "Based on Sunrise")
     } else {
         ("Sunrise", "Rust based minecraft client")
     };

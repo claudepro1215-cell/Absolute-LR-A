@@ -1479,7 +1479,7 @@ impl Launcher {
                         [content_x + 12.0, btn_y + 4.0, play_w - 24.0, 26.0],
                         my3_text(),
                         if installed {
-                            "Starting Starling…"
+                            "Starting Absolute LR…"
                         } else {
                             "Opening setup…"
                         },
@@ -1494,7 +1494,7 @@ impl Launcher {
                         } else if installed {
                             "Play Minecraft 26.3"
                         } else {
-                            "Set up Starling"
+                            "Set up Absolute LR"
                         },
                         Action::Play,
                         true,
@@ -2045,7 +2045,7 @@ impl Launcher {
                 x + 22.0,
                 y + 21.0,
                 my3_text(),
-                "Set up Starling",
+                "Set up Absolute LR",
             );
             ui.text(
                 Face::Regular,
@@ -2115,7 +2115,7 @@ impl Launcher {
                 x + 22.0,
                 y + 24.0,
                 my3_text(),
-                "Exit Starling?",
+                "Exit Absolute LR?",
             );
             let bw = (width - 52.0) * 0.5;
             button(
@@ -2247,7 +2247,7 @@ impl Launcher {
             ui,
             &mut self.targets,
             lib_rect,
-            "Library",
+            "Content",
             Action::SetInstalledSubTab(InstalledSubTab::Library),
             self.catalog.installed_sub_tab == InstalledSubTab::Library,
         );
@@ -3826,8 +3826,8 @@ impl Launcher {
                 ),
                 (
                     Icon::Flask,
-                    "Experimental Stuff",
-                    "Unstable features. We put the weird shit here.",
+                    "Performance",
+                    "Performance profiles and options under test",
                     Action::SettingsCat(SettingsCategory::Experimental),
                 ),
                 (
@@ -4897,7 +4897,7 @@ impl Launcher {
                     ),
                     (
                         "Export Active Control Preset",
-                        "Export current layout JSON to Sunrise Reports & controls folder",
+                        "Export current layout JSON to Reports & controls folder",
                         SettingControl::Button("Export JSON", Action::ExportControlProfile, false),
                     ),
                     (
@@ -5895,7 +5895,7 @@ impl Launcher {
             Some(Action::GameFiles) => {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(crate::ha_launcher::document_store::ROOT) {
                     "Game files opened. Worlds, mods, packs, shaders and reports are available here."
-                } else { "Open system Files > Starling." }.into();
+                } else { "Open system Files > Absolute LR." }.into();
             }
             Some(Action::WorldFiles) => {
                 let id = crate::ha_launcher::document_store::folder_id(
@@ -5945,7 +5945,7 @@ impl Launcher {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(&id) {
                     "Opened in Files. Return here after copying files.".into()
                 } else {
-                    "Open the system Files app and choose Starling.".into()
+                    "Open the system Files app and choose Absolute LR.".into()
                 };
             }
             Some(Action::Import(kind)) => {
@@ -6297,7 +6297,7 @@ impl Launcher {
                 self.catalog.status = if crate::ha_launcher::platform::open_documents("reports") {
                     "Opened Reports folder in system Files.".into()
                 } else {
-                    "Reports are saved in Starling's diagnostics.".into()
+                    "Reports are saved in Absolute LR's diagnostics.".into()
                 };
             }
             Some(Action::ToggleOpenDirectly) => {
@@ -6519,7 +6519,7 @@ impl Launcher {
                 );
                 self.anim.trigger_theme_pulse();
                 self.catalog.config.save(&self.home)?;
-                self.catalog.status = "Theme reset to Sunrise default (Obsidian Violet).".into();
+                self.catalog.status = "Theme reset to Absolute LR.".into();
             }
             Some(Action::SkipIntro) => {
                 self.anim.intro_done = true;
@@ -7100,6 +7100,7 @@ fn capitalize(s: &str) -> String {
 }
 
 fn wrap_text_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Vec<String> {
+    let text = &*crate::ha_launcher::client::launcher_language::tr(text);
     let mut lines = Vec::new();
     for raw_line in text.lines() {
         let trimmed = raw_line.trim();

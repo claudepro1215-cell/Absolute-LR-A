@@ -101,6 +101,25 @@ pub fn exit_after(written: std::time::SystemTime) -> Option<bool> {
     exit_reason_after(written).map(|reason| matches!(reason, 4..=6))
 }
 
+/// The phone's first language, as its BCP 47 tag (`es-AR`).
+fn language() -> Option<String> {
+    with_activity(|env, _| {
+        let locale = env
+            .call_static_method(
+                "java/util/Locale",
+                "getDefault",
+                "()Ljava/util/Locale;",
+                &[],
+            )?
+            .l()?;
+        let tag = env
+            .call_method(&locale, "toLanguageTag", "()Ljava/lang/String;", &[])?
+            .l()?;
+        let tag: String = env.get_string(&tag.into())?.into();
+        Ok(tag)
+    })
+}
+
 /// [`exit_after`]'s exit, as `ApplicationExitInfo` gives its reason.
 pub fn exit_reason_after(written: std::time::SystemTime) -> Option<i32> {
     use jni::objects::{JObject, JValue};
@@ -1774,6 +1793,9 @@ pub fn main(app: AndroidApp, hooks: Start) {
     // Starling: before the settings or the launcher read their start markers.
     let _ = sunrise_client::graphics::EXIT_AFTER.set(exit_after);
     let _ = sunrise_client::graphics::pack_trial::EXIT_REASON_AFTER.set(exit_reason_after);
+    if let Some(tag) = language() {
+        sunrise_client::launcher_language::set_language(&tag);
+    }
     if !in_game {
         // The launcher's log is its own, so the game's last one stays for the diagnostics.
         logging::init(&private.join("launcher"), "Launcher");

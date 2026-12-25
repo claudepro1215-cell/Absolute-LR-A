@@ -203,9 +203,7 @@ pub fn export_file(
         .ok_or("Invalid filename")?;
     if meta.is_file() && file_name.to_ascii_lowercase().ends_with(".png") {
         let _ = crate::ha_launcher::gallery::save(file_path);
-        return Ok(format!(
-            "Exporting '{file_name}' to Pictures/SunriseAndroid..."
-        ));
+        return Ok(format!("Exporting '{file_name}' to Pictures/AbsoluteLR..."));
     }
     let rel_str = file_path
         .strip_prefix(home)
@@ -231,7 +229,7 @@ pub fn export_file(
         ))
     } else {
         Ok(format!(
-            "Ready to export '{file_name}' via system Files > Starling."
+            "Ready to export '{file_name}' via system Files > Absolute LR."
         ))
     }
 }
