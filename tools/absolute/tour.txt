@@ -1,14 +1,6 @@
 wait 14
-shot 1-inicio
-tap 100 433
-wait 3
-shot 2-shaders
-tap 100 499
-shot 3-biblioteca
-tap 100 563
-shot 4-ajustes
-swipe 800 600 800 250
-shot 5-ajustes-abajo
 tap 100 239
 tap 449 627
-shots 6-preparar 8 5
+wait 2
+tap 639 484
+shots 1-preparar 8 4
