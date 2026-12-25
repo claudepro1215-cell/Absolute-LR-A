@@ -1,117 +1,116 @@
-95364,"busiestThread":"Thread-3","busiestThreadPercent":68.11731315042574,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":49192,"cpuPercent":111.65523996082271,"busiestThread":"Thread-3","busiestThreadPercent":75.4162585700294,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":50261,"cpuPercent":113.18989710009355,"busiestThread":"Thread-3","busiestThreadPercent":72.02993451824136,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":51296,"memoryMb":1065,"cpuPercent":111.11111111111111,"busiestThread":"Thread-3","busiestThreadPercent":71.4975845410628,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":52391,"cpuPercent":110.50228310502284,"busiestThread":"Thread-3","busiestThreadPercent":70.31963470319636,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":53482,"cpuPercent":108.15765352887259,"busiestThread":"Thread-3","busiestThreadPercent":69.6608615948671,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":54521,"cpuPercent":108.75842155919153,"busiestThread":"Thread-3","busiestThreadPercent":69.29740134744947,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":55560,"cpuPercent":112.6082771896054,"busiestThread":"Thread-3","busiestThreadPercent":76.03464870067373,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":56627,"memoryMb":1063,"cpuPercent":110.59044048734769,"busiestThread":"Thread-3","busiestThreadPercent":70.29053420805998,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":57721,"cpuPercent":123.40036563071297,"busiestThread":"Thread-3","busiestThreadPercent":72.21206581352834,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":58839,"cpuPercent":113.59570661896244,"busiestThread":"Thread-3","busiestThreadPercent":72.45080500894454,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":59878,"cpuPercent":107.7959576515881,"busiestThread":"Thread-3","busiestThreadPercent":73.14725697786334,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":60955,"cpuPercent":109.5636025998143,"busiestThread":"Thread-3","busiestThreadPercent":69.63788300835655,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":62100,"memoryMb":1067,"cpuPercent":117.03056768558953,"busiestThread":"Thread-3","busiestThreadPercent":68.99563318777294,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":63185,"cpuPercent":114.28571428571428,"busiestThread":"Thread-3","busiestThreadPercent":69.12442396313364,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":64241,"cpuPercent":111.74242424242422,"busiestThread":"Thread-3","busiestThreadPercent":70.07575757575756,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":65292,"cpuPercent":113.22549952426262,"busiestThread":"Thread-3","busiestThreadPercent":72.31208372978116,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":66344,"cpuPercent":110.26615969581748,"busiestThread":"Thread-3","busiestThreadPercent":73.19391634980988,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":67399,"memoryMb":1070,"cpuPercent":109.95260663507109,"busiestThread":"Thread-3","busiestThreadPercent":70.14218009478674,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":68493,"cpuPercent":109.68921389396709,"busiestThread":"Thread-3","busiestThreadPercent":70.38391224862887,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":69550,"cpuPercent":118.25922421948914,"busiestThread":"Thread-3","busiestThreadPercent":71.9016083254494,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":70601,"cpuPercent":108.46812559467173,"busiestThread":"Thread-3","busiestThreadPercent":71.36060894386299,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":71646,"cpuPercent":106.22009569377992,"busiestThread":"Thread-3","busiestThreadPercent":69.85645933014354,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":72710,"memoryMb":1068,"cpuPercent":110.90225563909772,"busiestThread":"Thread-3","busiestThreadPercent":71.42857142857143,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":73810,"cpuPercent":109.09090909090908,"busiestThread":"Thread-3","busiestThreadPercent":67.27272727272727,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":74852,"cpuPercent":107.48560460652592,"busiestThread":"Thread-3","busiestThreadPercent":69.09788867562379,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":75896,"cpuPercent":108.23754789272029,"busiestThread":"Thread-3","busiestThreadPercent":72.79693486590038,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":76949,"cpuPercent":113.01044634377968,"busiestThread":"Thread-3","busiestThreadPercent":70.27540360873694,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":78016,"memoryMb":1063,"cpuPercent":109.65323336457358,"busiestThread":"Thread-3","busiestThreadPercent":70.29053420805998,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":79108,"cpuPercent":108.97435897435896,"busiestThread":"Thread-3","busiestThreadPercent":69.59706959706959,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":80193,"cpuPercent":111.52073732718894,"busiestThread":"Thread-3","busiestThreadPercent":63.594470046082954,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":81240,"cpuPercent":106.01719197707737,"busiestThread":"Thread-3","busiestThreadPercent":70.67812798471824,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":82316,"cpuPercent":107.80669144981412,"busiestThread":"Thread-3","busiestThreadPercent":72.4907063197026,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":83378,"memoryMb":1066,"cpuPercent":108.28625235404894,"busiestThread":"Thread-3","busiestThreadPercent":69.67984934086628,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":84461,"cpuPercent":107.10987996306555,"busiestThread":"Thread-3","busiestThreadPercent":69.25207756232687,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":85490,"cpuPercent":104.95626822157436,"busiestThread":"Thread-3","busiestThreadPercent":69.97084548104957,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":86550,"cpuPercent":108.49056603773583,"busiestThread":"Thread-3","busiestThreadPercent":73.58490566037736,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":87607,"cpuPercent":108.79848628192998,"busiestThread":"Thread-3","busiestThreadPercent":68.11731315042574,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":88658,"memoryMb":1076,"cpuPercent":122.74024738344436,"busiestThread":"Thread-3","busiestThreadPercent":70.40913415794482,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":89774,"cpuPercent":111.1111111111111,"busiestThread":"Thread-3","busiestThreadPercent":68.9964157706093,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":90816,"cpuPercent":109.40499040307101,"busiestThread":"Thread-3","busiestThreadPercent":76.77543186180422,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":91848,"cpuPercent":104.65116279069768,"busiestThread":"Thread-3","busiestThreadPercent":68.7984496124031,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":92895,"cpuPercent":106.01719197707737,"busiestThread":"Thread-3","busiestThreadPercent":69.72301814708692,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":93929,"memoryMb":1075,"cpuPercent":83.17214700193422,"busiestThread":"Thread-3","busiestThreadPercent":56.09284332688588,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":95004,"cpuPercent":83.72093023255815,"busiestThread":"Thread-3","busiestThreadPercent":53.95348837209302,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":96034,"cpuPercent":73.7864077669903,"busiestThread":"Thread-3","busiestThreadPercent":53.398058252427184,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":97052,"cpuPercent":92.33791748526522,"busiestThread":"Thread-3","busiestThreadPercent":59.921414538310415,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":98078,"cpuPercent":78.94736842105263,"busiestThread":"Thread-3","busiestThreadPercent":55.55555555555555,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":99124,"memoryMb":1066,"cpuPercent":84.13001912045888,"busiestThread":"Thread-3","busiestThreadPercent":57.36137667304014,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":100174,"cpuPercent":78.09523809523809,"busiestThread":"Thread-3","busiestThreadPercent":52.38095238095239,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":101190,"cpuPercent":72.83464566929133,"busiestThread":"Thread-3","busiestThreadPercent":53.14960629921261,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":102213,"cpuPercent":80.1564027370479,"busiestThread":"Thread-3","busiestThreadPercent":53.76344086021506,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":103256,"cpuPercent":77.66059443911793,"busiestThread":"Thread-3","busiestThreadPercent":54.650047938638544,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":104293,"memoryMb":1072,"cpuPercent":78.10993249758921,"busiestThread":"Thread-3","busiestThreadPercent":51.10896817743491,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":105362,"cpuPercent":86.06173994387278,"busiestThread":"Thread-3","busiestThreadPercent":55.19176800748363,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":106437,"cpuPercent":85.58139534883722,"busiestThread":"Thread-3","busiestThreadPercent":57.674418604651166,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":107499,"cpuPercent":76.27118644067797,"busiestThread":"Thread-3","busiestThreadPercent":51.78907721280602,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":108548,"cpuPercent":79.12297426120114,"busiestThread":"Thread-3","busiestThreadPercent":53.38417540514777,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":109585,"memoryMb":1072,"cpuPercent":72.32401157184187,"busiestThread":"Thread-3","busiestThreadPercent":50.14464802314369,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":110649,"cpuPercent":78.94736842105262,"busiestThread":"Thread-3","busiestThreadPercent":52.63157894736842,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":111676,"cpuPercent":78.8704965920156,"busiestThread":"Thread-3","busiestThreadPercent":52.580331061343735,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":112701,"cpuPercent":72.19512195121952,"busiestThread":"Thread-3","busiestThreadPercent":51.70731707317074,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":113733,"cpuPercent":75.5813953488372,"busiestThread":"Thread-3","busiestThreadPercent":52.32558139534884,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":114774,"memoryMb":1070,"cpuPercent":81.65225744476466,"busiestThread":"Thread-3","busiestThreadPercent":58.597502401536985,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":115822,"cpuPercent":80.15267175572518,"busiestThread":"Thread-3","busiestThreadPercent":58.206106870229,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":116878,"cpuPercent":75.75757575757575,"busiestThread":"Thread-3","busiestThreadPercent":51.13636363636363,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":117900,"cpuPercent":67.51467710371818,"busiestThread":"Thread-3","busiestThreadPercent":49.902152641878665,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":118952,"cpuPercent":72.24334600760456,"busiestThread":"Thread-3","busiestThreadPercent":51.330798479087456,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":119979,"memoryMb":1073,"cpuPercent":69.1333982473223,"busiestThread":"Thread-3","busiestThreadPercent":48.68549172346641,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":121041,"cpuPercent":72.50470809792844,"busiestThread":"Thread-3","busiestThreadPercent":49.90583804143126,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":122065,"cpuPercent":71.2890625,"busiestThread":"Thread-3","busiestThreadPercent":50.78125,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":123087,"cpuPercent":75.34246575342466,"busiestThread":"Thread-3","busiestThreadPercent":50.88062622309197,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":124132,"cpuPercent":75.59808612440192,"busiestThread":"Thread-3","busiestThreadPercent":51.674641148325364,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":125153,"memoryMb":1077,"cpuPercent":69.53966699314398,"busiestThread":"Thread-3","busiestThreadPercent":49.95102840352596,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":126212,"cpuPercent":75.54296506137867,"busiestThread":"Thread-3","busiestThreadPercent":51.935788479697834,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":127223,"cpuPercent":68.24925816023739,"busiestThread":"Thread-3","busiestThreadPercent":50.44510385756678,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":128276,"cpuPercent":70.27540360873694,"busiestThread":"Thread-3","busiestThreadPercent":47.48338081671415,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":129289,"cpuPercent":74.0375123395854,"busiestThread":"Thread-3","busiestThreadPercent":56.2685093780849,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":130324,"memoryMb":1078,"cpuPercent":80.19323671497585,"busiestThread":"Thread-3","busiestThreadPercent":54.10628019323672,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":131368,"cpuPercent":82.37547892720306,"busiestThread":"Thread-3","busiestThreadPercent":59.38697318007663,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":132401,"cpuPercent":69.6999031945789,"busiestThread":"Thread-3","busiestThreadPercent":46.46660212971926,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":133440,"cpuPercent":68.33493743984602,"busiestThread":"Thread-3","busiestThreadPercent":50.04812319538018,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":134472,"cpuPercent":73.64341085271317,"busiestThread":"Thread-3","busiestThreadPercent":50.3875968992248,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":135491,"memoryMb":1056,"cpuPercent":72.62021589793916,"busiestThread":"Thread-3","busiestThreadPercent":49.06771344455349,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":136544,"cpuPercent":78.8224121557455,"busiestThread":"Thread-3","busiestThreadPercent":51.28205128205129,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":137575,"cpuPercent":79.53443258971872,"busiestThread":"Thread-3","busiestThreadPercent":55.28612997090203,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":138598,"cpuPercent":72.33626588465299,"busiestThread":"Thread-3","busiestThreadPercent":50.83088954056697,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":139630,"cpuPercent":68.7984496124031,"busiestThread":"Thread-3","busiestThreadPercent":47.48062015503876,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":140671,"memoryMb":1059,"cpuPercent":75.88856868395774,"busiestThread":"Thread-3","busiestThreadPercent":52.83381364073008,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":141724,"cpuPercent":68.37606837606837,"busiestThread":"Thread-3","busiestThreadPercent":48.433048433048434,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":142758,"cpuPercent":72.5338491295938,"busiestThread":"Thread-3","busiestThreadPercent":52.22437137330754,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":143799,"cpuPercent":73.9673390970221,"busiestThread":"Thread-3","busiestThreadPercent":49.951969260326614,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":144816,"cpuPercent":67.84660766961652,"busiestThread":"Thread-3","busiestThreadPercent":49.164208456243855,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":145853,"memoryMb":1057,"cpuPercent":67.50241080038573,"busiestThread":"Thread-3","busiestThreadPercent":47.251687560270014,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":146904,"cpuPercent":71.36060894386299,"busiestThread":"Thread-3","busiestThreadPercent":49.47668886774501,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":147940,"cpuPercent":72.39382239382239,"busiestThread":"Thread-3","busiestThreadPercent":51.15830115830116,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":148968,"cpuPercent":68.09338521400777,"busiestThread":"Thread-3","busiestThreadPercent":47.66536964980544,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":149984,"cpuPercent":64.96062992125985,"busiestThread":"Thread-3","busiestThreadPercent":45.275590551181104,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":150999,"memoryMb":1058,"cpuPercent":64.03940886699509,"busiestThread":"Thread-3","busiestThreadPercent":48.275862068965516,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":152065,"cpuPercent":74.10881801125704,"busiestThread":"Thread-3","busiestThreadPercent":50.65666041275797,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":153096,"cpuPercent":70.80504364694472,"busiestThread":"Thread-3","busiestThreadPercent":51.40640155189138,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":154121,"cpuPercent":71.21951219512196,"busiestThread":"Thread-3","busiestThreadPercent":49.75609756097562,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":155152,"cpuPercent":68.86517943743938,"busiestThread":"Thread-3","busiestThreadPercent":48.496605237633375,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":156179,"memoryMb":1059,"cpuPercent":72.05452775073029,"busiestThread":"Thread-3","busiestThreadPercent":52.580331061343735,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":157236,"cpuPercent":72.8476821192053,"busiestThread":"Thread-3","busiestThreadPercent":50.1419110690634,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":158270,"cpuPercent":72.5338491295938,"busiestThread":"Thread-3","busiestThreadPercent":47.38878143133462,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":159294,"cpuPercent":70.3125,"busiestThread":"Thread-3","busiestThreadPercent":50.78125,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":160322,"cpuPercent":86.57587548638132,"busiestThread":"Thread-3","busiestThreadPercent":53.50194552529183,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":161339,"memoryMb":1067,"cpuPercent":79.64601769911506,"busiestThread":"Thread-3","busiestThreadPercent":58.01376597836775,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
-{"atMs":162402,"cpuPercent":80.90310442144873,"busiestThread":"Thread-3","busiestThreadPercent":54.562558795860774,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":163449,"cpuPercent":79.2741165234002,"busiestThread":"Thread-3","busiestThreadPercent":51.5759312320917,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":164470,"cpuPercent":71.49853085210577,"busiestThread":"Thread-3","busiestThreadPercent":52.88932419196867,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":165524,"cpuPercent":74.95256166982922,"busiestThread":"Thread-3","busiestThreadPercent":50.284629981024665,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":166562,"memoryMb":1068,"cpuPercent":69.36416184971098,"busiestThread":"Thread-3","busiestThreadPercent":49.13294797687861,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":167613,"cpuPercent":71.36060894386299,"busiestThread":"Thread-3","busiestThreadPercent":50.428163653663184,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":168640,"cpuPercent":69.1333982473223,"busiestThread":"Thread-3","busiestThreadPercent":48.68549172346641,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
-{"atMs":169660,"cpuPercent":71.56862745098039,"busiestThread":"Thread-3","busiestThreadPercent":53.92156862745099,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+tteryMa":900}
+{"atMs":24981,"cpuPercent":285.8481724461106,"busiestThread":"lr-jvm","busiestThreadPercent":83.41143392689784,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":26073,"cpuPercent":320.5128205128205,"busiestThread":"Render thread","busiestThreadPercent":86.99633699633699,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":27229,"memoryMb":1021,"cpuPercent":282.0069204152249,"busiestThread":"C2 CompilerThre","busiestThreadPercent":80.44982698961938,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":28285,"cpuPercent":144.88636363636363,"busiestThread":"C2 CompilerThre","busiestThreadPercent":48.29545454545454,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":29361,"cpuPercent":316.91449814126395,"busiestThread":"C2 CompilerThre","busiestThreadPercent":65.98513011152416,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":30442,"cpuPercent":283.9962997224792,"busiestThread":"C2 CompilerThre","busiestThreadPercent":103.6077705827937,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":33089,"cpuPercent":304.8734416320363,"busiestThread":"Worker-Main-1","busiestThreadPercent":52.89006422364941,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":35615,"memoryMb":1128,"cpuPercent":234.3626286619161,"busiestThread":"C2 CompilerThre","busiestThreadPercent":32.46239113222486,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":37346,"cpuPercent":183.70883882149047,"busiestThread":"Thread-3","busiestThreadPercent":64.12478336221838,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":38404,"cpuPercent":120.98298676748583,"busiestThread":"Thread-3","busiestThreadPercent":98.29867674858222,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":39454,"cpuPercent":123.80952380952381,"busiestThread":"Thread-3","busiestThreadPercent":99.04761904761905,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":40530,"cpuPercent":182.15613382899627,"busiestThread":"Thread-3","busiestThreadPercent":96.6542750929368,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":41589,"memoryMb":1135,"cpuPercent":243.6260623229462,"busiestThread":"C2 CompilerThre","busiestThreadPercent":92.54013220018886,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":42684,"cpuPercent":220.09132420091328,"busiestThread":"Thread-3","busiestThreadPercent":98.63013698630138,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":43749,"cpuPercent":215.02347417840375,"busiestThread":"Thread-3","busiestThreadPercent":99.5305164319249,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":44821,"cpuPercent":201.49253731343282,"busiestThread":"Thread-3","busiestThreadPercent":97.94776119402985,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":45900,"cpuPercent":196.47822057460613,"busiestThread":"Thread-3","busiestThreadPercent":97.31232622798889,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":46994,"memoryMb":1158,"cpuPercent":124.3144424131627,"busiestThread":"Thread-3","busiestThreadPercent":95.06398537477148,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":48076,"cpuPercent":118.29944547134934,"busiestThread":"Thread-3","busiestThreadPercent":97.96672828096118,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":49124,"cpuPercent":113.54961832061068,"busiestThread":"Thread-3","busiestThreadPercent":100.1908396946565,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":50165,"cpuPercent":105.66762728146016,"busiestThread":"Thread-3","busiestThreadPercent":97.98270893371759,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":51203,"cpuPercent":114.64354527938343,"busiestThread":"Thread-3","busiestThreadPercent":100.1926782273603,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":52248,"memoryMb":1126,"cpuPercent":169.37799043062202,"busiestThread":"Thread-3","busiestThreadPercent":99.52153110047848,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":53370,"cpuPercent":175.57932263814615,"busiestThread":"Thread-3","busiestThreadPercent":88.23529411764704,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":54419,"cpuPercent":138.22688274547187,"busiestThread":"Thread-3","busiestThreadPercent":90.5624404194471,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":55486,"cpuPercent":115.27647610121838,"busiestThread":"Thread-3","busiestThreadPercent":78.72539831302718,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":56551,"cpuPercent":127.69953051643195,"busiestThread":"Thread-3","busiestThreadPercent":79.81220657276995,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":57719,"memoryMb":1130,"cpuPercent":125.0,"busiestThread":"Thread-3","busiestThreadPercent":65.92465753424658,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":58921,"cpuPercent":123.12811980033278,"busiestThread":"Thread-3","busiestThreadPercent":73.21131447587355,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":60077,"cpuPercent":117.64705882352943,"busiestThread":"Thread-3","busiestThreadPercent":70.06920415224914,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":61334,"cpuPercent":126.49164677804296,"busiestThread":"Thread-3","busiestThreadPercent":69.21241050119332,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":62440,"cpuPercent":106.6907775768535,"busiestThread":"Thread-3","busiestThreadPercent":72.33273056057867,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":63531,"memoryMb":1129,"cpuPercent":116.4069660861595,"busiestThread":"Thread-3","busiestThreadPercent":70.57745187901008,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":64688,"cpuPercent":114.95246326707,"busiestThread":"Thread-3","busiestThreadPercent":70.87294727744165,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":65772,"cpuPercent":110.70110701107009,"busiestThread":"Thread-3","busiestThreadPercent":73.80073800738008,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":66925,"cpuPercent":117.95316565481353,"busiestThread":"Thread-3","busiestThreadPercent":66.78230702515178,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":68138,"cpuPercent":102.22588623248143,"busiestThread":"Thread-3","busiestThreadPercent":67.60098928276999,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":69249,"memoryMb":1130,"cpuPercent":104.4104410441044,"busiestThread":"Thread-3","busiestThreadPercent":67.50675067506751,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":70443,"cpuPercent":116.41541038525962,"busiestThread":"Thread-3","busiestThreadPercent":65.32663316582915,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":71540,"cpuPercent":108.47766636280764,"busiestThread":"Thread-3","busiestThreadPercent":72.01458523245215,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":72643,"cpuPercent":109.70081595648232,"busiestThread":"Thread-3","busiestThreadPercent":71.62284678150499,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":73764,"cpuPercent":227.47546833184654,"busiestThread":"Thread-3","busiestThreadPercent":88.31400535236395,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":74849,"memoryMb":1151,"cpuPercent":274.65437788018437,"busiestThread":"C2 CompilerThre","busiestThreadPercent":92.16589861751152,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":75953,"cpuPercent":250.90579710144928,"busiestThread":"C2 CompilerThre","busiestThreadPercent":86.95652173913042,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":77017,"cpuPercent":220.86466165413535,"busiestThread":"C2 CompilerThre","busiestThreadPercent":126.8796992481203,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":81043,"cpuPercent":218.08246398410333,"busiestThread":"Worker-Main-2","busiestThreadPercent":45.702930948832595,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":83508,"cpuPercent":222.71805273833672,"busiestThread":"C2 CompilerThre","busiestThreadPercent":30.425963488843816,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":84904,"memoryMb":1178,"cpuPercent":238.53868194842408,"busiestThread":"C2 CompilerThre","busiestThreadPercent":57.30659025787966,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":86884,"cpuPercent":218.68686868686868,"busiestThread":"Worker-Main-3","busiestThreadPercent":42.92929292929293,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":88188,"cpuPercent":231.59509202453984,"busiestThread":"Worker-Main-3","busiestThreadPercent":82.82208588957054,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":90884,"cpuPercent":207.71513353115725,"busiestThread":"C2 CompilerThre","busiestThreadPercent":53.7833827893175,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":92258,"cpuPercent":207.4235807860262,"busiestThread":"C2 CompilerThre","busiestThreadPercent":58.22416302765647,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":93509,"memoryMb":1188,"cpuPercent":230.2158273381295,"busiestThread":"C2 CompilerThre","busiestThreadPercent":71.94244604316548,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":95058,"cpuPercent":222.07876049063913,"busiestThread":"Thread-3","busiestThreadPercent":61.329890251775346,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":97005,"cpuPercent":235.74730354391372,"busiestThread":"C2 CompilerThre","busiestThreadPercent":50.847457627118644,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":98961,"cpuPercent":247.44376278118608,"busiestThread":"C2 CompilerThre","busiestThreadPercent":49.59100204498977,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":100384,"cpuPercent":217.84961349262124,"busiestThread":"C2 CompilerThre","busiestThreadPercent":78.706957132818,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":102024,"memoryMb":1233,"cpuPercent":354.2682926829268,"busiestThread":"Thread-3","busiestThreadPercent":62.19512195121951,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":103220,"cpuPercent":364.54849498327764,"busiestThread":"Thread-3","busiestThreadPercent":81.93979933110369,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":105084,"cpuPercent":343.3476394849786,"busiestThread":"C2 CompilerThre","busiestThreadPercent":81.00858369098712,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":106238,"cpuPercent":326.68977469670716,"busiestThread":"Thread-3","busiestThreadPercent":96.18717504332757,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":107352,"cpuPercent":377.01974865350087,"busiestThread":"G1 Conc#0","busiestThreadPercent":87.97127468581687,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":108649,"memoryMb":1207,"cpuPercent":360.8326908249807,"busiestThread":"Thread-3","busiestThreadPercent":70.16191210485736,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":109786,"cpuPercent":351.80299032541774,"busiestThread":"C2 CompilerThre","busiestThreadPercent":96.74582233948989,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":110891,"cpuPercent":363.8009049773755,"busiestThread":"C2 CompilerThre","busiestThreadPercent":142.0814479638009,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":112933,"cpuPercent":316.8462291870715,"busiestThread":"Thread-3","busiestThreadPercent":58.76591576885407,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":113997,"cpuPercent":244.36090225563908,"busiestThread":"Thread-3","busiestThreadPercent":100.5639097744361,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":115077,"memoryMb":1212,"cpuPercent":239.81481481481478,"busiestThread":"Thread-3","busiestThreadPercent":97.22222222222221,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":116163,"cpuPercent":230.20257826887658,"busiestThread":"Thread-3","busiestThreadPercent":98.52670349907919,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":117216,"cpuPercent":247.86324786324786,"busiestThread":"C2 CompilerThre","busiestThreadPercent":96.86609686609687,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":118308,"cpuPercent":244.50549450549448,"busiestThread":"Thread-3","busiestThreadPercent":90.65934065934064,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":119738,"cpuPercent":181.81818181818184,"busiestThread":"Thread-3","busiestThreadPercent":69.93006993006993,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":121062,"memoryMb":1304,"cpuPercent":176.7371601208459,"busiestThread":"Thread-3","busiestThreadPercent":72.50755287009063,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":122268,"cpuPercent":218.90547263681594,"busiestThread":"Thread-3","busiestThreadPercent":88.72305140961858,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":123445,"cpuPercent":189.46474086661001,"busiestThread":"Thread-3","busiestThreadPercent":91.75870858113849,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":124615,"cpuPercent":116.23931623931625,"busiestThread":"Thread-3","busiestThreadPercent":92.30769230769232,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":125737,"cpuPercent":150.62388591800357,"busiestThread":"Thread-3","busiestThreadPercent":81.99643493761141,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":126792,"memoryMb":1389,"cpuPercent":107.10900473933648,"busiestThread":"Thread-3","busiestThreadPercent":99.5260663507109,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":127888,"cpuPercent":134.12408759124085,"busiestThread":"Thread-3","busiestThreadPercent":76.64233576642336,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":129010,"cpuPercent":138.14616755793224,"busiestThread":"Thread-3","busiestThreadPercent":86.45276292335114,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":130288,"cpuPercent":135.3677621283255,"busiestThread":"Thread-3","busiestThreadPercent":84.50704225352112,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":131551,"cpuPercent":117.97307996832937,"busiestThread":"Thread-3","busiestThreadPercent":68.88361045130642,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":132677,"memoryMb":1443,"cpuPercent":150.97690941385434,"busiestThread":"Thread-3","busiestThreadPercent":76.37655417406751,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":133920,"cpuPercent":158.48753016894608,"busiestThread":"Thread-3","busiestThreadPercent":68.38294448913918,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":135031,"cpuPercent":147.6147614761476,"busiestThread":"Thread-3","busiestThreadPercent":81.90819081908191,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":136103,"cpuPercent":97.94776119402985,"busiestThread":"Thread-3","busiestThreadPercent":82.08955223880596,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":137235,"cpuPercent":95.40636042402828,"busiestThread":"Thread-3","busiestThreadPercent":80.3886925795053,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":138346,"memoryMb":1443,"cpuPercent":90.00900090009,"busiestThread":"Thread-3","busiestThreadPercent":77.40774077407741,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":139529,"cpuPercent":87.06677937447168,"busiestThread":"Thread-3","busiestThreadPercent":69.31530008453085,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":140651,"cpuPercent":93.58288770053476,"busiestThread":"Thread-3","busiestThreadPercent":75.75757575757575,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":141761,"cpuPercent":92.7927927927928,"busiestThread":"Thread-3","busiestThreadPercent":79.27927927927927,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":142850,"cpuPercent":90.9090909090909,"busiestThread":"Thread-3","busiestThreadPercent":80.8080808080808,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":143947,"memoryMb":1442,"cpuPercent":103.00820419325431,"busiestThread":"Thread-3","busiestThreadPercent":82.04193254329991,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":145153,"cpuPercent":118.5737976782753,"busiestThread":"Thread-3","busiestThreadPercent":85.40630182421228,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":146229,"cpuPercent":95.72490706319702,"busiestThread":"Thread-3","busiestThreadPercent":82.71375464684014,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":147336,"cpuPercent":96.65763324299911,"busiestThread":"Thread-3","busiestThreadPercent":83.10749774164408,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":148466,"cpuPercent":96.46017699115046,"busiestThread":"Thread-3","busiestThreadPercent":82.30088495575222,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":149598,"memoryMb":1433,"cpuPercent":99.82332155477032,"busiestThread":"Thread-3","busiestThreadPercent":80.3886925795053,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":150787,"cpuPercent":99.2430613961312,"busiestThread":"Thread-3","busiestThreadPercent":79.89907485281749,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":151888,"cpuPercent":171.66212534059946,"busiestThread":"Thread-3","busiestThreadPercent":89.00999091734786,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":153123,"cpuPercent":182.99595141700402,"busiestThread":"Thread-3","busiestThreadPercent":79.35222672064776,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":154383,"cpuPercent":160.31746031746033,"busiestThread":"Thread-3","busiestThreadPercent":67.46031746031746,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":155886,"memoryMb":1544,"cpuPercent":161.67664670658687,"busiestThread":"Thread-3","busiestThreadPercent":49.234863606121095,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":157293,"cpuPercent":183.36886993603412,"busiestThread":"Thread-3","busiestThreadPercent":43.3546552949538,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":158988,"cpuPercent":191.74041297935102,"busiestThread":"C2 CompilerThre","busiestThreadPercent":37.75811209439528,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":160188,"cpuPercent":170.00000000000003,"busiestThread":"C2 CompilerThre","busiestThreadPercent":61.66666666666667,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":161395,"cpuPercent":175.6420878210439,"busiestThread":"C2 CompilerThre","busiestThreadPercent":65.45153272576636,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":162500,"memoryMb":1675,"cpuPercent":176.47058823529412,"busiestThread":"C2 CompilerThre","busiestThreadPercent":68.77828054298642,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":163790,"cpuPercent":165.11627906976742,"busiestThread":"Thread-3","busiestThreadPercent":71.31782945736434,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":164883,"cpuPercent":160.10978956999085,"busiestThread":"Thread-3","busiestThreadPercent":68.6184812442818,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":166059,"cpuPercent":168.3673469387755,"busiestThread":"Thread-3","busiestThreadPercent":73.12925170068027,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":167313,"cpuPercent":179.42583732057415,"busiestThread":"Thread-3","busiestThreadPercent":71.77033492822966,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":168362,"memoryMb":1700,"cpuPercent":182.07816968541468,"busiestThread":"C2 CompilerThre","busiestThreadPercent":81.02955195424214,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"batteryMa":900}
+{"atMs":169533,"cpuPercent":175.06404782237402,"busiestThread":"Thread-3","busiestThreadPercent":69.17164816396243,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}
+{"atMs":170633,"cpuPercent":111.81818181818181,"busiestThread":"Thread-3","busiestThreadPercent":70.0,"batteryC":25.0,"thermalStatus":0,"batteryMa":900}

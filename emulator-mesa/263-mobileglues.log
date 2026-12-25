@@ -1,0 +1,265 @@
+Log pipe ready.
+s_glBindAttribLocation: bind attrib 0 name inPosition
+s_glBindAttribLocation: bind attrib 1 name inColor
+s_glBindAttribLocation: bind attrib 2 name inTextureCoords
+s_glBindAttribLocation: bind attrib 0 name inPosition
+s_glBindAttribLocation: bind attrib 1 name inColor
+s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjli.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/server/libjvm.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libfreetype.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libverify.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjava.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libnet.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libnio.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libawt.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libawt_headless.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libfontmanager.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjimage.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libawt_xawt.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libmanagement_ext.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjsvml.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjavajpeg.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjawt.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libdt_socket.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libmanagement_agent.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libj2gss.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libzip.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libsyslookup.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjsig.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libprefs.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libmlib_image.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjdwp.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/liblcms.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libmanagement.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libj2pkcs11.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjaas.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libsctp.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libsimdsort.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libinstrument.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libextnet.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/librmi.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjsound.so
+DLOPEN: loading /data/app/~~IE_058i5Dio75UnXoINzKw==/dev.absolutelr.mc-EhOGEZg_OhAq8w1caXR8xQ==/lib/x86_64/libopenal.so
+Initializing MobileGlues ...
+The Open Source License of MobileGlues: 
+  GNU LGPL-2.1 License
+Failed to load config. Use default config.
+MG_DIR_PATH = /data/user/0/dev.absolutelr.mc/files/runtime/mobileglues
+[MobileGlues] Setting: enableAngle                 = false
+[MobileGlues] Setting: ignoreError                 = 0
+[MobileGlues] Setting: enableExtComputeShader      = false
+[MobileGlues] Setting: enableExtTimerQuery         = false
+[MobileGlues] Setting: enableExtDirectStateAccess  = false
+[MobileGlues] Setting: maxGlslCacheSize            = 0
+[MobileGlues] Setting: angleDepthClearFixMode      = 0
+[MobileGlues] Setting: bufferCoherentAsFlush       = 1
+[MobileGlues] Setting: customGLVersion             = 4.0.0
+[MobileGlues] Setting: fsr1Setting                 = 0
+[MobileGlues] Setting: hideMGEnvLevel              = 0
+EGL initialized successfully
+OpenGL ES Version: OpenGL ES 3.1 (310)
+Not Detected GL_EXT_multi_draw_indirect!
+Enable-capability extensions: multisample_compatibility=0 clip_cull_distance=0 depth_clamp=0 sRGB_write_control=0 NV_polygon_mode=0 OES_sample_shading=0
+[MobileGlues] multidrawOrderArrays               = unroll
+[MobileGlues] multidrawOrderElements             = indirect > unroll
+[MobileGlues] multidrawOrderElementsBaseVertex   = indirect > unroll > compute
+[MobileGlues] multidrawOrderArraysIndirect       = indirect
+[MobileGlues] multidrawOrderElementsIndirect     = indirect
+DLOPEN: loading /data/app/~~IE_058i5Dio75UnXoINzKw==/dev.absolutelr.mc-EhOGEZg_OhAq8w1caXR8xQ==/lib/x86_64/libmobileglues.so
+Absolute LR: Java 25, LWJGL 3.4.1, MOBILEGLUES
+  -Djava.awt.headless=false
+  -Dcacio.managed.screensize=1280x720
+  -Dcacio.font.fontmanager=sun.awt.X11FontManager
+  -Dcacio.font.fontscaler=sun.font.FreetypeFontScaler
+  -Dswing.defaultlaf=javax.swing.plaf.nimbus.NimbusLookAndFeel
+  -Dawt.toolkit=com.github.caciocavallosilano.cacio.ctc.CTCToolkit
+  -Djava.awt.graphicsenv=com.github.caciocavallosilano.cacio.ctc.CTCGraphicsEnvironment
+  -javaagent:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-agent.jar
+  --add-exports=java.desktop/java.awt=ALL-UNNAMED
+  --add-exports=java.desktop/java.awt.peer=ALL-UNNAMED
+  --add-exports=java.desktop/sun.awt.image=ALL-UNNAMED
+  --add-exports=java.desktop/sun.java2d=ALL-UNNAMED
+  --add-exports=java.desktop/java.awt.dnd.peer=ALL-UNNAMED
+  --add-exports=java.desktop/sun.awt=ALL-UNNAMED
+  --add-exports=java.desktop/sun.awt.event=ALL-UNNAMED
+  --add-exports=java.desktop/sun.awt.datatransfer=ALL-UNNAMED
+  --add-exports=java.desktop/sun.font=ALL-UNNAMED
+  --add-exports=java.base/sun.security.action=ALL-UNNAMED
+  --add-opens=java.base/java.util=ALL-UNNAMED
+  --add-opens=java.desktop/java.awt=ALL-UNNAMED
+  --add-opens=java.desktop/sun.font=ALL-UNNAMED
+  --add-opens=java.desktop/sun.java2d=ALL-UNNAMED
+  --add-opens=java.base/java.lang.reflect=ALL-UNNAMED
+  --add-opens=java.base/java.net=ALL-UNNAMED
+  -Xbootclasspath/a:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-agent.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-shared-1.19.1-SNAPSHOT.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-tta-1.19.1-SNAPSHOT.jar
+  -Xmx2048m
+  -Xlog:gc,gc+phases:file=/data/user/0/dev.absolutelr.mc/files/sessions/20261225-160334/gc.log:uptime,level,tags:filecount=0
+  -Dfile.encoding=UTF-8
+  -Dstdout.encoding=UTF-8
+  -Dstderr.encoding=UTF-8
+  -Dlog4j2.formatMsgNoLookups=true
+  -Dcom.sun.jndi.rmi.object.trustURLCodebase=false
+  -Dcom.sun.jndi.cosnaming.object.trustURLCodebase=false
+  -Dext.net.resolvPath=/data/user/0/dev.absolutelr.mc/files/runtime/resolv.conf
+  -Djava.io.tmpdir=/data/user/0/dev.absolutelr.mc/cache/game
+  -Dos.name=Linux
+  -Dos.version=Android-14
+  -Duser.home=/data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-26.3
+  -Duser.language=en
+  -Duser.country=US
+  -Duser.timezone=Etc/UTC
+  -Dorg.lwjgl.opengl.libname=/data/app/~~IE_058i5Dio75UnXoINzKw==/dev.absolutelr.mc-EhOGEZg_OhAq8w1caXR8xQ==/lib/x86_64/libSimpleFPEWrapper.so
+  -Dorg.lwjgl.egl.libname=libmobileglues.so
+  -Dorg.lwjgl.openal.libname=/data/app/~~IE_058i5Dio75UnXoINzKw==/dev.absolutelr.mc-EhOGEZg_OhAq8w1caXR8xQ==/lib/x86_64/libopenal.so
+  -Dorg.lwjgl.vulkan.libname=libvulkan.so
+  -Dorg.lwjgl.spvc.libname=spirv-cross-c-shared
+  -Dorg.lwjgl.librarypath=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64
+  -Dorg.lwjgl.freetype.libname=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64/libfreetype.so
+  -Dorg.lwjgl.system.allocator=system
+  -Djna.boot.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/jna/5.17.0
+  -Djdk.lang.Process.launchMechanism=FORK
+  -Dglfwstub.initEgl=false
+  -Dfml.earlyprogresswindow=false
+  -Dloader.disable_forked_guis=true
+  -Dsodium.checks.issue2561=false
+  -Dcpu.name=ranchu
+  -Dminecraft.client.jar=/data/user/0/dev.absolutelr.mc/files/minecraft/versions/26.3/26.3.jar
+  -javaagent:/data/user/0/dev.absolutelr.mc/files/runtime/agents/MioLibPatcher.jar
+  -XX:StackShadowPages=32
+  --enable-native-access=ALL-UNNAMED
+  --add-exports
+  java.base/jdk.internal.misc=ALL-UNNAMED
+  -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64:/data/app/~~IE_058i5Dio75UnXoINzKw==/dev.absolutelr.mc-EhOGEZg_OhAq8w1caXR8xQ==/lib/x86_64
+  -Djna.tmpdir=/data/user/0/dev.absolutelr.mc/cache/game/jna
+  -Dorg.lwjgl.system.SharedLibraryExtractPath=/data/user/0/dev.absolutelr.mc/cache/game/lwjgl
+  -Dio.netty.native.workdir=/data/user/0/dev.absolutelr.mc/cache/game/netty
+  -Dminecraft.launcher.brand=absolute-lr
+  -Dminecraft.launcher.version=1
+  -cp
+  /data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-3.4.1-merged-modules.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-freetype.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-nanovg.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-openal.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-shaderc.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-spng.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-spvc.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-stb.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-tinyfd.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-vma.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/lwjgl-vulkan.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/at/yawk/lz4/lz4-java/1.10.1/lz4-java-1.10.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/azure/azure-json/1.4.0/azure-json-1.4.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/code/gson/gson/2.14.0/gson-2.14.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/ibm/icu/icu4j/78.3/icu4j-78.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/microsoft/azure/msal4j/1.24.1/msal4j-1.24.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/authlib/10.0.77/authlib-10.0.77.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/blocklist/1.0.10/blocklist-1.0.10.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/brigadier/1.3.11/brigadier-1.3.11.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/jtracy/1.14.38/jtracy-1.14.38.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/logging/1.7.12/logging-1.7.12.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/patchy/2.2.10/patchy-2.2.10.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/text2speech/1.19.12/text2speech-1.19.12.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-codec/commons-codec/1.22.0/commons-codec-1.22.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-buffer/4.2.16.Final/netty-buffer-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-codec-base/4.2.16.Final/netty-codec-base-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-codec-compression/4.2.16.Final/netty-codec-compression-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-codec-http/4.2.16.Final/netty-codec-http-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-handler/4.2.16.Final/netty-handler-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-resolver/4.2.16.Final/netty-resolver-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-transport-classes-epoll/4.2.16.Final/netty-transport-classes-epoll-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-transport-classes-kqueue/4.2.16.Final/netty-transport-classes-kqueue-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-aarch_64.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-x86_64.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-transport-native-unix-common/4.2.16.Final/netty-transport-native-unix-common-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-api/2.26.0/log4j-api-2.26.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-core/2.26.0/log4j-core-2.26.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-slf4j2-impl/2.26.0/log4j-slf4j2-impl-2.26.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/jcraft/jorbis/0.0.17/jorbis-0.0.17.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/joml/joml/1.10.9/joml-1.10.9.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/data/user/0/dev.absolutelr.mc/files/runtime/agents/MioLaunchWrapper.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/versions/26.3/26.3.jar
+  --add-exports
+  net.minecraft.client.main/net.minecraft.client.main=ALL-UNNAMED
+  mio.Wrapper
+  net.minecraft.client.main.Main
+  --username
+  Player
+  --version
+  26.3
+  --gameDir
+  /data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-26.3
+  --assetsDir
+  /data/user/0/dev.absolutelr.mc/files/minecraft/assets
+  --assetIndex
+  34
+  --uuid
+  00000000000000000000000000000000
+  --accessToken
+  ***
+  --clientId
+  0
+  --xuid
+  0
+  --versionType
+  release
+  --demo
+  --width
+  1280
+  --height
+  720
+Successfully initialized exit hook, stub: 0x7c54b2d69cd0
+SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x7c54b2d80950 GetWindowFromEvent=0x7c54b2d819a0 GetWindowFromID=0x7c54b2d81010 LoadFunction=0x7c54b2d817f0 EGLGetProcAddress=0x7c54b2d80ef0 CreateWindow=0x7c54b2d81370 CreateWindowWithProps=0x7c54b2d80830 LoadObject=0x7c54b2d80680 UnloadObject=0x7c54b2d80050 DestroyWindow=0x7c54b2d805f0 SetWindowSize=0x7c54b2d810a0
+Done processing args
+Found JLI lib
+Calling JLI_Launch
+WARNING: Unknown module: net.minecraft.client.main specified to --add-exports
+WARNING: package sun.security.action not in java.base
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.github.caciocavallosilano.cacio.agent.CTCJavaAgent
+WARNING: Please consider reporting this to the maintainers of class com.github.caciocavallosilano.cacio.agent.CTCJavaAgent
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[MioLibPatcher/INFO]: MioPatcher is running!
+[MioLibPatcher/INFO]: Patch target class: org/lwjgl/system/Library
+Registered forkAndExec
+Installing LWJGL dlopen() hook
+EGLBridge: LWJGL-side Vulkan loader requested the Vulkan handle
+OSMDroid: loading vulkan regularly...
+OSMDroid: loaded vulkan, ptr=0x74912c877fa886df
+[MioLibPatcher/INFO]: Patch target class: oshi/hardware/platform/linux/LinuxCentralProcessor
+[MioLibPatcher/INFO]: Patch target class: oshi/hardware/CentralProcessor$ProcessorIdentifier
+[16:03:40] [main/WARN]: Did not find udev library in operating system. Some features may not work.
+[16:03:40] [main/WARN]: File not found or not readable: /proc/stat
+[16:03:40] [main/WARN]: File not found or not readable: /etc/os-release
+[16:03:40] [main/WARN]: File not found or not readable: /etc/lsb-release
+[16:03:40] [main/WARN]: File not found or not readable: /proc/version
+[16:03:40] [Datafixer Bootstrap #0/INFO]: 307 Datafixer optimizations took 1043 milliseconds
+[16:03:46] [Render thread/INFO]: Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[16:03:46] [Render thread/INFO]: Setting user: Player
+[16:03:46] [Render thread/INFO]: Backend library: LWJGL version 3.4.1-snapshot+SNAPSHOT
+SDL dlsym proxy for SDL_InitSubSystem
+[16:03:46] [Render thread/INFO]: SDL [SYSTEM]: App name: Minecraft
+[16:03:46] [Render thread/INFO]: SDL [SYSTEM]: App version: 26.3
+[16:03:46] [Render thread/INFO]: SDL [SYSTEM]: App ID: com.mojang.minecraft
+[16:03:46] [Render thread/INFO]: SDL [SYSTEM]: SDL revision: 
+SDL dlsym proxy for SDL_CreateWindow
+SDL dlsym proxy for SDL_CreateWindowWithProperties
+SDL dlsym proxy for SDL_GetWindowFromID
+SDL dlsym proxy for SDL_SetWindowSize
+SDL dlsym proxy for SDL_DestroyWindow
+SDL dlsym proxy for SDL_EGL_GetProcAddress
+[16:03:47] [Render thread/WARN]: Device [llvmpipe (LLVM 21.1.8, 256 bits)] does not support required extensions from FeatureSet [Minecraft base required], missing: [VK_KHR_dynamic_rendering, VK_KHR_push_descriptor, VK_EXT_vertex_attribute_divisor]
+[16:03:47] [Render thread/INFO]: SDL [APPLICATION]: pixel format wanted SDL_PIXELFORMAT_RGBA8888 (1), got SDL_PIXELFORMAT_RGBA8888 (1)
+SDL_Hook: retrying eglCreateContext without KHR version attrs (CV=3)
+SDL_Hook: reusing primary window 0x7c54a2e355a0
+[16:03:47] [Render thread/INFO]: Using graphics backend OpenGL, using drivers: 4.0.0 MobileGlues 2.0.1·Dev1 (with Simple FPE Wrapper 26.11-dev, GIT@3042d8a)
+[16:03:47] [Render thread/INFO]: Using graphics device: Android Emulator OpenGL ES Translator (llvmpipe (LLVM 22.1.2, 256 bits)) | OpenGL ES 3.1 (SFPEW 26.11-dev) (Swung0x48, BZLZHH, Tungsten (SFPEW: MobileGL-Dev))
+[16:03:47] [Render thread/INFO]: Using graphics device extensions: GL_ARB_vertex_attrib_binding
+SDL_Hook: reusing primary window 0x7c54a2e355a0
+[16:03:47] [Render thread/INFO]: Created window using SDL video driver: android
+[16:03:47] [Render thread/WARN]: Failed to set window icon: That operation is not supported
+SDL dlsym proxy for SDL_GetWindowFromEvent
+[MioLibPatcher/INFO]: Patch target class: org/lwjgl/openal/ALC10
+[16:03:47] [Download-2/ERROR]: Failed to fetch user properties
+com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:70)
+	at com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:168)
+	at net.minecraft.client.Minecraft.lambda$new$1(Minecraft.java:451)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path=/player/attributes, error=null, errorMessage=null, details=null]]
+	at com.mojang.authlib.minecraft.client.MinecraftClient.buildHttpException(MinecraftClient.java:170)
+	at com.mojang.authlib.minecraft.client.MinecraftClient.readServiceResponse(MinecraftClient.java:147)
+	at com.mojang.authlib.minecraft.client.MinecraftClient.getWithEtag(MinecraftClient.java:81)
+	at com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:65)
+	at com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:118)
+	... 5 more
+[MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/Narrator
+[MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/NarratorLinux
+[16:03:48] [Render thread/ERROR]: Error while loading the narrator
+com.mojang.text2speech.Narrator$InitializeException: flite returned code 1
+	at com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:24)
+	at com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41)
+	at net.minecraft.client.GameNarrator.<init>(GameNarrator.java:20)
+	at net.minecraft.client.Minecraft.<init>(Minecraft.java:740)
+	at net.minecraft.client.main.Main.main(Main.java:278)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at mio.Wrapper.main(Wrapper.java:21)
+[16:03:48] [Render thread/INFO]: Reloading ResourceManager: vanilla, vanilla
+[16:03:48] [Download-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+[16:03:48] [Download-1/ERROR]: Failed to fetch Realms feature flags
+com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: 0'
+	at com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:625)
+	at com.mojang.realmsclient.client.RealmsClient.fetchFeatureFlags(RealmsClient.java:204)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+[16:03:49] [Worker-Main-2/INFO]: Found unifont_all_no_pua-17.0.01.hex, loading
+[16:03:49] [Worker-Main-1/INFO]: Found unifont_pua-17.0.01.hex, loading
+[16:03:49] [Worker-Main-2/INFO]: Found unifont_jp_patch-17.0.01.hex, loading
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
