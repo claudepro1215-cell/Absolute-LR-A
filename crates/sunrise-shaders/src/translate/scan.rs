@@ -32,6 +32,8 @@ pub(super) struct ImageDecl {
     pub(super) name: String,
     pub(super) ty: String,
     pub(super) format: String,
+    /// Declared without a format, `format` standing in for it (`free_format`).
+    pub(super) free: bool,
     /// `readonly`, `writeonly` or empty (both).
     pub(super) access: String,
     /// Declared `coherent` or `volatile`: invocations of a dispatch share it as it changes.
@@ -110,6 +112,17 @@ pub(super) struct Stage<'p> {
     /// Their captured array size constants and declarator ends: `.length()` stays type-only.
     pub(super) runtime_array_lengths: HashMap<String, (String, usize)>,
     pub(super) errors: Vec<Error>,
+}
+
+/// What stands in for the format of an image of type `ty` declared without one, which GLSL allows
+/// where the program only stores into it (4.60, 4.4.6.2): its stores convert by the format of the
+/// texture bound, which the renderer gives the module (`Image::free`).
+fn free_format(ty: &str, access: &str) -> Option<&'static str> {
+    (access == "writeonly").then(|| match ty.as_bytes().first() {
+        Some(b'u') => "rgba32ui",
+        Some(b'i') if ty.starts_with("ii") => "rgba32i",
+        _ => "rgba16f",
+    })
 }
 
 /// The format qualifiers of images (GLSL 4.60, 4.4.6.2).
@@ -925,11 +938,15 @@ impl<'p> Stage<'p> {
             let decl = format!("{interpolation}{ty} @{array};");
             match storage {
                 "uniform" if is_sampler_type(&ty) => self.samplers.push((name, ty.clone())),
-                "uniform" if ty.contains("image") => match format {
-                    Some(format) => self.images.push(ImageDecl {
+                "uniform" if ty.contains("image") => match format
+                    .map(|f| (f, false))
+                    .or_else(|| free_format(&ty, access).map(|f| (f, true)))
+                {
+                    Some((format, free)) => self.images.push(ImageDecl {
                         name,
                         ty: ty.clone(),
                         format: format.to_owned(),
+                        free,
                         access: access.to_owned(),
                         coherent,
                     }),

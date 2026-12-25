@@ -89,6 +89,9 @@ pub struct Image {
     pub ty: String,
     /// The format qualifier (`rgba16f`).
     pub format: String,
+    /// Declared without a format, which only an image the program just stores into may be:
+    /// `format` stands in, and the module takes its texture's before it is compiled.
+    pub free: bool,
     /// `readonly`, `writeonly`, empty for both, or `atomic` for an image an atomic function
     /// uses.
     pub access: String,
@@ -1057,6 +1060,7 @@ fn bind_images(stages: [&Stage; 2], samplers: usize) -> Vec<Image> {
             name: i.name,
             ty: i.ty,
             format: i.format,
+            free: i.free,
             access: i.access,
             binding: 1 + 2 * samplers as u32 + k as u32,
             before: None,
@@ -1202,6 +1206,7 @@ pub(crate) fn translate_compute_with(
             name: ordering::before_name(&name),
             ty: image.ty.clone(),
             format: image.format.clone(),
+            free: false,
             access: String::new(),
             binding: 1 + 2 * samplers.len() as u32 + images.len() as u32,
             before: Some(name),
@@ -4893,6 +4898,47 @@ in VertexData {{ {member} }} vIn;
         assert_eq!(
             (i.images[0].format.as_str(), i.images[0].access.as_str()),
             ("rgba16f", "writeonly")
+        );
+    }
+
+    /// GLSL lets an image the program only stores into omit its format (Revelation's `begin_a` and
+    /// Spectrum do): it takes its texture's. One it loads from has none to load by.
+    #[test]
+    fn an_image_only_stored_into_needs_no_format() {
+        let compute = |decl: &str, body: &str| {
+            let csh = format!(
+                "#version 430\nlayout(local_size_x = 8) in;\nconst ivec3 workGroups = ivec3(1);\n\
+                 {decl}\nvoid main() {{ {body} }}\n"
+            );
+            let pack =
+                Pack::from_zip_bytes("P.zip", zip(&[("shaders/deferred_a.csh", &csh)])).unwrap();
+            translate_compute(&preprocess(&pack, "deferred_a.csh", &Macros::standard()))
+        };
+        for (ty, value, stands_in) in [
+            ("image2D", "vec4(1.0)", "rgba16f"),
+            ("uimage2D", "uvec4(1u)", "rgba32ui"),
+            ("iimage2D", "ivec4(1)", "rgba32i"),
+        ] {
+            let c = compute(
+                &format!("writeonly restrict uniform {ty} colorimg3;"),
+                &format!("imageStore(colorimg3, ivec2(0), {value});"),
+            )
+            .unwrap_or_else(|e| panic!("{ty}: {e:?}"));
+            let image = &c.interface.images[0];
+            assert_eq!((image.format.as_str(), image.free), (stands_in, true));
+        }
+        let given = compute(
+            "layout(rgba8) writeonly uniform image2D colorimg3;",
+            "imageStore(colorimg3, ivec2(0), vec4(1.0));",
+        )
+        .unwrap();
+        assert!(!given.interface.images[0].free);
+        assert!(
+            compute(
+                "uniform image2D colorimg3;",
+                "imageStore(colorimg3, ivec2(0), imageLoad(colorimg3, ivec2(1)));"
+            )
+            .is_err()
         );
     }
 

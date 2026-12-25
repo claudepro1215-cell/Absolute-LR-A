@@ -337,8 +337,7 @@ fn report(name: &str, path: &Path, opts: &Options) {
         values.parse_list(&opts.set);
         pack.set_values(values);
     }
-    let mut macros = Macros::standard();
-    macros.define_renderer(4);
+    let mut macros = game_macros(&pack);
     let (shaders, feature_notes) = sunrise_shaders::read_properties(&pack, &mut macros);
     println!(
         "== {name}: shaders.properties {} keys, {} feature notes, {} ms",
@@ -498,6 +497,15 @@ fn report(name: &str, path: &Path, opts: &Options) {
     }
 }
 
+/// The macros the game reads `pack` with: the renderer's, and the identity macros where Iris
+/// compatibility on Auto turns them on (`asks_for_identity`).
+fn game_macros(pack: &Pack) -> Macros {
+    let mut macros = Macros::standard();
+    macros.define_renderer(4);
+    macros.set_identity(sunrise_shaders::asks_for_identity(pack, &[]).is_some());
+    macros
+}
+
 /// The pack with its options pushed to extremes (every switch on, every switch off, every valued
 /// option at its highest and at its lowest value): the branches other packs' players reach by
 /// choosing options, which the defaults do not. Prints what fails in each.
@@ -506,8 +514,7 @@ fn profile_report(name: &str, path: &Path, profile: &str, opts: &Options) {
     let Ok(mut pack) = Pack::open(path) else {
         return;
     };
-    let mut macros = Macros::standard();
-    macros.define_renderer(4);
+    let mut macros = game_macros(&pack);
     let first = sunrise_shaders::read_properties(&pack, &mut macros).0;
     let Some(mut values) = sunrise_shaders::Values::profile(&first, profile) else {
         println!("   {name} profile {profile}: unreadable");
@@ -515,8 +522,7 @@ fn profile_report(name: &str, path: &Path, profile: &str, opts: &Options) {
     };
     values.parse_list(&opts.set);
     pack.set_values(values);
-    let mut macros = Macros::standard();
-    macros.define_renderer(4);
+    let mut macros = game_macros(&pack);
     let properties = sunrise_shaders::read_properties(&pack, &mut macros).0;
     for &d in &opts.dims {
         let folder = dimension_folder(&pack, d);
@@ -585,8 +591,7 @@ fn stress(name: &str, path: &Path, varyings: u32) {
         }
         // `GAME_ORDER=1` reads shaders.properties before the values, as the game did; otherwise
         // after, so that `image.*` and `program.*.enabled`, which test the options, see them.
-        let mut macros = Macros::standard();
-        macros.define_renderer(4);
+        let mut macros = game_macros(&pack);
         let early = std::env::var_os("GAME_ORDER")
             .map(|_| sunrise_shaders::read_properties(&pack, &mut macros).0);
         pack.set_values(values);
