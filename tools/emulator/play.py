@@ -45,7 +45,7 @@ def memory(process):
     m = re.search(r"TOTAL PSS:\s+(\d+)", sh(f"dumpsys meminfo {process}")) or re.search(r"TOTAL\s+(\d+)", sh(f"dumpsys meminfo {process}"))
     return int(m.group(1)) // 1024 if m else None
 
-def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=240, **extras):
+def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=240, world_wait=0, **extras):
     print(f"\n### {name}: {version} {extras}", flush=True)
     before = memory(PKG)
     auto("play", version=version, **extras)
@@ -75,6 +75,7 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
             print("entrada al mundo:", meta(session).get("milestones", {}).get("worldJoined"))
             time.sleep(12); shot(f"{name}-{i + 2}")
             if "worldJoined" not in meta(session).get("milestones", {}): break
+            time.sleep(world_wait)
             tap(W // 2 + 59 * g, H - gh + gh // 2 + 56 * g)(); time.sleep(3); shot(f"{name}-mundo")  # "Continue Playing!"
             sh("input swipe 220 600 220 470 5000"); shot(f"{name}-caminar")                          # stick forward
             sh("input swipe 850 420 1050 380 900"); time.sleep(2); shot(f"{name}-mirar")             # look around
@@ -84,7 +85,7 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
     open(f"{OUT}/{name}-samples.jsonl", "w").write(own(f"cat files/sessions/{session}/samples.jsonl")[-20000:])
     print("cuadros registrados:", own(f"stat -c %s files/sessions/{session}/frames.bin").strip(), "bytes")
     for line in log.splitlines():
-        if re.search(r"Backend library|OpenGL|Vulkan|Setting user|Sound engine|ERROR|FATAL|abort|Exception|GPU|Reloading", line): print("  ", line[:220])
+        if re.search(r"Backend library|OpenGL|Vulkan|Setting user|Sound engine|ERROR|FATAL|abort|Exception|GPU|Reloading|[Ss]haderpack|[Ss]hader ?pack|ShaderCompile", line): print("  ", line[:220])
     if m.get("exitCode") is not None: print("   …últimas líneas:\n      " + "\n      ".join(l[:240] for l in log.splitlines()[-30:]))
     crash = adb("logcat", "-d", "-b", "crash")
     if crash.strip(): open(f"{OUT}/{name}-crash.txt", "w").write(crash[-20000:])
@@ -97,9 +98,11 @@ def stacks(name):
     """The game is alive but does not advance: what each thread is doing, twice, to tell a slow start from a loop."""
     adb("root"); time.sleep(4); adb("wait-for-device")
     pid = sh(f"pidof {PKG}:game").strip()
-    text = ""
-    for _ in range(2):
-        text += sh(f"top -H -b -n 1 -m 12 -p {pid}") + sh(f"debuggerd -b {pid}", timeout=90) + "\n=======\n"; time.sleep(5)
+    text = sh(f"top -H -b -n 1 -m 6 -p {pid}")
+    tid = next((l.split()[0] for l in text.splitlines() if re.match(r"\s*\d+ u0_", l)), pid)
+    for _ in range(8): # where in the kernel the busiest thread is: time spent there is not the game's code
+        text += sh(f"cat /proc/{pid}/task/{tid}/syscall; cat /proc/{pid}/task/{tid}/stack; grep -E 'State|ctxt' /proc/{pid}/task/{tid}/status") + "--\n"; time.sleep(1)
+    text += sh(f"cat /proc/{pid}/maps | sort -k6 | awk '{{print $6}}' | uniq -c | sort -rn | head -15") + sh(f"dmesg | tail -40") + sh(f"debuggerd -b {pid}", timeout=90)
     open(f"{OUT}/{name}-stacks.txt", "w").write(text)
 
 def quit_game():
@@ -164,7 +167,7 @@ for p in plan["play"]:
     # "Play Demo World" is centred, 58 interface units below a quarter of the height.
     alive()
     steps = ["enter"] if p.pop("enter", False) else None
-    play(p.pop("name"), p.pop("seconds", 20), p.pop("version"), steps, limit=p.pop("limit", 240), **p)
+    play(p.pop("name"), p.pop("seconds", 20), p.pop("version"), steps, limit=p.pop("limit", 240), world_wait=p.pop("world_wait", 0), **p)
 
 alive()
 for v in plan.get("dump", []):

@@ -28,7 +28,8 @@ class ToolService : Service() {
     override fun onBind(intent: Intent): IBinder {
         val out = File(intent.getStringExtra("out")!!)
         when (intent.getStringExtra("job")) {
-            "java" -> Thread(null, { java(intent.getStringExtra("home")!!, intent.getStringArrayExtra("args")!!, out) }, "lr-tool", 8L shl 20).start()
+            // The bridge sets itself up on the thread that loads it, and needs one with a message loop: this one.
+            "java" -> System.loadLibrary("pojavexec").also { Thread(null, { java(intent.getStringExtra("home")!!, intent.getStringArrayExtra("args")!!, out) }, "lr-tool", 8L shl 20).start() }
             "vulkan" -> Thread { vulkan(intent.getBooleanExtra("turnip", false), out) }.start()
         }
         return Binder()
@@ -45,7 +46,6 @@ class ToolService : Service() {
                 out.writeText("$code\n$log")
             }
         })
-        System.loadLibrary("pojavexec")
         bridge.redirectStdio("")
         val libs = File(home).walk().filter { it.isFile && it.name.endsWith(".so") }.associateBy { it.name }
         val dirs = listOfNotNull(libs["libjava.so"]?.parent, libs["libjli.so"]?.parent, libs["libjvm.so"]?.parent, "/system/lib64", applicationInfo.nativeLibraryDir)

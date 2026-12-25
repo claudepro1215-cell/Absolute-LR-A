@@ -50,6 +50,14 @@ class AutomationActivity : Activity() {
                             dev.absolutelr.mc.core.Downloader(app.http).fetch(found.map { Artifact(it.url, safeChild(File(app.instances.gameDir(i.id), "mods"), it.file), it.sha1, it.size) })
                             say("mods ${found.map { it.file }} faltan $missing")
                         }
+                        text("shader")?.let { slug ->
+                            val pack = Modrinth(app.http).latest(slug, version, "iris") ?: throw java.io.IOException("$slug no tiene versión para $version")
+                            val game = app.instances.gameDir(i.id)
+                            dev.absolutelr.mc.core.Downloader(app.http).fetch(listOf(Artifact(pack.url, safeChild(File(game, "shaderpacks"), pack.file), pack.sha1, pack.size)))
+                            File(game, "config").mkdirs()
+                            File(game, "config/iris.properties").writeText("shaderPack=${pack.file}\nenableShaders=true\n")
+                            say("shaders ${pack.file}")
+                        }
                         say("INSTALADO $version en ${(System.nanoTime() - t) / 1_000_000} ms")
                     }
                     "dump" -> runBlocking {

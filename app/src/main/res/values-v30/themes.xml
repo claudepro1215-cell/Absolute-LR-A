@@ -1,0 +1,8 @@
+<resources>
+    <style name="LR.Game">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowIsTranslucent">false</item>
+        <!-- The game takes the whole screen, camera hole included, on whichever side it is. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>

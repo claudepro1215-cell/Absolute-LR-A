@@ -1,23 +1,30 @@
 {
  "install": [
   {
+   "version": "1.21.11",
+   "loader": "fabric",
+   "shader": "super-duper-vanilla"
+  },
+  {
    "version": "26.4.1"
   }
  ],
  "play": [
   {
-   "name": "2641-vulkan",
-   "version": "26.4.1",
-   "renderer": "VULKAN",
+   "name": "12111-iris",
+   "version": "1.21.11",
+   "loader": "fabric",
+   "renderer": "MOBILEGLUES",
    "enter": true,
-   "limit": 150
+   "limit": 300,
+   "world_wait": 60,
+   "seconds": 10
   },
   {
    "name": "2641-mobileglues",
    "version": "26.4.1",
    "renderer": "MOBILEGLUES",
-   "enter": true,
-   "limit": 150
+   "limit": 60
   }
  ]
 }
