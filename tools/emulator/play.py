@@ -158,10 +158,53 @@ sh("am start -W -n " + PKG + "/.ui.MainActivity"); time.sleep(6); shot("interfaz
 print("memoria del launcher:", memory(PKG), "MB")
 auto("vulkan"); print((wait_log(r"VULKAN .*", 40) or "sin respuesta")[:600])
 
+def find(text, exact=True):
+    """Centre of a text on screen, read from Android's accessibility tree: what a person could tap."""
+    sh("uiautomator dump /sdcard/ui.xml"); xml = sh("cat /sdcard/ui.xml")
+    for m in re.finditer(r'text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+        if (m.group(1) == text) if exact else (text in m.group(1)): return (int(m.group(2)) + int(m.group(4))) // 2, (int(m.group(3)) + int(m.group(5))) // 2
+
+def press(text, exact=True, scroll=0, limit=20):
+    """Taps a text, scrolling [scroll] pixels at a time until it shows up. False if it never does."""
+    end = time.time() + limit
+    while time.time() < end:
+        at = find(text, exact)
+        if at: tap(*at)(); print("  toqué:", text, at, flush=True); time.sleep(1.5); return True
+        if scroll: sh(f"input swipe 640 {360 + scroll // 2} 640 {360 - scroll // 2} 400")
+        time.sleep(1)
+    print("  no apareció:", text, flush=True); shot("interfaz-falta"); return False
+
+def interface(version, quit):
+    """The whole way with the finger: create, install, play, quit from the game and read the measurement."""
+    print(f"\n### interfaz: {version} tocando la pantalla", flush=True)
+    sh(f"pm clear {PKG}"); sh("am start -W -n " + PKG + "/.ui.MainActivity"); time.sleep(4)
+    if not press("Crear instancia"): return
+    time.sleep(6); shot("interfaz-nueva")
+    if not press(version, scroll=300, limit=90): return
+    press("Crear con la " + version, scroll=-400, limit=40)
+    start = time.time()
+    for _ in range(40):
+        time.sleep(4)
+        if find("Jugar la demo"): break
+        if _ == 2: shot("interfaz-instalando")
+    print("  instalada en", round(time.time() - start), "s"); shot("interfaz-lista")
+    if not press("Jugar la demo"): return
+    session = lambda: own("ls files/sessions").split()[-1:] or [""]
+    for _ in range(60):
+        time.sleep(3)
+        if "resourcesLoaded" in meta(session()[0]).get("milestones", {}): break
+    time.sleep(12); shot("interfaz-juego")
+    print("  procesos:", sh(f"ps -A -o NAME,RSS | grep {PKG}").split("\n")[:4], "| juego:", memory(PKG + ":game"), "MB", flush=True)
+    time.sleep(25); tap(*quit)(); time.sleep(12)
+    print("  salida del juego:", meta(session()[0]).get("exitCode")); shot("interfaz-vuelta")
+    press("Rendimiento"); time.sleep(2); shot("interfaz-rendimiento")
+    press("Jugar"); press("Ajustes de la instancia"); time.sleep(2); shot("interfaz-ajustes")
+
 plan = json.load(open(sys.argv[3]))
 for v in plan["install"]:
     auto("install", **v)
     print(f"instalar {v}:", wait_log(r"INSTALADO .*", 900), flush=True)
+if plan.get("interface"): interface(**plan["interface"])
 W, H = 1280, 720
 for p in plan["play"]:
     # "Play Demo World" is centred, 58 interface units below a quarter of the height.

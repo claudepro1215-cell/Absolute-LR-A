@@ -14,8 +14,8 @@ antes/después la respalda. Si no mejora, o empeora algo importante, no entra.
 
 ## Cuándo una diferencia cuenta
 
-Tres sesiones de cada lado, con la misma versión, resolución, packs y teléfono, y con no más de 4 °C de diferencia al
-empezar. Tiene que superar el 3 % y la variación normal entre sesiones iguales (`Comparison` en `core/Performance.kt`).
+Tres sesiones de cada lado como mínimo, con la misma versión, resolución, packs y teléfono, y con no más de 4 °C de diferencia al
+empezar. Tiene que superar el 3 % y la variación normal entre sesiones iguales (`Comparison` en `core/Performance.kt`). Para arranques, tres no alcanzan: se usan ocho y la referencia va dos veces.
 
 ## Resultados
 
@@ -42,6 +42,19 @@ prueba anterior de tres rondas parecía de 4,2 %: tres rondas no alcanzan para a
 **Clases del juego.** No suma nada sobre lo anterior (16,97 s contra 16,99 s, tres rondas, corrida 9), ocupa 26 MB más y el
 arranque que crea el archivo tarda 50 s en lugar de 18. El registro de Java explica por qué: Mojang firma su `.jar` y la JVM
 deja afuera las clases firmadas. Sacarle la firma lo arreglaría, pero es quitar una comprobación de integridad.
+
+### Reservar 1 GB de entrada para Java: descartado
+
+Java empieza con poca memoria y la agranda mientras carga, limpiando en cada paso. La idea era evitar esas limpiezas con
+`-Xms1024m`. Mismo método, ocho rondas (corrida 11).
+
+| Configuración | Recursos cargados, mediana | Pausas de Java | Memoria, mediana |
+|---|---|---|---|
+| De referencia (a) | 13,79 s | 29, suman 446 ms | 840 MB |
+| Arranca con 1 GB | 13,70 s | 20, suman 406 ms | 1196 MB |
+| De referencia (b) | 13,93 s | 32, suman 472 ms | 831 MB |
+
+Ahorra unos 50 ms de pausas en un arranque de 14 s y gasta 360 MB más, justo lo que falta cuando hay shaders.
 
 ### Agentes del motor: sin cambio por ahora
 

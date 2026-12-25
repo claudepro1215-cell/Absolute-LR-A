@@ -1,45 +1,11 @@
 {
- "install": [
-  {
-   "version": "1.21.11",
-   "loader": "fabric",
-   "shader": "makeup-ultra-fast-shaders"
-  },
-  {
-   "version": "26.2"
-  },
-  {
-   "version": "26.3"
-  }
- ],
- "play": [
-  {
-   "name": "12111-makeup",
-   "version": "1.21.11",
-   "loader": "fabric",
-   "renderer": "MOBILEGLUES",
-   "enter": true,
-   "limit": 300,
-   "seconds": 5,
-   "world_wait": 60
-  },
-  {
-   "name": "262-mobileglues",
-   "version": "26.2",
-   "renderer": "MOBILEGLUES",
-   "enter": true,
-   "limit": 100,
-   "seconds": 2,
-   "world_wait": 30
-  },
-  {
-   "name": "263-mobileglues",
-   "version": "26.3",
-   "renderer": "MOBILEGLUES",
-   "enter": true,
-   "limit": 100,
-   "seconds": 2,
-   "world_wait": 30
-  }
- ]
+ "interface": {
+  "version": "26.1.2",
+  "quit": [
+   790,
+   532
+  ]
+ },
+ "install": [],
+ "play": []
 }

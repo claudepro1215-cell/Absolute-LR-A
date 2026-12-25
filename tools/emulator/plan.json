@@ -4,27 +4,16 @@
    "version": "1.21.1"
   }
  ],
- "play": [],
- "bench": [
+ "play": [
   {
-   "name": "memoria inicial de Java",
+   "name": "1211-mobileglues",
    "version": "1.21.1",
-   "rounds": 8,
-   "variants": [
-    {
-     "label": "de referencia (a)",
-     "renderer": "MOBILEGLUES"
-    },
-    {
-     "label": "arranca con 1 GB",
-     "renderer": "MOBILEGLUES",
-     "extra": "-Xms1024m"
-    },
-    {
-     "label": "de referencia (b)",
-     "renderer": "MOBILEGLUES"
-    }
-   ]
+   "renderer": "MOBILEGLUES",
+   "enter": true,
+   "limit": 240,
+   "seconds": 5,
+   "world_wait": 30
   }
- ]
+ ],
+ "bench": []
 }
