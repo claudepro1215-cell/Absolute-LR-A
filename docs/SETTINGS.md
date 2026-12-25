@@ -81,6 +81,21 @@ Batería, Aplicaciones, Privacidad y Sistema. Android no deja que una app los ca
 
 *Este teléfono › Copiar informe* junta esas respuestas. No sale del teléfono si no se pega en algún lado.
 
+## Qué está comprobado
+
+En cada compilación, un Android 15 puro (emulador) usa la app como una persona, y el resultado se lee desde afuera, preguntándole a Android y no a LR. En la
+compilación 5 (`9323e91`) no hubo problemas:
+
+- los 16 controles: 5 de Pantalla y 11 de Sonido, cada uno con el valor que quedó en Android;
+- los dos permisos: se explican antes, sin ellos no cambia nada, y si se retiran con la app abierta tampoco se cierra;
+- deshacer desde el historial y desde el inicio, y el historial después de forzar el cierre;
+- buscar con una palabra, con dos y con un error, y usar el control desde el resultado;
+- volver con el gesto, en horizontal, y entrar y salir rápido doce veces;
+- quieto: 0 cuadros en 6 s. Fuera de la vista: sin servicios, alarmas ni tareas. Memoria: 33 MB.
+
+**La fluidez no está comprobada.** El emulador dibuja sin placa de video, así que no representa al teléfono. Ahí la app prepara cada cuadro en menos de 1 ms,
+pero dibujarlo cuesta más que en los Ajustes de Android (unos 86 ms contra 35): la que decide es la placa del 12T Pro, y se mide en *Este teléfono*.
+
 ## El agujero
 
 `space/HoleArt` es un solo sombreador (AGSL) con física real: cada píxel busca en una tabla de caminos de la luz de dónde viene lo que ve. La tabla se calcula una
