@@ -1,0 +1,489 @@
+easing allocated voice properties to 32
+12-25 14:28:07.358  8291  8331 D EGL_emulation: app_time_stats: avg=117.77ms min=70.02ms max=325.45ms count=9
+12-25 14:28:07.395  8291  8311 D EGL_emulation: app_time_stats: avg=119.44ms min=79.63ms max=337.21ms count=9
+12-25 14:28:07.764   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:28:08.396  8291  8331 D EGL_emulation: app_time_stats: avg=115.31ms min=82.33ms max=185.80ms count=9
+12-25 14:28:08.421  8291  8311 D EGL_emulation: app_time_stats: avg=113.83ms min=85.66ms max=183.24ms count=9
+12-25 14:28:08.479   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(9)
+12-25 14:28:08.705   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(4)
+12-25 14:28:09.431  8291  8331 D EGL_emulation: app_time_stats: avg=93.95ms min=67.76ms max=149.37ms count=11
+12-25 14:28:09.463  8291  8311 D EGL_emulation: app_time_stats: avg=94.66ms min=73.48ms max=148.80ms count=11
+12-25 14:28:09.906   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(39)
+12-25 14:28:10.046  8492  8492 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:28:10.046  8492  8492 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:28:10.065   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(6)
+12-25 14:28:10.080   159   159 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:28:10.563     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:28:10.088  8492  8493 I Gralloc4: mapper 4.x is not supported
+12-25 14:28:10.581     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-25 14:28:10.468  8291  8331 D EGL_emulation: app_time_stats: avg=68.84ms min=29.85ms max=110.18ms count=15
+12-25 14:28:10.498  8291  8311 D EGL_emulation: app_time_stats: avg=68.20ms min=9.38ms max=108.97ms count=15
+12-25 14:28:10.783   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:28:11.039   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(22)
+12-25 14:28:11.042  1203  1203 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=640.0, y[0]=392.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=1095182, downTime=1095182, deviceId=-1, source=0x1002, displayId=0, eventId=-378897544 }
+12-25 14:28:11.101  1203  1203 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=640.0, y[0]=392.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=1095182, downTime=1095182, deviceId=-1, source=0x1002, displayId=0, eventId=-40050705 }
+12-25 14:28:11.718  8291  8331 D EGL_emulation: app_time_stats: avg=138.78ms min=50.29ms max=607.76ms count=9
+12-25 14:28:11.739  8291  8311 D EGL_emulation: app_time_stats: avg=154.94ms min=59.04ms max=597.78ms count=8
+12-25 14:28:11.795  8291  8317 I LR-game : [14:28:11] [Render thread/INFO]: Found new data pack fabric-convention-tags-v2, loading it automatically
+12-25 14:28:12.859   549   582 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10129; state: DISABLED
+12-25 14:28:12.860   549   582 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10129; state: DISABLED
+12-25 14:28:12.860   549   582 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10129; state: DISABLED
+12-25 14:28:12.861   549   582 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10129; state: ENABLED
+12-25 14:28:12.862   549   583 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10129; state: ENABLED
+12-25 14:28:12.884  1886  1886 I BgTaskExecutorImpl: Starting EXCLUSIVE background task UPLOAD_ASSISTANT_DEVICE_SETTINGS.
+12-25 14:28:12.887  8074  8504 I Vision  : Supported ABIS: [x86_64, arm64-v8a]
+12-25 14:28:12.894  1886  8230 I NetworkRecognitionRnr: Using pair HTTP connection
+12-25 14:28:12.895  1886  8506 W LocationOracle: getBestLocation(): no location is available
+12-25 14:28:12.902  1886  8508 I A       : [Upload] Connected
+12-25 14:28:12.907  1886  2584 W CronetNetworkRqstWrppr: Upload request without a content type.
+12-25 14:28:12.918   360   360 D Zygote  : Forked child process 8510
+12-25 14:28:12.919   549   583 W ActivityManager: Slow operation: 60ms so far, now at startProcess: returned from zygote!
+12-25 14:28:12.919   549   583 W ActivityManager: Slow operation: 60ms so far, now at startProcess: done updating battery stats
+12-25 14:28:12.919   549   583 W ActivityManager: Slow operation: 60ms so far, now at startProcess: building log message
+12-25 14:28:12.919   549   583 I ActivityManager: Start proc 8510:com.google.android.configupdater/u0a129 for broadcast {com.google.android.configupdater/com.google.android.configupdater.PhenotypeBroadcastReceiver}
+12-25 14:28:12.919   549   583 W ActivityManager: Slow operation: 60ms so far, now at startProcess: starting to update pids map
+12-25 14:28:12.922   549   583 W ActivityManager: Slow operation: 63ms so far, now at startProcess: done updating pids map
+12-25 14:28:12.932  8510  8510 I d.configupdater: Using CollectorTypeCC GC.
+12-25 14:28:12.935  8510  8510 W d.configupdater: Unexpected CPU variant for x86: x86_64.
+12-25 14:28:12.935  8510  8510 W d.configupdater: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-25 14:28:12.942  8074  8505 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-25 14:28:12.954  8510  8510 E d.configupdater: Not starting debugger since process cannot load the jdwp agent.
+12-25 14:28:12.964   549  2533 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10129; state: DISABLED
+12-25 14:28:12.964   549  2533 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10129; state: DISABLED
+12-25 14:28:12.968  8074  8505 W ConfigFileUtils: Failed to read asset ChimeraModuleSetList.pb: java.io.FileNotFoundException: ChimeraModuleSetList.pb
+12-25 14:28:12.971   549   637 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10129; state: ENABLED
+12-25 14:28:12.980  1886  2559 W LocationOracle: No location returned by GMS core getLastLocation()
+12-25 14:28:12.986  1886  1886 E A       : onError
+12-25 14:28:12.986  1886  1886 E A       : com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.cd.g.a.f.e(PG:2)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-25 14:28:12.986  1886  1886 E A       : 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-25 14:28:12.986  1886  1886 E A       : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-25 14:28:12.986  1886  1886 E A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-25 14:28:12.986  1886  1886 E A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-25 14:28:12.986  1886  1886 E A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-25 14:28:12.986  1886  1886 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-25 14:28:12.986  1886  1886 E A       : 	... 15 more
+12-25 14:28:12.986  1886  1886 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-25 14:28:12.986  1886  1886 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-25 14:28:12.986  1886  1886 E A       : 	... 12 more
+12-25 14:28:12.987  1886  8508 I NetworkRecognitionRnr: Using pair HTTP connection
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: Exception in upload method
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: com.google.android.apps.gsa.shared.r.d: Error code: 262182
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.ab.bk.d(PG:5)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.ar.d(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.bo.b(PG:5)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.e.a(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.libraries.gsa.c.a.a.run(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.i(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:12)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.c.a(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.bu.cancel(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:17)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.staticplugins.bk.b.h.run(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.i(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:12)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.j.a(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.aj.a(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.m(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.c.a(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.l(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.o.c(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.r.a(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.staticplugins.dc.a.c.e(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.staticplugins.dc.a.c.c(PG:3)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:5)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.cd.g.a.f.e(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at java.lang.Thread.run(Thread.java:1012)
+12-25 14:28:12.988  1886  2661 E cr_CronetUrlRequestContext: 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-25 14:28:12.993  1886  8506 I A       : [Upload] Connected
+12-25 14:28:12.998  8510  8510 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10129; state: ENABLED
+12-25 14:28:12.998  8510  8510 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10129; state: DISABLED
+12-25 14:28:13.005  1886  1886 W A       : Failed to sync device settings.
+12-25 14:28:13.005  1886  1886 I A       : Retrying to sync device settings.
+12-25 14:28:13.007  8074  8505 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-25 14:28:13.013  8074  8505 I DynamiteModule: Considering local module com.google.android.gms.cronet_dynamite:0 and remote module com.google.android.gms.cronet_dynamite:2411
+12-25 14:28:13.013  8074  8505 I DynamiteModule: Selected remote version of com.google.android.gms.cronet_dynamite, version >= 2411
+12-25 14:28:13.015   549  2502 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10126; state: ENABLED
+12-25 14:28:13.017  8074  8505 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.dm': No such file or directory
+12-25 14:28:13.039   549  2502 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10126; state: ENABLED
+12-25 14:28:13.039   549  2502 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10126; state: DISABLED
+12-25 14:28:13.051   549  2533 W JobScheduler: Job didn't exist in JobStore: 99426a8 #u0a132/-353 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+12-25 14:28:13.051   549  2533 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10129; state: ENABLED
+12-25 14:28:13.057  8510  8510 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-25 14:28:13.058  8510  8510 D nativeloader: Configuring product-clns-6 for unbundled product apk /product/priv-app/ConfigUpdater/ConfigUpdater.apk. target_sdk_version=33, uses_libraries=, library_path=/product/priv-app/ConfigUpdater/lib/x86_64:/product/lib64:/system/product/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.configupdater:/product/lib64:/system/product/lib64
+12-25 14:28:13.058  8510  8510 D nativeloader: InitVndkspLibrariesProduct: android.hardware.common-V2-ndk.so:android.hardware.common.fmq-V1-ndk.so:android.hardware.graphics.allocator-V2-ndk.so:android.hardware.graphics.common-V4-ndk.so:android.hardware.graphics.common@1.0.so:android.hardware.graphics.common@1.1.so:android.hardware.graphics.common@1.2.so:android.hardware.graphics.composer3-V1-ndk.so:android.hardware.graphics.mapper@2.0.so:android.hardware.graphics.mapper@2.1.so:android.hardware.graphics.mapper@3.0.so:android.hardware.graphics.mapper@4.0.so:android.hardware.renderscript@1.0.so:android.hidl.memory.token@1.0.so:android.hidl.memory@1.0-impl.so:android.hidl.memory@1.0.so:android.hidl.safe_union@1.0.so:libRSCpuRef.so:libRSDriver.so:libRS_internal.so:libbase.so:libbcinfo.so:libblas.so:libc++.so:libcompiler_rt.so:libcutils.so:libdmabufheap.so:libgralloctypes.so:libhardware.so:libhidlbase.so:libhidlmemory.so:libion.so:libjsoncpp.so:liblzma.so:libprocessgroup.so:libunwindstack.so:libutils.so:libutilscallstack.so:libz.so
+12-25 14:28:13.066  8510  8510 V GraphicsEnvironment: Currently set values for:
+12-25 14:28:13.066  8510  8510 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-25 14:28:13.066  8510  8510 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-25 14:28:13.066  8510  8510 V GraphicsEnvironment: ANGLE GameManagerService for com.google.android.configupdater: false
+12-25 14:28:13.066  8510  8510 V GraphicsEnvironment: com.google.android.configupdater is not listed in per-application setting
+12-25 14:28:13.066  8510  8510 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-25 14:28:13.072   549  2533 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10129. pid: 8510
+12-25 14:28:13.085   549  2533 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10129; state: DISABLED
+12-25 14:28:13.087  5829  5829 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.phenotype.service.START pkg=com.google.android.gms }
+12-25 14:28:13.087  5829  5829 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.phenotype.service.START pkg=com.google.android.gms }
+12-25 14:28:13.130  8510  8510 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10129; state: ENABLED
+12-25 14:28:13.194  8074  8082 I gle.android.gms: Background young concurrent copying GC freed 25388(1083KB) AllocSpace objects, 67(2424KB) LOS objects, 28% free, 5465KB/7598KB, paused 293us,16us total 145.168ms
+12-25 14:28:13.215  8074  8505 I GmsDebugLogger: [73] 1801
+12-25 14:28:13.225  8074  8505 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-25 14:28:13.226  8074  8505 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 14:28:13.231  8074  8505 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-25 14:28:13.232  8074  8505 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-25 14:28:13.234  8074  8504 W Vision  : Request for optional module download of ocr failed. Request again.
+12-25 14:28:13.235  8074  8504 W Vision  : Would have logged:
+12-25 14:28:13.235  8074  8504 W Vision  : # dsae@37884fe7
+12-25 14:28:13.235  8074  8504 I Vision  : Schedule retrying download ocr at 1097385 with backoff 640 seconds
+12-25 14:28:13.670   549   645 D ActivityManager: freezing 2630 com.google.android.dialer
+12-25 14:28:13.674   549   645 D ActivityManager: freezing 3392 com.google.android.gms.unstable
+12-25 14:28:13.762   549   645 D ActivityManager: freezing 1688 com.google.android.apps.wellbeing
+12-25 14:28:13.762   549   645 D ActivityManager: freezing 920 com.google.android.permissioncontroller
+12-25 14:28:13.763   549   645 D ActivityManager: freezing 6030 com.google.android.gms.ui
+12-25 14:28:13.763   549   645 D ActivityManager: freezing 3516 com.google.android.documentsui
+12-25 14:28:13.763   549   645 D ActivityManager: freezing 3771 com.google.android.rkpdapp
+12-25 14:28:13.764   549   645 D ActivityManager: freezing 1866 com.google.android.apps.youtube.music
+12-25 14:28:13.765   549   645 D ActivityManager: freezing 4148 com.google.android.projection.gearhead:shared
+12-25 14:28:13.765   549   645 D ActivityManager: freezing 2161 com.google.process.gapps
+12-25 14:28:13.766   549   645 D ActivityManager: freezing 5389 com.google.android.googlequicksearchbox
+12-25 14:28:13.766   549   645 D ActivityManager: freezing 2916 com.android.chrome
+12-25 14:28:13.767   549   645 D ActivityManager: freezing 1581 android.process.acore
+12-25 14:28:13.767   549   645 D ActivityManager: freezing 8252 dev.absolutelr.mc
+12-25 14:28:13.781   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:28:13.847   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:28:14.626  8291  8317 I LR-game : [14:28:14] [Render thread/INFO]: Loaded 1470 recipes
+12-25 14:28:14.653  8291  8317 I LR-game : [14:28:14] [Render thread/INFO]: Loaded 1584 advancements
+12-25 14:28:14.858  8291  8331 D EGL_emulation: app_time_stats: avg=3139.76ms min=3139.76ms max=3139.76ms count=1
+12-25 14:28:14.888  8291  8311 D EGL_emulation: app_time_stats: avg=3148.80ms min=3148.80ms max=3148.80ms count=1
+12-25 14:28:15.058   549  2533 D ConnectivityService: requestNetwork for uid/pid:10132/1886 activeRequest: null callbackRequest: 151 [NetworkRequest [ REQUEST id=151, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 14:28:15.061   359   386 I netd    : networkSetPermissionForNetwork(100, 0) <1.71ms>
+12-25 14:28:15.063  8291  8317 I LR-game : [14:28:15] [Render thread/INFO]: Applied 0 biome modifications to 0 of 65 new biomes in 2.499 ms
+12-25 14:28:15.067   549   847 D ConnectivityService: NetReassign [151 : null → 100] [c 0] [a 8] [i 1]
+12-25 14:28:15.071   549   847 D ConnectivityService: reportNetworkConnectivity(101, false) by 10132
+12-25 14:28:15.071  1095  3115 D NetworkMonitor/101: Forcing reevaluation for UID 10132. Dns signal count: 0
+12-25 14:28:15.073  1095  8554 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 14:28:15.075  1095  8555 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 14:28:15.075  1095  8554 D TrafficStats: tagSocket(108) with statsTag=0xffffff81, statsUid=-1
+12-25 14:28:15.076  1095  8555 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 14:28:15.076   359  8556 I resolv  : ResNSendHandler::run: 0 / {101 983141 101 983141 1073 1}
+12-25 14:28:15.078   359  8557 I resolv  : ResNSendHandler::run: 0 / {101 983141 101 983141 1073 1}
+12-25 14:28:15.079   359  8558 I resolv  : ResNSendHandler::run: 0 / {101 983141 101 983141 1073 1}
+12-25 14:28:15.080   359  8556 I resolv  : res_nsend: used send_dg 256 terrno: 0
+12-25 14:28:15.081   359  8558 I resolv  : res_nsend: used send_dg 160 terrno: 0
+12-25 14:28:15.082  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.082   359  8559 I resolv  : ResNSendHandler::run: 0 / {101 983141 101 983141 1073 1}
+12-25 14:28:15.085  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.086  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.087  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.088  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.089  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.089   359  8557 I resolv  : res_nsend: used send_dg 75 terrno: 0
+12-25 14:28:15.090  8291  8317 I LR-game : [14:28:15] [Server thread/INFO]: Starting integrated minecraft server version 1.21.11
+12-25 14:28:15.091  8291  8317 I LR-game : [14:28:15] [Server thread/INFO]: Generating keypair
+12-25 14:28:15.091  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.092  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.093  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.094   359  8559 I resolv  : res_nsend: used send_dg 63 terrno: 0
+12-25 14:28:15.097  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.098  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.099  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.099  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.100  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.101  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.102  1095  1095 D TrafficStats: tagSocket(108) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.102  1095  1095 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.103  1095  1095 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 14:28:15.105  1095  8555 D NetworkMonitor/101: PROBE_DNS connectivitycheck.gstatic.com 29ms OK 142.251.150.120,2001:4860:4826:7800::
+12-25 14:28:15.109  1095  8554 D NetworkMonitor/101: PROBE_DNS www.google.com 35ms OK 142.251.156.119,142.251.155.119,142.251.157.119,142.251.152.119,142.251.153.119,142.251.150.119,142.251.151.119,142.251.154.119,2001:4860:4827:7700::,2001:4860:4828:7700::,2001:4860:482c:7700::,2001:4860:4829:7700::,2001:4860:482d:7700::,2001:4860:4826:7700::,2001:4860:482a:7700::,2001:4860:482b:7700::
+12-25 14:28:15.109   359  8561 I resolv  : GetAddrInfoHandler::run: {101 983141 101 983141 1073 1}
+12-25 14:28:15.110   359  8563 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 14:28:15.111   359  8563 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78ab5ab0e690
+12-25 14:28:15.111   359  8563 I resolv  : doQuery: rcode=0, ancount=1, return value=63
+12-25 14:28:15.113   359  8562 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 14:28:15.113   359  8562 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78ab5ab0ea10
+12-25 14:28:15.113   359  8562 I resolv  : doQuery: rcode=0, ancount=1, return value=75
+12-25 14:28:15.114  1095  8555 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 14:28:15.141   359  8565 I resolv  : GetAddrInfoHandler::run: {101 983141 101 983141 1073 1}
+12-25 14:28:15.145   359  8567 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 14:28:15.145   359  8567 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78ab1ab0ae70
+12-25 14:28:15.146   359  8567 I resolv  : doQuery: rcode=0, ancount=8, return value=160
+12-25 14:28:15.146   359  8566 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 14:28:15.146   359  8566 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78ac7ab058d0
+12-25 14:28:15.146   359  8566 I resolv  : doQuery: rcode=0, ancount=8, return value=256
+12-25 14:28:15.149  1095  8554 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
+12-25 14:28:15.155  1095  8555 D NetworkMonitor/101: PROBE_HTTP http://connectivitycheck.gstatic.com/generate_204 time=49ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 25 Dec 2026 14:28:15 GMT], X-Android-Received-Millis=[1798208895153], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798208895132]}
+12-25 14:28:15.195  1095  8554 D NetworkMonitor/101: PROBE_HTTPS https://www.google.com/generate_204 time=59ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Alt-Svc=[h3=":443"; ma=2592000,h3-29=":443"; ma=2592000], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 25 Dec 2026 14:28:15 GMT], X-Android-Received-Millis=[1798208895195], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798208895177]}
+12-25 14:28:15.196  1095  8553 D NetworkMonitor/101: isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=123ms
+12-25 14:28:15.203   549   847 D ConnectivityService: [101 WIFI] validation passed
+12-25 14:28:15.550   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(39)
+12-25 14:28:15.754   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(7)
+12-25 14:28:15.901  8291  8331 D EGL_emulation: app_time_stats: avg=347.33ms min=253.25ms max=527.53ms count=3
+12-25 14:28:15.927  8291  8311 D EGL_emulation: app_time_stats: avg=346.29ms min=245.88ms max=538.33ms count=3
+12-25 14:28:16.612  1886  8507 W A       : [Download] response code: 400
+12-25 14:28:16.618   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(30)
+12-25 14:28:16.739  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:16.740  8291  8473 D AudioTrack: stop(16): called with 762368 frames delivered
+12-25 14:28:17.113  8291  8317 I LR-game : [14:28:17] [Server thread/INFO]: Selecting global world spawn...
+12-25 14:28:17.166  8291  8331 D EGL_emulation: app_time_stats: avg=315.48ms min=284.92ms max=350.48ms count=4
+12-25 14:28:17.188  8291  8311 D EGL_emulation: app_time_stats: avg=315.12ms min=280.48ms max=356.80ms count=4
+12-25 14:28:17.637   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(9)
+12-25 14:28:17.998   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(17)
+12-25 14:28:18.225   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(2)
+12-25 14:28:18.227  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:18.227  8291  8473 D AudioTrack: stop(16): called with 70144 frames delivered
+12-25 14:28:18.234  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:18.234  8291  8473 D AudioTrack: stop(16): called with 1536 frames delivered
+12-25 14:28:18.397  8291  8331 D EGL_emulation: app_time_stats: avg=307.61ms min=266.90ms max=350.44ms count=4
+12-25 14:28:18.400  8510  8574 D ProfileInstaller: Installing profile for com.google.android.configupdater
+12-25 14:28:18.419  8291  8311 D EGL_emulation: app_time_stats: avg=307.59ms min=267.05ms max=348.98ms count=4
+12-25 14:28:19.679  8291  8331 D EGL_emulation: app_time_stats: avg=320.04ms min=291.03ms max=356.16ms count=4
+12-25 14:28:19.701  8291  8311 D EGL_emulation: app_time_stats: avg=320.64ms min=299.06ms max=346.16ms count=4
+12-25 14:28:20.256   549  2483 I ActivityManager: Killing 1688:com.google.android.apps.wellbeing/u0a120 (adj 975): empty #17
+12-25 14:28:20.263   549   584 I libprocessgroup: Successfully killed process cgroup uid 10120 pid 1688 in 5ms
+12-25 14:28:20.523   360   360 I Zygote  : Process 1688 exited due to signal 9 (Killed)
+12-25 14:28:20.539   549   569 D DisplayManagerService: Drop pending events for gone uid 10120
+12-25 14:28:20.867  8291  8331 D EGL_emulation: app_time_stats: avg=297.01ms min=269.46ms max=320.64ms count=4
+12-25 14:28:20.882  8291  8311 D EGL_emulation: app_time_stats: avg=295.21ms min=264.98ms max=323.53ms count=4
+12-25 14:28:21.256  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:21.257  8291  8473 D AudioTrack: stop(16): called with 144384 frames delivered
+12-25 14:28:21.268  8291  8474 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:56: pthread_mutex_lock_timeout_np returned 110
+12-25 14:28:22.074  8291  8331 D EGL_emulation: app_time_stats: avg=301.61ms min=287.68ms max=320.40ms count=4
+12-25 14:28:22.102  8291  8311 D EGL_emulation: app_time_stats: avg=304.88ms min=298.65ms max=312.31ms count=4
+12-25 14:28:22.820   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:28:23.178   549   645 D ActivityManager: freezing 1792 com.google.process.gservices
+12-25 14:28:23.178   549   645 D ActivityManager: freezing 8510 com.google.android.configupdater
+12-25 14:28:23.280  8291  8331 D EGL_emulation: app_time_stats: avg=301.53ms min=287.51ms max=316.10ms count=4
+12-25 14:28:23.307  8291  8311 D EGL_emulation: app_time_stats: avg=301.12ms min=279.58ms max=317.74ms count=4
+12-25 14:28:23.361  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:23.361  8291  8473 D AudioTrack: stop(16): called with 100864 frames delivered
+12-25 14:28:23.848   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:28:23.982   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(19)
+12-25 14:28:24.519  8291  8331 D EGL_emulation: app_time_stats: avg=309.54ms min=288.32ms max=344.24ms count=4
+12-25 14:28:24.549  8291  8311 D EGL_emulation: app_time_stats: avg=310.56ms min=292.13ms max=343.52ms count=4
+12-25 14:28:25.788  8291  8331 D EGL_emulation: app_time_stats: avg=317.30ms min=289.17ms max=376.84ms count=4
+12-25 14:28:25.808  8291  8311 D EGL_emulation: app_time_stats: avg=314.64ms min=284.92ms max=395.41ms count=4
+12-25 14:28:26.998  8291  8331 D EGL_emulation: app_time_stats: avg=302.29ms min=278.26ms max=341.40ms count=4
+12-25 14:28:27.020  8291  8311 D EGL_emulation: app_time_stats: avg=302.72ms min=284.03ms max=332.93ms count=4
+12-25 14:28:28.104  8291  8311 D EGL_emulation: app_time_stats: avg=361.38ms min=279.03ms max=520.52ms count=3
+12-25 14:28:28.108  8291  8301 I olutelr.mc:game: Background concurrent copying GC freed 11437(1242KB) AllocSpace objects, 89(1780KB) LOS objects, 49% free, 2854KB/5709KB, paused 81.074ms,75us total 1.072s
+12-25 14:28:28.176  8291  8331 D EGL_emulation: app_time_stats: avg=294.39ms min=281.44ms max=313.81ms count=4
+12-25 14:28:29.330  8291  8331 D EGL_emulation: app_time_stats: avg=288.43ms min=272.05ms max=316.99ms count=4
+12-25 14:28:29.351  8291  8311 D EGL_emulation: app_time_stats: avg=249.34ms min=95.98ms max=311.43ms count=5
+12-25 14:28:29.796  8291  8301 I olutelr.mc:game: Background young concurrent copying GC freed 7477(1060KB) AllocSpace objects, 81(1620KB) LOS objects, 45% free, 3086KB/5709KB, paused 2.559ms,11us total 219.693ms
+12-25 14:28:30.285   549   645 D ActivityManager: freezing 8074 com.google.android.gms
+12-25 14:28:30.509  8291  8331 D EGL_emulation: app_time_stats: avg=294.76ms min=275.12ms max=337.36ms count=4
+12-25 14:28:30.535  8291  8311 D EGL_emulation: app_time_stats: avg=295.41ms min=242.75ms max=369.28ms count=4
+12-25 14:28:30.584  8580  8580 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:28:30.584  8580  8580 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:28:30.728   159   159 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:28:30.729  8580  8581 I Gralloc4: mapper 4.x is not supported
+12-25 14:28:31.216     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:28:30.820  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:30.823  8291  8473 D AudioTrack: stop(16): called with 358400 frames delivered
+12-25 14:28:30.850   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(4)
+12-25 14:28:31.488  8291  8301 I olutelr.mc:game: Background concurrent copying GC freed 10043(1196KB) AllocSpace objects, 87(1740KB) LOS objects, 49% free, 2806KB/5612KB, paused 1.506ms,21us total 102.317ms
+12-25 14:28:31.762  8291  8331 D EGL_emulation: app_time_stats: avg=313.18ms min=275.82ms max=363.65ms count=4
+12-25 14:28:31.790  8291  8311 D EGL_emulation: app_time_stats: avg=313.65ms min=281.92ms max=371.24ms count=4
+12-25 14:28:31.831  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:31.831  8291  8473 D AudioTrack: stop(16): called with 49152 frames delivered
+12-25 14:28:31.878  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:31.878  8291  8473 D AudioTrack: stop(16): called with 1536 frames delivered
+12-25 14:28:32.862  8291  8331 D EGL_emulation: app_time_stats: avg=274.77ms min=263.15ms max=283.72ms count=4
+12-25 14:28:32.889  8291  8311 D EGL_emulation: app_time_stats: avg=274.53ms min=264.57ms max=289.47ms count=4
+12-25 14:28:33.812  8291  8473 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:28:33.812  8291  8473 D AudioTrack: stop(16): called with 93184 frames delivered
+12-25 14:28:33.869   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:28:33.873  8291  8317 I LR-game : [14:28:33] [Server thread/INFO]: Loading 0 persistent chunks...
+12-25 14:28:33.883  8291  8317 I LR-game : [14:28:33] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:33.986  8291  8331 D EGL_emulation: app_time_stats: avg=280.94ms min=261.03ms max=303.69ms count=4
+12-25 14:28:34.023  8291  8311 D EGL_emulation: app_time_stats: avg=283.34ms min=240.77ms max=310.35ms count=4
+12-25 14:28:34.113  8291  8291 W Thread-3: type=1400 audit(0.0:193): avc:  denied  { read } for  name="if_inet6" dev="proc" ino=4026532152 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
+12-25 14:28:34.128  8291  8317 I LR-game : [14:28:34] [Render thread/WARN]: Failed to find a usable hardware address from the network interfaces; using random bytes: 6a:73:40:d4:4c:e4:5f:a7
+12-25 14:28:34.117  8291  8291 W Thread-3: type=1400 audit(0.0:194): avc:  denied  { getattr } for  path="/proc/sys/net/core/somaxconn" dev="proc" ino=94286 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
+12-25 14:28:34.121  8291  8291 W Thread-3: type=1400 audit(0.0:195): avc:  denied  { ioctl } for  path="socket:[94288]" dev="sockfs" ino=94288 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
+12-25 14:28:34.121  8291  8291 W Thread-3: type=1400 audit(0.0:196): avc:  denied  { ioctl } for  path="socket:[94290]" dev="sockfs" ino=94290 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
+12-25 14:28:34.612  8291  8301 I olutelr.mc:game: Background concurrent copying GC freed 9600(1153KB) AllocSpace objects, 84(1680KB) LOS objects, 49% free, 2855KB/5710KB, paused 191us,60us total 202.352ms
+12-25 14:28:35.127  8291  8331 D EGL_emulation: app_time_stats: avg=380.03ms min=253.21ms max=596.29ms count=3
+12-25 14:28:35.174  8291  8311 D EGL_emulation: app_time_stats: avg=383.64ms min=269.00ms max=578.63ms count=3
+12-25 14:28:35.338   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(40)
+12-25 14:28:36.262  8291  8331 D EGL_emulation: app_time_stats: avg=283.83ms min=227.64ms max=369.50ms count=4
+12-25 14:28:36.292  8291  8311 D EGL_emulation: app_time_stats: avg=279.05ms min=211.59ms max=381.71ms count=4
+12-25 14:28:37.288  8291  8331 D EGL_emulation: app_time_stats: avg=341.83ms min=313.33ms max=388.01ms count=3
+12-25 14:28:37.308  8291  8311 D EGL_emulation: app_time_stats: avg=338.26ms min=309.57ms max=391.68ms count=3
+12-25 14:28:37.663  8291  8301 I olutelr.mc:game: Background concurrent copying GC freed 11726(1430KB) AllocSpace objects, 106(2120KB) LOS objects, 49% free, 2764KB/5529KB, paused 1.459ms,20us total 238.376ms
+12-25 14:28:37.828   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:28:38.240   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(5)
+12-25 14:28:38.242  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Loading 46 chunks for player spawn...
+12-25 14:28:38.249  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.259  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.322  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.330  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.338  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.405  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.406  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.440  8291  8331 D EGL_emulation: app_time_stats: avg=287.92ms min=262.85ms max=301.78ms count=4
+12-25 14:28:38.456  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.478  8291  8311 D EGL_emulation: app_time_stats: avg=292.54ms min=251.64ms max=320.94ms count=4
+12-25 14:28:38.523  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.549  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.605   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(23)
+12-25 14:28:38.606  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.650  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.698  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.762  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.799  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.855  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.904  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:38.948  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.106  8291  8317 I LR-game : [14:28:38] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.108  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.109  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.154  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.168   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(4)
+12-25 14:28:39.209  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.258  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.317  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.363  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.404  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.452  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.502  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.554  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.601  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.643  8291  8331 D EGL_emulation: app_time_stats: avg=300.53ms min=276.33ms max=341.12ms count=4
+12-25 14:28:39.652  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.680  8291  8311 D EGL_emulation: app_time_stats: avg=300.37ms min=276.59ms max=330.17ms count=4
+12-25 14:28:39.706  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.749  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.806  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.848  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.902  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:39.949  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:40.000  8291  8317 I LR-game : [14:28:39] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:40.056  8291  8317 I LR-game : [14:28:40] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:40.102  8291  8317 I LR-game : [14:28:40] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:40.150  8291  8317 I LR-game : [14:28:40] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:40.199  8291  8317 I LR-game : [14:28:40] [Server thread/INFO]: Preparing spawn area: 16%
+12-25 14:28:40.252  8291  8317 I LR-game : [14:28:40] [Server thread/INFO]: Preparing spawn area: 27%
+12-25 14:28:40.310  8291  8317 I LR-game : [14:28:40] [Server thread/INFO]: Preparing spawn area: 27%
+12-25 14:28:40.394  8291  8317 I LR-game : [14:28:40] [Server thread/INFO]: Preparing spawn area: 29%
+12-25 14:28:40.651  8291  8317 I LR-game : [14:28:40] [Server thread/INFO]: Preparing spawn area: 29%
+12-25 14:28:40.837   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:28:40.974  8291  8331 D EGL_emulation: app_time_stats: avg=332.69ms min=273.42ms max=403.81ms count=4
+12-25 14:28:41.010  8291  8311 D EGL_emulation: app_time_stats: avg=332.29ms min=262.75ms max=423.09ms count=4
+12-25 14:28:41.155  8291  8317 I LR-game : [14:28:41] [Server thread/INFO]: Preparing spawn area: 29%
+12-25 14:28:41.650  8291  8317 I LR-game : [14:28:41] [Server thread/INFO]: Preparing spawn area: 29%
+12-25 14:28:42.155  8291  8317 I LR-game : [14:28:42] [Server thread/INFO]: Preparing spawn area: 29%
+12-25 14:28:42.208  8291  8331 D EGL_emulation: app_time_stats: avg=308.64ms min=294.41ms max=319.87ms count=4
+12-25 14:28:42.239  8291  8311 D EGL_emulation: app_time_stats: avg=307.08ms min=289.98ms max=336.91ms count=4
+12-25 14:28:42.670  8291  8317 I LR-game : [14:28:42] [Server thread/INFO]: Preparing spawn area: 29%
+12-25 14:28:43.122  8291  8317 I LR-game : [14:28:43] [Server thread/INFO]: Preparing spawn area: 29%
+12-25 14:28:43.352  8291  8331 D EGL_emulation: app_time_stats: avg=285.78ms min=277.25ms max=298.33ms count=4
+12-25 14:28:43.370  8291  8311 D EGL_emulation: app_time_stats: avg=282.75ms min=268.86ms max=295.04ms count=4
+12-25 14:28:43.648  8291  8317 I LR-game : [14:28:43] [Server thread/INFO]: Preparing spawn area: 56%
+12-25 14:28:43.858   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:28:44.208  8291  8317 I LR-game : [14:28:44] [Server thread/INFO]: Preparing spawn area: 56%
+12-25 14:28:44.500  8291  8331 D EGL_emulation: app_time_stats: avg=286.92ms min=264.04ms max=322.06ms count=4
+12-25 14:28:44.522  8291  8311 D EGL_emulation: app_time_stats: avg=287.84ms min=266.17ms max=321.86ms count=4
+12-25 14:28:44.651  8291  8317 I LR-game : [14:28:44] [Server thread/INFO]: Preparing spawn area: 56%
+12-25 14:28:45.158  8291  8317 I LR-game : [14:28:45] [Server thread/INFO]: Preparing spawn area: 56%
+12-25 14:28:45.657  8291  8317 I LR-game : [14:28:45] [Server thread/INFO]: Preparing spawn area: 56%
+12-25 14:28:45.687  8291  8331 D EGL_emulation: app_time_stats: avg=296.57ms min=283.64ms max=319.86ms count=4
+12-25 14:28:45.706  8291  8311 D EGL_emulation: app_time_stats: avg=296.05ms min=283.86ms max=310.87ms count=4
+12-25 14:28:45.810   420   520 D AudioFlinger: mixer(0x7de86cfe2930) throttle end: throttle time(21)
+12-25 14:28:46.091  8291  8301 I olutelr.mc:game: Background young concurrent copying GC freed 9298(1282KB) AllocSpace objects, 97(1940KB) LOS objects, 43% free, 3499KB/6170KB, paused 1.841ms,27us total 153.445ms
+12-25 14:28:46.150  8291  8317 I LR-game : [14:28:46] [Server thread/INFO]: Preparing spawn area: 56%
+12-25 14:28:46.654  8291  8317 I LR-game : [14:28:46] [Server thread/INFO]: Preparing spawn area: 56%
+12-25 14:28:46.877  8291  8331 D EGL_emulation: app_time_stats: avg=297.38ms min=263.57ms max=330.85ms count=4
+12-25 14:28:46.902  8291  8311 D EGL_emulation: app_time_stats: avg=298.20ms min=263.96ms max=335.75ms count=4
+12-25 14:28:47.149  8291  8317 I LR-game : [14:28:47] [Server thread/INFO]: Preparing spawn area: 58%
+12-25 14:28:47.523  8291  8301 I olutelr.mc:game: Background concurrent copying GC freed 12050(1290KB) AllocSpace objects, 92(1840KB) LOS objects, 49% free, 2732KB/5465KB, paused 118us,13us total 153.203ms
+12-25 14:28:47.565  8291  8317 I LR-game : [14:28:47] [Server thread/INFO]: Time elapsed: 30452 ms
+12-25 14:28:48.150  8291  8331 D EGL_emulation: app_time_stats: avg=318.21ms min=265.76ms max=420.94ms count=4
+12-25 14:28:48.176  8291  8311 D EGL_emulation: app_time_stats: avg=318.38ms min=269.94ms max=423.14ms count=4
+12-25 14:28:48.182  8291  8317 I LR-game : [14:28:48] [Server thread/INFO]: Player[local:E:aa101c7b] logged in with entity id 60 at (-48.5, 68.0, 72.5)
+12-25 14:28:48.277  8291  8317 I LR-game : [14:28:48] [Server thread/INFO]: Player joined the game
+12-25 14:28:48.701  8291  8317 I LR-game : [14:28:48] [Server thread/INFO]: Changing view distance to 4, from 10
+12-25 14:28:48.707  8291  8317 I LR-game : [14:28:48] [Server thread/INFO]: Changing simulation distance to 5, from 0
+12-25 14:28:48.770  8291  8317 I LR-game : [14:28:48] [Render thread/INFO]: Started 1 worker threads
+12-25 14:28:48.882  8291  8317 I LR-game : [14:28:48] [Render thread/INFO]: Loaded 2 advancements
+12-25 14:28:49.561  8291  8317 I LR-game : [14:28:49] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+12-25 14:28:49.778  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 0 name a_Position
+12-25 14:28:49.778  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 1 name a_Color
+12-25 14:28:49.778  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 2 name a_TexCoord
+12-25 14:28:49.779  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 3 name a_LightAndData
+12-25 14:28:49.865  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 0 name a_Position
+12-25 14:28:49.866  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 1 name a_Color
+12-25 14:28:49.866  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 2 name a_TexCoord
+12-25 14:28:49.867  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 3 name a_LightAndData
+12-25 14:28:49.942  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 0 name a_Position
+12-25 14:28:49.945  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 1 name a_Color
+12-25 14:28:49.946  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 2 name a_TexCoord
+12-25 14:28:49.946  8291  8317 I LR-game : s_glBindAttribLocation: bind attrib 3 name a_LightAndData
+12-25 14:28:50.331  8291  8301 I olutelr.mc:game: Background concurrent copying GC freed 10376(1192KB) AllocSpace objects, 86(1720KB) LOS objects, 49% free, 2800KB/5601KB, paused 1.059ms,16us total 179.024ms
+12-25 14:28:50.592  8291  8331 D EGL_emulation: app_time_stats: avg=1220.72ms min=291.11ms max=2150.34ms count=2
+12-25 14:28:50.626  8291  8311 D EGL_emulation: app_time_stats: avg=1224.74ms min=291.27ms max=2158.21ms count=2
+12-25 14:28:51.166  8291  8317 I LR-game : [14:28:51] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+12-25 14:28:51.320  8291  8331 E emuglGLESv2_enc: device/generic/goldfish-opengl/system/GLESv2_enc/GL2Encoder.cpp:s_glGetBufferParameteriv:3845 GL error 0x500 condition [target != GL_ARRAY_BUFFER && target != GL_ELEMENT_ARRAY_BUFFER && target != GL_COPY_READ_BUFFER && target != GL_COPY_WRITE_BUFFER && target != GL_PIXEL_PACK_BUFFER && target != GL_PIXEL_UNPACK_BUFFER && target != GL_TRANSFORM_FEEDBACK_BUFFER && target != GL_UNIFORM_BUFFER]
+12-25 14:28:51.333  8291  8331 W MobileGlues: multidraw: indirect buffer allocation failed (wanted 20 bytes, got 0)
+12-25 14:28:51.334  8291  8317 I LR-game : multidraw: indirect buffer allocation failed (wanted 20 bytes, got 0)
+12-25 14:28:51.626  8291  8331 E emuglGLESv2_enc: device/generic/goldfish-opengl/system/GLESv2_enc/GL2Encoder.cpp:s_glGetBufferParameteriv:3845 GL error 0x500 condition [target != GL_ARRAY_BUFFER && target != GL_ELEMENT_ARRAY_BUFFER && target != GL_COPY_READ_BUFFER && target != GL_COPY_WRITE_BUFFER && target != GL_PIXEL_PACK_BUFFER && target != GL_PIXEL_UNPACK_BUFFER && target != GL_TRANSFORM_FEEDBACK_BUFFER && target != GL_UNIFORM_BUFFER]
+12-25 14:28:51.635  8291  8331 E emuglGLESv2_enc: device/generic/goldfish-opengl/system/GLESv2_enc/GL2Encoder.cpp:s_glGetBufferParameteriv:3845 GL error 0x500 condition [target != GL_ARRAY_BUFFER && target != GL_ELEMENT_ARRAY_BUFFER && target != GL_COPY_READ_BUFFER && target != GL_COPY_WRITE_BUFFER && target != GL_PIXEL_PACK_BUFFER && target != GL_PIXEL_UNPACK_BUFFER && target != GL_TRANSFORM_FEEDBACK_BUFFER && target != GL_UNIFORM_BUFFER]
+12-25 14:28:51.698  8590  8590 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:28:51.698  8590  8590 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:28:51.943   159   159 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:28:51.943  8590  8591 I Gralloc4: mapper 4.x is not supported
+12-25 14:28:52.432     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:28:52.399  8291  8301 I olutelr.mc:game: Background young concurrent copying GC freed 7286(1035KB) AllocSpace objects, 79(1580KB) LOS objects, 37% free, 3513KB/5601KB, paused 27.224ms,18us total 177.673ms
+12-25 14:28:53.107     0     0 I logd    : logdr: UID=2000 GID=2000 PID=8601 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+12-25 14:28:53.149     0     0 I logd    : logdr: UID=2000 GID=2000 PID=8604 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
