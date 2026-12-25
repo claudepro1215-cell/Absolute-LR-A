@@ -1,13 +1,13 @@
-# APK · corrida 8 (51800242488) · 628afdb6699084251d6471967b756ce61d141585
+# APK · corrida 9 (51803268422) · 0f69477db989659ea59380cf04301656580063e2
 resultado: success / verificación: success
 firma: clave de prueba (caché del repositorio)
 V2 Signer: certificate SHA-256 digest: 5dee5f497ffea0d0750e1796fe4750e4857f54a5edcec646a995e727832fe346
-package: name='dev.absolutelr.mc' versionCode='8' versionName='0.1.8' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='dev.absolutelr.mc' versionCode='9' versionName='0.1.9' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 targetSdkVersion:'35'
 native-code: 'arm64-v8a'
-tamaño: 149955495 bytes
-sha256: 270fe02748113cec6356245ae00152ef96cb4397362c9877558e254473881f06
-commit dentro del APK: 628afdb6699084251d6471967b756ce61d141585
+tamaño: 149955647 bytes
+sha256: 4c0577829dd857b8480644620a1f895acd79a34ec42dc5856e7d8c9186457640
+commit dentro del APK: 0f69477db989659ea59380cf04301656580063e2
 bibliotecas: 35
 assets/engine/java/jre17/bin.tar.xz 4580344
 assets/engine/java/jre17/universal.tar.xz 17155612
@@ -27,51 +27,50 @@ dev.absolutelr.mc.core.LaunchTest: 14 pruebas, 0 fallas, 0 errores
 dev.absolutelr.mc.core.PerformanceTest: 12 pruebas, 0 fallas, 0 errores
 
 ## Errores
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
 
 ## Final del registro
-
-> Task :engine:mergeReleaseGeneratedProguardFiles
-> Task :engine:exportReleaseConsumerProguardFiles
-> Task :app:packageReleaseResources
-> Task :app:createReleaseCompatibleScreenManifests
-> Task :app:parseReleaseLocalResources
-> Task :app:extractDeepLinksRelease
-> Task :engine:extractDeepLinksRelease FROM-CACHE
-> Task :app:javaPreCompileRelease FROM-CACHE
-> Task :engine:prepareReleaseArtProfile
-> Task :engine:bundleLibCompileToJarRelease
-> Task :app:mergeReleaseArtProfile
-> Task :engine:bundleLibRuntimeToJarRelease
-> Task :app:extractProguardFiles
-> Task :engine:processReleaseJavaRes
-> Task :app:mergeReleaseStartupProfile
-> Task :app:mergeReleaseShaders
-> Task :app:compileReleaseShaders NO-SOURCE
-> Task :app:generateReleaseAssets UP-TO-DATE
 > Task :engine:mergeReleaseShaders
+> Task :app:processReleaseManifestForPackage
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseNativeLibs
 > Task :engine:compileReleaseShaders NO-SOURCE
-> Task :engine:processReleaseManifest
-> Task :app:mergeReleaseNativeDebugMetadata
 > Task :engine:engineAssets
-> Task :app:processReleaseMainManifest
-> Task :app:processReleaseManifest
 > Task :engine:generateReleaseAssets UP-TO-DATE
 > Task :engine:packageReleaseAssets
+> Task :app:stripReleaseDebugSymbols
+> Task :core:compileTestKotlin
 > Task :app:mergeReleaseAssets
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+> Task :core:test
 > Task :app:extractReleaseVersionControlInfo
-> Task :app:processReleaseManifestForPackage
+> Task :app:convertLinkedResourcesToProtoRelease
+> Task :engine:compileReleaseKotlin
 > Task :app:collectReleaseDependencies
+> Task :app:extractReleaseNativeSymbolTables
+
+> Task :engine:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:compressReleaseAssets
+> Task :engine:mergeReleaseGeneratedProguardFiles
+> Task :engine:exportReleaseConsumerProguardFiles
+> Task :engine:processReleaseJavaRes
+> Task :engine:bundleLibCompileToJarRelease
+> Task :engine:bundleLibRuntimeToJarRelease
 > Task :app:sdkReleaseDependencyData
+> Task :app:mergeReleaseNativeDebugMetadata
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
-> Task :app:processReleaseResources
-> Task :app:convertLinkedResourcesToProtoRelease
-> Task :app:compressReleaseAssets
 
 > Task :app:compileReleaseKotlin
-w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/absolutelr/mc/game/GameActivity.kt:206:20 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/absolutelr/mc/game/GameActivity.kt:205:20 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
 
 > Task :app:compileReleaseJavaWithJavac
 > Task :app:mergeReleaseGeneratedProguardFiles
@@ -86,7 +85,7 @@ w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/ab
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798209194962.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798210681646.json
 
-BUILD SUCCESSFUL in 3m 6s
+BUILD SUCCESSFUL in 3m 40s
 77 actionable tasks: 74 executed, 3 from cache
