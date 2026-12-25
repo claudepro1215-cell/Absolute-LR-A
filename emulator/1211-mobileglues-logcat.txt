@@ -1,506 +1,453 @@
-  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 5 name Normal
-12-25 14:13:07.378  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.378  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.378  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.378  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV1
-12-25 14:13:07.378  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 4 name UV2
-12-25 14:13:07.379  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 5 name Normal
-12-25 14:13:07.382   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 14:13:07.386  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.386  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.386  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.386  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV1
-12-25 14:13:07.386  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 4 name UV2
-12-25 14:13:07.386  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 5 name Normal
-12-25 14:13:07.393  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.393  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.394  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.394  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV1
-12-25 14:13:07.394  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 4 name UV2
-12-25 14:13:07.394  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 5 name Normal
-12-25 14:13:07.402  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.402  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.402  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.402  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV1
-12-25 14:13:07.403  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 4 name UV2
-12-25 14:13:07.403  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 5 name Normal
-12-25 14:13:07.410  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.410  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.410  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV2
-12-25 14:13:07.417  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.422  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.422  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name UV0
-12-25 14:13:07.422  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name Color
-12-25 14:13:07.429  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.430  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name UV0
-12-25 14:13:07.437  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.438  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name UV0
-12-25 14:13:07.446  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.446  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name UV0
-12-25 14:13:07.454  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.455  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name UV0
-12-25 14:13:07.462  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.463  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name UV0
-12-25 14:13:07.471  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.471  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.471  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.472  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV2
-12-25 14:13:07.480  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.480  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.481  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV2
-12-25 14:13:07.489  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.490  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.490  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.490  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV2
-12-25 14:13:07.497  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.497  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.497  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.498  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV2
-12-25 14:13:07.503  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.503  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.503  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV2
-12-25 14:13:07.508  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.508  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.508  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.509  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV2
-12-25 14:13:07.515  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.515  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.524  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.524  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.524  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.524  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV2
-12-25 14:13:07.524  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 4 name Normal
-12-25 14:13:07.539  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.542  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.550  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.551  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name UV0
-12-25 14:13:07.551  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name Color
-12-25 14:13:07.551  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name Normal
-12-25 14:13:07.560  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.560  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.560  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name Normal
-12-25 14:13:07.567  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.567  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.568  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.568  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV2
-12-25 14:13:07.568  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 4 name Normal
-12-25 14:13:07.573  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.573  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.579  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.579  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.584  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.584  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.590  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.590  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.597  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
-12-25 14:13:07.597  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
-12-25 14:13:07.597  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
-12-25 14:13:07.598  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV1
-12-25 14:13:07.598  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 4 name UV2
-12-25 14:13:07.598  6727  6761 I LR-game : s_glBindAttribLocation: bind attrib 5 name Normal
-12-25 14:13:07.830   553  2414 D ActivityManager: freezer override set to true
-12-25 14:13:07.830   553  2414 D ActivityManager: sync unfroze 1557 com.android.carrierconfig for 19
-12-25 14:13:07.830   553  2414 D ActivityManager: sync unfroze 2009 com.android.keychain for 19
-12-25 14:13:07.830   553  2414 D ActivityManager: sync unfroze 2058 com.android.printspooler for 19
-12-25 14:13:07.830   553  2414 D ActivityManager: sync unfroze 2599 com.android.localtransport for 19
-12-25 14:13:07.830   553  2414 D ActivityManager: sync unfroze 1400 com.android.cellbroadcastreceiver for 19
-12-25 14:13:07.830   553  2414 D ActivityManager: sync unfroze 1245 com.android.bluetooth for 19
-12-25 14:13:07.830   553  2414 D ActivityManager: sync unfroze 1916 com.google.android.googlesdksetup for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 1842 com.android.carrierdefaultapp for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 3488 com.android.traceur for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 3228 com.google.android.webview:webview_service for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 3585 com.google.android.onetimeinitializer for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 1334 com.google.android.cellbroadcastreceiver for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 2894 com.android.imsserviceentitlement for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 3649 com.android.camera2 for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 3708 com.android.dynsystem for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 3751 com.android.dynsystem:dynsystem for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 3036 com.android.externalstorage for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 2337 com.android.providers.calendar for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 4391 com.android.emergency for 19
-12-25 14:13:07.831   553  2414 D ActivityManager: sync unfroze 4463 com.google.android.healthconnect.controller for 19
-12-25 14:13:07.832   553  2414 D ActivityManager: sync unfroze 3918 com.google.android.rkpdapp for 19
-12-25 14:13:07.832   553  2414 D ActivityManager: sync unfroze 5778 com.google.android.webview for 19
-12-25 14:13:07.832   553  2414 D ActivityManager: sync unfroze 2908 com.android.chrome for 19
-12-25 14:13:07.832   553  2414 D ActivityManager: sync unfroze 1152 com.android.settings for 19
-12-25 14:13:07.832   553  2414 D ActivityManager: sync unfroze 2235 com.google.android.partnersetup for 19
-12-25 14:13:07.832   553  2414 D ActivityManager: sync unfroze 3895 com.google.android.configupdater for 19
-12-25 14:13:07.832   553  2414 D ActivityManager: sync unfroze 3027 com.google.android.apps.wallpaper for 19
-12-25 14:13:07.837   553  2414 D ActivityManager: sync unfroze 3072 com.google.android.tts for 19
-12-25 14:13:07.837   553  2414 D ActivityManager: sync unfroze 1849 com.google.android.apps.youtube.music for 19
-12-25 14:13:07.837   553  2414 D ActivityManager: sync unfroze 1706 com.google.android.apps.wellbeing for 19
-12-25 14:13:07.837   553  2414 D ActivityManager: sync unfroze 2490 com.google.android.as.oss for 19
-12-25 14:13:07.837   553  2414 D ActivityManager: sync unfroze 4460 com.google.android.marvin.talkback for 19
-12-25 14:13:07.838   553  2414 D ActivityManager: sync unfroze 4068 com.google.android.gm for 19
-12-25 14:13:07.838   553  2414 D ActivityManager: sync unfroze 3995 com.google.android.projection.gearhead:shared for 19
-12-25 14:13:07.839   553  2414 D ActivityManager: sync unfroze 1880 com.google.android.youtube for 19
-12-25 14:13:07.840   553  2414 D ActivityManager: sync unfroze 2227 com.google.android.contacts for 19
-12-25 14:13:07.840   553  2414 D ActivityManager: sync unfroze 2314 android.process.media for 19
-12-25 14:13:07.840   553  2414 D ActivityManager: sync unfroze 5550 com.google.android.gms.ui for 19
-12-25 14:13:07.840   553  2414 D ActivityManager: sync unfroze 3180 com.google.android.documentsui for 19
-12-25 14:13:07.840   553  2414 D ActivityManager: sync unfroze 5427 com.google.android.gms for 19
-12-25 14:13:07.840   553  2414 D ActivityManager: sync unfroze 1919 com.google.process.gservices for 19
-12-25 14:13:07.840   553  2414 D ActivityManager: sync unfroze 1922 com.google.process.gapps for 19
-12-25 14:13:07.840   553  2414 D ActivityManager: sync unfroze 4362 com.google.android.googlequicksearchbox for 19
-12-25 14:13:07.843   553  2414 D ActivityManager: sync unfroze 3414 com.google.android.gms.unstable for 19
-12-25 14:13:07.843   553  2414 D ActivityManager: sync unfroze 1600 android.process.acore for 19
-12-25 14:13:07.843   553  2414 D ActivityManager: sync unfroze 6699 dev.absolutelr.mc for 19
-12-25 14:13:07.843   553  2414 D ActivityManager: sync unfroze 4409 com.google.android.apps.messaging for 19
-12-25 14:13:07.860   360  6870 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-25 14:13:07.861   360  6871 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-25 14:13:07.861   360  6872 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-25 14:13:07.873   360  6871 I resolv  : res_nsend: used send_dg 174 terrno: 0
-12-25 14:13:07.873   360  6871 I resolv  : doQuery: rcode=0, ancount=3, return value=174
-12-25 14:13:07.873   360  6872 I resolv  : res_nsend: used send_dg 162 terrno: 0
-12-25 14:13:07.873   360  6872 I resolv  : doQuery: rcode=0, ancount=3, return value=162
-12-25 14:13:07.875   360  6875 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-25 14:13:07.875   360  6875 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7a1632b0c530
-12-25 14:13:07.875   360  6875 I resolv  : doQuery: rcode=0, ancount=3, return value=162
-12-25 14:13:07.877   360  6874 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-25 14:13:07.877   360  6874 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7a1632b0ddf0
-12-25 14:13:07.877   360  6874 I resolv  : doQuery: rcode=0, ancount=3, return value=174
-12-25 14:13:07.881  6699  6716 W v.absolutelr.mc: Cleared Reference was only reachable from finalizer (only reported once)
-12-25 14:13:07.882  6699  6716 I v.absolutelr.mc: Explicit concurrent copying GC freed 14247(941KB) AllocSpace objects, 1(20KB) LOS objects, 24% free, 2927KB/3902KB, paused 40us,6us total 18.912ms
-12-25 14:13:07.894  4409  4516 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
-12-25 14:13:07.894  6727  6776 D EGL_emulation: app_time_stats: avg=267.71ms min=28.99ms max=2021.83ms count=10
-12-25 14:13:07.923   553  2414 D ActivityManager: freezer override set to false
-12-25 14:13:07.937  6727  6755 D EGL_emulation: app_time_stats: avg=230.38ms min=28.59ms max=2050.92ms count=12
-12-25 14:13:07.954   553  2414 D ActivityManager: freezer override set to true
-12-25 14:13:07.990  6727  6751 I olutelr.mc:game: Explicit concurrent copying GC freed 12629(779KB) AllocSpace objects, 37(740KB) LOS objects, 49% free, 2731KB/5463KB, paused 10us,6us total 5.594ms
-12-25 14:13:08.007   553  2414 D ActivityManager: freezer override set to false
-12-25 14:13:08.332  6727  6859 D olutelr.mc:game: PlayerBase::stop() from IPlayer
-12-25 14:13:08.332  6727  6859 D AudioTrack: stop(17): called with 114176 frames delivered
-12-25 14:13:08.420  6727  6761 I LR-game : [14:13:08] [IO-Worker-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
-12-25 14:13:08.422  6727  6761 I LR-game : [14:13:08] [IO-Worker-1/ERROR]: Couldn't connect to realms
-12-25 14:13:08.422  6727  6761 I LR-game : fdj: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: 0'
-12-25 14:13:08.426  6727  6761 I LR-game : 	at fby.a(SourceFile:447) ~[1.21.1.jar:?]
-12-25 14:13:08.430  6727  6761 I LR-game : 	at fby.g(SourceFile:232) ~[1.21.1.jar:?]
-12-25 14:13:08.430  6727  6761 I LR-game : 	at fbs.c(SourceFile:51) ~[1.21.1.jar:?]
-12-25 14:13:08.430  6727  6761 I LR-game : 	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(Unknown Source) ~[?:?]
-12-25 14:13:08.430  6727  6761 I LR-game : 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source) ~[?:?]
-12-25 14:13:08.430  6727  6761 I LR-game : 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source) ~[?:?]
-12-25 14:13:08.431  6727  6761 I LR-game : 	at java.base/java.lang.Thread.run(Unknown Source) [?:?]
-12-25 14:13:08.824  6727  6848 D openal  : [ALSOFT] (II) Increasing allocated voice properties to 32
-12-25 14:13:08.916   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 14:13:09.113  6727  6776 D EGL_emulation: app_time_stats: avg=60.95ms min=10.60ms max=264.60ms count=20
-12-25 14:13:09.133  6727  6755 D EGL_emulation: app_time_stats: avg=62.82ms min=24.65ms max=258.82ms count=19
-12-25 14:13:10.130   553   639 D OomAdjuster: Not killing cached processes
-12-25 14:13:10.188  6727  6776 D EGL_emulation: app_time_stats: avg=97.64ms min=64.20ms max=273.51ms count=11
-12-25 14:13:10.201  6727  6755 D EGL_emulation: app_time_stats: avg=97.06ms min=49.62ms max=265.35ms count=11
-12-25 14:13:10.390   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 14:13:10.882  1878  2648 I WorkerManager: dispose()
-12-25 14:13:10.882  1878  2648 W A       : Queue length for executor EventBus is now 11. Perhaps some tasks are too long, or the pool is too small.
-12-25 14:13:11.210  6727  6776 D EGL_emulation: app_time_stats: avg=102.24ms min=83.33ms max=165.15ms count=10
-12-25 14:13:11.236  6727  6755 D EGL_emulation: app_time_stats: avg=103.56ms min=81.70ms max=165.30ms count=10
-12-25 14:13:12.256  6727  6776 D EGL_emulation: app_time_stats: avg=95.03ms min=82.55ms max=109.51ms count=11
-12-25 14:13:12.270  6727  6755 D EGL_emulation: app_time_stats: avg=93.93ms min=80.02ms max=104.62ms count=11
-12-25 14:13:13.278  6727  6776 D EGL_emulation: app_time_stats: avg=92.94ms min=86.51ms max=100.02ms count=11
-12-25 14:13:13.300  6727  6755 D EGL_emulation: app_time_stats: avg=93.66ms min=79.83ms max=103.51ms count=11
-12-25 14:13:14.099  6887  6887 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
-12-25 14:13:14.102  6887  6887 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
-12-25 14:13:14.115   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
-12-25 14:13:14.115  6887  6888 I Gralloc4: mapper 4.x is not supported
-12-25 14:13:14.383     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: Could not register for notifications with InnerTube: 
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: abqx: zvm: Precondition check failed.
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at abqn.apply(Unknown Source:4)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at yyi.r(PG:5)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at yyi.b(PG:2)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at abqp.d(PG:4)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at agsb.c(PG:63)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at agsb.i(PG:4)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at agsb.c(PG:92)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at agsb.j(PG:38)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at agsb.d(PG:3)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at agrz.run(Unknown Source:2)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at smg.run(PG:2)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at java.lang.Thread.run(Thread.java:1012)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at snu.run(PG:5)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: Caused by: zvm: Precondition check failed.
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at abpb.e(PG:5)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at zhp.f(PG:1)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at zhp.e(PG:1)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at zgl.run(PG:19)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at aosb.run(PG:3)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at yxr.run(PG:11)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at java.lang.Thread.run(Thread.java:1012)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: Caused by: efc
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	at zgl.run(PG:13)
-12-25 14:13:14.332  1849  2732 W YouTubeMusic: 	... 5 more
-12-25 14:13:14.378  6727  6776 D EGL_emulation: app_time_stats: avg=100.01ms min=74.81ms max=139.47ms count=11
-12-25 14:13:14.404  6727  6755 D EGL_emulation: app_time_stats: avg=100.31ms min=78.75ms max=148.94ms count=11
-12-25 14:13:14.583  1189  1189 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=640.0, y[0]=392.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=233550, downTime=233550, deviceId=-1, source=0x1002, displayId=0, eventId=-658625863 }
-12-25 14:13:14.606  1189  1189 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=640.0, y[0]=392.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=233550, downTime=233550, deviceId=-1, source=0x1002, displayId=0, eventId=-828491032 }
-12-25 14:13:14.701  3414  3820 I GMS_MM_Logger: Memory Metric Logging not allowed. Stopping.
-12-25 14:13:15.764   553  2570 D OomAdjuster: Not killing cached processes
-12-25 14:13:16.528  6727  6761 I LR-game : [14:13:16] [Render thread/INFO]: Loaded 1290 recipes
-12-25 14:13:16.860  6727  6761 I LR-game : [14:13:16] [Render thread/INFO]: Loaded 1399 advancements
-12-25 14:13:17.040  2527  4181 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.041  2527  2527 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:118 discarding deferred status [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.042  2527  2527 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.prepareStop:371 no more tasks, stopping service if no task are added in 5000 millis [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.043  2527  2527 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_AUTO_RETRY_ACTIVATION
-12-25 14:13:17.044  2527  2527 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:68 task received [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.044  2527  2527 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:73 TaskExecutor already running [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.044  2527  2527 I DialerTasks: com.android.voicemail.impl.scheduling.Tasks.createTask:59 Task.createTask create task:com.android.voicemail.impl.ActivationTask [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.045  2527  2527 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCreate:81 retry #3 for com.android.voicemail.impl.ActivationTask@7b4cb19 queued, executing in 5000 [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.047  2527  2527 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.addTask:299 com.android.voicemail.impl.ActivationTask@7b4cb19 added [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.047  2527  2527 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.runNextTask:345 minimal wait time:4997 [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.047  2527  2527 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.sleep:355 sleep for 4997 millis [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:17.392  6727  6776 D EGL_emulation: app_time_stats: avg=753.41ms min=124.77ms max=2084.19ms count=4
-12-25 14:13:17.419  6727  6755 D EGL_emulation: app_time_stats: avg=753.88ms min=118.07ms max=2096.63ms count=4
-12-25 14:13:17.449  6727  6761 I LR-game : [14:13:17] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1
-12-25 14:13:17.450  6727  6761 I LR-game : [14:13:17] [Server thread/INFO]: Generating keypair
-12-25 14:13:17.896   553   647 D ActivityManager: freezing 4409 com.google.android.apps.messaging
-12-25 14:13:17.899   553   647 D ActivityManager: freezing 3414 com.google.android.gms.unstable
-12-25 14:13:17.900   553   647 D ActivityManager: freezing 5427 com.google.android.gms
-12-25 14:13:17.900   553   647 D ActivityManager: freezing 5550 com.google.android.gms.ui
-12-25 14:13:17.938   553   647 D ActivityManager: freezing 1557 com.android.carrierconfig
-12-25 14:13:17.938   553   647 D ActivityManager: freezing 2009 com.android.keychain
-12-25 14:13:17.939   553   647 D ActivityManager: freezing 2058 com.android.printspooler
-12-25 14:13:17.939   553   647 D ActivityManager: freezing 2599 com.android.localtransport
-12-25 14:13:17.939   553   647 D ActivityManager: freezing 1400 com.android.cellbroadcastreceiver
-12-25 14:13:17.940   553   647 D ActivityManager: freezing 1245 com.android.bluetooth
-12-25 14:13:17.940   553   647 D ActivityManager: freezing 1916 com.google.android.googlesdksetup
-12-25 14:13:17.942   553   647 D ActivityManager: freezing 1842 com.android.carrierdefaultapp
-12-25 14:13:17.942   553   647 D ActivityManager: freezing 3488 com.android.traceur
-12-25 14:13:17.943   553   647 D ActivityManager: freezing 3228 com.google.android.webview:webview_service
-12-25 14:13:17.943   553   647 D ActivityManager: freezing 3585 com.google.android.onetimeinitializer
-12-25 14:13:17.943   553   647 D ActivityManager: freezing 1334 com.google.android.cellbroadcastreceiver
-12-25 14:13:17.944   553   647 D ActivityManager: freezing 2894 com.android.imsserviceentitlement
-12-25 14:13:17.944   553   647 D ActivityManager: freezing 3649 com.android.camera2
-12-25 14:13:17.945   553   647 D ActivityManager: freezing 3708 com.android.dynsystem
-12-25 14:13:17.948   553   647 D ActivityManager: freezing 3751 com.android.dynsystem:dynsystem
-12-25 14:13:17.948   553   647 D ActivityManager: freezing 3036 com.android.externalstorage
-12-25 14:13:17.949   553   647 D ActivityManager: freezing 2337 com.android.providers.calendar
-12-25 14:13:17.949   553   647 D ActivityManager: freezing 4391 com.android.emergency
-12-25 14:13:17.949   553   647 D ActivityManager: freezing 4463 com.google.android.healthconnect.controller
-12-25 14:13:17.950   553   647 D ActivityManager: freezing 3918 com.google.android.rkpdapp
-12-25 14:13:17.951   553   647 D ActivityManager: freezing 5778 com.google.android.webview
-12-25 14:13:17.951   553   647 D ActivityManager: freezing 2908 com.android.chrome
-12-25 14:13:17.953   553   647 D ActivityManager: freezing 1152 com.android.settings
-12-25 14:13:17.954   553   647 D ActivityManager: freezing 2235 com.google.android.partnersetup
-12-25 14:13:17.954   553   647 D ActivityManager: freezing 3895 com.google.android.configupdater
-12-25 14:13:17.955   553   647 D ActivityManager: freezing 3027 com.google.android.apps.wallpaper
-12-25 14:13:17.955   553   647 D ActivityManager: freezing 3072 com.google.android.tts
-12-25 14:13:17.956   553   647 D ActivityManager: freezing 1849 com.google.android.apps.youtube.music
-12-25 14:13:17.957   553   647 D ActivityManager: freezing 1706 com.google.android.apps.wellbeing
-12-25 14:13:17.957   553   647 D ActivityManager: freezing 2490 com.google.android.as.oss
-12-25 14:13:17.958   553   647 D ActivityManager: freezing 4460 com.google.android.marvin.talkback
-12-25 14:13:17.958   553   647 D ActivityManager: freezing 4068 com.google.android.gm
-12-25 14:13:17.959   553   647 D ActivityManager: freezing 3995 com.google.android.projection.gearhead:shared
-12-25 14:13:17.959   553   647 D ActivityManager: freezing 1880 com.google.android.youtube
-12-25 14:13:17.961   553   647 D ActivityManager: freezing 2227 com.google.android.contacts
-12-25 14:13:17.961   553   647 D ActivityManager: freezing 2314 android.process.media
-12-25 14:13:17.962   553   647 D ActivityManager: freezing 3180 com.google.android.documentsui
-12-25 14:13:17.962   553   647 D ActivityManager: freezing 1919 com.google.process.gservices
-12-25 14:13:17.963   553   647 D ActivityManager: freezing 1922 com.google.process.gapps
-12-25 14:13:17.964   553   647 D ActivityManager: freezing 4362 com.google.android.googlequicksearchbox
-12-25 14:13:17.965   553   647 D ActivityManager: freezing 1600 android.process.acore
-12-25 14:13:17.966   553   647 D ActivityManager: freezing 6699 dev.absolutelr.mc
-12-25 14:13:18.486  6727  6776 D EGL_emulation: app_time_stats: avg=364.45ms min=301.80ms max=489.24ms count=3
-12-25 14:13:18.515  6727  6743 I olutelr.mc:game: Background concurrent copying GC freed 12102(1460KB) AllocSpace objects, 106(2120KB) LOS objects, 49% free, 3012KB/6024KB, paused 100.828ms,9us total 323.506ms
-12-25 14:13:18.518  6727  6755 D EGL_emulation: app_time_stats: avg=366.10ms min=303.97ms max=484.31ms count=3
-12-25 14:13:18.927   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 14:13:19.405   917   917 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 14:13:19.639  6727  6776 D EGL_emulation: app_time_stats: avg=384.20ms min=299.36ms max=467.98ms count=3
-12-25 14:13:19.664  6727  6755 D EGL_emulation: app_time_stats: avg=382.13ms min=303.44ms max=465.08ms count=3
-12-25 14:13:19.970   553   584 D ActivityManager: sync unfroze 5427 com.google.android.gms for 3
-12-25 14:13:20.054  5427  6914 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
-12-25 14:13:20.115  5427  6914 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
-12-25 14:13:20.122  5427  6914 I GmsDebugLogger: [73] 1801
-12-25 14:13:20.129  5427  6914 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
-12-25 14:13:20.129  5427  6914 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
-12-25 14:13:20.131   553   647 D ActivityManager: freezing 5854 com.google.android.settings.intelligence
-12-25 14:13:20.134  5427  6914 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
-12-25 14:13:20.134  5427  6914 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-25 14:13:20.135  5427  6913 W Vision  : Request for optional module download of ocr failed. Request again.
-12-25 14:13:20.135  5427  6913 W Vision  : Would have logged:
-12-25 14:13:20.135  5427  6913 W Vision  : # dsae@37884fe7
-12-25 14:13:20.135  5427  6913 I Vision  : Schedule retrying download ocr at 239107 with backoff 80 seconds
-12-25 14:13:20.771  6727  6776 D EGL_emulation: app_time_stats: avg=377.32ms min=341.78ms max=435.58ms count=3
-12-25 14:13:20.797  6727  6755 D EGL_emulation: app_time_stats: avg=377.62ms min=344.20ms max=428.61ms count=3
-12-25 14:13:22.033  6727  6776 D EGL_emulation: app_time_stats: avg=315.49ms min=274.54ms max=399.69ms count=4
-12-25 14:13:22.050  2527  4181 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor$WorkerThreadHandler.handleMessage:221 executing task com.android.voicemail.impl.ActivationTask@7b4cb19 [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:22.051  2527  2527 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_ACTIVATION_STARTED
-12-25 14:13:22.054  6727  6755 D EGL_emulation: app_time_stats: avg=314.27ms min=261.09ms max=387.57ms count=4
-12-25 14:13:22.061  2527  4181 I DialerPreOMigrationHandler: com.android.voicemail.impl.PreOMigrationHandler.migrate:76 ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} already migrated [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:22.071  2527  4181 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.isCarrierAppInstalled:637 carrier app not installed in this device [CONTEXT ratelimit_period="1 MINUTES [skipped: 4]" ]
-12-25 14:13:22.071  2527  4181 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
-12-25 14:13:22.072  2527  4181 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
-12-25 14:13:22.089  2527  6919 I DialerRestVoicemailEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVoicemailEnabledFn.isEnabled:51 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 23]" ]
-12-25 14:13:22.090  2527  6919 I DialerCvvmEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.omtp.protocol.cvvm.CvvmEnabledFn.isEnabled:37 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 11]" ]
-12-25 14:13:22.105  2527  6919 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
-12-25 14:13:22.105  2527  6919 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@6600c263
-12-25 14:13:22.106  2527  4181 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.onExecuteInBackgroundThread:292 VVM content provider configured - vvm_type_cvvm PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:22.106  2527  4181 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.updateVoicemailsWithIccId:477 conversion disabled [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:22.108  2527  4181 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_ACTIVATING PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:22.108  2527  4181 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
-12-25 14:13:22.112  2527  4181 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
-12-25 14:13:22.223  2527  6919 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
-12-25 14:13:22.224  2527  6919 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@6600c263
-12-25 14:13:22.230  2527  4181 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.onExecuteInBackgroundThread:339 sending an activation request [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:22.235  1151  1650 D SmsNumberUtils: enter filterDestAddr. destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
-12-25 14:13:22.235  1151  1650 D SmsNumberUtils: destAddr is not formatted.
-12-25 14:13:22.235  1151  1650 D SmsNumberUtils: leave filterDestAddr, new destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
-12-25 14:13:22.249  2527  4181 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:46 Impression: CVVM_SEND_VVM_SMS
-12-25 14:13:22.781  2527  2527 I DialerStatusSmsFetcher: com.android.voicemail.impl.sms.StatusSmsFetcher.onReceive:106 Request SMS successfully sent [CONTEXT enable_persistent_logger=true ]
-12-25 14:13:23.239  6727  6776 D EGL_emulation: app_time_stats: avg=301.34ms min=253.92ms max=375.23ms count=4
-12-25 14:13:23.255  6727  6755 D EGL_emulation: app_time_stats: avg=300.08ms min=251.51ms max=370.66ms count=4
-12-25 14:13:23.922  6727  6743 I olutelr.mc:game: Background concurrent copying GC freed 11206(1306KB) AllocSpace objects, 96(1920KB) LOS objects, 49% free, 3298KB/6597KB, paused 11us,9us total 189.132ms
-12-25 14:13:24.282  6727  6776 D EGL_emulation: app_time_stats: avg=347.61ms min=328.18ms max=370.30ms count=3
-12-25 14:13:24.312  6727  6755 D EGL_emulation: app_time_stats: avg=352.48ms min=332.03ms max=374.15ms count=3
-12-25 14:13:25.463  6727  6776 D EGL_emulation: app_time_stats: avg=295.12ms min=286.18ms max=302.30ms count=4
-12-25 14:13:25.494  6727  6755 D EGL_emulation: app_time_stats: avg=295.15ms min=277.07ms max=309.41ms count=4
-12-25 14:13:25.831  6727  6761 I LR-game : [14:13:25] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
-12-25 14:13:26.604  6727  6776 D EGL_emulation: app_time_stats: avg=285.26ms min=264.40ms max=312.43ms count=4
-12-25 14:13:26.623  6727  6755 D EGL_emulation: app_time_stats: avg=282.08ms min=259.31ms max=314.65ms count=4
-12-25 14:13:26.963  6727  6761 I LR-game : [14:13:26] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 14:13:26.970  6727  6761 I LR-game : [14:13:26] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 14:13:27.163   553  2414 D OomAdjuster: Not killing cached processes
-12-25 14:13:27.612  6727  6776 D EGL_emulation: app_time_stats: avg=335.67ms min=329.40ms max=339.96ms count=3
-12-25 14:13:27.640  6727  6755 D EGL_emulation: app_time_stats: avg=339.03ms min=334.14ms max=348.64ms count=3
-12-25 14:13:27.642  6727  6761 I LR-game : [14:13:27] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 14:13:27.643  6727  6761 I LR-game : [14:13:27] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 14:13:28.267  6727  6761 I LR-game : [14:13:28] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 14:13:28.594  6727  6761 I LR-game : [14:13:28] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 14:13:28.914   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 14:13:28.919  6727  6776 D EGL_emulation: app_time_stats: avg=326.64ms min=304.56ms max=350.86ms count=4
-12-25 14:13:28.935   917   999 D EGL_emulation: app_time_stats: avg=28897.02ms min=28897.02ms max=28897.02ms count=1
-12-25 14:13:28.954  6727  6755 D EGL_emulation: app_time_stats: avg=328.35ms min=313.55ms max=359.43ms count=4
-12-25 14:13:29.274  6727  6761 I LR-game : [14:13:29] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 14:13:29.641  6727  6761 I LR-game : [14:13:29] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 14:13:29.980  6727  6776 D EGL_emulation: app_time_stats: avg=353.77ms min=324.49ms max=377.44ms count=3
-12-25 14:13:30.004  6727  6755 D EGL_emulation: app_time_stats: avg=350.07ms min=299.85ms max=386.57ms count=3
-12-25 14:13:30.318  6727  6761 I LR-game : [14:13:30] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 14:13:30.663  6727  6761 I LR-game : [14:13:30] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 14:13:31.045  6727  6776 D EGL_emulation: app_time_stats: avg=354.74ms min=317.89ms max=398.72ms count=3
-12-25 14:13:31.066  6727  6761 I LR-game : [14:13:31] [Render thread/INFO]: Preparing spawn area: 20%
-12-25 14:13:31.074  6727  6755 D EGL_emulation: app_time_stats: avg=356.54ms min=318.51ms max=401.56ms count=3
-12-25 14:13:31.840  6727  6761 I LR-game : [14:13:31] [Render thread/INFO]: Preparing spawn area: 51%
-12-25 14:13:32.147  6727  6776 D EGL_emulation: app_time_stats: avg=367.35ms min=323.55ms max=428.60ms count=3
-12-25 14:13:32.166  6727  6761 I LR-game : [14:13:32] [Render thread/INFO]: Preparing spawn area: 51%
-12-25 14:13:32.170  6727  6755 D EGL_emulation: app_time_stats: avg=365.50ms min=332.72ms max=414.88ms count=3
-12-25 14:13:32.619     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
-12-25 14:13:32.720  6727  6743 I olutelr.mc:game: Background concurrent copying GC freed 10546(1192KB) AllocSpace objects, 84(1680KB) LOS objects, 49% free, 3205KB/6411KB, paused 23us,16us total 152.645ms
-12-25 14:13:32.750  6727  6761 I LR-game : [14:13:32] [Render thread/INFO]: Preparing spawn area: 51%
-12-25 14:13:33.006  6727  6761 I LR-game : [14:13:32] [Server thread/INFO]: Changing view distance to 4, from 10
-12-25 14:13:33.006  6727  6761 I LR-game : [14:13:33] [Server thread/INFO]: Changing simulation distance to 5, from 0
-12-25 14:13:33.085  6727  6761 I LR-game : [MioLibPatcher/INFO]: Patch target class: io/netty/util/internal/PlatformDependent
-12-25 14:13:33.125  6727  6761 I LR-game : [14:13:33] [Render thread/INFO]: Your platform does not provide complete low-level API for accessing direct buffers reliably. Unless explicitly requested, heap buffer will always be preferred to avoid potential system instability.
-12-25 14:13:33.141  6727  6727 W Thread-3: type=1400 audit(0.0:212): avc:  denied  { read } for  name="if_inet6" dev="proc" ino=4026532152 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
-12-25 14:13:33.157  6727  6761 I LR-game : [14:13:33] [Render thread/WARN]: Failed to find a usable hardware address from the network interfaces; using random bytes: 20:76:4e:63:29:59:5b:93
-12-25 14:13:33.149  6727  6727 W Thread-3: type=1400 audit(0.0:213): avc:  denied  { getattr } for  path="/proc/sys/net/core/somaxconn" dev="proc" ino=74760 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
-12-25 14:13:33.149  6727  6727 W Thread-3: type=1400 audit(0.0:214): avc:  denied  { ioctl } for  path="socket:[74762]" dev="sockfs" ino=74762 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
-12-25 14:13:33.153  6727  6727 W Thread-3: type=1400 audit(0.0:215): avc:  denied  { ioctl } for  path="socket:[74764]" dev="sockfs" ino=74764 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
-12-25 14:13:33.195  5355  5537 I NearbyDiscovery: FastPair: isDestroyable: Scanner is alive. [CONTEXT service_id=265 ]
-12-25 14:13:33.195  5355  5537 I NearbyDiscovery: DiscoveryService: Skip stopSelf(), fast pair controller is not destroyable. [CONTEXT service_id=265 ]
-12-25 14:13:33.559   553  2189 D ConnectivityService: requestNetwork for uid/pid:10130/2527 activeRequest: null callbackRequest: 142 [NetworkRequest [ REQUEST id=143, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
-12-25 14:13:33.562  2527  2527 I DialerConstellationSyncWorker: com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker.startWork:66 starting work
-12-25 14:13:33.562   553   848 D ConnectivityService: NetReassign [143 : null → 100] [c 0] [a 1] [i 0]
-12-25 14:13:33.562   553   841 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=143, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
-12-25 14:13:33.562   553   841 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=143, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
-12-25 14:13:33.562   553   841 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=143, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
-12-25 14:13:33.562   553   841 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=143, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
-12-25 14:13:33.562  2527  2779 I DialerCountryCodeProvider: com.android.dialer.businessvoice.verifiedcall.impl.i18n.CountryCodeProvider.getSimCountryCodeInternal:85 returning Redacted-2-chars
-12-25 14:13:33.563  2527  2779 I DialerCachedVerifiedNumberProvider: com.android.dialer.businessvoice.verifiedcall.impl.constellation.CachedVerifiedNumberProvider.refreshConstellationInfo:190 Retrieving constellation info and refreshing the cache.
-12-25 14:13:33.567   553  2189 D OomAdjuster: Not killing cached processes
-12-25 14:13:33.569  5427  5427 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
-12-25 14:13:33.569  5427  5427 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
-12-25 14:13:33.594  6727  6776 D EGL_emulation: app_time_stats: avg=361.68ms min=278.58ms max=577.16ms count=4
-12-25 14:13:33.596  6727  6761 I LR-game : [14:13:33] [Render thread/INFO]: Preparing spawn area: 53%
-12-25 14:13:33.597  6727  6761 I LR-game : [14:13:33] [Render thread/INFO]: Preparing spawn area: 53%
-12-25 14:13:33.598  6727  6761 I LR-game : [14:13:33] [Render thread/INFO]: Time elapsed: 7577 ms
-12-25 14:13:33.598  5427  5427 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
-12-25 14:13:33.598  5427  5427 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
-12-25 14:13:33.600  5427  5427 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
-12-25 14:13:33.600  5427  6134 E constellation: [api_verify_phone_operation] Failed to generate Client Signature
-12-25 14:13:33.600  5427  6134 E constellation: acwp: Stored private key deleted
-12-25 14:13:33.600  5427  6134 E constellation: 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
-12-25 14:13:33.600  5427  6134 E constellation: 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
-12-25 14:13:33.600  5427  6134 E constellation: 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
-12-25 14:13:33.600  5427  6134 E constellation: 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
-12-25 14:13:33.600  5427  6134 E constellation: 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
-12-25 14:13:33.600  5427  6134 E constellation: 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
-12-25 14:13:33.600  5427  6134 E constellation: 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
-12-25 14:13:33.600  5427  6134 E constellation: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
-12-25 14:13:33.600  5427  6134 E constellation: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
-12-25 14:13:33.600  5427  6134 E constellation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-12-25 14:13:33.600  5427  6134 E constellation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-12-25 14:13:33.600  5427  6134 E constellation: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-25 14:13:33.600  5427  6134 E constellation: 	at java.lang.Thread.run(Thread.java:1012)
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: com.android.dialer.businessvoice.verifiedcall.impl.constellation.VerifiedNumberProvider.lambda$getConstellationResponse$1:155 Failed to get constellation token.
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: nkq: 5004: 
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: 	at nov.au(PG:1)
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: 	at nnf.g(PG:2)
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: 	at npo.a(Unknown Source:2)
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: 	at npy.dm(PG:9)
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: 	at ncz.onTransact(PG:4)
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
-12-25 14:13:33.600  2527  2735 W DialerVerifiedNumberProvider: 	at android.os.Binder.execTransact(Binder.java:1275)
-12-25 14:13:33.602  2527  2735 W DialerConstellationSyncWorker: com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker.lambda$syncConstellation$2:110 Constellation api request failed, status code: 5004
-12-25 14:13:33.602  2527  2726 I WM-WorkerWrapper: Worker result RETRY for Work [ id=5d1488fc-955a-4ad5-a3d3-1a44c3374c76, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker } ]
-12-25 14:13:33.619  6727  6755 D EGL_emulation: app_time_stats: avg=362.08ms min=271.30ms max=583.05ms count=4
-12-25 14:13:33.930  6928  6928 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
-12-25 14:13:33.930  6928  6928 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
-12-25 14:13:33.970   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
-12-25 14:13:33.970  6928  6929 I Gralloc4: mapper 4.x is not supported
-12-25 14:13:34.234     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
-12-25 14:13:34.372  6727  6761 I LR-game : [14:13:34] [Server thread/INFO]: Player[local:E:cdce50e9] logged in with entity id 50 at (-47.5, 68.0, 59.5)
-12-25 14:13:34.389  6727  6761 I LR-game : [14:13:34] [Server thread/INFO]: Player joined the game
-12-25 14:13:34.775  6727  6776 D EGL_emulation: app_time_stats: avg=590.43ms min=475.50ms max=705.36ms count=2
-12-25 14:13:34.792  6727  6755 D EGL_emulation: app_time_stats: avg=586.35ms min=481.91ms max=690.79ms count=2
-12-25 14:13:34.940  5427  5609 I FastPair: ServiceBindHelper: auto unpin triggered, uri = content://com.google.android.gms.nearby.fastpair/method_bind_service_for_discovery_item?is_bind=false
-12-25 14:13:34.941  5427  5609 I FastPair: ServiceBindHelper.onSliceUnpinned, unpin slice, uri = content://com.google.android.gms.nearby.fastpair/method_bind_service_for_discovery_item?is_bind=false
-12-25 14:13:35.022  5355  6608 I GMS_MM_Logger: Memory Metric Logging not allowed. Stopping.
-12-25 14:13:35.358  6727  6761 I LR-game : [14:13:35] [Render thread/INFO]: Loaded 2 advancements
-12-25 14:13:36.997  6727  6743 W olutelr.mc:game: Suspending all threads took: 11.918ms
-12-25 14:13:37.001  6727  6743 I olutelr.mc:game: Background young concurrent copying GC freed 8185(1153KB) AllocSpace objects, 90(1800KB) LOS objects, 52% free, 2778KB/5896KB, paused 27us,12.184ms total 135.668ms
-12-25 14:13:38.584  6727  6776 D EGL_emulation: app_time_stats: avg=1904.53ms min=474.63ms max=3334.43ms count=2
-12-25 14:13:38.590  6727  6761 I LR-game : [14:13:38] [Server thread/INFO]: Saving and pausing game...
-12-25 14:13:38.607  6727  6755 D EGL_emulation: app_time_stats: avg=1907.75ms min=477.71ms max=3337.79ms count=2
-12-25 14:13:38.627  6727  6761 I LR-game : [14:13:38] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:overworld
-12-25 14:13:38.660  6727  6761 I LR-game : [14:13:38] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_end
-12-25 14:13:38.663  6727  6761 I LR-game : [14:13:38] [Render thread/INFO]: [System] [CHAT] Use the W, A, S, D keys and the mouse to move around
-12-25 14:13:38.667  6727  6761 I LR-game : [14:13:38] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_nether
-12-25 14:13:38.916   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 14:13:41.087  6727  6776 D EGL_emulation: app_time_stats: avg=1251.34ms min=844.29ms max=1658.38ms count=2
-12-25 14:13:41.112  6727  6755 D EGL_emulation: app_time_stats: avg=1252.15ms min=847.32ms max=1656.97ms count=2
-12-25 14:13:41.419  6727  6743 I olutelr.mc:game: Background concurrent copying GC freed 9780(1157KB) AllocSpace objects, 83(1660KB) LOS objects, 49% free, 2877KB/5755KB, paused 74.703ms,10us total 236.035ms
-12-25 14:13:42.461  6727  6776 D EGL_emulation: app_time_stats: avg=686.63ms min=685.20ms max=688.07ms count=2
-12-25 14:13:42.483  6727  6755 D EGL_emulation: app_time_stats: avg=685.86ms min=676.40ms max=695.32ms count=2
-12-25 14:13:43.944  6727  6776 D EGL_emulation: app_time_stats: avg=741.29ms min=713.75ms max=768.84ms count=2
-12-25 14:13:43.959  6727  6755 D EGL_emulation: app_time_stats: avg=737.51ms min=707.48ms max=767.54ms count=2
-12-25 14:13:45.217  6727  6776 D EGL_emulation: app_time_stats: avg=636.42ms min=509.92ms max=762.92ms count=2
-12-25 14:13:45.240  6727  6755 D EGL_emulation: app_time_stats: avg=640.72ms min=497.06ms max=784.39ms count=2
-12-25 14:13:46.603  6727  6776 D EGL_emulation: app_time_stats: avg=461.92ms min=430.90ms max=485.27ms count=3
-12-25 14:13:46.618  6727  6755 D EGL_emulation: app_time_stats: avg=459.17ms min=432.13ms max=485.07ms count=3
-12-25 14:13:47.663  6727  6776 D EGL_emulation: app_time_stats: avg=530.21ms min=523.67ms max=536.75ms count=2
-12-25 14:13:47.686  6727  6755 D EGL_emulation: app_time_stats: avg=534.37ms min=533.59ms max=535.16ms count=2
-12-25 14:13:48.638   553  2205 D OomAdjuster: Not killing cached processes
-12-25 14:13:48.649  5427  5427 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
-12-25 14:13:48.709  6727  6776 D EGL_emulation: app_time_stats: avg=523.12ms min=516.04ms max=530.21ms count=2
-12-25 14:13:48.720  6727  6755 D EGL_emulation: app_time_stats: avg=516.55ms min=501.64ms max=531.46ms count=2
-12-25 14:13:48.925   917   917 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 14:13:49.743  6727  6776 D EGL_emulation: app_time_stats: avg=516.51ms min=504.70ms max=528.33ms count=2
-12-25 14:13:49.755  6727  6755 D EGL_emulation: app_time_stats: avg=517.66ms min=499.48ms max=535.84ms count=2
-12-25 14:13:50.793  6727  6776 D EGL_emulation: app_time_stats: avg=525.29ms min=510.84ms max=539.74ms count=2
-12-25 14:13:50.818  6727  6755 D EGL_emulation: app_time_stats: avg=531.44ms min=514.82ms max=548.06ms count=2
-12-25 14:13:51.840  6727  6776 D EGL_emulation: app_time_stats: avg=523.28ms min=517.91ms max=528.65ms count=2
-12-25 14:13:51.851  6727  6755 D EGL_emulation: app_time_stats: avg=516.43ms min=513.66ms max=519.20ms count=2
-12-25 14:13:52.911  6727  6776 D EGL_emulation: app_time_stats: avg=535.67ms min=529.79ms max=541.55ms count=2
-12-25 14:13:52.935  6727  6755 D EGL_emulation: app_time_stats: avg=541.99ms min=534.00ms max=549.98ms count=2
-12-25 14:13:53.944  6727  6776 D EGL_emulation: app_time_stats: avg=516.15ms min=504.55ms max=527.76ms count=2
-12-25 14:13:53.967  6727  6755 D EGL_emulation: app_time_stats: avg=515.97ms min=511.55ms max=520.39ms count=2
-12-25 14:13:54.453  6934  6934 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
-12-25 14:13:54.453  6934  6934 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
-12-25 14:13:54.467   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
-12-25 14:13:54.735     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
-12-25 14:13:54.471  6934  6935 I Gralloc4: mapper 4.x is not supported
-12-25 14:13:55.023     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6945 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
-12-25 14:13:55.059     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6948 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+ s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.488  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.498  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.498  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 1 name UV0
+12-25 14:40:31.499  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 2 name Color
+12-25 14:40:31.499  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 3 name Normal
+12-25 14:40:31.507  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.507  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
+12-25 14:40:31.507  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 2 name Normal
+12-25 14:40:31.513  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.513  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
+12-25 14:40:31.514  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
+12-25 14:40:31.514  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV2
+12-25 14:40:31.514  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 4 name Normal
+12-25 14:40:31.518  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.518  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
+12-25 14:40:31.523  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.523  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
+12-25 14:40:31.528  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.528  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
+12-25 14:40:31.533  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.533  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
+12-25 14:40:31.540  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 0 name Position
+12-25 14:40:31.540  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 1 name Color
+12-25 14:40:31.540  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 2 name UV0
+12-25 14:40:31.540  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 3 name UV1
+12-25 14:40:31.540  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 4 name UV2
+12-25 14:40:31.541  7073  7102 I LR-game : s_glBindAttribLocation: bind attrib 5 name Normal
+12-25 14:40:31.883   359  7286 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+12-25 14:40:31.884   359  7288 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 14:40:31.884   359  7287 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 14:40:31.893   359  7287 I resolv  : res_nsend: used send_dg 174 terrno: 0
+12-25 14:40:31.893   359  7287 I resolv  : doQuery: rcode=0, ancount=3, return value=174
+12-25 14:40:31.894  7073  7116 D EGL_emulation: app_time_stats: avg=202.45ms min=19.27ms max=2087.33ms count=13
+12-25 14:40:31.897   359  7288 I resolv  : res_nsend: used send_dg 162 terrno: 0
+12-25 14:40:31.898   359  7288 I resolv  : doQuery: rcode=0, ancount=3, return value=162
+12-25 14:40:31.899   359  7290 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 14:40:31.899   359  7289 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 14:40:31.899   359  7289 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x709d8985bdd0
+12-25 14:40:31.899   359  7289 I resolv  : doQuery: rcode=0, ancount=3, return value=174
+12-25 14:40:31.899   359  7290 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x709d8985f4d0
+12-25 14:40:31.899   359  7290 I resolv  : doQuery: rcode=0, ancount=3, return value=162
+12-25 14:40:31.925  7073  7096 D EGL_emulation: app_time_stats: avg=577.23ms min=30.30ms max=2101.25ms count=4
+12-25 14:40:32.012   550  2491 D ActivityManager: freezer override set to true
+12-25 14:40:32.013   550  2491 D ActivityManager: sync unfroze 1236 com.android.bluetooth for 19
+12-25 14:40:32.014   550  2491 D ActivityManager: sync unfroze 1544 com.android.carrierconfig for 19
+12-25 14:40:32.014   550  2491 D ActivityManager: sync unfroze 2106 com.android.keychain for 19
+12-25 14:40:32.014   550  2491 D ActivityManager: sync unfroze 1434 com.android.cellbroadcastreceiver for 19
+12-25 14:40:32.015   550  2491 D ActivityManager: sync unfroze 1923 com.google.android.googlesdksetup for 19
+12-25 14:40:32.016   550  2491 D ActivityManager: sync unfroze 2683 com.android.localtransport for 19
+12-25 14:40:32.016   550  2491 D ActivityManager: sync unfroze 1824 com.android.printspooler for 19
+12-25 14:40:32.016   550  2491 D ActivityManager: sync unfroze 1728 com.android.carrierdefaultapp for 19
+12-25 14:40:32.017   550  2491 D ActivityManager: sync unfroze 3081 com.google.android.webview:webview_service for 19
+12-25 14:40:32.017   550  2491 D ActivityManager: sync unfroze 3548 com.google.android.onetimeinitializer for 19
+12-25 14:40:32.017   550  2491 D ActivityManager: sync unfroze 3610 com.android.camera2 for 19
+12-25 14:40:32.018   550  2491 D ActivityManager: sync unfroze 2498 com.android.imsserviceentitlement for 19
+12-25 14:40:32.018   550  2491 D ActivityManager: sync unfroze 3651 com.android.dynsystem for 19
+12-25 14:40:32.018   550  2491 D ActivityManager: sync unfroze 3694 com.android.dynsystem:dynsystem for 19
+12-25 14:40:32.019   550  2491 D ActivityManager: sync unfroze 3088 com.android.externalstorage for 19
+12-25 14:40:32.019   550  2491 D ActivityManager: sync unfroze 2242 com.android.providers.calendar for 19
+12-25 14:40:32.019   550  2491 D ActivityManager: sync unfroze 5234 com.google.android.webview for 19
+12-25 14:40:32.020   550  2491 D ActivityManager: sync unfroze 2144 com.google.android.partnersetup for 19
+12-25 14:40:32.020   550  2491 D ActivityManager: sync unfroze 3838 com.google.android.configupdater for 19
+12-25 14:40:32.021   550  2491 D ActivityManager: sync unfroze 2930 com.android.chrome for 19
+12-25 14:40:32.021   550  2491 D ActivityManager: sync unfroze 2580 com.google.android.apps.wallpaper for 19
+12-25 14:40:32.021   550  2491 D ActivityManager: sync unfroze 2472 com.google.android.as.oss for 19
+12-25 14:40:32.022   550  2491 D ActivityManager: sync unfroze 2265 android.process.media for 19
+12-25 14:40:32.023   550  2491 D ActivityManager: sync unfroze 3045 com.google.android.tts for 19
+12-25 14:40:32.024   550  2491 D ActivityManager: sync unfroze 1921 com.google.android.apps.youtube.music for 19
+12-25 14:40:32.024   550  2491 D ActivityManager: sync unfroze 1688 com.google.android.apps.wellbeing for 19
+12-25 14:40:32.025   550  2491 D ActivityManager: sync unfroze 4443 com.google.android.marvin.talkback for 19
+12-25 14:40:32.025   550  2491 D ActivityManager: sync unfroze 3930 com.google.android.gm for 19
+12-25 14:40:32.025   550  2491 D ActivityManager: sync unfroze 3918 com.google.android.projection.gearhead:shared for 19
+12-25 14:40:32.026   550  2491 D ActivityManager: sync unfroze 1927 com.google.android.youtube for 19
+12-25 14:40:32.026   550  2491 D ActivityManager: sync unfroze 6333 com.android.emergency for 19
+12-25 14:40:32.028   550  2491 D ActivityManager: sync unfroze 6358 com.android.traceur for 19
+12-25 14:40:32.029   550  2491 D ActivityManager: sync unfroze 6390 com.google.android.cellbroadcastreceiver for 19
+12-25 14:40:32.030   550  2491 D ActivityManager: sync unfroze 6438 com.google.android.healthconnect.controller for 19
+12-25 14:40:32.031   550  2491 D ActivityManager: sync unfroze 6264 com.android.settings for 19
+12-25 14:40:32.032   550  2491 D ActivityManager: sync unfroze 6420 com.google.android.gms.ui for 19
+12-25 14:40:32.032   550  2491 D ActivityManager: sync unfroze 3205 com.google.android.documentsui for 19
+12-25 14:40:32.032   550  2491 D ActivityManager: sync unfroze 4311 com.google.android.googlequicksearchbox for 19
+12-25 14:40:32.032   550  2491 D ActivityManager: sync unfroze 7041 dev.absolutelr.mc for 19
+12-25 14:40:32.032   550  2491 D ActivityManager: sync unfroze 4446 com.google.android.apps.messaging for 19
+12-25 14:40:32.032   550  2491 D ActivityManager: sync unfroze 5290 com.google.android.settings.intelligence for 19
+12-25 14:40:32.033   550  2491 D ActivityManager: sync unfroze 3693 com.google.android.rkpdapp for 19
+12-25 14:40:32.060  4446  4573 I Bugle   : BroadcastReceiverAsyncWorkTracker: Acknowledging broadcast of bdxy@f55606b
+12-25 14:40:32.087  7041  7058 W v.absolutelr.mc: Cleared Reference was only reachable from finalizer (only reported once)
+12-25 14:40:32.088  7041  7058 I v.absolutelr.mc: Explicit concurrent copying GC freed 11908(870KB) AllocSpace objects, 1(20KB) LOS objects, 24% free, 2903KB/3871KB, paused 30us,8us total 30.089ms
+12-25 14:40:32.123   550  2491 D ActivityManager: freezer override set to false
+12-25 14:40:32.149  4446  4537 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+12-25 14:40:32.178   550  2491 D ActivityManager: freezer override set to true
+12-25 14:40:32.206  7073  7255 D openal  : [ALSOFT] (II) Increasing allocated voice properties to 32
+12-25 14:40:32.237  7073  7091 I olutelr.mc:game: Explicit concurrent copying GC freed 9040(638KB) AllocSpace objects, 33(660KB) LOS objects, 49% free, 2632KB/5264KB, paused 13us,9us total 7.753ms
+12-25 14:40:32.258   550  2491 D ActivityManager: freezer override set to false
+12-25 14:40:32.382  5597  5597 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.cryptauth.cryptauthservice.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-25 14:40:32.482  7073  7102 I LR-game : [14:40:32] [IO-Worker-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+12-25 14:40:32.486  7073  7102 I LR-game : [14:40:32] [IO-Worker-1/ERROR]: Couldn't connect to realms
+12-25 14:40:32.487  7073  7102 I LR-game : fdj: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: 0'
+12-25 14:40:32.488  7073  7102 I LR-game : 	at fby.a(SourceFile:447) ~[1.21.1.jar:?]
+12-25 14:40:32.488  7073  7102 I LR-game : 	at fby.g(SourceFile:232) ~[1.21.1.jar:?]
+12-25 14:40:32.488  7073  7102 I LR-game : 	at fbs.c(SourceFile:51) ~[1.21.1.jar:?]
+12-25 14:40:32.488  7073  7102 I LR-game : 	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(Unknown Source) ~[?:?]
+12-25 14:40:32.488  7073  7102 I LR-game : 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source) ~[?:?]
+12-25 14:40:32.489  7073  7102 I LR-game : 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source) ~[?:?]
+12-25 14:40:32.489  7073  7102 I LR-game : 	at java.base/java.lang.Thread.run(Unknown Source) [?:?]
+12-25 14:40:32.570   550   644 D ActivityManager: freezing 2770 com.google.android.gms.unstable
+12-25 14:40:32.811  5597  5597 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.chimera.container.moduleinstall.ModuleInstallService.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsApiService }
+12-25 14:40:32.814  5597  5597 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.ocr.service.internal.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsInternalApiService }
+12-25 14:40:32.851   914   914 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:40:32.975   550  1203 D OomAdjuster: Not killing cached processes
+12-25 14:40:33.033  5597  5597 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.mdd.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-25 14:40:33.104  7073  7116 D EGL_emulation: app_time_stats: avg=75.57ms min=19.61ms max=253.56ms count=16
+12-25 14:40:33.104   914   914 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:40:33.122  7073  7096 D EGL_emulation: app_time_stats: avg=79.54ms min=26.42ms max=249.73ms count=15
+12-25 14:40:34.034  5597  5597 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.pay.service.BIND dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsApiService }
+12-25 14:40:34.177  7073  7116 D EGL_emulation: app_time_stats: avg=119.18ms min=74.36ms max=302.32ms count=9
+12-25 14:40:34.201  7073  7096 D EGL_emulation: app_time_stats: avg=119.63ms min=65.29ms max=310.09ms count=9
+12-25 14:40:35.258  7073  7116 D EGL_emulation: app_time_stats: avg=120.15ms min=100.96ms max=178.79ms count=9
+12-25 14:40:35.287  7073  7096 D EGL_emulation: app_time_stats: avg=120.44ms min=97.47ms max=166.08ms count=9
+12-25 14:40:36.328  7073  7116 D EGL_emulation: app_time_stats: avg=106.95ms min=94.13ms max=121.80ms count=10
+12-25 14:40:36.357  7073  7096 D EGL_emulation: app_time_stats: avg=106.98ms min=99.83ms max=120.85ms count=10
+12-25 14:40:37.374  7073  7116 D EGL_emulation: app_time_stats: avg=116.18ms min=95.63ms max=139.23ms count=9
+12-25 14:40:37.384  7073  7096 D EGL_emulation: app_time_stats: avg=114.04ms min=98.63ms max=131.39ms count=9
+12-25 14:40:38.372  7330  7330 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:40:38.373  7330  7330 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:40:38.387   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:40:38.387  7330  7331 I Gralloc4: mapper 4.x is not supported
+12-25 14:40:38.557     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:40:38.395  7073  7096 D EGL_emulation: app_time_stats: avg=101.04ms min=82.34ms max=124.70ms count=10
+12-25 14:40:38.417   550  2425 D OomAdjuster: Not killing cached processes
+12-25 14:40:38.521  7073  7116 D EGL_emulation: app_time_stats: avg=104.22ms min=88.94ms max=149.37ms count=11
+12-25 14:40:38.855  1186  1186 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=640.0, y[0]=392.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=224252, downTime=224252, deviceId=-1, source=0x1002, displayId=0, eventId=-541016088 }
+12-25 14:40:38.863   914   914 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:40:38.887  1186  1186 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=640.0, y[0]=392.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=224252, downTime=224252, deviceId=-1, source=0x1002, displayId=0, eventId=-852228812 }
+12-25 14:40:39.566  7073  7116 D EGL_emulation: app_time_stats: avg=261.27ms min=122.79ms max=667.34ms count=4
+12-25 14:40:39.588  7073  7096 D EGL_emulation: app_time_stats: avg=238.61ms min=116.94ms max=666.89ms count=5
+12-25 14:40:40.942  7073  7102 I LR-game : [14:40:40] [Render thread/INFO]: Loaded 1290 recipes
+12-25 14:40:41.197  7073  7102 I LR-game : [14:40:41] [Render thread/INFO]: Loaded 1399 advancements
+12-25 14:40:41.732  7073  7116 D EGL_emulation: app_time_stats: avg=2165.38ms min=2165.38ms max=2165.38ms count=1
+12-25 14:40:41.753  7073  7096 D EGL_emulation: app_time_stats: avg=2164.60ms min=2164.60ms max=2164.60ms count=1
+12-25 14:40:41.828  7073  7102 I LR-game : [14:40:41] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1
+12-25 14:40:41.828  7073  7102 I LR-game : [14:40:41] [Server thread/INFO]: Generating keypair
+12-25 14:40:41.867   914   914 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:40:42.162   550   644 D ActivityManager: freezing 1236 com.android.bluetooth
+12-25 14:40:42.165   550   644 D ActivityManager: freezing 1544 com.android.carrierconfig
+12-25 14:40:42.165   550   644 D ActivityManager: freezing 2106 com.android.keychain
+12-25 14:40:42.166   550   644 D ActivityManager: freezing 1434 com.android.cellbroadcastreceiver
+12-25 14:40:42.166   550   644 D ActivityManager: freezing 1923 com.google.android.googlesdksetup
+12-25 14:40:42.166   550   644 D ActivityManager: freezing 2683 com.android.localtransport
+12-25 14:40:42.167   550   644 D ActivityManager: freezing 1824 com.android.printspooler
+12-25 14:40:42.167   550   644 D ActivityManager: freezing 1728 com.android.carrierdefaultapp
+12-25 14:40:42.167   550   644 D ActivityManager: freezing 3081 com.google.android.webview:webview_service
+12-25 14:40:42.167   550   644 D ActivityManager: freezing 3548 com.google.android.onetimeinitializer
+12-25 14:40:42.171   550   644 D ActivityManager: freezing 3610 com.android.camera2
+12-25 14:40:42.173   550   644 D ActivityManager: freezing 2498 com.android.imsserviceentitlement
+12-25 14:40:42.173   550   644 D ActivityManager: freezing 3651 com.android.dynsystem
+12-25 14:40:42.173   550   644 D ActivityManager: freezing 3694 com.android.dynsystem:dynsystem
+12-25 14:40:42.173   550   644 D ActivityManager: freezing 3088 com.android.externalstorage
+12-25 14:40:42.174   550   644 D ActivityManager: freezing 2242 com.android.providers.calendar
+12-25 14:40:42.174   550   644 D ActivityManager: freezing 5234 com.google.android.webview
+12-25 14:40:42.174   550   644 D ActivityManager: freezing 2144 com.google.android.partnersetup
+12-25 14:40:42.174   550   644 D ActivityManager: freezing 3838 com.google.android.configupdater
+12-25 14:40:42.174   550   644 D ActivityManager: freezing 2930 com.android.chrome
+12-25 14:40:42.175   550   644 D ActivityManager: freezing 2580 com.google.android.apps.wallpaper
+12-25 14:40:42.175   550   644 D ActivityManager: freezing 2472 com.google.android.as.oss
+12-25 14:40:42.177   550   644 D ActivityManager: freezing 2265 android.process.media
+12-25 14:40:42.177   550   644 D ActivityManager: freezing 3045 com.google.android.tts
+12-25 14:40:42.177   550   644 D ActivityManager: freezing 1921 com.google.android.apps.youtube.music
+12-25 14:40:42.178   550   644 D ActivityManager: freezing 1688 com.google.android.apps.wellbeing
+12-25 14:40:42.179   550   644 D ActivityManager: freezing 4443 com.google.android.marvin.talkback
+12-25 14:40:42.179   550   644 D ActivityManager: freezing 3930 com.google.android.gm
+12-25 14:40:42.179   550   644 D ActivityManager: freezing 3918 com.google.android.projection.gearhead:shared
+12-25 14:40:42.179   550   644 D ActivityManager: freezing 1927 com.google.android.youtube
+12-25 14:40:42.180   550   644 D ActivityManager: freezing 6333 com.android.emergency
+12-25 14:40:42.180   550   644 D ActivityManager: freezing 6358 com.android.traceur
+12-25 14:40:42.180   550   644 D ActivityManager: freezing 6390 com.google.android.cellbroadcastreceiver
+12-25 14:40:42.180   550   644 D ActivityManager: freezing 6438 com.google.android.healthconnect.controller
+12-25 14:40:42.180   550   644 D ActivityManager: freezing 6264 com.android.settings
+12-25 14:40:42.181   550   644 D ActivityManager: freezing 6420 com.google.android.gms.ui
+12-25 14:40:42.188   550   644 D ActivityManager: freezing 4311 com.google.android.googlequicksearchbox
+12-25 14:40:42.188   550   644 D ActivityManager: freezing 7041 dev.absolutelr.mc
+12-25 14:40:42.188   550   644 D ActivityManager: freezing 5290 com.google.android.settings.intelligence
+12-25 14:40:42.189   550   644 D ActivityManager: freezing 3693 com.google.android.rkpdapp
+12-25 14:40:42.189   550   644 D ActivityManager: freezing 3205 com.google.android.documentsui
+12-25 14:40:42.190   550   644 D ActivityManager: freezing 4446 com.google.android.apps.messaging
+12-25 14:40:42.997  7073  7116 D EGL_emulation: app_time_stats: avg=420.93ms min=333.00ms max=516.50ms count=3
+12-25 14:40:43.026  7073  7096 D EGL_emulation: app_time_stats: avg=424.29ms min=373.32ms max=513.73ms count=3
+12-25 14:40:43.098   914   914 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:40:43.177  7073  7086 I olutelr.mc:game: Background young concurrent copying GC freed 8960(1278KB) AllocSpace objects, 98(1960KB) LOS objects, 49% free, 3192KB/6266KB, paused 46us,7us total 106.995ms
+12-25 14:40:43.979   550   834 D OomAdjuster: Not killing cached processes
+12-25 14:40:44.107  7073  7116 D EGL_emulation: app_time_stats: avg=369.70ms min=347.69ms max=410.25ms count=3
+12-25 14:40:44.134  7073  7096 D EGL_emulation: app_time_stats: avg=369.35ms min=341.78ms max=412.87ms count=3
+12-25 14:40:44.871   914   914 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:40:44.977   400   512 D AudioFlinger: mixer(0x77e42d738930) throttle end: throttle time(2)
+12-25 14:40:45.153  7073  7116 D EGL_emulation: app_time_stats: avg=348.54ms min=274.26ms max=433.63ms count=3
+12-25 14:40:45.173  7073  7096 D EGL_emulation: app_time_stats: avg=346.28ms min=254.98ms max=428.43ms count=3
+12-25 14:40:46.311  7073  7116 D EGL_emulation: app_time_stats: avg=289.55ms min=265.49ms max=317.71ms count=4
+12-25 14:40:46.346  7073  7096 D EGL_emulation: app_time_stats: avg=293.05ms min=271.83ms max=316.36ms count=4
+12-25 14:40:46.431  7073  7086 I olutelr.mc:game: Background concurrent copying GC freed 12504(1346KB) AllocSpace objects, 96(1920KB) LOS objects, 49% free, 3249KB/6499KB, paused 55us,52us total 253.265ms
+12-25 14:40:46.448  5597  5597 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-25 14:40:47.392  7073  7116 D EGL_emulation: app_time_stats: avg=360.08ms min=302.75ms max=440.40ms count=3
+12-25 14:40:47.405  7073  7096 D EGL_emulation: app_time_stats: avg=352.90ms min=307.98ms max=428.26ms count=3
+12-25 14:40:47.426   550   644 D ActivityManager: freezing 2362 com.google.android.contacts
+12-25 14:40:48.470  7073  7116 D EGL_emulation: app_time_stats: avg=358.81ms min=272.36ms max=407.26ms count=3
+12-25 14:40:48.488  7073  7096 D EGL_emulation: app_time_stats: avg=361.12ms min=267.92ms max=410.83ms count=3
+12-25 14:40:49.024  7073  7086 I olutelr.mc:game: Background young concurrent copying GC freed 9100(1294KB) AllocSpace objects, 100(2000KB) LOS objects, 49% free, 3291KB/6499KB, paused 12us,25us total 332.170ms
+12-25 14:40:49.617  7073  7116 D EGL_emulation: app_time_stats: avg=286.72ms min=254.74ms max=307.66ms count=4
+12-25 14:40:49.637  7073  7096 D EGL_emulation: app_time_stats: avg=287.26ms min=270.73ms max=299.91ms count=4
+12-25 14:40:50.129  7073  7102 I LR-game : [14:40:50] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
+12-25 14:40:50.736  7073  7116 D EGL_emulation: app_time_stats: avg=371.23ms min=315.55ms max=407.50ms count=3
+12-25 14:40:50.752  7073  7096 D EGL_emulation: app_time_stats: avg=371.60ms min=299.56ms max=415.54ms count=3
+12-25 14:40:50.939   550   644 D ActivityManager: freezing 919 com.google.android.permissioncontroller
+12-25 14:40:51.746  7073  7102 I LR-game : [14:40:51] [Render thread/INFO]: Preparing spawn area: 4%
+12-25 14:40:51.747  7073  7102 I LR-game : [14:40:51] [Render thread/INFO]: Preparing spawn area: 4%
+12-25 14:40:51.747  7073  7102 I LR-game : [14:40:51] [Render thread/INFO]: Preparing spawn area: 4%
+12-25 14:40:51.763  7073  7096 D EGL_emulation: app_time_stats: avg=336.86ms min=299.10ms max=391.09ms count=3
+12-25 14:40:52.120  7073  7116 D EGL_emulation: app_time_stats: avg=346.05ms min=294.30ms max=391.61ms count=4
+12-25 14:40:52.141  7073  7102 I LR-game : [14:40:52] [Render thread/INFO]: Preparing spawn area: 4%
+12-25 14:40:52.346  2806  4191 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.347  2806  2806 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:118 discarding deferred status [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.349  2806  2806 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.prepareStop:371 no more tasks, stopping service if no task are added in 5000 millis [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.349  2806  2806 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_AUTO_RETRY_ACTIVATION
+12-25 14:40:52.350   550   565 D OomAdjuster: Not killing cached processes
+12-25 14:40:52.351  2806  2806 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:68 task received [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.352  2806  2806 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:73 TaskExecutor already running [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.354  2806  2806 I DialerTasks: com.android.voicemail.impl.scheduling.Tasks.createTask:59 Task.createTask create task:com.android.voicemail.impl.ActivationTask [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.355  2806  2806 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCreate:81 retry #3 for com.android.voicemail.impl.ActivationTask@1d6b6dd queued, executing in 5000 [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.359  2806  2806 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.addTask:299 com.android.voicemail.impl.ActivationTask@1d6b6dd added [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.359  2806  2806 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.runNextTask:345 minimal wait time:4996 [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.359  2806  2806 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.sleep:355 sleep for 4996 millis [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:52.431  7073  7102 I LR-game : [14:40:52] [Render thread/INFO]: Preparing spawn area: 4%
+12-25 14:40:52.568  5597  7373 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-25 14:40:52.576  5500  7005 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:4 exec_start_elapsed_seconds: 237 [CONTEXT service_id=218 ]
+12-25 14:40:52.588  5500  7005 V NFC     : this device does not have NFC support
+12-25 14:40:52.588  5500  7005 W TapAndPay: NfcAdapter is null while obtaining CardEmulation instance. [CONTEXT service_id=79 ]
+12-25 14:40:52.588  5500  7005 W TapAndPay: java.lang.NullPointerException: NfcAdapter is null
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at android.nfc.cardemulation.CardEmulation.getInstance(CardEmulation.java:152)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at cdoy.<init>(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at com.google.android.gms.tapandpay.hce.task.TapAndPayAidRegistrationTaskOperation.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskChimeraService.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at avzs.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 14:40:52.588  5500  7005 W TapAndPay: 	at java.lang.Thread.run(Thread.java:1012)
+12-25 14:40:52.593  5500  7005 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:4 result: 3 elapsed_millis: 26 uptime_millis: 26 exec_start_elapsed_seconds: 237 [CONTEXT service_id=218 ]
+12-25 14:40:52.593  5597  7373 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-25 14:40:52.598  5597  7373 I GmsDebugLogger: [73] 1801
+12-25 14:40:52.599  5597  7373 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-25 14:40:52.599  5597  7373 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 14:40:52.602  5597  7373 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-25 14:40:52.602  5597  7373 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-25 14:40:52.604  5597  7371 W Vision  : Request for optional module download of ocr failed. Request again.
+12-25 14:40:52.610  5597  7371 W Vision  : Would have logged:
+12-25 14:40:52.610  5597  7371 W Vision  : # dsae@37884fe7
+12-25 14:40:52.617  5597  7371 I Vision  : Schedule retrying download ocr at 238011 with backoff 40 seconds
+12-25 14:40:52.855  7073  7096 D EGL_emulation: app_time_stats: avg=363.97ms min=284.62ms max=430.07ms count=3
+12-25 14:40:52.891  7073  7102 I LR-game : [14:40:52] [Render thread/INFO]: Preparing spawn area: 4%
+12-25 14:40:53.115   914  1005 D EGL_emulation: app_time_stats: avg=30001.12ms min=30001.12ms max=30001.12ms count=1
+12-25 14:40:53.116   914   914 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:40:53.162  7073  7116 D EGL_emulation: app_time_stats: avg=346.97ms min=288.84ms max=429.49ms count=3
+12-25 14:40:53.513  7073  7102 I LR-game : [14:40:53] [Render thread/INFO]: Preparing spawn area: 18%
+12-25 14:40:54.070  7073  7096 D EGL_emulation: app_time_stats: avg=303.70ms min=265.82ms max=337.90ms count=4
+12-25 14:40:54.072  7073  7102 I LR-game : [14:40:54] [Render thread/INFO]: Preparing spawn area: 18%
+12-25 14:40:54.373  7073  7116 D EGL_emulation: app_time_stats: avg=300.86ms min=262.90ms max=327.31ms count=4
+12-25 14:40:54.392  7073  7102 I LR-game : [14:40:54] [Render thread/INFO]: Preparing spawn area: 18%
+12-25 14:40:55.095  7073  7102 I LR-game : [14:40:55] [Render thread/INFO]: Preparing spawn area: 18%
+12-25 14:40:55.124  7073  7096 D EGL_emulation: app_time_stats: avg=351.10ms min=316.27ms max=404.60ms count=3
+12-25 14:40:55.206  7379  7379 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:40:55.206  7379  7379 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:40:55.233   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:40:55.233  7379  7380 I Gralloc4: mapper 4.x is not supported
+12-25 14:40:55.404     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:40:55.374  7073  7102 I LR-game : [14:40:55] [Render thread/INFO]: Preparing spawn area: 36%
+12-25 14:40:55.404  7073  7276 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:40:55.404  7073  7276 D AudioTrack: stop(17): called with 1226752 frames delivered
+12-25 14:40:55.408  7073  7276 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:40:55.408  7073  7276 D AudioTrack: stop(17): called with 512 frames delivered
+12-25 14:40:55.626  7073  7116 D EGL_emulation: app_time_stats: avg=313.04ms min=273.04ms max=366.74ms count=4
+12-25 14:40:55.743  1186  1186 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=758.0, y[0]=536.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=241140, downTime=241140, deviceId=-1, source=0x1002, displayId=0, eventId=-77871915 }
+12-25 14:40:55.752  1186  1186 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=758.0, y[0]=536.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=241140, downTime=241140, deviceId=-1, source=0x1002, displayId=0, eventId=-16329507 }
+12-25 14:40:55.936  7073  7102 I LR-game : [14:40:55] [Render thread/INFO]: Preparing spawn area: 51%
+12-25 14:40:56.225  7073  7096 D EGL_emulation: app_time_stats: avg=275.24ms min=246.34ms max=297.68ms count=4
+12-25 14:40:56.519  1925  2618 I WorkerManager: dispose()
+12-25 14:40:56.519  1925  2618 W A       : Queue length for executor EventBus is now 11. Perhaps some tasks are too long, or the pool is too small.
+12-25 14:40:56.541  7073  7102 I LR-game : [14:40:56] [Render thread/INFO]: Preparing spawn area: 51%
+12-25 14:40:56.972  7073  7116 D EGL_emulation: app_time_stats: avg=336.57ms min=280.57ms max=449.49ms count=4
+12-25 14:40:57.009  7073  7102 I LR-game : [14:40:57] [Render thread/INFO]: Preparing spawn area: 51%
+12-25 14:40:57.287  7073  7096 D EGL_emulation: app_time_stats: avg=354.08ms min=302.20ms max=447.33ms count=3
+12-25 14:40:57.361  2806  4191 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor$WorkerThreadHandler.handleMessage:221 executing task com.android.voicemail.impl.ActivationTask@1d6b6dd [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:57.362  2806  2806 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_ACTIVATION_STARTED
+12-25 14:40:57.365  2806  4191 I DialerPreOMigrationHandler: com.android.voicemail.impl.PreOMigrationHandler.migrate:76 ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} already migrated [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:57.368  2806  4191 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.isCarrierAppInstalled:637 carrier app not installed in this device [CONTEXT ratelimit_period="1 MINUTES [skipped: 4]" ]
+12-25 14:40:57.368  2806  4191 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
+12-25 14:40:57.369  2806  4191 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
+12-25 14:40:57.381  2806  7391 I DialerRestVoicemailEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVoicemailEnabledFn.isEnabled:51 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 23]" ]
+12-25 14:40:57.381  2806  7391 I DialerCvvmEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.omtp.protocol.cvvm.CvvmEnabledFn.isEnabled:37 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 11]" ]
+12-25 14:40:57.400  2806  7391 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-25 14:40:57.400  2806  7391 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@6600c263
+12-25 14:40:57.401  2806  4191 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.onExecuteInBackgroundThread:292 VVM content provider configured - vvm_type_cvvm PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:57.401  2806  4191 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.updateVoicemailsWithIccId:477 conversion disabled [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:57.402  2806  4191 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_ACTIVATING PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:57.402  2806  4191 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
+12-25 14:40:57.402  2806  4191 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
+12-25 14:40:57.423  2806  7391 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-25 14:40:57.423  2806  7391 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@6600c263
+12-25 14:40:57.426  2806  4191 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.onExecuteInBackgroundThread:339 sending an activation request [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:57.428  1141  1725 D SmsNumberUtils: enter filterDestAddr. destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
+12-25 14:40:57.429  1141  1725 D SmsNumberUtils: destAddr is not formatted.
+12-25 14:40:57.429  1141  1725 D SmsNumberUtils: leave filterDestAddr, new destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
+12-25 14:40:57.436  2806  4191 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:46 Impression: CVVM_SEND_VVM_SMS
+12-25 14:40:57.698  7073  7102 I LR-game : [14:40:57] [Render thread/INFO]: Preparing spawn area: 51%
+12-25 14:40:57.708   550   834 D OomAdjuster: Not killing cached processes
+12-25 14:40:57.940  2806  2806 I DialerStatusSmsFetcher: com.android.voicemail.impl.sms.StatusSmsFetcher.onReceive:106 Request SMS successfully sent [CONTEXT enable_persistent_logger=true ]
+12-25 14:40:57.945  7073  7102 I LR-game : [14:40:57] [Server thread/INFO]: Changing view distance to 4, from 10
+12-25 14:40:57.947  7073  7102 I LR-game : [14:40:57] [Server thread/INFO]: Changing simulation distance to 5, from 0
+12-25 14:40:58.066  7073  7102 I LR-game : [MioLibPatcher/INFO]: Patch target class: io/netty/util/internal/PlatformDependent
+12-25 14:40:58.114  7073  7102 I LR-game : [14:40:58] [Render thread/INFO]: Your platform does not provide complete low-level API for accessing direct buffers reliably. Unless explicitly requested, heap buffer will always be preferred to avoid potential system instability.
+12-25 14:40:58.138  7073  7073 W Thread-3: type=1400 audit(0.0:214): avc:  denied  { read } for  name="if_inet6" dev="proc" ino=4026532152 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
+12-25 14:40:58.142  7073  7073 W Thread-3: type=1400 audit(0.0:215): avc:  denied  { getattr } for  path="/proc/sys/net/core/somaxconn" dev="proc" ino=78109 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
+12-25 14:40:58.150  7073  7073 W Thread-3: type=1400 audit(0.0:216): avc:  denied  { ioctl } for  path="socket:[78111]" dev="sockfs" ino=78111 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
+12-25 14:40:58.154  7073  7073 W Thread-3: type=1400 audit(0.0:217): avc:  denied  { ioctl } for  path="socket:[78113]" dev="sockfs" ino=78113 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
+12-25 14:40:58.165  7073  7102 I LR-game : [14:40:58] [Render thread/WARN]: Failed to find a usable hardware address from the network interfaces; using random bytes: 75:eb:25:a5:12:47:66:68
+12-25 14:40:58.508   550   644 D ActivityManager: freezing 1801 com.google.process.gservices
+12-25 14:40:58.520  7073  7276 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:40:58.520  7073  7276 D AudioTrack: stop(17): called with 148992 frames delivered
+12-25 14:40:58.534  7073  7277 E libOpenSLES: frameworks/wilhelm/src/itf/IBufferQueue.cpp:56: pthread_mutex_lock_timeout_np returned 110
+12-25 14:40:58.564  7073  7116 D EGL_emulation: app_time_stats: avg=398.00ms min=269.64ms max=613.54ms count=4
+12-25 14:40:58.571  7073  7102 I LR-game : [14:40:58] [Render thread/INFO]: Preparing spawn area: 63%
+12-25 14:40:58.572  7073  7102 I LR-game : [14:40:58] [Render thread/INFO]: Preparing spawn area: 65%
+12-25 14:40:58.572  7073  7102 I LR-game : [14:40:58] [Render thread/INFO]: Time elapsed: 8207 ms
+12-25 14:40:58.574  7073  7086 I olutelr.mc:game: Background young concurrent copying GC freed 7433(1043KB) AllocSpace objects, 79(1580KB) LOS objects, 47% free, 2747KB/5262KB, paused 14us,6us total 179.153ms
+12-25 14:40:58.623  7073  7096 D EGL_emulation: app_time_stats: avg=434.49ms min=271.92ms max=610.25ms count=3
+12-25 14:40:58.898  7397  7397 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:40:58.898  7397  7397 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:40:58.965   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:40:59.128     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:40:58.967  7397  7398 I Gralloc4: mapper 4.x is not supported
+12-25 14:40:59.098   400   512 D AudioFlinger: mixer(0x77e42d738930) throttle end: throttle time(12)
+12-25 14:40:59.325  1186  1186 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=220.0, y[0]=600.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=244724, downTime=244724, deviceId=-1, source=0x1002, displayId=0, eventId=-259485912 }
+12-25 14:40:59.769  7073  7102 I LR-game : [14:40:59] [Server thread/INFO]: Player[local:E:6c4bf5f0] logged in with entity id 50 at (-55.5, 64.0, 56.5)
+12-25 14:40:59.834  7073  7102 I LR-game : [14:40:59] [Server thread/INFO]: Player joined the game
+12-25 14:41:00.033  7073  7116 D EGL_emulation: app_time_stats: avg=489.46ms min=413.77ms max=625.70ms count=3
+12-25 14:41:00.043   914  1005 D EGL_emulation: app_time_stats: avg=6927.87ms min=6927.87ms max=6927.87ms count=1
+12-25 14:41:00.045  1833  2378 I AiAiEcho: Predicting[0]: 
+12-25 14:41:00.045  1833  2378 I AiAiEcho: EchoTargets: 
+12-25 14:41:00.045  1833  2378 I AiAiEcho: Filtered by AiAi flag check: 
+12-25 14:41:00.045  1833  2378 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-25 14:41:00.046  1833  2378 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-25 14:41:00.054  7073  7096 D EGL_emulation: app_time_stats: avg=476.91ms min=398.06ms max=632.72ms count=3
+12-25 14:41:00.054   914   914 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-25 14:41:00.674  7073  7102 I LR-game : [14:41:00] [Render thread/INFO]: Loaded 2 advancements
+12-25 14:41:01.230  7073  7086 I olutelr.mc:game: Background young concurrent copying GC freed 9267(1302KB) AllocSpace objects, 100(2000KB) LOS objects, 50% free, 2691KB/5475KB, paused 18us,8us total 248.795ms
+12-25 14:41:03.098   914   914 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:41:03.308  7073  7086 I olutelr.mc:game: Background concurrent copying GC freed 8525(954KB) AllocSpace objects, 70(1400KB) LOS objects, 49% free, 3048KB/6096KB, paused 16.406ms,29us total 509.108ms
+12-25 14:41:03.321  7073  7276 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:41:03.321  7073  7276 D AudioTrack: stop(17): called with 230912 frames delivered
+12-25 14:41:03.630  7073  7116 D EGL_emulation: app_time_stats: avg=1798.63ms min=420.47ms max=3176.79ms count=2
+12-25 14:41:03.654  7073  7096 D EGL_emulation: app_time_stats: avg=1799.78ms min=419.92ms max=3179.63ms count=2
+12-25 14:41:03.668  7073  7102 I LR-game : [14:41:03] [Server thread/INFO]: Saving and pausing game...
+12-25 14:41:03.687  7073  7102 I LR-game : [14:41:03] [Render thread/INFO]: [System] [CHAT] Use the W, A, S, D keys and the mouse to move around
+12-25 14:41:03.713  7073  7102 I LR-game : [14:41:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:overworld
+12-25 14:41:03.727  7073  7102 I LR-game : [14:41:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_nether
+12-25 14:41:03.730  7073  7102 I LR-game : [14:41:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_end
+12-25 14:41:04.062   400   512 D AudioFlinger: mixer(0x77e42d738930) throttle end: throttle time(4)
+12-25 14:41:04.328  1186  1186 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=220.0, y[0]=470.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=249729, downTime=244724, deviceId=-1, source=0x1002, displayId=0, eventId=-585604161 }
+12-25 14:41:04.428  7408  7408 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:41:04.429  7408  7408 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:41:04.610     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:41:04.446   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:41:04.446  7408  7409 I Gralloc4: mapper 4.x is not supported
+12-25 14:41:04.850     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-25 14:41:04.748  1186  1186 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=850.0, y[0]=420.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=250144, downTime=250144, deviceId=-1, source=0x1002, displayId=0, eventId=-248960452 }
+12-25 14:41:05.197  7073  7116 D EGL_emulation: app_time_stats: avg=783.12ms min=603.69ms max=962.54ms count=2
+12-25 14:41:05.208  7073  7096 D EGL_emulation: app_time_stats: avg=775.87ms min=607.17ms max=944.57ms count=2
+12-25 14:41:05.644  1186  1186 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=1050.0, y[0]=380.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=251045, downTime=250144, deviceId=-1, source=0x1002, displayId=0, eventId=-324944253 }
+12-25 14:41:05.672   400   512 D AudioFlinger: mixer(0x77e42d738930) throttle end: throttle time(6)
+12-25 14:41:05.914   914   914 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:41:06.760  7073  7116 D EGL_emulation: app_time_stats: avg=781.30ms min=618.41ms max=944.18ms count=2
+12-25 14:41:06.767  7073  7096 D EGL_emulation: app_time_stats: avg=779.47ms min=626.08ms max=932.86ms count=2
+12-25 14:41:07.200  7073  7086 I olutelr.mc:game: Background concurrent copying GC freed 11243(1345KB) AllocSpace objects, 98(1960KB) LOS objects, 49% free, 4502KB/9005KB, paused 9us,8us total 185.713ms
+12-25 14:41:07.330   550   903 D ConnectivityService: requestNetwork for uid/pid:10130/2806 activeRequest: null callbackRequest: 144 [NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 14:41:07.332   550   847 D ConnectivityService: NetReassign [145 : null → 101] [c 1] [a 0] [i 1]
+12-25 14:41:07.337  2806  2806 I DialerConstellationSyncWorker: com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker.startWork:66 starting work
+12-25 14:41:07.338  2806  3048 I DialerCountryCodeProvider: com.android.dialer.businessvoice.verifiedcall.impl.i18n.CountryCodeProvider.getSimCountryCodeInternal:85 returning Redacted-2-chars
+12-25 14:41:07.338  2806  3048 I DialerCachedVerifiedNumberProvider: com.android.dialer.businessvoice.verifiedcall.impl.constellation.CachedVerifiedNumberProvider.refreshConstellationInfo:190 Retrieving constellation info and refreshing the cache.
+12-25 14:41:07.340   550   840 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-25 14:41:07.340   550   840 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-25 14:41:07.340   550   840 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-25 14:41:07.340   550   840 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-25 14:41:07.348   550   903 D OomAdjuster: Not killing cached processes
+12-25 14:41:07.353  5597  5597 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
+12-25 14:41:07.353  5597  5597 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
+12-25 14:41:07.370  5597  5597 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-25 14:41:07.370  5597  5597 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-25 14:41:07.371  5597  5597 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-25 14:41:07.371  5597  5708 E constellation: [api_verify_phone_operation] Failed to generate Client Signature
+12-25 14:41:07.371  5597  5708 E constellation: acwp: Stored private key deleted
+12-25 14:41:07.371  5597  5708 E constellation: 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 14:41:07.371  5597  5708 E constellation: 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 14:41:07.371  5597  5708 E constellation: 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
+12-25 14:41:07.371  5597  5708 E constellation: 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-25 14:41:07.371  5597  5708 E constellation: 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 14:41:07.371  5597  5708 E constellation: 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-25 14:41:07.371  5597  5708 E constellation: 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 14:41:07.371  5597  5708 E constellation: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-25 14:41:07.371  5597  5708 E constellation: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-25 14:41:07.371  5597  5708 E constellation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-25 14:41:07.371  5597  5708 E constellation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-25 14:41:07.371  5597  5708 E constellation: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 14:41:07.371  5597  5708 E constellation: 	at java.lang.Thread.run(Thread.java:1012)
+12-25 14:41:07.372   400   512 D AudioFlinger: mixer(0x77e42d738930) throttle end: throttle time(14)
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: com.android.dialer.businessvoice.verifiedcall.impl.constellation.VerifiedNumberProvider.lambda$getConstellationResponse$1:155 Failed to get constellation token.
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: nkq: 5004: 
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: 	at nov.au(PG:1)
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: 	at nnf.g(PG:2)
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: 	at npo.a(Unknown Source:2)
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: 	at npy.dm(PG:9)
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: 	at ncz.onTransact(PG:4)
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-25 14:41:07.373  2806  3077 W DialerVerifiedNumberProvider: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-25 14:41:07.376  2806  3048 W DialerConstellationSyncWorker: com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker.lambda$syncConstellation$2:110 Constellation api request failed, status code: 5004
+12-25 14:41:07.377  2806  3049 I WM-WorkerWrapper: Worker result RETRY for Work [ id=d7446e82-6d16-4fcd-ac6d-c6169429d0cb, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker } ]
+12-25 14:41:07.742  7418  7418 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:41:07.742  7418  7418 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:41:07.755   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:41:07.755  7418  7419 I Gralloc4: mapper 4.x is not supported
+12-25 14:41:07.926     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:41:08.243  7073  7116 D EGL_emulation: app_time_stats: avg=741.50ms min=672.96ms max=810.04ms count=2
+12-25 14:41:08.270  7073  7096 D EGL_emulation: app_time_stats: avg=751.10ms min=681.66ms max=820.53ms count=2
+12-25 14:41:08.922   914   914 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 14:41:09.447  7073  7116 D EGL_emulation: app_time_stats: avg=601.86ms min=544.42ms max=659.29ms count=2
+12-25 14:41:09.475  7073  7096 D EGL_emulation: app_time_stats: avg=602.65ms min=553.91ms max=651.39ms count=2
+12-25 14:41:10.483  7073  7276 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 14:41:10.483  7073  7276 D AudioTrack: stop(17): called with 343040 frames delivered
+12-25 14:41:10.623  7073  7116 D EGL_emulation: app_time_stats: avg=587.99ms min=553.18ms max=622.80ms count=2
+12-25 14:41:10.645  7073  7096 D EGL_emulation: app_time_stats: avg=584.88ms min=545.80ms max=623.96ms count=2
+12-25 14:41:11.920  7073  7116 D EGL_emulation: app_time_stats: avg=648.28ms min=493.22ms max=803.33ms count=2
+12-25 14:41:11.937  7073  7096 D EGL_emulation: app_time_stats: avg=646.03ms min=498.37ms max=793.68ms count=2
+12-25 14:41:12.992  7073  7116 D EGL_emulation: app_time_stats: avg=535.79ms min=499.05ms max=572.53ms count=2
+12-25 14:41:13.003  7073  7096 D EGL_emulation: app_time_stats: avg=532.84ms min=500.10ms max=565.58ms count=2
+12-25 14:41:13.098   914   914 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 14:41:13.101  7424  7424 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 14:41:13.101  7424  7424 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 14:41:13.115   155   155 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 14:41:13.115  7424  7425 I Gralloc4: mapper 4.x is not supported
+12-25 14:41:13.285     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 14:41:13.743     0     0 I logd    : logdr: UID=2000 GID=2000 PID=7435 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+12-25 14:41:13.782     0     0 I logd    : logdr: UID=2000 GID=2000 PID=7438 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

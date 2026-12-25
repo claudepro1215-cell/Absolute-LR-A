@@ -20,10 +20,7 @@ DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libz
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libprefs.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libjdwp.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libjimage.so
-s_glBindAttribLocation: bind attrib 0 name inPosition
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libjaas.so
-s_glBindAttribLocation: bind attrib 1 name inColor
-s_glBindAttribLocation: bind attrib 2 name inCircleEdge
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/liblcms.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libjavajpeg.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libsyslookup.so
@@ -33,12 +30,15 @@ DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libm
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libsctp.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libj2pkcs11.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libjsig.so
+s_glBindAttribLocation: bind attrib 0 name inPosition
+s_glBindAttribLocation: bind attrib 1 name inColor
+s_glBindAttribLocation: bind attrib 2 name inCircleEdge
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libmlib_image.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libinstrument.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libmanagement_agent.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libawt_xawt.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/libjsound.so
-DLOPEN: loading /data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64/libopenal.so
+DLOPEN: loading /data/app/~~zAUYwf1f2ZJwgWIAUs0ffA==/dev.absolutelr.mc-DBhEEdyS8Ztfw21X6k256g==/lib/x86_64/libopenal.so
 Initializing MobileGlues ...
 The Open Source License of MobileGlues: 
   GNU LGPL-2.1 License
@@ -66,7 +66,7 @@ glMultiDrawArraysIndirect: no backend in the order is available on this device; 
 [MobileGlues] multidrawOrderArraysIndirect       = multiindirect
 glMultiDrawElementsIndirect: no backend in the order is available on this device; keeping multiindirect
 [MobileGlues] multidrawOrderElementsIndirect     = multiindirect
-DLOPEN: loading /data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64/libmobileglues.so
+DLOPEN: loading /data/app/~~zAUYwf1f2ZJwgWIAUs0ffA==/dev.absolutelr.mc-DBhEEdyS8Ztfw21X6k256g==/lib/x86_64/libmobileglues.so
 Absolute LR: Java 21, LWJGL 3.3.3, MOBILEGLUES
   -Djava.awt.headless=false
   -Dcacio.managed.screensize=1280x592
@@ -94,7 +94,7 @@ Absolute LR: Java 21, LWJGL 3.3.3, MOBILEGLUES
   --add-opens=java.base/java.net=ALL-UNNAMED
   -Xbootclasspath/a:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-agent.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-shared-1.19.1-SNAPSHOT.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-tta-1.19.1-SNAPSHOT.jar
   -Xmx2048m
-  -Xlog:gc,gc+phases:file=/data/user/0/dev.absolutelr.mc/files/sessions/20261225-141252/gc.log:uptime,level,tags:filecount=0
+  -Xlog:gc,gc+phases:file=/data/user/0/dev.absolutelr.mc/files/sessions/20261225-144013/gc.log:uptime,level,tags:filecount=0
   -Dfile.encoding=UTF-8
   -Dstdout.encoding=UTF-8
   -Dstderr.encoding=UTF-8
@@ -109,9 +109,9 @@ Absolute LR: Java 21, LWJGL 3.3.3, MOBILEGLUES
   -Duser.language=en
   -Duser.country=US
   -Duser.timezone=Etc/UTC
-  -Dorg.lwjgl.opengl.libname=/data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64/libSimpleFPEWrapper.so
+  -Dorg.lwjgl.opengl.libname=/data/app/~~zAUYwf1f2ZJwgWIAUs0ffA==/dev.absolutelr.mc-DBhEEdyS8Ztfw21X6k256g==/lib/x86_64/libSimpleFPEWrapper.so
   -Dorg.lwjgl.egl.libname=libmobileglues.so
-  -Dorg.lwjgl.openal.libname=/data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64/libopenal.so
+  -Dorg.lwjgl.openal.libname=/data/app/~~zAUYwf1f2ZJwgWIAUs0ffA==/dev.absolutelr.mc-DBhEEdyS8Ztfw21X6k256g==/lib/x86_64/libopenal.so
   -Dorg.lwjgl.vulkan.libname=libvulkan.so
   -Dorg.lwjgl.spvc.libname=spirv-cross-c-shared
   -Dorg.lwjgl.librarypath=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64
@@ -126,7 +126,7 @@ Absolute LR: Java 21, LWJGL 3.3.3, MOBILEGLUES
   -Dcpu.name=ranchu
   -Dminecraft.client.jar=/data/user/0/dev.absolutelr.mc/files/minecraft/versions/1.21.1/1.21.1.jar
   -javaagent:/data/user/0/dev.absolutelr.mc/files/runtime/agents/MioLibPatcher.jar
-  -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64:/data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64
+  -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre21/lib/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64:/data/app/~~zAUYwf1f2ZJwgWIAUs0ffA==/dev.absolutelr.mc-DBhEEdyS8Ztfw21X6k256g==/lib/x86_64
   -Djna.tmpdir=/data/user/0/dev.absolutelr.mc/cache/game
   -Dorg.lwjgl.system.SharedLibraryExtractPath=/data/user/0/dev.absolutelr.mc/cache/game
   -Dio.netty.native.workdir=/data/user/0/dev.absolutelr.mc/cache/game
@@ -165,8 +165,8 @@ Absolute LR: Java 21, LWJGL 3.3.3, MOBILEGLUES
   1280
   --height
   592
-Successfully initialized exit hook, stub: 0x74fcb69af030
-SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x74fcb69c82f0 GetWindowFromEvent=0x74fcb69c8530 GetWindowFromID=0x74fcb69c7f90 LoadFunction=0x74fcb69c8920 EGLGetProcAddress=0x74fcb69c6d90 CreateWindow=0x74fcb69c89b0 CreateWindowWithProps=0x74fcb69c8380 LoadObject=0x74fcb69c7a80 UnloadObject=0x74fcb69c7840 DestroyWindow=0x74fcb69c6f40 SetWindowSize=0x74fcb69c7960
+Successfully initialized exit hook, stub: 0x7971f05f0340
+SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x7971f060a920 GetWindowFromEvent=0x7971f0609720 GetWindowFromID=0x7971f06098d0 LoadFunction=0x7971f060a800 EGLGetProcAddress=0x7971f0609210 CreateWindow=0x7971f0608e20 CreateWindowWithProps=0x7971f060aa40 LoadObject=0x7971f0609de0 UnloadObject=0x7971f060a380 DestroyWindow=0x7971f06092a0 SetWindowSize=0x7971f060a9b0
 Done processing args
 Found JLI lib
 Calling JLI_Launch
@@ -174,17 +174,17 @@ WARNING: Unknown module: net.minecraft.client.main specified to --add-exports
 [MioLibPatcher/INFO]: MioPatcher is running!
 [MioLibPatcher/INFO]: Patch target class: oshi/hardware/platform/linux/LinuxCentralProcessor
 [MioLibPatcher/INFO]: Patch target class: oshi/hardware/CentralProcessor$ProcessorIdentifier
-[14:12:56] [main/WARN]: Did not find udev library in operating system. Some features may not work.
-[14:12:57] [Datafixer Bootstrap/INFO]: 226 Datafixer optimizations took 572 milliseconds
-[14:12:57] [main/WARN]: File not found or not readable: /proc/stat
+[14:40:19] [main/WARN]: Did not find udev library in operating system. Some features may not work.
+[14:40:19] [main/WARN]: File not found or not readable: /proc/stat
+[14:40:19] [Datafixer Bootstrap/INFO]: 226 Datafixer optimizations took 893 milliseconds
 [MioLibPatcher/INFO]: Patch target class: org/lwjgl/system/Library
 Registered forkAndExec
 Installing LWJGL dlopen() hook
-[14:13:00] [Render thread/INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
-[14:13:00] [Render thread/INFO]: Setting user: Player
-[14:13:00] [Render thread/INFO]: Backend library: LWJGL version 3.3.3-snapshot+SNAPSHOT
+[14:40:23] [Render thread/INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[14:40:23] [Render thread/INFO]: Setting user: Player
+[14:40:23] [Render thread/INFO]: Backend library: LWJGL version 3.3.3-snapshot+SNAPSHOT
 EGLBridge: Binding to OpenGL ES
-[14:13:01] [Download-2/ERROR]: Failed to fetch user properties
+[14:40:24] [Download-2/ERROR]: Failed to fetch user properties
 com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
 	at com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:59) ~[authlib-6.0.54.jar:?]
 	at com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:150) ~[authlib-6.0.54.jar:?]
@@ -220,7 +220,7 @@ s_glBindAttribLocation: bind attrib 2 name UV0
 s_glBindAttribLocation: bind attrib 3 name UV2
 [MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/Narrator
 [MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/NarratorLinux
-[14:13:02] [Render thread/ERROR]: Error while loading the narrator
+[14:40:25] [Render thread/ERROR]: Error while loading the narrator
 com.mojang.text2speech.Narrator$InitializeException: flite returned code 1
 	at com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:23) ~[text2speech-1.17.9.jar:?]
 	at com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41) [text2speech-1.17.9.jar:?]
@@ -230,31 +230,31 @@ com.mojang.text2speech.Narrator$InitializeException: flite returned code 1
 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Unknown Source) ~[?:?]
 	at java.base/java.lang.reflect.Method.invoke(Unknown Source) ~[?:?]
 	at mio.Wrapper.main(Wrapper.java:21) [MioLaunchWrapper.jar:?]
-[14:13:02] [Render thread/INFO]: Reloading ResourceManager: vanilla
-[14:13:02] [Worker-Main-1/INFO]: Found unifont_all_no_pua-15.1.05.hex, loading
-[14:13:02] [Render thread/INFO]: [STDOUT]: GLFW: Set size for window 128627134913328, width=1280, height=592
+[14:40:25] [Render thread/INFO]: Reloading ResourceManager: vanilla
+[14:40:25] [Worker-Main-2/INFO]: Found unifont_all_no_pua-15.1.05.hex, loading
+[14:40:25] [Render thread/INFO]: [STDOUT]: GLFW: Set size for window 133530540819824, width=1280, height=592
 s_glBindAttribLocation: bind attrib 0 name position
 s_glBindAttribLocation: bind attrib 1 name color
 s_glBindAttribLocation: bind attrib 2 name localCoord
-[14:13:03] [Worker-Main-1/INFO]: Found unifont_jp_patch-15.1.05.hex, loading
-[14:13:05] [Render thread/WARN]: Missing sound for event: minecraft:item.goat_horn.play
-[14:13:05] [Render thread/WARN]: Missing sound for event: minecraft:entity.goat.screaming.horn_break
-[14:13:06] [Render thread/INFO]: OpenAL initialized on device OpenSL
-[14:13:06] [Render thread/INFO]: Sound engine started
-[14:13:06] [Render thread/INFO]: Created: 1024x512x4 minecraft:textures/atlas/blocks.png-atlas
-[14:13:06] [Render thread/INFO]: Created: 256x256x4 minecraft:textures/atlas/signs.png-atlas
-[14:13:06] [Render thread/INFO]: Created: 512x512x4 minecraft:textures/atlas/banner_patterns.png-atlas
-[14:13:06] [Render thread/INFO]: Created: 512x512x4 minecraft:textures/atlas/shield_patterns.png-atlas
-[14:13:06] [Render thread/INFO]: Created: 1024x1024x4 minecraft:textures/atlas/armor_trims.png-atlas
-[14:13:06] [Render thread/INFO]: Created: 256x256x4 minecraft:textures/atlas/chest.png-atlas
-[14:13:06] [Render thread/INFO]: Created: 128x64x4 minecraft:textures/atlas/decorated_pot.png-atlas
-[14:13:06] [Render thread/INFO]: Created: 512x256x4 minecraft:textures/atlas/shulker_boxes.png-atlas
-[14:13:06] [Render thread/INFO]: Created: 512x256x4 minecraft:textures/atlas/beds.png-atlas
-[14:13:07] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
-[14:13:07] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
-[14:13:07] [Render thread/INFO]: Created: 256x128x0 minecraft:textures/atlas/mob_effects.png-atlas
-[14:13:07] [Render thread/INFO]: Created: 64x64x0 minecraft:textures/atlas/map_decorations.png-atlas
-[14:13:07] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/gui.png-atlas
+[14:40:26] [Worker-Main-2/INFO]: Found unifont_jp_patch-15.1.05.hex, loading
+[14:40:29] [Render thread/WARN]: Missing sound for event: minecraft:item.goat_horn.play
+[14:40:29] [Render thread/WARN]: Missing sound for event: minecraft:entity.goat.screaming.horn_break
+[14:40:29] [Render thread/INFO]: OpenAL initialized on device OpenSL
+[14:40:29] [Render thread/INFO]: Sound engine started
+[14:40:30] [Render thread/INFO]: Created: 1024x512x4 minecraft:textures/atlas/blocks.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 256x256x4 minecraft:textures/atlas/signs.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 512x512x4 minecraft:textures/atlas/banner_patterns.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 512x512x4 minecraft:textures/atlas/shield_patterns.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 1024x1024x4 minecraft:textures/atlas/armor_trims.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 256x256x4 minecraft:textures/atlas/chest.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 128x64x4 minecraft:textures/atlas/decorated_pot.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 512x256x4 minecraft:textures/atlas/beds.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 512x256x4 minecraft:textures/atlas/shulker_boxes.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 256x128x0 minecraft:textures/atlas/mob_effects.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 64x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[14:40:30] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/gui.png-atlas
 s_glBindAttribLocation: bind attrib 0 name Position
 s_glBindAttribLocation: bind attrib 1 name UV0
 s_glBindAttribLocation: bind attrib 2 name Color
@@ -353,7 +353,7 @@ s_glBindAttribLocation: bind attrib 2 name UV0
 s_glBindAttribLocation: bind attrib 3 name UV1
 s_glBindAttribLocation: bind attrib 4 name UV2
 s_glBindAttribLocation: bind attrib 5 name Normal
-[14:13:07] [Render thread/WARN]: Shader rendertype_entity_translucent_emissive could not find sampler named Sampler2 in the specified shader program.
+[14:40:31] [Render thread/WARN]: Shader rendertype_entity_translucent_emissive could not find sampler named Sampler2 in the specified shader program.
 s_glBindAttribLocation: bind attrib 0 name Position
 s_glBindAttribLocation: bind attrib 1 name Color
 s_glBindAttribLocation: bind attrib 2 name UV0
@@ -475,8 +475,8 @@ s_glBindAttribLocation: bind attrib 2 name UV0
 s_glBindAttribLocation: bind attrib 3 name UV1
 s_glBindAttribLocation: bind attrib 4 name UV2
 s_glBindAttribLocation: bind attrib 5 name Normal
-[14:13:08] [IO-Worker-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
-[14:13:08] [IO-Worker-1/ERROR]: Couldn't connect to realms
+[14:40:32] [IO-Worker-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+[14:40:32] [IO-Worker-1/ERROR]: Couldn't connect to realms
 fdj: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: 0'
 	at fby.a(SourceFile:447) ~[1.21.1.jar:?]
 	at fby.g(SourceFile:232) ~[1.21.1.jar:?]
@@ -485,38 +485,39 @@ fdj: Realms authentication error with message 'java.lang.RuntimeException: Faile
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source) ~[?:?]
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source) ~[?:?]
 	at java.base/java.lang.Thread.run(Unknown Source) [?:?]
-[14:13:16] [Render thread/INFO]: Loaded 1290 recipes
-[14:13:16] [Render thread/INFO]: Loaded 1399 advancements
-[14:13:17] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1
-[14:13:17] [Server thread/INFO]: Generating keypair
-[14:13:25] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
-[14:13:26] [Render thread/INFO]: Preparing spawn area: 2%
-[14:13:26] [Render thread/INFO]: Preparing spawn area: 2%
-[14:13:27] [Render thread/INFO]: Preparing spawn area: 2%
-[14:13:27] [Render thread/INFO]: Preparing spawn area: 2%
-[14:13:28] [Render thread/INFO]: Preparing spawn area: 2%
-[14:13:28] [Render thread/INFO]: Preparing spawn area: 2%
-[14:13:29] [Render thread/INFO]: Preparing spawn area: 18%
-[14:13:29] [Render thread/INFO]: Preparing spawn area: 18%
-[14:13:30] [Render thread/INFO]: Preparing spawn area: 18%
-[14:13:30] [Render thread/INFO]: Preparing spawn area: 18%
-[14:13:31] [Render thread/INFO]: Preparing spawn area: 20%
-[14:13:31] [Render thread/INFO]: Preparing spawn area: 51%
-[14:13:32] [Render thread/INFO]: Preparing spawn area: 51%
-[14:13:32] [Render thread/INFO]: Preparing spawn area: 51%
-[14:13:32] [Server thread/INFO]: Changing view distance to 4, from 10
-[14:13:33] [Server thread/INFO]: Changing simulation distance to 5, from 0
+[14:40:40] [Render thread/INFO]: Loaded 1290 recipes
+[14:40:41] [Render thread/INFO]: Loaded 1399 advancements
+[14:40:41] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1
+[14:40:41] [Server thread/INFO]: Generating keypair
+[14:40:50] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
+[14:40:51] [Render thread/INFO]: Preparing spawn area: 4%
+[14:40:51] [Render thread/INFO]: Preparing spawn area: 4%
+[14:40:51] [Render thread/INFO]: Preparing spawn area: 4%
+[14:40:52] [Render thread/INFO]: Preparing spawn area: 4%
+[14:40:52] [Render thread/INFO]: Preparing spawn area: 4%
+[14:40:52] [Render thread/INFO]: Preparing spawn area: 4%
+[14:40:53] [Render thread/INFO]: Preparing spawn area: 18%
+[14:40:54] [Render thread/INFO]: Preparing spawn area: 18%
+[14:40:54] [Render thread/INFO]: Preparing spawn area: 18%
+[14:40:55] [Render thread/INFO]: Preparing spawn area: 18%
+[14:40:55] [Render thread/INFO]: Preparing spawn area: 36%
+[14:40:55] [Render thread/INFO]: Preparing spawn area: 51%
+[14:40:56] [Render thread/INFO]: Preparing spawn area: 51%
+[14:40:57] [Render thread/INFO]: Preparing spawn area: 51%
+[14:40:57] [Render thread/INFO]: Preparing spawn area: 51%
+[14:40:57] [Server thread/INFO]: Changing view distance to 4, from 10
+[14:40:57] [Server thread/INFO]: Changing simulation distance to 5, from 0
 [MioLibPatcher/INFO]: Patch target class: io/netty/util/internal/PlatformDependent
-[14:13:33] [Render thread/INFO]: Your platform does not provide complete low-level API for accessing direct buffers reliably. Unless explicitly requested, heap buffer will always be preferred to avoid potential system instability.
-[14:13:33] [Render thread/WARN]: Failed to find a usable hardware address from the network interfaces; using random bytes: 20:76:4e:63:29:59:5b:93
-[14:13:33] [Render thread/INFO]: Preparing spawn area: 53%
-[14:13:33] [Render thread/INFO]: Preparing spawn area: 53%
-[14:13:33] [Render thread/INFO]: Time elapsed: 7577 ms
-[14:13:34] [Server thread/INFO]: Player[local:E:cdce50e9] logged in with entity id 50 at (-47.5, 68.0, 59.5)
-[14:13:34] [Server thread/INFO]: Player joined the game
-[14:13:35] [Render thread/INFO]: Loaded 2 advancements
-[14:13:38] [Server thread/INFO]: Saving and pausing game...
-[14:13:38] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:overworld
-[14:13:38] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_end
-[14:13:38] [Render thread/INFO]: [System] [CHAT] Use the W, A, S, D keys and the mouse to move around
-[14:13:38] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_nether
+[14:40:58] [Render thread/INFO]: Your platform does not provide complete low-level API for accessing direct buffers reliably. Unless explicitly requested, heap buffer will always be preferred to avoid potential system instability.
+[14:40:58] [Render thread/WARN]: Failed to find a usable hardware address from the network interfaces; using random bytes: 75:eb:25:a5:12:47:66:68
+[14:40:58] [Render thread/INFO]: Preparing spawn area: 63%
+[14:40:58] [Render thread/INFO]: Preparing spawn area: 65%
+[14:40:58] [Render thread/INFO]: Time elapsed: 8207 ms
+[14:40:59] [Server thread/INFO]: Player[local:E:6c4bf5f0] logged in with entity id 50 at (-55.5, 64.0, 56.5)
+[14:40:59] [Server thread/INFO]: Player joined the game
+[14:41:00] [Render thread/INFO]: Loaded 2 advancements
+[14:41:03] [Server thread/INFO]: Saving and pausing game...
+[14:41:03] [Render thread/INFO]: [System] [CHAT] Use the W, A, S, D keys and the mouse to move around
+[14:41:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:overworld
+[14:41:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_nether
+[14:41:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_end
