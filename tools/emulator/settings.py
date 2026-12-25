@@ -71,7 +71,10 @@ def look():
 def find(tag=None, text=None, scroll=True):
     for i in range(7 if scroll else 1):
         for k in look():
-            if tag is not None and k.id == tag or text is not None and (k.text == text or k.said == text): return k
+            if tag is not None and k.id == tag or text is not None and (k.text == text or k.said == text):
+                # half under the bar of gestures, or under the horizon, it is there but a finger does not reach it
+                if scroll and i < 6 and k.box[3] > 1270 and k.box[3] - k.box[1] < 500: break
+                return k
         if i < 6 and scroll: sh('input swipe 305 980 305 560 260'); time.sleep(0.9)
     return None
 def tap(k, at=None):
@@ -150,7 +153,7 @@ touch('screen.auto'); ok(until(lambda: system('screen_brightness_mode') == '1'),
 touch('screen.auto'); ok(until(lambda: system('screen_brightness_mode') == '0'), 'y de vuelta')
 stop('screen.timeout.control', 4, 6); ok(until(lambda: system('screen_off_timeout') == '300000'), 'apagar la pantalla a los 5 minutos', system('screen_off_timeout'))
 touch('screen.rotation'); ok(until(lambda: system('accelerometer_rotation') == '1'), 'girar la pantalla')
-sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0')
+time.sleep(1.2); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0')
 p = pid(); stop('screen.font.control', 2, 5)
 ok(until(lambda: number(system('font_scale')) == 1.15), 'letra grande', system('font_scale')); time.sleep(1.5); shot('letra_grande')
 ok(pid() == p and here(), 'la app sigue en el mismo lugar al cambiar la letra')
@@ -170,17 +173,18 @@ k = find('sound.mode.control'); tap(k, 0.85) if k else None
 ok(find('permiso.ir', scroll=False) is not None and glob('mode_ringer') == '1', 'Silencio pide su permiso y mientras tanto no cambia nada'); shot('permiso_silencio')
 back(); sh(f'cmd notification allow_dnd {PKG}'); opens('sound')
 k = find('sound.mode.control'); tap(k, 0.85) if k else None
-ok(until(lambda: glob('mode_ringer') == '0'), 'modo silencio', f"timbre {glob('mode_ringer')}, no molestar {glob('zen_mode')}"); shot('silencio')
+def ringer(): m = re.search(r'mode \(external\) = (\w+)', sh('dumpsys audio')); return m.group(1) if m else ''
+ok(until(lambda: ringer() == 'SILENT' and glob('zen_mode') != '0'), 'modo silencio, que en Android prende No molestar', f"{ringer()}, no molestar {glob('zen_mode')}"); shot('silencio')
 k = find('sound.mode.control'); tap(k, 0.15) if k else None
-ok(until(lambda: glob('mode_ringer') == '2'), 'modo sonido', f"timbre {glob('mode_ringer')}, no molestar {glob('zen_mode')}")
+ok(until(lambda: ringer() == 'NORMAL'), 'modo sonido', f"{ringer()}, no molestar {glob('zen_mode')}")
 sh('cmd notification set_dnd off'); time.sleep(1)
 touch('sound.quiet'); ok(until(lambda: glob('zen_mode') != '0'), 'No molestar', glob('zen_mode'))
 touch('sound.quiet'); ok(until(lambda: glob('zen_mode') == '0'), 'y se apaga', glob('zen_mode'))
 tone = system('alarm_alert'); touch('sound.tone.alarm'); time.sleep(1.5); shot('tonos')
 k = next((k for k in look() if 420 < k.box[1] < 1150 and k.text and k.text not in ('Ninguno', 'Tono de alarma')), None)
 if ok(k is not None, 'lista los tonos del teléfono'):
-    all = [k for k in look() if k.text and 700 < k.box[1] < 1180 and k.text not in ('Ninguno', 'Otro sonido', 'Usar este')]
-    tap(all[2] if len(all) > 2 else k); touch('tonos.usar', scroll=False)
+    all = [k for k in look() if k.text and 640 < k.box[1] < 1180 and k.text not in ('Ninguno', 'Otro sonido', 'Usar este', 'Tono de alarma')]
+    tap(all[-1]); note('elige ' + all[-1].text); touch('tonos.usar', scroll=False)
     ok(until(lambda: system('alarm_alert') != tone), 'tono de alarma', f'{tone[-30:]} → {system("alarm_alert")[-40:]}')
 touch('sound.touch'); ok(until(lambda: system('sound_effects_enabled') == '0'), 'sonidos al tocar'); shot('sonido_abajo')
 
@@ -226,9 +230,13 @@ a = picture(); touch('probar'); time.sleep(6); b = picture(); shot('probado')
 ok(a == b, 'probar deja todo como estaba', f'{a} → {b}' if a != b else '')
 opens(); 
 while find('volver', scroll=False): back()
-opens('phone'); seen = ''
-for _ in range(6): seen += words(); sh('input swipe 305 980 305 560 260'); time.sleep(0.8)
-ok('Funciona' in seen and 'No respondió' not in seen, 'dice qué funciona acá', f"{seen.count('No respondió')} sin respuesta"); shot('telefono_abajo')
+opens('phone'); seen = {}
+for _ in range(6):
+    for k in look():
+        if len(k.words) == 2 and re.match('Funciona|No respondió|Sin probar', k.words[1] or ''): seen[k.words[0]] = k.words[1]
+    sh('input swipe 305 980 305 560 260'); time.sleep(0.8)
+bad = [k for k, v in seen.items() if v.startswith('No respondió')]
+ok(len(seen) >= 14 and not bad, 'dice qué funciona acá', '; '.join(f'{k}: {v.split(" · ")[0]}' for k, v in seen.items())); shot('telefono_abajo')
 
 # ------------------------------------------------------------ what can go wrong
 while find('volver', scroll=False): back()
@@ -248,10 +256,21 @@ if pid(): a = cpu(); time.sleep(8); b = cpu(); ok(b - a <= 5, 'ni gasta procesad
 m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo {PKG}')); note(f'memoria: {int(m.group(1)) // 1024} MB' if m else 'memoria: sin dato')
 
 # ------------------------------------------------------------ the movements, as this machine can draw them
-opens()
+while find('volver', scroll=False): back()
+opens(); touch('ir.sound', scroll=False); sh('input swipe 1 700 330 700 350'); time.sleep(1.6)
+ok(find('inicio', scroll=False) is not None and find('pagina.sound', scroll=False) is None and here(), 'volver con el gesto desde el borde')
+def rhythm(pkg):
+    """How long the half of the frames took while a list goes up and down. This machine has no graphics card: it only says one thing against another."""
+    sh(f'dumpsys gfxinfo {pkg} reset')
+    for _ in range(3): sh('input swipe 305 1000 305 400 500'); sh('input swipe 305 400 305 1000 500')
+    t = sh(f'dumpsys gfxinfo {pkg}'); return [int(x) for x in re.findall(r'(?:Total frames rendered: |^50th percentile: )(\d+)', t, re.M)][:2]
+a = rhythm(PKG); touch('ir.screen', scroll=False); b = rhythm(PKG); back()
+sh('am start -W -a android.settings.SETTINGS'); time.sleep(3); c = rhythm('com.android.settings'); sh('input keyevent 3'); time.sleep(1)
+note(f'ritmo sin placa de video (cuadros, mitad en ms): inicio con el agujero {a}, Pantalla {b}, Ajustes de Android en la misma máquina {c}')
+opens(); k = find('ir.screen', scroll=False); X, Y = k.mid if k else (305, 590)
 def film(name, *steps):
     q = subprocess.Popen([ADB, 'shell', 'screenrecord --time-limit 12 --bit-rate 6000000 /sdcard/v.mp4'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.2)
     for s in steps: sh(s) if isinstance(s, str) else time.sleep(s)
     time.sleep(0.8); sh('pkill -INT screenrecord'); time.sleep(1.5); q.wait(timeout=20); adb('pull', '/sdcard/v.mp4', os.path.join(OUT, name + '.mp4'))
-film('movimiento', 'input swipe 305 1000 305 500 700', 1.2, 'input swipe 305 500 305 1000 700', 1.2, 'input tap 305 660', 1.8, 'input swipe 305 1000 305 500 600', 1.0, 'input keyevent 4', 1.5)
+film('movimiento', 'input swipe 305 1000 305 500 700', 1.2, 'input swipe 305 500 305 1000 700', 1.2, f'input tap {X} {Y}', 2.2, 'input swipe 305 1000 305 500 600', 1.0, 'input keyevent 4', 1.8)

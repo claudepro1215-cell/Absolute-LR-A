@@ -24,6 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,11 +53,14 @@ fun Modifier.lens(list: LazyListState, key: Any): Modifier = graphicsLayer {
     val i = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@graphicsLayer
     val above = -(i.offset + info.beforeContentPadding).toFloat() // how much of it has gone past the line, where the list begins
     if (above <= 0f || size.height <= 0f) return@graphicsLayer
-    val t = (above / size.height.coerceAtMost(150.dp.toPx())).coerceIn(0f, 1f)
-    val s = 1 - 0.07f * t
-    transformOrigin = TransformOrigin(0.5f, ((above / size.height)).coerceIn(0f, 1f))
+    // only its last stretch: a tall one stays as it is while there is something to read in it
+    val reach = size.height.coerceAtMost(110.dp.toPx())
+    val t = (1 - (size.height - above) / reach).coerceIn(0f, 1f)
+    if (t == 0f) return@graphicsLayer
+    val s = 1 - 0.09f * t
+    transformOrigin = TransformOrigin(0.5f, (above / size.height).coerceIn(0f, 1f))
     scaleX = s; scaleY = s
-    alpha = 1 - 0.85f * t * t
+    alpha = 1 - 0.8f * t * t
 }
 
 /** The bar with the name of the page, over the horizon. */
@@ -97,7 +103,13 @@ fun Heading(text: String, modifier: Modifier = Modifier) = LrText(text, modifier
 fun PageList(state: LazyListState = rememberLazyListState(), more: Dp = 24.dp, content: LazyListScope.() -> Unit) {
     val h = LocalHorizon.current
     LazyColumn(
-        Modifier.fillMaxSize().padding(top = h.line), state = state,
+        // the light goes out in the last stretch before the line, whatever it is that gets there
+        Modifier.fillMaxSize().padding(top = h.line).drawWithCache {
+            val deep = 26.dp.toPx()
+            val dusk = Brush.verticalGradient(0f to Space.Abyss, 1f to Space.Abyss.copy(alpha = 0f), endY = deep)
+            onDrawWithContent { drawContent(); if (state.canScrollBackward) drawRect(dusk, size = Size(size.width, deep)) }
+        },
+        state = state,
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 18.dp, bottom = h.foot + more),
         verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
     )
