@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Lets the CI's emulator drive the app from adb. Exists only in debug builds. -->
+        <activity android:name=".AutomationActivity" android:exported="true" />
+    </application>
+</manifest>

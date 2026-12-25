@@ -1,0 +1,14 @@
+<resources>
+    <color name="lr_space">#05070D</color>
+    <style name="LR" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lr_space</item>
+        <item name="android:colorBackground">@color/lr_space</item>
+        <item name="android:colorAccent">#5B7CFF</item>
+    </style>
+    <style name="LR.Game">
+        <item name="android:windowFullscreen">true</item>
+        
+        <!-- An opaque window lets the system send the game's image straight to the screen. -->
+        <item name="android:windowIsTranslucent">false</item>
+    </style>
+</resources>
