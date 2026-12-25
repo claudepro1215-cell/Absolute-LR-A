@@ -1,95 +1,63 @@
-# Emulador · corrida 10 · b09be62292189aa662f0d84d3cf1597ac2fb616b
+# Emulador · corrida 11 · 645a930267b44688da1389c837465e99a4f7c6ac
 compilación: success / juego: success
 
 yes: standard output: Broken pipe
 
 * daemon not running; starting now at tcp:5037
 * daemon started successfully
-iniciado en 84 s
+iniciado en 95 s
 Performing Streamed Install
 Success
 Android 14 | GLES 196608 | vulkan ranchu | Physical size: 1280x720
 ['DisplayCutout{insets=Rect(0, 128 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0']
 memoria del launcher: 54 MB
 VULKAN VulkanInfo(major=1, minor=3, patch=0, extensions=[VK_KHR_incremental_present, VK_EXT_swapchain_maintenance1, VK_KHR_vulkan_memory_model, VK_KHR_maintenance1, VK_KHR_maintenance2, VK_KHR_maintenance3, VK_KHR_bind_memory2, VK_KHR_dedicated_allocation, VK_KHR_get_memory_requirements2, VK_KHR_sampler_ycbcr_conversion, VK_KHR_shader_subgroup_extended_types, VK_EXT_subgroup_size_control, VK_EXT_provoking_vertex, VK_EXT_line_rasterization, VK_KHR_shader_terminate_invocation, VK_EXT_primitive_topology_list_restart, VK_EXT_load_store_op_none, VK_EXT_image_robustness, VK_EXT_custom_border_color, 
-instalar {'version': '1.21.1'}: INSTALADO 1.21.1 en 158686 ms
-instalar {'version': '1.20.1'}: INSTALADO 1.20.1 en 20087 ms
-archivo base {'version': '1.21.1'}: DUMP jre21 código null archivo 13520896 null
+instalar {'version': '1.21.1'}: INSTALADO 1.21.1 en 102540 ms
 
-.075s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLJ
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] java.lang.ClassNotFoundException: java.lang.invoke.BoundMethodHandle$Species_LLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] java.lang.ClassNotFoundException: java.lang.invoke.BoundMethodHandle$Species_LLLJ
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLLJ
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] java.lang.ClassNotFoundException: java.lang.invoke.BoundMethodHandle$Species_LLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] java.lang.ClassNotFoundException: java.lang.invoke.BoundMethodHandle$Species_LLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] java.lang.ClassNotFoundException: java.lang.invoke.BoundMethodHandle$Species_LLLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] java.lang.ClassNotFoundException: java.lang.invoke.BoundMethodHandle$Species_LLLLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLLLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] java.lang.ClassNotFoundException: java.lang.invoke.BoundMethodHandle$Species_LLLLLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.075s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLLLLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.076s][warning][cds] java.lang.ClassNotFoundException: java.lang.invoke.BoundMethodHandle$Species_LLLLLLLLL
-   12-25 15:25:55.236  6669  6693 I LR-tool : [0.076s][warning][cds] Preload Warning: Cannot find java/lang/invoke/BoundMethodHandle$Species_LLLLLLLLL
-archivo base {'version': '1.20.1'}: DUMP jre17 código null archivo 0 null
-
-   12-25 15:25:58.167  6724  6748 I LR-tool : Log pipe ready.
-   12-25 15:25:58.225  6724  6748 I LR-tool : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre17/lib/libjli.so
-   12-25 15:25:58.228  6724  6748 I LR-tool : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre17/lib/server/libjvm.so
-   12-25 15:25:58.229  6724  6748 I LR-tool : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre17/lib/libverify.so
-   12-25 15:25:58.230  6724  6748 I LR-tool : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre17/lib/libjava.so
-   12-25 15:25:58.230  6724  6748 I LR-tool : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre17/lib/libnet.so
-   12-25 15:25:58.243  6724  6748 I LR-tool : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre17/lib/libnio.so
-   12-25 15:25:58.261  6724  6748 I LR-tool : Successfully initialized exit hook, stub: 0x7f6a9e592970
-   12-25 15:25:58.319  6724  6748 I LR-tool : SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x7f6a9e5961b0 GetWindowFromEvent=0x7f6a9e595dc0 GetWindowFromID=0x7f6a9e5967e0 LoadFunction=0x7f6a9e595790 EGLGetProcAddress=0x7f
-   12-25 15:25:58.325  6724  6748 I LR-tool : Done processing args
-   12-25 15:25:58.326  6724  6748 I LR-tool : Found JLI lib
-   12-25 15:25:58.326  6724  6748 I LR-tool : Calling JLI_Launch
-   12-25 15:27:57.723  4060  6723 W LR-engine: La tarea superó 120000 ms
-
-### archivo de Java: inicio de 1.21.1, 8 rondas alternadas
-  ronda 0 sin archivo (a): {'jvmStart': 779, 'bootstrap': 11881, 'window': 12174, 'firstFrame': 14650, 'resourcesLoaded': 20103} memoria 814 MB salida 143
-        -Dorg.lwjgl.system.SharedLibraryExtractPath=/data/user/0/dev.absolutelr.mc/cache/game
-  ronda 0 con archivo: {'jvmStart': 1078, 'bootstrap': 11963, 'window': 12208, 'firstFrame': 14692, 'resourcesLoaded': 19901} memoria 764 MB salida 143
-        -Dorg.lwjgl.system.SharedLibraryExtractPath=/data/user/0/dev.absolutelr.mc/cache/game
-  ronda 0 sin archivo (b): {'jvmStart': 999, 'bootstrap': 10722, 'window': 11006, 'firstFrame': 13423, 'resourcesLoaded': 17772} memoria 877 MB salida 143
-        -Dorg.lwjgl.system.SharedLibraryExtractPath=/data/user/0/dev.absolutelr.mc/cache/game
-  ronda 1 con archivo: {'jvmStart': 1066, 'bootstrap': 10404, 'window': 10714, 'firstFrame': 12764, 'resourcesLoaded': 17444} memoria 710 MB salida 143
-  ronda 1 sin archivo (b): {'jvmStart': 985, 'bootstrap': 10491, 'window': 10748, 'firstFrame': 13172, 'resourcesLoaded': 17807} memoria 852 MB salida 143
-  ronda 1 sin archivo (a): {'jvmStart': 844, 'bootstrap': 10416, 'window': 10731, 'firstFrame': 12994, 'resourcesLoaded': 17440} memoria 869 MB salida 143
-  ronda 2 sin archivo (b): {'jvmStart': 989, 'bootstrap': 10888, 'window': 11108, 'firstFrame': 13290, 'resourcesLoaded': 18537} memoria 960 MB salida 143
-  ronda 2 sin archivo (a): {'jvmStart': 928, 'bootstrap': 10196, 'window': 10388, 'firstFrame': 12771, 'resourcesLoaded': 16481} memoria 811 MB salida 143
-  ronda 2 con archivo: {'jvmStart': 961, 'bootstrap': 10380, 'window': 10578, 'firstFrame': 13186, 'resourcesLoaded': 17673} memoria 901 MB salida 143
-  ronda 3 sin archivo (a): {'jvmStart': 997, 'bootstrap': 10322, 'window': 10582, 'firstFrame': 13039, 'resourcesLoaded': 17983} memoria 1015 MB salida 143
-  ronda 3 con archivo: {'jvmStart': 856, 'bootstrap': 9847, 'window': 10251, 'firstFrame': 12495, 'resourcesLoaded': 17268} memoria 774 MB salida 143
-  ronda 3 sin archivo (b): {'jvmStart': 920, 'bootstrap': 10230, 'window': 10478, 'firstFrame': 12978, 'resourcesLoaded': 17630} memoria 737 MB salida 143
-  ronda 4 con archivo: {'jvmStart': 977, 'bootstrap': 9829, 'window': 9971, 'firstFrame': 12082, 'resourcesLoaded': 17048} memoria 714 MB salida 143
-  ronda 4 sin archivo (b): {'jvmStart': 895, 'bootstrap': 10121, 'window': 10409, 'firstFrame': 12744, 'resourcesLoaded': 17206} memoria 795 MB salida 143
-  ronda 4 sin archivo (a): {'jvmStart': 999, 'bootstrap': 10488, 'window': 10848, 'firstFrame': 13239, 'resourcesLoaded': 17698} memoria 882 MB salida 143
-  ronda 5 sin archivo (b): {'jvmStart': 970, 'bootstrap': 10550, 'window': 10774, 'firstFrame': 13188, 'resourcesLoaded': 17975} memoria 768 MB salida 143
-  ronda 5 sin archivo (a): {'jvmStart': 911, 'bootstrap': 10177, 'window': 10461, 'firstFrame': 12613, 'resourcesLoaded': 17311} memoria 876 MB salida 143
-  ronda 5 con archivo: {'jvmStart': 966, 'bootstrap': 10307, 'window': 10491, 'firstFrame': 12807, 'resourcesLoaded': 17083} memoria 811 MB salida 143
-  ronda 6 sin archivo (a): {'jvmStart': 1004, 'bootstrap': 10325, 'window': 10671, 'firstFrame': 12940, 'resourcesLoaded': 17602} memoria 928 MB salida 143
-  ronda 6 con archivo: {'jvmStart': 958, 'bootstrap': 9959, 'window': 10166, 'firstFrame': 12361, 'resourcesLoaded': 17000} memoria 773 MB salida 143
-  ronda 6 sin archivo (b): {'jvmStart': 875, 'bootstrap': 10450, 'window': 10781, 'firstFrame': 13125, 'resourcesLoaded': 17705} memoria 1021 MB salida 143
-  ronda 7 con archivo: {'jvmStart': 948, 'bootstrap': 10070, 'window': 10263, 'firstFrame': 12674, 'resourcesLoaded': 17276} memoria 742 MB salida 143
-  ronda 7 sin archivo (b): {'jvmStart': 885, 'bootstrap': 10281, 'window': 10482, 'firstFrame': 12715, 'resourcesLoaded': 17401} memoria 751 MB salida 143
-  ronda 7 sin archivo (a): {'jvmStart': 816, 'bootstrap': 10092, 'window': 10342, 'firstFrame': 12665, 'resourcesLoaded': 17628} memoria 782 MB salida 143
-  ronda 8 sin archivo (b): {'jvmStart': 979, 'bootstrap': 10292, 'window': 10645, 'firstFrame': 12941, 'resourcesLoaded': 17676} memoria 762 MB salida 143
-  ronda 8 sin archivo (a): {'jvmStart': 835, 'bootstrap': 9961, 'window': 10225, 'firstFrame': 12681, 'resourcesLoaded': 17098} memoria 792 MB salida 143
-  ronda 8 con archivo: {'jvmStart': 997, 'bootstrap': 10456, 'window': 10907, 'firstFrame': 13072, 'resourcesLoaded': 17705} memoria 788 MB salida 143
-  sin archivo (a)        bootstrap        mediana   10322  todas [9961, 10092, 10177, 10196, 10322, 10325, 10416, 10488]
-  sin archivo (a)        firstFrame       mediana   12940  todas [12613, 12665, 12681, 12771, 12940, 12994, 13039, 13239]
-  sin archivo (a)        resourcesLoaded  mediana   17602  todas [16481, 17098, 17311, 17440, 17602, 17628, 17698, 17983]
-  sin archivo (a)        mem              mediana     876  todas [782, 792, 811, 869, 876, 882, 928, 1015]
-  con archivo            bootstrap        mediana   10307  todas [9829, 9847, 9959, 10070, 10307, 10380, 10404, 10456]
-  con archivo            firstFrame       mediana   12764  todas [12082, 12361, 12495, 12674, 12764, 12807, 13072, 13186]
-  con archivo            resourcesLoaded  mediana   17276  todas [17000, 17048, 17083, 17268, 17276, 17444, 17673, 17705]
-  con archivo            mem              mediana     774  todas [710, 714, 742, 773, 774, 788, 811, 901]
-  sin archivo (b)        bootstrap        mediana   10450  todas [10121, 10230, 10281, 10292, 10450, 10491, 10550, 10888]
-  sin archivo (b)        firstFrame       mediana   13125  todas [12715, 12744, 12941, 12978, 13125, 13172, 13188, 13290]
-  sin archivo (b)        resourcesLoaded  mediana   17705  todas [17206, 17401, 17630, 17676, 17705, 17807, 17975, 18537]
-  sin archivo (b)        mem              mediana     795  todas [737, 751, 762, 768, 795, 852, 960, 1021]
+### memoria inicial de Java: inicio de 1.21.1, 8 rondas alternadas
+  ronda 0 de referencia (a): {'jvmStart': 568, 'bootstrap': 8931, 'window': 9195, 'firstFrame': 11194, 'resourcesLoaded': 15327, 'gcMs': 569, 'gcN': 39} memoria 757 MB salida 143
+  ronda 0 arranca con 1 GB: {'jvmStart': 857, 'bootstrap': 8010, 'window': 8275, 'firstFrame': 10207, 'resourcesLoaded': 14424, 'gcMs': 429, 'gcN': 20} memoria 1161 MB salida 143
+  ronda 0 de referencia (b): {'jvmStart': 761, 'bootstrap': 7934, 'window': 8122, 'firstFrame': 10128, 'resourcesLoaded': 14163, 'gcMs': 561, 'gcN': 30} memoria 890 MB salida 143
+  ronda 1 arranca con 1 GB: {'jvmStart': 881, 'bootstrap': 8065, 'window': 8235, 'firstFrame': 10379, 'resourcesLoaded': 13804, 'gcMs': 431, 'gcN': 20} memoria 1192 MB salida 143
+  ronda 1 de referencia (b): {'jvmStart': 791, 'bootstrap': 8091, 'window': 8421, 'firstFrame': 10343, 'resourcesLoaded': 13921, 'gcMs': 507, 'gcN': 35} memoria 864 MB salida 143
+  ronda 1 de referencia (a): {'jvmStart': 822, 'bootstrap': 8191, 'window': 8352, 'firstFrame': 10379, 'resourcesLoaded': 14241, 'gcMs': 440, 'gcN': 27} memoria 1024 MB salida 143
+  ronda 2 de referencia (b): {'jvmStart': 840, 'bootstrap': 8112, 'window': 8291, 'firstFrame': 10209, 'resourcesLoaded': 14340, 'gcMs': 529, 'gcN': 32} memoria 847 MB salida 143
+  ronda 2 de referencia (a): {'jvmStart': 824, 'bootstrap': 8181, 'window': 8349, 'firstFrame': 10391, 'resourcesLoaded': 13802, 'gcMs': 445, 'gcN': 27} memoria 821 MB salida 143
+  ronda 2 arranca con 1 GB: {'jvmStart': 770, 'bootstrap': 8177, 'window': 8394, 'firstFrame': 10269, 'resourcesLoaded': 14528, 'gcMs': 486, 'gcN': 20} memoria 1235 MB salida 143
+  ronda 3 de referencia (a): {'jvmStart': 921, 'bootstrap': 8809, 'window': 8970, 'firstFrame': 11131, 'resourcesLoaded': 14795, 'gcMs': 547, 'gcN': 36} memoria 726 MB salida 143
+  ronda 3 arranca con 1 GB: {'jvmStart': 794, 'bootstrap': 7949, 'window': 8190, 'firstFrame': 10117, 'resourcesLoaded': 14548, 'gcMs': 441, 'gcN': 20} memoria 1218 MB salida 143
+  ronda 3 de referencia (b): {'jvmStart': 836, 'bootstrap': 7841, 'window': 8077, 'firstFrame': 10201, 'resourcesLoaded': 13639, 'gcMs': 496, 'gcN': 33} memoria 776 MB salida 143
+  ronda 4 arranca con 1 GB: {'jvmStart': 789, 'bootstrap': 7914, 'window': 8093, 'firstFrame': 10082, 'resourcesLoaded': 13766, 'gcMs': 469, 'gcN': 21} memoria 1290 MB salida 143
+  ronda 4 de referencia (b): {'jvmStart': 795, 'bootstrap': 7960, 'window': 8173, 'firstFrame': 10217, 'resourcesLoaded': 14241, 'gcMs': 426, 'gcN': 35} memoria 796 MB salida 143
+  ronda 4 de referencia (a): {'jvmStart': 788, 'bootstrap': 7982, 'window': 8184, 'firstFrame': 10162, 'resourcesLoaded': 13554, 'gcMs': 429, 'gcN': 39} memoria 745 MB salida 143
+  ronda 5 de referencia (b): {'jvmStart': 817, 'bootstrap': 7904, 'window': 8074, 'firstFrame': 9981, 'resourcesLoaded': 13378, 'gcMs': 449, 'gcN': 25} memoria 792 MB salida 143
+  ronda 5 de referencia (a): {'jvmStart': 772, 'bootstrap': 7921, 'window': 8101, 'firstFrame': 10203, 'resourcesLoaded': 14198, 'gcMs': 522, 'gcN': 31} memoria 905 MB salida 143
+  ronda 5 arranca con 1 GB: {'jvmStart': 862, 'bootstrap': 7894, 'window': 8113, 'firstFrame': 10040, 'resourcesLoaded': 13340, 'gcMs': 310, 'gcN': 20} memoria 1074 MB salida 143
+  ronda 6 de referencia (a): {'jvmStart': 856, 'bootstrap': 7933, 'window': 8163, 'firstFrame': 10100, 'resourcesLoaded': 13752, 'gcMs': 432, 'gcN': 28} memoria 884 MB salida 143
+  ronda 6 arranca con 1 GB: {'jvmStart': 757, 'bootstrap': 7823, 'window': 7996, 'firstFrame': 9939, 'resourcesLoaded': 13545, 'gcMs': 364, 'gcN': 20} memoria 1201 MB salida 143
+  ronda 6 de referencia (b): {'jvmStart': 823, 'bootstrap': 7848, 'window': 8008, 'firstFrame': 10082, 'resourcesLoaded': 13657, 'gcMs': 422, 'gcN': 32} memoria 824 MB salida 143
+  ronda 7 arranca con 1 GB: {'jvmStart': 821, 'bootstrap': 7634, 'window': 7778, 'firstFrame': 9774, 'resourcesLoaded': 13337, 'gcMs': 381, 'gcN': 20} memoria 1028 MB salida 143
+  ronda 7 de referencia (b): {'jvmStart': 839, 'bootstrap': 7996, 'window': 8215, 'firstFrame': 10146, 'resourcesLoaded': 13941, 'gcMs': 511, 'gcN': 30} memoria 838 MB salida 143
+  ronda 7 de referencia (a): {'jvmStart': 803, 'bootstrap': 7796, 'window': 7967, 'firstFrame': 10044, 'resourcesLoaded': 13352, 'gcMs': 448, 'gcN': 27} memoria 824 MB salida 143
+  ronda 8 de referencia (b): {'jvmStart': 713, 'bootstrap': 7931, 'window': 8179, 'firstFrame': 10110, 'resourcesLoaded': 14091, 'gcMs': 448, 'gcN': 28} memoria 848 MB salida 143
+  ronda 8 de referencia (a): {'jvmStart': 761, 'bootstrap': 7954, 'window': 8206, 'firstFrame': 10155, 'resourcesLoaded': 13770, 'gcMs': 518, 'gcN': 32} memoria 856 MB salida 143
+  ronda 8 arranca con 1 GB: {'jvmStart': 730, 'bootstrap': 7875, 'window': 8109, 'firstFrame': 9965, 'resourcesLoaded': 13630, 'gcMs': 308, 'gcN': 20} memoria 1046 MB salida 143
+  de referencia (a)      bootstrap        mediana    7968  todas [7796, 7921, 7933, 7954, 7982, 8181, 8191, 8809]
+  de referencia (a)      firstFrame       mediana   10182  todas [10044, 10100, 10155, 10162, 10203, 10379, 10391, 11131]
+  de referencia (a)      resourcesLoaded  mediana   13786  todas [13352, 13554, 13752, 13770, 13802, 14198, 14241, 14795]
+  de referencia (a)      gcN              mediana      29  todas [27, 27, 27, 28, 31, 32, 36, 39]
+  de referencia (a)      gcMs             mediana     446  todas [429, 432, 440, 445, 448, 518, 522, 547]
+  de referencia (a)      mem              mediana     840  todas [726, 745, 821, 824, 856, 884, 905, 1024]
+  arranca con 1 GB       bootstrap        mediana    7904  todas [7634, 7823, 7875, 7894, 7914, 7949, 8065, 8177]
+  arranca con 1 GB       firstFrame       mediana   10061  todas [9774, 9939, 9965, 10040, 10082, 10117, 10269, 10379]
+  arranca con 1 GB       resourcesLoaded  mediana   13698  todas [13337, 13340, 13545, 13630, 13766, 13804, 14528, 14548]
+  arranca con 1 GB       gcN              mediana      20  todas [20, 20, 20, 20, 20, 20, 20, 21]
+  arranca con 1 GB       gcMs             mediana     406  todas [308, 310, 364, 381, 431, 441, 469, 486]
+  arranca con 1 GB       mem              mediana    1196  todas [1028, 1046, 1074, 1192, 1201, 1218, 1235, 1290]
+  de referencia (b)      bootstrap        mediana    7945  todas [7841, 7848, 7904, 7931, 7960, 7996, 8091, 8112]
+  de referencia (b)      firstFrame       mediana   10173  todas [9981, 10082, 10110, 10146, 10201, 10209, 10217, 10343]
+  de referencia (b)      resourcesLoaded  mediana   13931  todas [13378, 13639, 13657, 13921, 13941, 14091, 14241, 14340]
+  de referencia (b)      gcN              mediana      32  todas [25, 28, 30, 32, 32, 33, 35, 35]
+  de referencia (b)      gcMs             mediana     472  todas [422, 426, 448, 449, 496, 507, 511, 529]
+  de referencia (b)      mem              mediana     831  todas [776, 792, 796, 824, 838, 847, 848, 864]
 

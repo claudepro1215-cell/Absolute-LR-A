@@ -12,7 +12,8 @@ INFO         |      Ok: Hardware GPU compatibility checks are not required
 INFO         |   Checking: hasSufficientSystem
 INFO         |      Ok: System requirements to run avd: `lr` are met
 WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
-INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 3663
+ERROR        | Unable to connect to adb daemon on port: 5037
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 3472
 INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
@@ -119,7 +120,7 @@ INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0
 INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
 INFO         | Graphics Device Extensions N/A
 INFO         | Disabling sparse binding feature support
-INFO         | Sending adb public key [QAAAACvjWM19PJExw6alN2ttlH3R969eUWfXbta5MCMJuAWLN4rKozseqGOFvPZgyAT8w0rc+x3PTbE+3HK2gwWMBAPM+HdXF1Sj0onHzufSYq+yIv00l8xfaq5LvINvfI+P+wnSoP2Ccu+T/HLw9CTw4J9mcKmXFEXAcPxO692ZFTQc70qTOGRq1A4QLwC1zTSO48YonfTa852ecQnf3cMHtt8gnADQH34akhhKaHOEInhtNo7+6jQH+C+/vU2qDf0nN4zj2F2tBeTgOQvdbswTPaJO0tgeaUzuVt8zffJmtedOYBtT2WMYtCpZoePUCsP5nReXYrM7WE+aPl04lBBBCRSyqjas7BlLr012+zYzrZYNmYOvYyV5N0yZ/GbZ/JgqEbnwxGELBpaeAHmv+O6Iq8JfznRRsbNL2Y106hnHK+jMd+ruZDre9F3ZxRKhAJFaRFsekhZDmrgtih1qWh11QFDBJAeNMN6MvxD4PzqZkc7hDErlmihTT0MAxi/3OvQHXOjlh/cEhuOVaAhuRoiRT4p7/n9sKAyaKkf2tz2sbHKDDvbhW49oo6U/HuH0ysdjHF1mYK/L59Y8FNuHnqyVk5LWVBTtsUU08F9yLYxUL/Ev+djgxFX3eKAEfphtxY+XvjCTBx1KCbpilT+v9m2MBvHqp9cQ+WwddY1vsVjgs7M4vjFYTwEAAQA= runner@unknown]
+INFO         | Sending adb public key [QAAAACOMcf11fH4mBU/HLxJxr58G3gh1NGfuDe1BVN7lJavGGVS5N9yUBzTOVhiYoLQ6fPykjp2UkwdtcoKi8wVFmCKpDMeSraNn6tqtHMCGwt278pXNnYmdn5BXw+hIjaKpIuGpIrGC4z9LmylYnuEdiumlUDnjoFOm+/zEw1hVOMxwgYnkluI/WzV4SFFf85+nbCFL9OVdf/e/qLDxZEn6Gxo4DAMLXcPR/Hp4uw7t6WuOtHTR+NPOU1Qmgkzk48QVemnQ76V3NpJSKKoqRR8Epg/ZQV82qME2UX2T8aQxHek3zOgCq8VpghOr3IKC/FG+KFhFF0/HIid2YcaKT5r1PQRF5vezl8yDxA+WS2MenSkzbNQs6XXcUUnP0nEo6iPKLotEVBUY5EcoAW30gAH/hOZE7YOrXH9bPIAv4o19dX3Sh3Iwj52mYQv2rgwCxwyI3ID78tL351qFx+mVf/qVTwgEjO+MmUagXY7OZByWQYmklbhRAZOEnjKz/iVLzTJNOCOJBg/yNQSNcsdFvCW5LjxL8Rv6R+cgq5UY2jsYFU5NVCp5egAyvIvINt3rsOysTtRN24fPQZ5FbjQniQvL9AH/ynf8MjLdXYW8gLAErQVf3L0Hn0G4Ia81BZa/909PBv0Y4TpHWUccKqHu2qGiLr6hVQRQ2KeOPTcOp5Rsrq8wtWU8hQEAAQA= runner@unknown]
 INFO         | Userspace boot properties:
 INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
 INFO         |   androidboot.dalvik.vm.heapsize=576m
@@ -131,7 +132,7 @@ INFO         |   androidboot.hardware.vulkan=ranchu
 INFO         |   androidboot.logcat=*:V
 INFO         |   androidboot.opengles.version=196608
 INFO         |   androidboot.qemu=1
-INFO         |   androidboot.qemu.adb.pubkey=QAAAACvjWM19PJExw6alN2ttlH3R969eUWfXbta5MCMJuAWLN4rKozseqGOFvPZgyAT8w0rc+x3PTbE+3HK2gwWMBAPM+HdXF1Sj0onHzufSYq+yIv00l8xfaq5LvINvfI+P+wnSoP2Ccu+T/HLw9CTw4J9mcKmXFEXAcPxO692ZFTQc70qTOGRq1A4QLwC1zTSO48YonfTa852ecQnf3cMHtt8gnADQH34akhhKaHOEInhtNo7+6jQH+C+/vU2qDf0nN4zj2F2tBeTgOQvdbswTPaJO0tgeaUzuVt8zffJmtedOYBtT2WMYtCpZoePUCsP5nReXYrM7WE+aPl04lBBBCRSyqjas7BlLr012+zYzrZYNmYOvYyV5N0yZ/GbZ/JgqEbnwxGELBpaeAHmv+O6Iq8JfznRRsbNL2Y106hnHK+jMd+ruZDre9F3ZxRKhAJFaRFsekhZDmrgtih1qWh11QFDBJAeNMN6MvxD4PzqZkc7hDErlmihTT0MAxi/3OvQHXOjlh/cEhuOVaAhuRoiRT4p7/n9sKAyaKkf2tz2sbHKDDvbhW49oo6U/HuH0ysdjHF1mYK/L59Y8FNuHnqyVk5LWVBTtsUU08F9yLYxUL/Ev+djgxFX3eKAEfphtxY+XvjCTBx1KCbpilT+v9m2MBvHqp9cQ+WwddY1vsVjgs7M4vjFYTwEAAQA= runner@unknown
+INFO         |   androidboot.qemu.adb.pubkey=QAAAACOMcf11fH4mBU/HLxJxr58G3gh1NGfuDe1BVN7lJavGGVS5N9yUBzTOVhiYoLQ6fPykjp2UkwdtcoKi8wVFmCKpDMeSraNn6tqtHMCGwt278pXNnYmdn5BXw+hIjaKpIuGpIrGC4z9LmylYnuEdiumlUDnjoFOm+/zEw1hVOMxwgYnkluI/WzV4SFFf85+nbCFL9OVdf/e/qLDxZEn6Gxo4DAMLXcPR/Hp4uw7t6WuOtHTR+NPOU1Qmgkzk48QVemnQ76V3NpJSKKoqRR8Epg/ZQV82qME2UX2T8aQxHek3zOgCq8VpghOr3IKC/FG+KFhFF0/HIid2YcaKT5r1PQRF5vezl8yDxA+WS2MenSkzbNQs6XXcUUnP0nEo6iPKLotEVBUY5EcoAW30gAH/hOZE7YOrXH9bPIAv4o19dX3Sh3Iwj52mYQv2rgwCxwyI3ID78tL351qFx+mVf/qVTwgEjO+MmUagXY7OZByWQYmklbhRAZOEnjKz/iVLzTJNOCOJBg/yNQSNcsdFvCW5LjxL8Rv6R+cgq5UY2jsYFU5NVCp5egAyvIvINt3rsOysTtRN24fPQZ5FbjQniQvL9AH/ynf8MjLdXYW8gLAErQVf3L0Hn0G4Ia81BZa/909PBv0Y4TpHWUccKqHu2qGiLr6hVQRQ2KeOPTcOp5Rsrq8wtWU8hQEAAQA= runner@unknown
 INFO         |   androidboot.qemu.avd_name=lr
 INFO         |   androidboot.qemu.camera_hq_edge_processing=0
 INFO         |   androidboot.qemu.camera_protocol_ver=1
@@ -150,15 +151,15 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f9fc0c01000 as it is in the protected range from 0x7f9dc0c00000 to 0x7f9fc0e00000
+WARNING: cannnot unmap ptr 0x7fe237a01000 as it is in the protected range from 0x7fe037a00000 to 0x7fe237c00000
 pc_memory_init: above 4g size: 140000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3663/jwks/03daf61a-579a-4526-b279-efcfa74b2c3f/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/3663/jwks/03daf61a-579a-4526-b279-efcfa74b2c3f for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3472/jwks/3cd56e48-2024-464f-998a-470fa0362799/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/3472/jwks/3cd56e48-2024-464f-998a-470fa0362799 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_3663.ini
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3472.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1280x720, dpi: 240x240 
@@ -167,9 +168,9 @@ INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 39633 ms
+INFO         | Boot completed in 32990 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-INFO         | Created VkInstance:0x5644e9a3f800 for application:'FoldCraftLauncher' engine:''.
+INFO         | Created VkInstance:0x55be5bdd8800 for application:'FoldCraftLauncher' engine:''.
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
@@ -179,86 +180,88 @@ INFO         | Created VkInstance:0x5644e9a3f800 for application:'FoldCraftLaunc
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000190002
-INFO         | Destroyed VkInstance:0x5644e9a3f800 for application:'FoldCraftLauncher' engine:''.
-INFO         | Created VkInstance:0x564500885800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564500885800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5644e9a3e000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e9a3e000 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 452
+INFO         | Destroyed VkInstance:0x55be5bdd8800 for application:'FoldCraftLauncher' engine:''.
+INFO         | Created VkInstance:0x55be45805800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be45805800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be6eae8000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be6eae8000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be702cb000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be702cb000 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 402
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x564506fbc000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564506fbc000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5645099db800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5645099db800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x564509ed2000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564509ed2000 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 629
+INFO         | Created VkInstance:0x55be702cc800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be702cc800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 462
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x5644efeb4000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644efeb4000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5644ea5ed000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644ea5ed000 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 747
+INFO         | Created VkInstance:0x55be6eaec800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be6eaec800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 522
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x564509ed2000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564509ed2000 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 806
+INFO         | Created VkInstance:0x55be63a7f000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be63a7f000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be6eaec800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be6eaec800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 641
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x5645099da000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5645099da000 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 866
+INFO         | Created VkInstance:0x55be53a15000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be53a15000 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 700
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x56450134e000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x56450134e000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x564501352800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564501352800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5644f3a8a000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644f3a8a000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x564501706000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564501706000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x564506fc0800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564506fc0800 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1152
+INFO         | Created VkInstance:0x55be63a7c000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be63a7c000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be7032b800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be7032b800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 819
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x5644e2890800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e2890800 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1227
+INFO         | Created VkInstance:0x55be54821800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be54821800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be5f84e800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be5f84e800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 943
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x5644e9a42800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e9a42800 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1290
+INFO         | Created VkInstance:0x55be5db94000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be5db94000 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 1003
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x564501706000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564501706000 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1350
+INFO         | Created VkInstance:0x55be63465000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be63465000 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 1063
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x564507af1800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564507af1800 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1395
+INFO         | Created VkInstance:0x55be71131000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be71131000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be6c523800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be6c523800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 1187
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x5644e288d800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e288d800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5644e7ba7800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e7ba7800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5644e7ba7800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e7ba7800 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1588
+INFO         | Created VkInstance:0x55be666a2000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be666a2000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be63466800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be63466800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 1306
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x56450b787800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x56450b787800 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1647
+INFO         | Created VkInstance:0x55be529c7800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be529c7800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be7032a000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be7032a000 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 1425
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x56450cb72800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x56450cb72800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5644e9a3f800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e9a3f800 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1766
+INFO         | Created VkInstance:0x55be63462000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be63462000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be5f84a000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be5f84a000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be6be4e800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be6be4e800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 1607
 ERROR        | Failed to bind to texture: invalid color buffer.
-INFO         | Created VkInstance:0x5644e214b800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e214b800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5644e9a3f800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e9a3f800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x5644e7cb6800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x5644e7cb6800 for application:'Vulkan Check' engine:'MobileGlues'.
-ERROR        | Failed to find ColorBuffer: 1930
+INFO         | Created VkInstance:0x55be6be4e800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be6be4e800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be6bf87000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be6bf87000 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 1726
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | Created VkInstance:0x55be6b3ac000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be6b3ac000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Created VkInstance:0x55be63463800 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55be63463800 for application:'Vulkan Check' engine:'MobileGlues'.
+ERROR        | Failed to find ColorBuffer: 1850
 ERROR        | Failed to bind to texture: invalid color buffer.
