@@ -124,6 +124,6 @@ class ScreensTest {
     @Test fun phone() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.PHONE)) } }
 
     /** The two movements, picture by picture: going down, and going into Pantalla and coming back. */
-    @Test fun film_scroll() { val e = engine(); for (i in 0..18) { spin.nudge(0.05f); paparazzi.snapshot("%02d".format(i)) { Phone(e, scroll = 714 * i / 18) } } }
-    @Test fun film_fall() { val e = engine(); val from = Rect(42f, 870f, 1178f, 1146f); for (i in 0..18) { spin.nudge(0.05f); paparazzi.snapshot("%02d".format(i)) { Phone(e, at(Page.SCREEN, i / 18f, from)) } } }
+    @Test fun film_scroll() { val e = engine(); for (i in 0..36) { spin.nudge(0.03f); paparazzi.snapshot("%02d".format(i)) { Phone(e, scroll = 714 * i / 36) } } }
+    @Test fun film_fall() { val e = engine(); val from = Rect(42f, 924f, 1178f, 1200f); for (i in 0..36) { spin.nudge(0.03f); paparazzi.snapshot("%02d".format(i)) { Phone(e, at(Page.SCREEN, i / 36f, from)) } } }
 }

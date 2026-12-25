@@ -167,6 +167,8 @@ k = find('sound.alarm.control'); a = volume(4)
 if k: sh(f'input tap {k.box[2] - 24} {k.mid[1]}'); time.sleep(1.2)
 ok(volume(4) != a, 'volumen de alarmas', f'{a} → {volume(4)}')
 a = volume(2); slide('sound.ring.control', 0.15, 0.6); ok(volume(2) != a, 'volumen de llamadas', f'{a} → {volume(2)}')
+a = volume(5); stop('sound.notice.control', 3, 8); ok(until(lambda: volume(5) == 3), 'volumen de notificaciones', f'{a} → {volume(5)}')
+a = volume(0); slide('sound.call.control', 0.95, 0.5); ok(volume(0) != a, 'volumen en llamada', f'{a} → {volume(0)}')
 k = find('sound.mode.control'); tap(k, 0.5) if k else None
 ok(until(lambda: glob('mode_ringer') == '1'), 'modo vibrar', glob('mode_ringer'))
 k = find('sound.mode.control'); tap(k, 0.85) if k else None
@@ -186,6 +188,14 @@ if ok(k is not None, 'lista los tonos del teléfono'):
     all = [k for k in look() if k.text and 640 < k.box[1] < 1180 and k.text not in ('Ninguno', 'Otro sonido', 'Usar este', 'Tono de alarma')]
     tap(all[-1]); note('elige ' + all[-1].text); touch('tonos.usar', scroll=False)
     ok(until(lambda: system('alarm_alert') != tone), 'tono de alarma', f'{tone[-30:]} → {system("alarm_alert")[-40:]}')
+def other(tag, key, what):
+    """Chooses another sound of the list, the last one in sight, and looks whether Android has it."""
+    old = system(key); touch(tag); time.sleep(1.5)
+    seen = [k for k in look() if k.text and 640 < k.box[1] < 1180 and k.text not in ('Ninguno', 'Otro sonido', 'Usar este', what)]
+    if not ok(len(seen) > 2, f'lista de {what}'): back(); return
+    tap(seen[-1]); touch('tonos.usar', scroll=False)
+    ok(until(lambda: seen[-1].text in system(key).replace('%20', ' ') and system(key) != old), what, f'{seen[-1].text}: {system(key)[-44:]}')
+other('sound.tone.ring', 'ringtone', 'Tono de llamada'); other('sound.tone.notice', 'notification_sound', 'Tono de notificación')
 touch('sound.touch'); ok(until(lambda: system('sound_effects_enabled') == '0'), 'sonidos al tocar'); shot('sonido_abajo')
 
 # ------------------------------------------------------------ the history, and going back
@@ -195,7 +205,7 @@ ok(len(goes) >= 4, 'el historial tiene los cambios', f'{len(goes)} a la vista')
 ok(until(lambda: find('volver.' + goes[0].id.split('.')[1], scroll=False) is not None), 'el último está arriba')
 touch(goes[0].id, scroll=False); ok(until(lambda: system('sound_effects_enabled') == '1'), 'deshacer desde el historial: sonidos al tocar'); shot('historial_deshecho')
 ok('Deshecho' in words(), 'queda marcado como deshecho')
-touch(goes[1].id, scroll=False); ok(until(lambda: system('alarm_alert').split('?')[0] == tone.split('?')[0]), 'deshacer el tono de alarma', system('alarm_alert')[-40:])
+touch(goes[3].id, scroll=False); ok(until(lambda: system('alarm_alert').split('?')[0] == tone.split('?')[0]), 'deshacer el tono de alarma, tres cambios más atrás', system('alarm_alert')[-40:])
 opens(); 
 while find('volver', scroll=False): back()
 opens('screen'); old = system('screen_off_timeout'); stop('screen.timeout.control', 1, 6); ok(until(lambda: system('screen_off_timeout') == '30000'), 'otro cambio, para deshacerlo desde el inicio')
@@ -236,7 +246,7 @@ for _ in range(6):
         if len(k.words) == 2 and re.match('Funciona|No respondió|Sin probar', k.words[1] or ''): seen[k.words[0]] = k.words[1]
     sh('input swipe 305 980 305 560 260'); time.sleep(0.8)
 bad = [k for k, v in seen.items() if v.startswith('No respondió')]
-ok(len(seen) >= 14 and not bad, 'dice qué funciona acá', '; '.join(f'{k}: {v.split(" · ")[0]}' for k, v in seen.items())); shot('telefono_abajo')
+ok(len(seen) >= 16 and not bad and not any(v.startswith('Sin probar') for v in seen.values()), 'dice qué funciona acá', '; '.join(f'{k}: {v.split(" · ")[0]}' for k, v in seen.items())); shot('telefono_abajo')
 
 # ------------------------------------------------------------ what can go wrong
 while find('volver', scroll=False): back()
@@ -263,10 +273,16 @@ def rhythm(pkg):
     """How long the half of the frames took while a list goes up and down. This machine has no graphics card: it only says one thing against another."""
     sh(f'dumpsys gfxinfo {pkg} reset')
     for _ in range(3): sh('input swipe 305 1000 305 400 500'); sh('input swipe 305 400 305 1000 500')
-    t = sh(f'dumpsys gfxinfo {pkg}'); return [int(x) for x in re.findall(r'(?:Total frames rendered: |^50th percentile: )(\d+)', t, re.M)][:2]
+    t = sh(f'dumpsys gfxinfo {pkg} framestats')
+    m = re.search(r'(Flags,.*?)\n(.*?)\n---PROFILEDATA---', t, re.S)
+    if not m: return 'sin dato'
+    h = m.group(1).strip(',').split(','); rows = [dict(zip(h, map(int, l.strip(',').split(',')))) for l in m.group(2).splitlines() if l[:2] == '0,']
+    def half(a, b): v = sorted(r[b] - r[a] for r in rows if r.get(a) and r.get(b, 0) > r[a]); return round(v[len(v) // 2] / 1e6, 1) if v else None
+    return f"{len(rows)} cuadros, app {half('HandleInputStart', 'SyncQueued')} ms, dibujo {half('SyncStart', 'FrameCompleted')} ms"
+sh(f'cmd package compile -m speed -f {PKG}', timeout=180); sh(f'am force-stop {PKG}'); opens(); time.sleep(2) # as the phone leaves it after a night
 a = rhythm(PKG); touch('ir.screen', scroll=False); b = rhythm(PKG); back()
 sh('am start -W -a android.settings.SETTINGS'); time.sleep(3); c = rhythm('com.android.settings'); sh('input keyevent 3'); time.sleep(1)
-note(f'ritmo sin placa de video (cuadros, mitad en ms): inicio con el agujero {a}, Pantalla {b}, Ajustes de Android en la misma máquina {c}')
+note(f'ritmo sin placa de video, la mitad de los cuadros. Inicio con el agujero: {a}. Pantalla: {b}. Ajustes de Android en la misma máquina: {c}')
 opens(); k = find('ir.screen', scroll=False); X, Y = k.mid if k else (305, 590)
 def film(name, *steps):
     q = subprocess.Popen([ADB, 'shell', 'screenrecord --time-limit 12 --bit-rate 6000000 /sdcard/v.mp4'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

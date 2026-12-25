@@ -250,8 +250,16 @@ private fun HoleView(art: HoleArt?, power: Power?, spin: Spin, horizon: Horizon,
     val energy by animateFloatAsState(((power?.watts ?: 1.5f) / 7f).coerceIn(0f, 1f) * 0.7f, tween(if (born) 0 else 900), label = "energy")
     val pose = remember { HolePose() }
 
+    // Fallen, it is a still picture: it is drawn once, on a layer of its own, and what moves under it does not make it be drawn again.
+    Canvas(Modifier.fillMaxWidth().height(THREAD * 2).offset(y = horizon.line - THREAD).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.clearAndSetSemantics { }) {
+        if (fall() < 1f) return@Canvas
+        pose.x = size.width / 2; pose.y = size.height / 2; pose.unit = 0.8f; pose.rise = 0f; pose.roll = 0f; pose.turn = 0f
+        pose.level = 1f; pose.energy = 0.3f; pose.lit = lit.value; pose.line = 1f; pose.density = density
+        if (art != null) drawIntoCanvas { art.draw(it.nativeCanvas, size.width, 0f, size.height, pose) } else if (lit.value > 0f) plain(pose)
+    }
     Canvas(Modifier.fillMaxWidth().height(horizon.line + horizon.hole).clearAndSetSemantics { }) {
         val c = fall()
+        if (c >= 1f) return@Canvas
         val line = horizon.line.toPx()
         pose.x = size.width / 2
         pose.y = lerp(line + HOLE_AT.toPx(), line, smooth(0f, 1f, c))
@@ -262,7 +270,7 @@ private fun HoleView(art: HoleArt?, power: Power?, spin: Spin, horizon: Horizon,
         pose.level = level; pose.energy = energy; pose.lit = lit.value
         pose.line = smooth(0.30f, 1f, c)
         pose.density = density
-        val reach = lerp(size.height, 18.dp.toPx(), smooth(0.7f, 1f, c))
+        val reach = lerp(size.height, THREAD.toPx(), smooth(0.7f, 1f, c))
         val top = (pose.y - reach).coerceAtLeast(0f); val bottom = (pose.y + reach).coerceAtMost(size.height)
         if (art != null) drawIntoCanvas { art.draw(it.nativeCanvas, size.width, top, bottom, pose) } else if (lit.value > 0f) plain(pose)
     }
@@ -286,6 +294,8 @@ private fun HoleView(art: HoleArt?, power: Power?, spin: Spin, horizon: Horizon,
     }
 }
 
+/** How far the light of the line gets, up and down. */
+private val THREAD = 18.dp
 private val HOLE_AT = 118.dp
 private val NUMBER = 48.dp
 private val UNIT = 21.5.dp

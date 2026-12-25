@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,6 +62,7 @@ fun Modifier.lens(list: LazyListState, key: Any): Modifier = graphicsLayer {
     transformOrigin = TransformOrigin(0.5f, (above / size.height).coerceIn(0f, 1f))
     scaleX = s; scaleY = s
     alpha = 1 - 0.8f * t * t
+    compositingStrategy = CompositingStrategy.ModulateAlpha // each thing fades by itself: no picture in between
 }
 
 /** The bar with the name of the page, over the horizon. */
