@@ -1,12 +1,15 @@
-# Absolute LR para Minecraft Java Edition
+# LZ Launcher
 
-Launcher de Android que ejecuta el cliente original de Minecraft Java Edition. No incluye el juego: lo baja de los
+Parte de Absolute LR. Launcher de Android que ejecuta el cliente original de Minecraft Java Edition. No incluye el juego: lo baja de los
 servidores de Mojang.
 
 El estado real de cada parte está en [`docs/STATUS.md`](docs/STATUS.md), con la prueba que lo respalda.
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): módulos, procesos y seguridad
 - [`docs/BASES.md`](docs/BASES.md): comparación con FCL, Amethyst, PojavLauncher y Starling, riesgos y licencias
+- [`docs/CONTROLS.md`](docs/CONTROLS.md): controles táctiles, perfiles e importación de Bedrock
+- [`docs/DESIGN.md`](docs/DESIGN.md): identidad y sistema de diseño
+- [`docs/PRUEBA-12T-PRO.md`](docs/PRUEBA-12T-PRO.md): qué probar en el Xiaomi 12T Pro
 - [`docs/OPTIMIZATION.md`](docs/OPTIMIZATION.md): cómo se mide y qué resultado dio cada cambio
 
 ## Compilar
@@ -30,4 +33,4 @@ deja los registros y capturas en la rama `ci-minecraft`.
 
 ## Licencia
 
-GPL-3.0, por la capa nativa de Fold Craft Launcher. Absolute LR no está asociado a Mojang ni a Microsoft.
+GPL-3.0, por la capa nativa de Fold Craft Launcher. LZ Launcher no está asociado a Mojang ni a Microsoft.

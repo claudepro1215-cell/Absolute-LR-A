@@ -76,7 +76,7 @@ class ProfilesTest {
         assertEquals(Aim.CROSSHAIR, l.aim); assertEquals(MoveStyle.STICK, l.move); assertFalse(l.sprintByPushing); assertEquals(1.5f, l.sensitivity, 0.01f)
         assertEquals(0.2f * 2712, Placer.x(l.item(Act.MOVE)!!, l, s), 1f); assertEquals(0.7f * 1220, Placer.y(l.item(Act.MOVE)!!, l, s), 1f)
         val jump = l.item(Act.JUMP)!!; assertEquals(0.9f * 2712, Placer.x(jump, l, s), 1f); assertEquals(0.5f, jump.opacity, 0f); assertEquals(69.6f, jump.size, 0.1f)
-        assertTrue(r.guessed); assertTrue("Saltar" in r.taken && "Atacar" !in r.taken)
+        assertFalse(l.item(Act.DROP)!!.visible); assertTrue(r.guessed); assertTrue("Saltar" in r.taken && "Atacar" !in r.taken)
         val pad = Bedrock.read("ctrl_interactionModel:2\ngfx_touchDpadX:0.135\ngfx_touchDpadY:0.775\n", s); assertEquals(MoveStyle.DPAD, pad.layout.move); assertFalse(pad.guessed)
         assertTrue(runCatching { Bedrock.read("version:4440\nfov:0.5\nkey_key.jump:key.keyboard.space", s) }.isFailure) // el de Java
     }

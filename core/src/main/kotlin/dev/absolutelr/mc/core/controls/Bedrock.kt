@@ -38,6 +38,8 @@ object Bedrock {
         if ("gfx_showToggleCameraPerspectiveButton" in o) l = l.show(Act.PERSPECTIVE, on("gfx_showToggleCameraPerspectiveButton"))
         if ("gfx_showBlockSelectButton" in o) l = l.show(Act.PICK, on("gfx_showBlockSelectButton"))
 
+        l = l.show(Act.DROP, false) // Bedrock has no such button: it would land on top of what is brought from there
+
         var guessed = false
         fun place(prefix: String, act: Act, base: Float) {
             val x = num(prefix + "X"); val y = num(prefix + "Y")

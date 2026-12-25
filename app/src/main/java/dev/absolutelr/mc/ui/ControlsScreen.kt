@@ -70,7 +70,7 @@ fun ControlsScreen(s: State, launcher: Launcher) {
             }
         }
         items(s.book.layouts, key = { it.id }) { l ->
-            Line(l.name, if (l.base.id == l.id) l.base.about else "Basado en ${l.base.title.lowercase()}, ${l.summary()}", selected = l.id == current.id, value = if (l.fixed) "Fijo" else "") { launcher.controls { it.use(l.id) } }
+            Line(l.name, if (l.base.id == l.id) l.base.about else "Basado en ${l.base.title}, ${l.summary()}", selected = l.id == current.id, value = if (l.fixed) "Fijo" else "") { launcher.controls { it.use(l.id) } }
         }
         item {
             Section("Traer de otro lado", "Un perfil de LZ Launcher, o el archivo options.txt de tu Minecraft Bedrock. Android no deja que una app lea la carpeta de otra: copialo primero a Descargas con un administrador de archivos o una computadora. Está en Android/data/com.mojang.minecraftpe/files/games/com.mojang/minecraftpe.", Modifier.padding(top = Space.xl)) {

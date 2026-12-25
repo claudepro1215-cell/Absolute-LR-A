@@ -56,6 +56,20 @@ Java empieza con poca memoria y la agranda mientras carga, limpiando en cada pas
 
 Ahorra unos 50 ms de pausas en un arranque de 14 s y gasta 360 MB más, justo lo que falta cuando hay shaders.
 
+### Controles e interfaz nuevos
+
+Corrida 20, emulador, mientras se jugaba la 1.21.1 (10.184 eventos de toque).
+
+| Qué | Valor |
+|---|---|
+| Del panel al juego | 0,9 ms de mediana, 1,4 ms en el p95, 24 ms el peor |
+| Trabajo de los controles | 14 µs por evento |
+| Launcher recién abierto | 26 MB; antes del rediseño, 25 MB |
+| APK | 150,1 MB; antes, 150,0 MB |
+
+No hay un "antes" para la demora porque la versión anterior no la medía. Falta lo que solo se ve en el teléfono: cuánto pasa desde el
+toque hasta que cambia la imagen, y a cuántos cuadros va la interfaz.
+
 ### Agentes del motor: sin cambio por ahora
 
 `MioLibPatcher` revisa cada clase que se carga. En una computadora, cargar 12.000 clases con él tardó entre 6 % menos y
