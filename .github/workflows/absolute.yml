@@ -163,7 +163,7 @@ jobs:
         run: tools/absolute/boot.sh 34 2>&1 | tee boot.log
       - name: Install and open
         shell: bash
-        run: tools/absolute/open.sh "$(find dl -name '*-arm64.apk' | head -1)" 2>&1 | tee out.md
+        run: tools/absolute/tour.sh "$(find dl -name '*-arm64.apk' | head -1)" tools/absolute/tour.txt 2>&1 | tee out.md
       - name: Publish what happened
         if: always()
         shell: bash

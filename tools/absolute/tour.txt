@@ -1,6 +1,16 @@
 wait 14
+shot 1-inicio
+tap 100 433
+wait 6
+shot 2-shaders
+tap 100 563
+shot 3-ajustes
+tap 380 380
+wait 2
+shot 4-graficos
 tap 100 239
 tap 449 627
 wait 2
 tap 639 484
-shots 1-preparar 8 4
+wait 14
+shot 5-preparar

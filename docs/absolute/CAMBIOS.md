@@ -6,6 +6,7 @@ Dónde se probó cada cosa:
 
 - **GPU por software (lavapipe, Vulkan 1.4, x86):** los programas de cada pack se arman y dibujan de verdad. Sirve para saber si algo funciona, no cuántos FPS da un teléfono.
 - **ARM64 (Neoverse N2, 4 núcleos, GitHub Actions):** tiempos de CPU.
+- **Android 14 en un emulador que traduce ARM:** que el APK se instala, abre, muestra sus páginas y prepara el juego hasta donde se puede: baja y verifica los 5217 archivos de Mojang y Java. El Java para ARM64 se cierra dentro del traductor del emulador, así que ahí no se llega a un mundo.
 - **Teléfono (Adreno 730):** nada todavía. Donde importa, está dicho.
 
 ## Problemas con causa confirmada

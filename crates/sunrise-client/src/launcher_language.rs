@@ -586,7 +586,7 @@ const TEXTS: &[(&str, &str)] = &[
     ("Sign in with Microsoft or Ely.by, or choose an offline profile. Absolute LR downloads the original files from Mojang and prepares them on this phone (about 1.5 GB).", "Elegir un perfil para jugar. Absolute LR descarga los archivos originales de Mojang y los prepara en este teléfono (cerca de 1,5 GB)."),
     ("Log in to Ely.by", "Iniciar sesión en Ely.by"),
     ("Play offline", "Jugar sin conexión"),
-    ("Files from a computer", "Archivos desde una computadora"),
+    ("Files from a computer", "Archivos de una PC"),
     ("Sign-in complete. Preparing the game files…", "Perfil listo. Preparando los archivos del juego…"),
     ("Checking game files…", "Revisando los archivos del juego…"),
     ("Use 1–16 letters, numbers or underscores.", "De 1 a 16 letras, números o guiones bajos."),
@@ -605,6 +605,8 @@ const TEXTS: &[(&str, &str)] = &[
     ("Landscape (reversed)", "Horizontal (invertido)"),
     ("Portrait (reversed)", "Vertical (invertido)"),
     ("Automatic rotation", "Rotación automática"),
+    ("Go fishing", "Ir a pescar"),
+    ("Hold a finger on the water to fish", "Mantener un dedo en el agua para pescar"),
 ];
 
 /// From the longest shape to the shortest that would take the same text.
@@ -668,6 +670,8 @@ const SHAPES: &[(&str, &str)] = &[
     ("Checking existing files · {} of {}", "Revisando archivos · {} de {}"),
     ("{} of {} MB · {} of {} files", "{} de {} MB · {} de {} archivos"),
     ("{} of {} MB", "{} de {} MB"),
+    ("{} MB/s avg · {} elapsed · ~{} left", "{} MB/s · {} transcurridos · faltan {}"),
+    ("{} elapsed · Waiting for the next file to finish", "{} transcurridos · Esperando el próximo archivo"),
     ("{} elapsed", "{} transcurridos"),
     ("Turn off {} and play", "Apagar {} y jugar"),
     ("The prepared game files did not load: {}", "Los archivos preparados no cargaron: {}"),
@@ -693,6 +697,14 @@ mod tests {
         assert_eq!(tr("12.4K downloads"), "12.4K descargas");
         assert_eq!(tr(" downloads"), " downloads");
         assert_eq!(tr("Profile 1"), "Perfil 1");
+        assert_eq!(
+            tr("0.20 MB/s avg · 0m 11s elapsed · ~57m 01s left"),
+            "0.20 MB/s · 0m 11s transcurridos · faltan 57m 01s"
+        );
+        assert_eq!(
+            tr("62 of 675 MB · 636 of 5217 files"),
+            "62 de 675 MB · 636 de 5217 archivos"
+        );
         set_language("");
     }
 
