@@ -81,6 +81,7 @@ def press(name, sec=14, until_=None):
     sh('settings put secure user_setup_complete 0'); time.sleep(.8)
     sh(f'logcat -c; input swipe {int(W * .8)} 6 {int(W * .8)} {int(H * .55)} 220'); time.sleep(3); sh('settings put secure user_setup_complete 1'); time.sleep(1); shot(name + '_antes')
     tap(B['Grabar'], .1); t = until(until_ or recording, sec, .25); time.sleep(1); shot(name + '_despues')
+    open(os.path.join(OUT, name + '.txt'), 'w').write(sh('logcat -d -s LrRecorder FakeRecorder AndroidRuntime ActivityManager'))
     note(f'  {name}: {"en %.1f s" % t if t is not None else "nada en %d s" % sec}; el grabador oyó {heard()}; arriba {top().strip()[-90:]}'); return t
 
 adb('root'); time.sleep(4); adb('wait-for-device')
@@ -92,10 +93,11 @@ ok(tiles(True), 'el botón del grabador está en el panel de Android', 'Android 
 # what Android itself does with the order, with nothing of LR in between
 def order(name):
     sh('logcat -c'); said = sh(f'cmd statusbar click-tile {BUTTON}; echo salida $?').strip(); time.sleep(4); shot(name); note(f'  {name}: Android contesta «{said}», el grabador oyó {heard()}'); return 'touched' in heard()
+time.sleep(45)  # Android keeps a button connected for half a minute after using it
 closed = order('android_panel_cerrado')
 sh('logcat -c; cmd statusbar expand-settings'); time.sleep(2.5); late = heard(); note(f'  al abrir el panel después, el grabador oyó {late}'); stop()
 sh('cmd statusbar expand-settings'); time.sleep(1.5); opened_ = order('android_panel_abierto'); stop()
-ok(not closed and opened_, 'Android entrega el toque solo con su panel abierto', f'Android no se comporta como se creía: cerrado {closed}, abierto {opened_}')
+ok(not closed and opened_, 'Android guarda el toque con su panel cerrado, y lo entrega abierto', f'Android no se comporta como se creía: cerrado {closed}, abierto {opened_}')
 
 if len(sys.argv) > 5:
     if ready(sys.argv[5]):
@@ -104,7 +106,7 @@ if len(sys.argv) > 5:
     stop()
 
 if ready(APK):
-    t = press('con_su_boton'); ok(t is not None and heard()[:1] == ['touched'], 'Grabar toca el botón original y el grabador arranca', 'el grabador no arrancó')
+    t = press('con_su_boton'); ok(t is not None and heard()[:1] == ['touched'] and REC not in top(), 'Grabar toca el botón original, el grabador arranca y no se abre nada más', 'el grabador no arrancó')
     time.sleep(3); ok(heard().count('touched') == 1, 'lo toca una sola vez', f'lo tocó de más: {heard()}'); shot('panel_del_sistema_cerrado')
     t = press('tocar_otra_vez', until_=lambda: not recording()); ok(t is not None, 'tocar otra vez lo detiene', 'no se detuvo'); stop()
 

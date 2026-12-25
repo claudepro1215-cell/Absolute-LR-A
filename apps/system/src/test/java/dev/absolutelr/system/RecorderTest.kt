@@ -12,13 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecorderTest {
-    private val button = Orders.recorder("com.miui.screenrecorder.service.QuickService")!!
+    private val name = "com.miui.screenrecorder.service.QuickService"
+    private val button = Orders.recorder(name)!!
     private val screen = Orders.recorderScreen("com.miui.screenrecorder.activity.Home")!!
 
-    /** A phone like the one of Android: it only hands over the touch with its panel open, and always answers "well". */
+    /** A phone like the one of Android: it only hands over the touch with the button connected, a moment after its panel opens, and always answers "well". */
     private class Fake(var attends: Boolean = true, var listed: Boolean = true, val afterClosing: Boolean = false, val bridge: Boolean = true) : Hands {
         val done = mutableListOf<String>()
-        var panel = false; var touched = false; var recording = false
+        var panel = false; var held = false; var touched = false; var recording = false; var kept = 0
         var slept = 0L
         override var deaf: String? = null
         override suspend fun run(order: String): Boolean {
@@ -27,16 +28,16 @@ class RecorderTest {
             done += order
             when {
                 order == Orders.PANEL_OPEN -> panel = true
-                order == Orders.PANEL_CLOSE -> { panel = false; if (touched && afterClosing) recording = !recording }
-                "click-tile" in order -> if (panel && listed && attends) { touched = true; if (!afterClosing) recording = !recording }
+                order == Orders.PANEL_CLOSE -> { panel = false; held = false; if (touched && afterClosing) recording = !recording }
+                "click-tile" in order -> if (!held) kept++ else if (attends) { touched = true; if (!afterClosing) recording = !recording }
             }
             return true
         }
-        override suspend fun look() = if (bridge) Awake(listed, if (recording) listOf("com.miui.screenrecorder/.service.RecorderService sf") else emptyList()) else null
-        override suspend fun rest(ms: Long) { slept += ms }
+        override suspend fun look() = if (bridge) Awake(listed, listOfNotNull("b com.miui.screenrecorder/.service.QuickService".takeIf { held }, "s com.miui.screenrecorder/.service.RecorderService sf".takeIf { recording })) else null
+        override suspend fun rest(ms: Long) { slept += ms; if (panel && listed) held = true }
     }
 
-    private fun Fake.touch(button: String? = this@RecorderTest.button, screen: String? = this@RecorderTest.screen, version: Long = 1) = runBlocking { done.clear(); slept = 0; press(this@touch, button, screen, version) }
+    private fun Fake.touch(button: String? = name, screen: String? = this@RecorderTest.screen, version: Long = 1) = runBlocking { done.clear(); slept = 0; press(this@touch, button, screen, version) }
 
     @Test fun `the button is touched with the panel of the system open, and the panel does not stay`() {
         val p = Fake()
@@ -54,13 +55,14 @@ class RecorderTest {
     @Test fun `if nobody attends it, the recorder opens, and the next time it opens at once`() {
         val p = Fake(attends = false)
         assertEquals(Took.SCREEN, p.touch())
-        assertEquals(listOf(Orders.PANEL_OPEN, button, Orders.PANEL_CLOSE, screen), p.done); assertTrue("${p.slept}", p.slept < 5000)
+        assertEquals(listOf(Orders.PANEL_OPEN, button, Orders.PANEL_CLOSE, screen), p.done); assertTrue("${p.slept}", p.slept < 6000)
         assertEquals(Took.SCREEN, p.touch()); assertEquals(listOf(screen), p.done); assertEquals(0L, p.slept)
     }
 
     @Test fun `it is tried again when the recorder is updated or its button is put in the panel`() {
         val p = Fake(listed = false)
         assertEquals(Took.SCREEN, p.touch())
+        assertEquals("a touch that Android would keep for later is never sent", listOf(Orders.PANEL_OPEN, Orders.PANEL_CLOSE, screen), p.done); assertEquals(0, p.kept)
         p.listed = true; assertEquals(Took.BUTTON, p.touch()); assertNull(p.deaf)
         p.attends = false; assertEquals(Took.SCREEN, p.touch())
         p.attends = true; assertEquals("the same one", Took.SCREEN, p.touch()); assertEquals("a newer one", Took.BUTTON, p.touch(version = 2))
@@ -93,7 +95,10 @@ class RecorderTest {
               * ServiceRecord{77aa02 u0 com.other/.Service}
                 startRequested=true
         """.trimIndent()
-        assertEquals("the button is only connected", listOf("com.miui.screenrecorder/.service.RecorderService fs"), Awake.services(said.lineSequence()))
+        val a = Awake(true, Awake.services(said.lineSequence()))
+        assertEquals(listOf("b com.miui.screenrecorder/.service.QuickService", "s com.miui.screenrecorder/.service.RecorderService fs"), a.all)
+        assertEquals("the button is only connected", listOf("s com.miui.screenrecorder/.service.RecorderService fs"), a.parts)
+        assertTrue(a.holds(name)); assertTrue(!a.holds("$name.Other")); assertTrue(!Awake(true, emptyList()).holds(name))
         assertEquals(emptyList<String>(), Awake.services(sequenceOf("(nothing)")))
     }
 

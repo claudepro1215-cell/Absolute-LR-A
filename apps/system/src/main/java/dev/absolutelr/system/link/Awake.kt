@@ -7,10 +7,16 @@ package dev.absolutelr.system.link
 data class Awake(
     /** Its button is among the ones that the person has in the panel of HyperOS. */
     val listed: Boolean,
-    /** Its services that are working and its windows. If it changes, the recorder reacted: it started, or it stopped. */
-    val parts: List<String>,
+    /** Its services (`s` the ones that are working, `b` the ones that are only connected) and its windows (`w`). */
+    val all: List<String>,
 ) {
-    fun write() = (listOf(if (listed) "1" else "0") + parts).joinToString("\n")
+    /** What is working. If it changes, the recorder reacted: it started, or it stopped. The panel connects and lets go of the button by itself: that is not it. */
+    val parts: List<String> get() = all.filterNot { it.startsWith("b ") }
+
+    /** Android has this button connected, and so a touch arrives. It is so while its panel is open, and for half a minute after. */
+    fun holds(button: String): Boolean = Orders.short(button).let { b -> all.any { it == "b $b" || it.startsWith("s $b ") } }
+
+    fun write() = (listOf(if (listed) "1" else "0") + all).joinToString("\n")
 
     companion object {
         fun read(text: String?): Awake? = text?.split('\n')?.takeIf { it[0] == "0" || it[0] == "1" }?.let { Awake(it[0] == "1", it.drop(1)) }
@@ -19,12 +25,12 @@ data class Awake(
         private val WINDOW = Regex("""Window #\d+ Window\{\S+ u\d+ (.*?)\}?:""")
         private val OWNER = Regex("""(^| )package=(\S+)""")
 
-        /** From `dumpsys activity services`. The ones that are only connected do not count: the button itself is, each time that the panel opens. */
+        /** From `dumpsys activity services`. */
         fun services(lines: Sequence<String>, pkg: String = Orders.RECORDER): List<String> {
             val all = mutableListOf<String>()
             var name: String? = null
             var how = ""
-            fun close() { name?.let { if (how.isNotEmpty()) all += "$it $how" }; name = null; how = "" }
+            fun close() { name?.let { all += if (how.isEmpty()) "b $it" else "s $it $how" }; name = null; how = "" }
             for (l in lines) {
                 val t = l.trim()
                 if (t.startsWith("* ServiceRecord{")) { close(); name = SERVICE.matchEntire(t)?.groupValues?.get(1)?.takeIf { it.startsWith("$pkg/") } }

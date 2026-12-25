@@ -39,6 +39,9 @@ object Orders {
     private val RECORDER_BUTTON = Regex("cmd statusbar click-tile com\\.miui\\.screenrecorder/[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
     fun recorder(button: String): String? = "cmd statusbar click-tile $RECORDER/$button".takeIf { RECORDER_BUTTON.matches(it) }
 
+    /** As Android writes a part of the recorder: without repeating the name of the app. */
+    fun short(name: String) = "$RECORDER/" + name.removePrefix(RECORDER)
+
     /** Its own screen, the one of its icon. Opened from here, HyperOS does not stop it for coming from an app that is not in front. */
     private val RECORDER_SCREEN = Regex("cmd activity start-activity -a android\\.intent\\.action\\.MAIN -c android\\.intent\\.category\\.LAUNCHER -f 0x10000000 -n com\\.miui\\.screenrecorder/[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
     fun recorderScreen(activity: String): String? =

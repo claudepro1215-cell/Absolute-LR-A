@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ComponentInfo
 import android.content.pm.PackageManager
+import android.util.Log
 import dev.absolutelr.system.link.Awake
 import dev.absolutelr.system.link.Link
 import dev.absolutelr.system.link.Orders
@@ -29,23 +30,31 @@ interface Hands {
 }
 
 /**
- * One touch on the button of the recorder, with its answer checked. Android hands it over only while the panel of the system is open:
- * closed, it keeps it without saying anything, which is what 0.2.3 and 0.2.4 did. If the button does not answer, the recorder
- * itself is opened, and the next time it goes straight there, until the recorder is updated or its button is put in or taken out of the panel.
+ * One touch on the button of the recorder, with its answer checked. Android only hands it over if it has that button connected, which is
+ * while the panel of the system is open and for half a minute after. If not, it keeps the touch without saying anything, and answers "well": that is
+ * what 0.2.3 and 0.2.4 did. So the panel is opened, and the button is only touched once it is connected.
+ *
+ * If it does not answer, the recorder itself is opened, and the next time it goes straight there, until the recorder is updated or its button is
+ * put in or taken out of the panel.
  */
 suspend fun press(h: Hands, button: String?, screen: String?, version: Long): Took {
     val before = h.look()
     val here = "$version/${before?.listed}"
-    if (button != null && before != null && h.deaf != here) {
+    val touch = button?.let(Orders::recorder)
+    if (touch != null && before != null && h.deaf != here) {
+        suspend fun until(times: Int, ms: Long, what: (Awake) -> Boolean): Boolean { repeat(times) { h.rest(ms); if (h.look()?.let(what) == true) return true }; return false }
+        val reacted = { a: Awake -> a.parts != before.parts }
         h.rest(450) // the panel of LR leaves first
         h.run(Orders.PANEL_OPEN)
-        h.rest(900)
-        h.run(button)
-        suspend fun reacts(times: Int): Boolean { repeat(times) { h.rest(250); val now = h.look(); if (now != null && now.parts != before.parts) return true }; return false }
-        var yes = reacts(8)
+        var yes = false
+        if (until(10, 200) { it.holds(button) }) {
+            h.rest(300)
+            h.run(touch)
+            yes = until(12, 250, reacted)
+        }
         h.run(Orders.PANEL_CLOSE)
         // some buttons wait for the panel to leave
-        if (!yes) yes = reacts(4)
+        if (!yes) yes = until(4, 250, reacted)
         if (yes) { h.deaf = null; return Took.BUTTON }
         h.deaf = here
     }
@@ -79,8 +88,8 @@ class Recorder(private val c: Context, private val memory: SharedPreferences) {
     val settings: List<Intent> get() = listOfNotNull(found?.settings, home())
 
     private val hands = object : Hands {
-        override suspend fun run(order: String) = Link.run(order)
-        override suspend fun look() = Link.recorder()
+        override suspend fun run(order: String) = Link.run(order).also { Log.i("LrRecorder", "$order: $it") }
+        override suspend fun look() = Link.recorder().also { Log.i("LrRecorder", "$it") }
         override suspend fun rest(ms: Long) = delay(ms)
         override var deaf: String?
             get() = memory.getString(DEAF, null)
@@ -91,7 +100,7 @@ class Recorder(private val c: Context, private val memory: SharedPreferences) {
 
     suspend fun touch(): Took {
         val f = found ?: return Took.NOTHING
-        return press(hands, f.button?.let(Orders::recorder), f.screen?.className?.let(Orders::recorderScreen), f.version).also { last = it }
+        return press(hands, f.button, f.screen?.className?.let(Orders::recorderScreen), f.version).also { last = it }
     }
 
     // ------------------------------------------------------------ the report of the phone

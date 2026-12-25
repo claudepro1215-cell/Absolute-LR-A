@@ -152,11 +152,12 @@ vuelve a pedir el suyo. `tools/emulator/place.py` lo comprueba al reabrir, al gi
 
 ## El botón de grabar no hacía nada (0.2.5)
 
-`cmd statusbar click-tile` solo le llega al botón de otra app mientras el panel del sistema está abierto. Con el panel cerrado, Android guarda el
-toque y contesta «bien» igual. LR cerraba el suyo, tocaba con el de Xiaomi también cerrado y, como la respuesta era «bien», nunca pasaba a la
-alternativa. Ahora (`phone/Recorder`, `press`):
+`cmd statusbar click-tile` solo le llega al botón de otra app si Android lo tiene conectado: con el panel del sistema abierto y hasta medio minuto
+después. Si no, guarda el toque y contesta «bien» igual. LR cerraba su panel, tocaba con el de Xiaomi también cerrado y, como la respuesta era
+«bien», nunca pasaba a la alternativa. Ahora (`phone/Recorder`, `press`):
 
-1. abre el panel del sistema, toca el botón una vez y lo vuelve a cerrar;
+1. abre el panel del sistema, espera a que el botón quede conectado, lo toca una vez y vuelve a cerrar. Si no se conecta no lo toca: ese toque
+   guardado podría arrancar una grabación más tarde;
 2. mira si el grabador reaccionó: sus servicios en marcha y sus ventanas, antes y después (`link/Awake`, solo lectura);
 3. si no reaccionó, abre la pantalla del grabador, y desde ahí se graba con su botón rojo. Lo recuerda: la próxima vez la abre directo, hasta
    que el grabador se actualice o su botón entre o salga del panel de Xiaomi.
