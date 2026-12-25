@@ -58,6 +58,12 @@ class PerfRecorder(private val context: Context, private val dir: File, @Volatil
     }
 
     @Synchronized
+    fun touch(stats: dev.absolutelr.mc.core.controls.TouchStats?, profile: String) {
+        meta = meta.copy(touch = stats, controls = profile)
+        saveMeta()
+    }
+
+    @Synchronized
     fun shaderProblem(text: String?) {
         meta = meta.copy(shaderProblem = text)
         saveMeta()

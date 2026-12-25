@@ -37,6 +37,14 @@
             android:theme="@style/LR.Game"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
 
+        <activity
+            android:name=".controls.ControlsActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/LR.Game"
+            android:windowSoftInputMode="adjustPan"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" />
+
         <provider
             android:name=".DiagnosticsProvider"
             android:authorities="${applicationId}.diagnostics"

@@ -21,7 +21,11 @@ interface GameInput {
 interface TouchHost {
     fun after(timer: Int, ms: Long)
     fun cancel(timer: Int)
+    /** A button or an arrow changed how it looks. */
     fun redraw()
+
+    /** Only the thumb of the stick moved: [TouchEngine.knobX] and [TouchEngine.knobY]. */
+    fun knob()
     fun haptic(strong: Boolean)
 
     /** Keyboard and profiles: things that are not keys of the game. */
@@ -201,6 +205,7 @@ class TouchEngine(private val out: GameInput, private val host: TouchHost) {
             roles[f] = WALK; moveFinger = f
             if (layout.move == MoveStyle.FREE_STICK) { stickX = x; stickY = y } else { stickX = xs[move]; stickY = ys[move] }
             walk(x, y)
+            host.redraw()
             return
         }
         if (lookFinger < 0) {
@@ -259,10 +264,10 @@ class TouchEngine(private val out: GameInput, private val host: TouchHost) {
         now = time
         when (what) {
             RELEASE -> flush()
-            BREAK -> if (lookFinger >= 0 && !breaking && gone[lookFinger] <= slop) { breaking = true; host.haptic(true); hold(bindings[GameKey.ATTACK]) }
+            BREAK -> if (lookFinger >= 0 && !breaking && gone[lookFinger] <= slop) { breaking = true; hold(bindings[GameKey.ATTACK]); host.haptic(true) }
             DROP_STACK -> if (hotFinger >= 0) { // Control and drop: the whole stack
-                host.haptic(true)
                 hold(Bindings.CONTROL); pulse(bindings[GameKey.DROP]); release(Bindings.CONTROL)
+                host.haptic(true)
             }
             CLICK -> if (mouseFinger >= 0 && mouseCode == Bindings.NONE) { mouseCode = LEFT; hold(LEFT) }
             RIGHT_HOLD -> if (second >= 0 && !scrolling && mouseCode == Bindings.NONE) { mouseCode = RIGHT; hold(RIGHT); host.haptic(false) }
@@ -323,12 +328,13 @@ class TouchEngine(private val out: GameInput, private val host: TouchHost) {
         val a = items[i].act
         if (fingerOf[i] >= 0) return
         fingerOf[i] = f
-        host.haptic(false)
+        // The key first and the vibration after: asking for it can take a moment.
         when {
             a == Act.KEYBOARD || a == Act.PROFILE -> host.special(a)
             locks(a) -> { locked[i] = !locked[i]; if (locked[i]) hold(code(a)) else release(code(a)) }
             else -> hold(code(a))
         }
+        host.haptic(false)
         host.redraw()
     }
 
@@ -378,12 +384,12 @@ class TouchEngine(private val out: GameInput, private val host: TouchHost) {
             if (dx < -0.383f * d) w = w or LEFTWARD; if (dx > 0.383f * d) w = w or RIGHTWARD
         }
         directions(w)
+        host.knob()
         if (layout.sprintByPushing) {
             // Not the same distance to start and to stop, or it would flicker at the border.
             val want = w and UP != 0 && d > r * (if (running) 0.8f else 0.96f)
             if (want != running) { running = want; if (want) hold(bindings[GameKey.SPRINT]) else release(bindings[GameKey.SPRINT]) }
         }
-        host.redraw()
     }
 
     private fun directions(w: Int) {

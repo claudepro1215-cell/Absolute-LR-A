@@ -13,6 +13,7 @@ import dev.absolutelr.mc.core.JsonStore
 import dev.absolutelr.mc.core.LenientJson
 import dev.absolutelr.mc.core.MicrosoftAuth
 import dev.absolutelr.mc.core.Session
+import dev.absolutelr.mc.core.controls.BookStore
 import dev.absolutelr.mc.core.SessionReport
 import dev.absolutelr.mc.core.Settings
 import dev.absolutelr.mc.core.UrlHttp
@@ -31,6 +32,7 @@ class App private constructor(val context: Context) {
     val paths = GamePaths(File(context.filesDir, "minecraft"))
     val instances = Instances(File(context.filesDir, "launcher"))
     val settings = JsonStore(File(context.filesDir, "launcher/settings.json"), Settings.serializer()) { Settings() }
+    val controls = BookStore(File(context.filesDir, "launcher/controls.json"), File(context.filesDir, "launcher/settings.json"))
     val sessions = Sessions(File(context.filesDir, "sessions"))
     val http = UrlHttp("AbsoluteLR/${BuildConfig.VERSION_NAME} (${context.packageName})")
     val installer = Installer(http, paths)
@@ -121,4 +123,4 @@ fun disableShaders(gameDir: File): Boolean {
     return true
 }
 
-fun Instance.describe(): String = gameVersion + if (loader == dev.absolutelr.mc.core.Loader.FABRIC) " · Fabric $loaderVersion" else ""
+fun Instance.describe(): String = gameVersion + if (loader == dev.absolutelr.mc.core.Loader.FABRIC) " con Fabric $loaderVersion" else ""

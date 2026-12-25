@@ -1,6 +1,0 @@
-<!-- A cube seen from its corner with one lit face: a block, without using anything of Minecraft's. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#7C97FF" android:pathData="M54,32 L73,43 L54,54 L35,43 Z" />
-    <path android:fillColor="#2B46C8" android:pathData="M35,46 L52.5,56.2 L52.5,77 L35,66.8 Z" />
-    <path android:fillColor="#16235F" android:pathData="M73,46 L55.5,56.2 L55.5,77 L73,66.8 Z" />
-</vector>

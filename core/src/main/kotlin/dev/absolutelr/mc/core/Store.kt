@@ -102,8 +102,6 @@ data class Settings(
     val showSnapshots: Boolean = false,
     /** Close the launcher's process while the game runs, to give its memory back. */
     val closeWhilePlaying: Boolean = true,
-    val controlsOpacity: Int = 55,
-    val lookSensitivity: Int = 100,
 )
 
 class Instances(private val root: File) {

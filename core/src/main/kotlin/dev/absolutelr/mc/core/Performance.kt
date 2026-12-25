@@ -149,6 +149,10 @@ data class SessionMeta(
     val graphics: String? = null,
     /** Why Iris turned the pack off, in its own words. A session like this did not run with shaders, whatever was chosen. */
     val shaderProblem: String? = null,
+    /** From the panel's report of a touch to the moment it was handed to the game. Null = nobody touched the screen. */
+    val touch: dev.absolutelr.mc.core.controls.TouchStats? = null,
+    /** Which controls were in use. */
+    val controls: String? = null,
     /** Milliseconds since the start of the process for each thing that happened: jvm, firstFrame, resourcesLoaded… */
     val milestones: Map<String, Long> = emptyMap(),
     val exitCode: Int? = null,

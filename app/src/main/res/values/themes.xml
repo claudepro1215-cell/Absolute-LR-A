@@ -1,13 +1,16 @@
 <resources>
-    <color name="lr_space">#05070D</color>
+    <!-- The colours of design/Hues.kt that Android needs before the app starts. -->
+    <color name="lz_black">#000000</color>
+    <color name="lz_accent">#4A63FF</color>
     <style name="LR" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/lr_space</item>
-        <item name="android:colorBackground">@color/lr_space</item>
-        <item name="android:colorAccent">#5B7CFF</item>
+        <item name="android:windowBackground">@color/lz_black</item>
+        <item name="android:colorBackground">@color/lz_black</item>
+        <item name="android:colorAccent">@color/lz_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     <style name="LR.Game">
         <item name="android:windowFullscreen">true</item>
-        
         <!-- An opaque window lets the system send the game's image straight to the screen. -->
         <item name="android:windowIsTranslucent">false</item>
     </style>

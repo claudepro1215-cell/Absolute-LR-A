@@ -20,7 +20,14 @@ import dev.absolutelr.mc.core.Loader
 import dev.absolutelr.mc.core.Modrinth
 import dev.absolutelr.mc.core.Progress
 import dev.absolutelr.mc.core.SessionReport
+import dev.absolutelr.mc.core.Pack
+import dev.absolutelr.mc.core.Packs
 import dev.absolutelr.mc.core.Settings
+import dev.absolutelr.mc.core.controls.Bedrock
+import dev.absolutelr.mc.core.controls.Book
+import dev.absolutelr.mc.core.controls.Layout
+import dev.absolutelr.mc.core.controls.LayoutFile
+import dev.absolutelr.mc.core.controls.Screen
 import dev.absolutelr.mc.core.Stage
 import dev.absolutelr.mc.core.VersionManifest
 import dev.absolutelr.mc.core.VulkanInfo
@@ -59,7 +66,14 @@ data class State(
     val sessions: List<SessionReport> = emptyList(),
     val ending: Ending? = null,
     val vulkan: Map<Boolean, VulkanInfo?>? = null,
+    val book: Book = Book(),
+    /** Of the selected instance. */
+    val mods: List<Pack> = emptyList(),
+    val shaders: List<Pack> = emptyList(),
 )
+
+/** A session and what its log proves about how it ended. */
+data class Checkup(val session: SessionReport, val diagnoses: List<Diagnosis>)
 
 /** What the interface can do. Outlives rotations; the game's process has none. */
 class Launcher private constructor(context: Context) {
@@ -77,7 +91,8 @@ class Launcher private constructor(context: Context) {
         val settings = app.settings.load()
         val all = app.instances.all()
         val selected = all.firstOrNull { it.id == settings.selectedInstance } ?: all.firstOrNull()
-        state.update { it.copy(instances = all, selected = selected, settings = settings, player = app.account.load()?.name) }
+        val packs = selected?.let { Packs(app.instances.gameDir(it.id)) }
+        state.update { it.copy(instances = all, selected = selected, settings = settings, player = app.account.load()?.name, book = app.controls.load(), mods = packs?.mods().orEmpty(), shaders = packs?.shaders().orEmpty()) }
         state.update { it.copy(installed = selected != null && app.installer.isInstalled(selected), sessions = app.sessions.all()) }
     }
 
@@ -133,7 +148,7 @@ class Launcher private constructor(context: Context) {
             val now = System.nanoTime()
             if (p != null && now - last < 60_000_000 && p.filesDone < p.filesTotal) return@install // the screen does not need more
             last = now
-            state.update { it.copy(work = Work(title(stage), p?.let(::fraction), p?.let { x -> "${x.filesDone} de ${x.filesTotal} archivos · ${x.bytesDone shr 20} de ${x.bytesTotal shr 20} MB" }.orEmpty())) }
+            state.update { it.copy(work = Work(title(stage), p?.let(::fraction), p?.let { x -> "${x.bytesDone shr 20} de ${x.bytesTotal shr 20} MB, ${x.filesDone} de ${x.filesTotal} archivos" }.orEmpty())) }
         }
     }
 
@@ -173,6 +188,42 @@ class Launcher private constructor(context: Context) {
             name
         }
         state.update { it.copy(notice = "Agregado: ${names.joinToString()}") }
+    }
+
+    private fun packs(change: Packs.() -> Unit) = scope.launch {
+        val i = state.value.selected ?: return@launch
+        try { Packs(app.instances.gameDir(i.id)).change() } catch (e: Exception) { state.update { it.copy(error = explain(e)) } }
+        refresh()
+    }
+    fun setMod(p: Pack, on: Boolean) = packs { setMod(p, on) }
+    fun useShader(p: Pack?) = packs { useShader(p) }
+    fun deletePack(p: Pack) = packs { delete(p) }
+
+    // ---- Controls ----
+
+    fun controls(change: (Book) -> Book) { val b = app.controls.update(change); state.update { it.copy(book = b) } }
+
+    fun exportControls(l: Layout, to: Uri) = work("Guardando el perfil") {
+        context.contentResolver.openOutputStream(to, "wt")!!.use { it.write(LayoutFile.write(l).toByteArray()) }
+        state.update { it.copy(notice = "Perfil guardado") }
+    }
+
+    /** A profile of this app or the options.txt of a Minecraft Bedrock. [open] receives it to be looked at before it is saved. */
+    fun importControls(from: Uri, screen: Screen, open: (Layout) -> Unit) = work("Leyendo el archivo") {
+        val text = context.contentResolver.openInputStream(from)!!.use { input ->
+            val bytes = input.readNBytesOrFail(1 shl 20)
+            bytes.decodeToString()
+        }
+        val layout = if (text.trimStart().startsWith("{")) LayoutFile.read(text).copy(id = "") else Bedrock.read(text, screen).let { r ->
+            state.update { s -> s.copy(notice = "Tomé de Bedrock: ${r.taken.joinToString(", ").lowercase()}." + if (r.guessed) " El archivo no dice qué hace cada botón: revisá que cada uno esté en su lugar." else "") }
+            r.layout
+        }
+        withContext(Dispatchers.Main) { open(layout) }
+    }
+
+    private fun java.io.InputStream.readNBytesOrFail(max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); val buffer = ByteArray(8192)
+        while (true) { val n = read(buffer); if (n < 0) return out.toByteArray(); out.write(buffer, 0, n); if (out.size() > max) throw IOException("Ese archivo es demasiado grande para ser una configuración") }
     }
 
     // ---- Account ----
@@ -220,9 +271,7 @@ class Launcher private constructor(context: Context) {
         if (code == null && gameIsRunning()) return@launch
         seen.createNewFile()
         if (code != 0) {
-            val dir = app.sessions.dir(report.meta.id)
-            val log = sequenceOf(File(dir, "log.txt"), File(app.instances.gameDir(report.meta.instance.id), "logs/latest.log")).filter { it.isFile }
-            val found = log.flatMap { it.readLines() }.let(Doctor::examine)
+            val found = examine(report, latest = true)
             val killed = if (code == null) listOfNotNull(androidReason(report.meta.startedAt)) else emptyList()
             // A pack that closes the game while it loads would close it again: it is left off, and said.
             val loading = "worldJoined" !in report.meta.milestones || (report.frames?.seconds ?: 0.0) < 60
@@ -233,6 +282,16 @@ class Launcher private constructor(context: Context) {
             state.update { it.copy(ending = Ending(report, listOf(d), false)) }
         }
         refresh()
+    }
+
+    private fun examine(r: SessionReport, latest: Boolean): List<Diagnosis> = listOfNotNull(
+        File(app.sessions.dir(r.meta.id), "log.txt"),
+        if (latest) File(app.instances.gameDir(r.meta.instance.id), "logs/latest.log") else null,
+    ).filter { it.isFile }.asSequence().flatMap { it.readLines() }.let(Doctor::examine)
+
+    /** The last sessions with their causes, read from their logs each time: there is no second record to keep true. */
+    suspend fun checkups(): List<Checkup> = withContext(Dispatchers.IO) {
+        app.sessions.all().take(12).mapIndexed { n, r -> Checkup(r, if (r.meta.exitCode == 0) emptyList() else examine(r, latest = n == 0)) }
     }
 
     private fun gameIsRunning() = context.getSystemService(ActivityManager::class.java).runningAppProcesses.orEmpty().any { it.processName.endsWith(":game") }
@@ -260,7 +319,7 @@ class Launcher private constructor(context: Context) {
 
     fun deviceSummary(): String {
         val d = app.device()
-        return "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} · ${app.runtimes.paths.soc} · ${d.totalRamMb} MB de RAM, ${d.availableRamMb} libres"
+        return "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${app.runtimes.paths.soc}. ${d.totalRamMb} MB de RAM, ${d.availableRamMb} libres."
     }
 
     fun suggestedHeap(i: Instance) = JvmPolicy.heapMb(app.device(), i.loader != Loader.VANILLA)

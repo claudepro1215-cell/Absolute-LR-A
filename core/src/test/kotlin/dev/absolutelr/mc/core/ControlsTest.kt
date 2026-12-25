@@ -42,6 +42,7 @@ private class Phone(layout: Layout = Presets.of(Preset.CUSTOM), val screen: Scre
     override fun after(timer: Int, ms: Long) { timers[timer] = time + ms }
     override fun cancel(timer: Int) { timers.remove(timer) }
     override fun redraw() = Unit
+    override fun knob() = Unit
     override fun haptic(strong: Boolean) = Unit
     override fun special(act: Act) { specials += act }
 

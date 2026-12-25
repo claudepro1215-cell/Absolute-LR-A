@@ -1,309 +1,213 @@
 package dev.absolutelr.mc.game
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.InputType
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
 import com.tungsten.fcl.game.sdl.SdlBridge
 import com.tungsten.fclauncher.keycodes.FCLKeycodes
-import com.tungsten.fclauncher.keycodes.LwjglGlfwKeycode
 import dev.absolutelr.mc.App
-import dev.absolutelr.mc.core.Settings
+import dev.absolutelr.mc.BuildConfig
+import dev.absolutelr.mc.controls.ControlPainter
+import dev.absolutelr.mc.core.controls.Act
+import dev.absolutelr.mc.core.controls.Bindings
+import dev.absolutelr.mc.core.controls.Book
+import dev.absolutelr.mc.core.controls.GameInput
+import dev.absolutelr.mc.core.controls.LatencyMeter
+import dev.absolutelr.mc.core.controls.MoveStyle
+import dev.absolutelr.mc.core.controls.Screen
+import dev.absolutelr.mc.core.controls.TouchEngine
+import dev.absolutelr.mc.core.controls.TouchHost
+import dev.absolutelr.mc.core.controls.TouchStats
 import org.libsdl.app.SDLActivity
 import org.lwjgl.glfw.CallbackBridge
 import java.io.File
-import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.min
 
 /**
- * On-screen controls. While playing: stick on the left, look on the right, tap to use or place, hold to break. In menus
- * the finger is the mouse and two fingers are the right button.
+ * The controls over the game: receives the fingers, hands them to [TouchEngine] and sends what comes out to Minecraft's process
+ * through the engine's bridge. What a finger means is decided there; here is only what belongs to Android.
  *
- * It is one view that draws itself, and only when a button changes: moving the stick or the view does not redraw anything
- * but the knob.
+ * The buttons are drawn again only when one changes. The thumb of the stick is a layer of its own that is moved without drawing.
  */
 @SuppressLint("ViewConstructor")
-class TouchControls(context: Context, private val settings: Settings) : View(context) {
+class TouchControls(context: Context, private val instance: String) : FrameLayout(context), GameInput, TouchHost {
+    private val app = App.get(context)
     private val dp = resources.displayMetrics.density
     private val main = Handler(Looper.getMainLooper())
-    private var grabbed = false
+    private val painter = ControlPainter(dp)
+    private val engine = TouchEngine(this, this)
+    private val meter = LatencyMeter()
+    private var book: Book = app.controls.load()
     private var gameW = 1
     private var gameH = 1
 
-    private inner class Key(val label: String, val code: Int, val toggles: Boolean = false, val inMenus: Boolean = false, val action: (() -> Unit)? = null) {
-        val box = RectF()
-        var pointer = -1
-        var on = false
+    private val buttons = object : View(context) {
+        override fun onDraw(c: Canvas) = painter.draw(c, engine)
     }
-
-    private val jump = Key("▲", FCLKeycodes.KEY_SPACE)
-    private val sneak = Key("▼", FCLKeycodes.KEY_LEFTSHIFT, toggles = true)
-    private val inventory = Key("E", FCLKeycodes.KEY_E, inMenus = true)
-    private val drop = Key("Q", FCLKeycodes.KEY_Q)
-    private val view = Key("F5", FCLKeycodes.KEY_F5)
-    private val debug = Key("F3", FCLKeycodes.KEY_F3)
-    private val menu = Key("≡", FCLKeycodes.KEY_ESC, inMenus = true)
-    private val text = Key("⌨", 0, inMenus = true) { toggleKeyboard() }
-    private val keys = listOf(jump, sneak, inventory, drop, view, debug, menu, text)
+    private val knob = object : View(context) {
+        override fun onDraw(c: Canvas) {
+            val i = (0 until engine.count).firstOrNull { engine.act(it) == Act.MOVE } ?: return
+            painter.drawKnob(c, width / 2f, height / 2f, width / 2f - 2 * dp, engine.opacity(i), engine.stickOn)
+        }
+    }
+    private var knobSize = 0
 
     init {
         isFocusable = true
         isFocusableInTouchMode = true
+        addView(buttons, LayoutParams(-1, -1))
+        addView(knob, LayoutParams(1, 1))
     }
 
-    fun setGameSize(w: Int, h: Int) { gameW = w; gameH = h }
+    // ---- Profile ----
 
-    fun setGrabbed(value: Boolean) {
-        if (grabbed == value) return
-        releaseAll()
-        grabbed = value
-        if (value) guiScale = readScale()
-        invalidate()
+    val profile get() = book.current.name
+    fun stats(): TouchStats? = meter.stats()
+
+    /** The launcher may have changed them while the game was in the background. */
+    fun reload() {
+        val now = app.controls.load()
+        if (now == book) return
+        book = now
+        place()
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        val s = 52 * dp
-        val gap = 10 * dp
-        val edge = 24 * dp
-        fun put(k: Key, cx: Float, cy: Float, size: Float = s) = k.box.set(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2)
-        put(jump, w - edge - s / 2 - 8 * dp, h - edge - s * 1.6f, s * 1.25f)
-        put(sneak, w - edge - s / 2 - 8 * dp, h - edge - s / 2)
-        put(inventory, w - edge - s * 1.7f - gap, h - edge - s / 2)
-        put(drop, w - edge - s * 1.7f - gap, h - edge - s * 1.6f, s * 0.8f)
-        val top = edge / 2 + s * 0.35f
-        val small = s * 0.7f
-        put(menu, edge + small / 2, top, small)
-        put(text, edge + small * 1.5f + gap, top, small)
-        put(view, edge + small * 2.5f + gap * 2, top, small)
-        put(debug, edge + small * 3.5f + gap * 3, top, small)
+    private fun place() {
+        if (width == 0 || height == 0) return
+        val cut = if (Build.VERSION.SDK_INT >= 30) rootWindowInsets?.getInsets(WindowInsets.Type.displayCutout()) else null
+        val screen = Screen(width, height, dp, cut?.left ?: 0, cut?.top ?: 0, cut?.right ?: 0, cut?.bottom ?: 0)
+        engine.setup(book.current, screen)
+        painter.build(engine)
+        knobSize = (painter.stickRadius * 0.86f).toInt()
+        knob.layoutParams = LayoutParams(knobSize, knobSize)
+        setHotbar()
+        redraw()
     }
 
-    // ---- Drawing ----
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { super.onSizeChanged(w, h, oldw, oldh); post(::place) }
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets { post(::place); return super.onApplyWindowInsets(insets) }
 
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-
-    override fun onDraw(c: Canvas) {
-        val alpha = settings.controlsOpacity.coerceIn(10, 100) * 255 / 100
-        for (k in keys) {
-            if (!grabbed && !k.inMenus) continue
-            fill.color = if (k.on || k.pointer >= 0) 0xFF3D5AE0.toInt() else 0xFF10182C.toInt()
-            fill.alpha = if (k.on || k.pointer >= 0) alpha else alpha * 3 / 4
-            c.drawRoundRect(k.box, 14 * dp, 14 * dp, fill)
-            glyph.color = 0xFFE9EEFF.toInt()
-            glyph.alpha = min(255, alpha + 60)
-            glyph.textSize = k.box.height() * 0.36f
-            c.drawText(k.label, k.box.centerX(), k.box.centerY() + glyph.textSize * 0.36f, glyph)
-        }
-        if (grabbed && stick >= 0) {
-            fill.color = 0xFF10182C.toInt(); fill.alpha = alpha * 3 / 4
-            c.drawCircle(stickX, stickY, STICK * dp, fill)
-            fill.color = 0xFF3D5AE0.toInt(); fill.alpha = alpha
-            c.drawCircle(knobX, knobY, 24 * dp, fill)
-        }
+    private fun chooseProfile() {
+        val names = book.layouts.map { it.name }.toTypedArray()
+        AlertDialog.Builder(context, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Controles")
+            .setSingleChoiceItems(names, book.layouts.indexOfFirst { it.id == book.active }) { d, i ->
+                book = app.controls.update { it.use(book.layouts[i].id) }
+                place()
+                d.dismiss()
+            }
+            .setNegativeButton("Cerrar", null).show()
     }
 
-    // ---- Touch ----
+    // ---- What the game says ----
 
-    private var stick = -1
-    private var stickX = 0f; private var stickY = 0f
-    private var knobX = 0f; private var knobY = 0f
-    private val held = HashSet<Int>()
+    fun setGameSize(w: Int, h: Int) { gameW = w; gameH = h; setHotbar() }
 
-    private var look = -1
-    private var lookX = 0f; private var lookY = 0f
-    private var travelled = 0f
-    private var lookSince = 0L
-    private var breaking = false
-    private val startBreaking = Runnable {
-        if (look >= 0 && travelled < SLOP * dp) {
-            breaking = true
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            CallbackBridge.sendMouseButton(LEFT, true)
-        }
+    fun setGrabbed(playing: Boolean) {
+        if (playing) readOptions() // the options menu, if it was open, has just been closed and saved
+        engine.setPlaying(playing)
     }
 
-    private var mouse = -1
-    private var mouseButton = LEFT
-    private var mousePressed = false
-    private val pressMouse = Runnable { mousePressed = true; CallbackBridge.sendMouseButton(mouseButton, true) }
-
-    private fun releaseMouse() {
-        main.removeCallbacks(pressMouse)
-        if (mousePressed) CallbackBridge.sendMouseButton(mouseButton, false)
-        mousePressed = false
+    /** Keys and interface size, from the game's own file. Read again only when the file changed. */
+    private var optionsAt = -1L
+    private var guiScale = 0
+    private fun readOptions() {
+        val file = File(app.instances.gameDir(instance), "options.txt")
+        val at = file.lastModified()
+        if (at == optionsAt || at == 0L) return
+        optionsAt = at
+        val lines = runCatching { file.readLines() }.getOrNull() ?: return
+        guiScale = lines.firstOrNull { it.startsWith("guiScale:") }?.substringAfter(':')?.trim()?.toIntOrNull() ?: 0
+        engine.bind(Bindings.read(lines.asSequence()))
+        setHotbar()
     }
+
+    private fun setHotbar() {
+        val auto = min(gameW / 320, gameH / 240).coerceAtLeast(1)
+        val scale = if (guiScale == 0) auto else min(guiScale, auto)
+        if (gameW > 1) engine.setHotbarUnit(scale.toFloat() * width / gameW)
+    }
+
+    fun releaseAll() = engine.releaseAll()
+
+    fun tap(code: Int) { key(code, true); main.postDelayed({ key(code, false) }, TouchEngine.MIN_PRESS) }
+
+    // ---- Fingers ----
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        val start = System.nanoTime()
+        val t = e.eventTime
         val i = e.actionIndex
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> down(e.getPointerId(i), e.getX(i), e.getY(i))
-            MotionEvent.ACTION_MOVE -> for (p in 0 until e.pointerCount) move(e.getPointerId(p), e.getX(p), e.getY(p))
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(i))
-            MotionEvent.ACTION_CANCEL -> releaseAll()
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                // Without this Android keeps the movements until the next frame of the interface.
+                requestUnbufferedDispatch(e)
+                engine.down(e.getPointerId(i), e.getX(i), e.getY(i), t)
+            }
+            MotionEvent.ACTION_MOVE -> for (p in 0 until e.pointerCount) engine.move(e.getPointerId(p), e.getX(p), e.getY(p), t)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> engine.up(e.getPointerId(i), t)
+            MotionEvent.ACTION_CANCEL -> engine.releaseAll()
         }
+        val end = System.nanoTime()
+        meter.add(end - if (Build.VERSION.SDK_INT >= 34) e.eventTimeNanos else t * 1_000_000, end - start)
         return true
     }
 
-    private fun down(id: Int, x: Float, y: Float) {
-        keys.firstOrNull { (grabbed || it.inMenus) && it.box.contains(x, y) }?.let { k ->
-            k.pointer = id
-            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            when {
-                k.action != null -> k.action.invoke()
-                k.toggles -> { k.on = !k.on; key(k.code, k.on) }
-                else -> key(k.code, true)
-            }
-            invalidate()
-            return
-        }
-        if (!grabbed) {
-            if (mouse >= 0) { // second finger: right button where the first one is
-                releaseMouse()
-                mouseButton = RIGHT
-                pressMouse.run()
-                return
-            }
-            mouse = id
-            mouseButton = LEFT
-            cursor(x, y)
-            // The game reads the position once per frame: the click waits for it, or it lands where the finger was before.
-            main.postDelayed(pressMouse, 34)
-            return
-        }
-        hotbarSlot(x, y)?.let { tap(FCLKeycodes.KEY_1 + it); return }
-        if (x < width * 0.42f && stick < 0) {
-            stick = id; stickX = x; stickY = y; knobX = x; knobY = y
-            invalidate()
-        } else if (look < 0) {
-            look = id; lookX = x; lookY = y; travelled = 0f; lookSince = System.nanoTime()
-            main.postDelayed(startBreaking, 280)
-        }
-    }
+    // ---- What comes out of the engine ----
 
-    private fun move(id: Int, x: Float, y: Float) {
-        when (id) {
-            stick -> moveStick(x, y)
-            look -> {
-                val dx = x - lookX
-                val dy = y - lookY
-                travelled += hypot(dx, dy)
-                lookX = x; lookY = y
-                if (travelled > SLOP * dp && !breaking) main.removeCallbacks(startBreaking)
-                val s = settings.lookSensitivity / 100f * gameW / width
-                CallbackBridge.sendCursorDelta(dx * s, dy * s)
-            }
-            mouse -> cursor(x, y)
-        }
-    }
-
-    private fun up(id: Int) {
-        keys.firstOrNull { it.pointer == id }?.let { k ->
-            k.pointer = -1
-            if (k.action == null && !k.toggles) key(k.code, false)
-            invalidate()
-            return
-        }
-        when (id) {
-            stick -> { stick = -1; walk(emptySet()); invalidate() }
-            look -> {
-                look = -1
-                main.removeCallbacks(startBreaking)
-                if (breaking) { breaking = false; CallbackBridge.sendMouseButton(LEFT, false) }
-                else if (travelled < SLOP * dp && System.nanoTime() - lookSince < 250_000_000) click(RIGHT)
-            }
-            mouse -> {
-                mouse = -1
-                if (mousePressed) releaseMouse() else { // shorter than the wait: it still has to press before letting go
-                    main.removeCallbacks(pressMouse)
-                    click(mouseButton)
-                }
-            }
-        }
-    }
-
-    private fun moveStick(x: Float, y: Float) {
-        val r = STICK * dp
-        val d = hypot(x - stickX, y - stickY)
-        val k = if (d > r) r / d else 1f
-        knobX = stickX + (x - stickX) * k
-        knobY = stickY + (y - stickY) * k
-        val nx = (x - stickX) / r
-        val ny = (y - stickY) / r
-        walk(buildSet {
-            if (d < r * 0.28f) return@buildSet
-            // Eight directions: a side counts from 22.5° on.
-            if (ny < -0.38f * d / r) add(FCLKeycodes.KEY_W)
-            if (ny > 0.38f * d / r) add(FCLKeycodes.KEY_S)
-            if (nx < -0.38f * d / r) add(FCLKeycodes.KEY_A)
-            if (nx > 0.38f * d / r) add(FCLKeycodes.KEY_D)
-            if (ny < -1.15f && abs(nx) < 0.9f) add(FCLKeycodes.KEY_LEFTCTRL) // pushed past the ring: run
-        })
-        invalidate()
-    }
-
-    private fun walk(wanted: Set<Int>) {
-        (held - wanted).forEach { key(it, false) }
-        (wanted - held).forEach { key(it, true) }
-        held.clear(); held.addAll(wanted)
-    }
-
-    private fun cursor(x: Float, y: Float) = CallbackBridge.sendCursorPos(x * gameW / width, y * gameH / height)
-
-    private fun key(code: Int, down: Boolean) {
+    override fun key(code: Int, down: Boolean) {
         if (code == FCLKeycodes.KEY_LEFTSHIFT) CallbackBridge.holdingShift = down
         if (code == FCLKeycodes.KEY_LEFTCTRL) CallbackBridge.holdingCtrl = down
         CallbackBridge.sendKeyPress(code, CallbackBridge.getCurrentMods(), down)
+        if (BuildConfig.DEBUG) android.util.Log.i("LR-input", (if (down) "+" else "-") + code)
     }
 
-    fun tap(code: Int) { key(code, true); main.postDelayed({ key(code, false) }, 40) }
+    override fun mouse(button: Int, down: Boolean) {
+        CallbackBridge.sendMouseButton(button, down)
+        if (BuildConfig.DEBUG) android.util.Log.i("LR-input", (if (down) "+" else "-") + "mouse$button")
+    }
+    override fun look(dx: Float, dy: Float) { val k = gameW.toFloat() / width; CallbackBridge.sendCursorDelta(dx * k, dy * k) }
+    override fun cursor(x: Float, y: Float) = CallbackBridge.sendCursorPos(x * gameW / width, y * gameH / height)
+    override fun scroll(steps: Float) = CallbackBridge.sendScroll(0.0, steps.toDouble())
 
-    private fun click(button: Int) {
-        CallbackBridge.sendMouseButton(button, true)
-        main.postDelayed({ CallbackBridge.sendMouseButton(button, false) }, 40)
+    private val timers = Array(TouchEngine.TIMERS) { Runnable { engine.timer(it, SystemClock.uptimeMillis()) } }
+    override fun after(timer: Int, ms: Long) { main.removeCallbacks(timers[timer]); main.postDelayed(timers[timer], ms) }
+    override fun cancel(timer: Int) = main.removeCallbacks(timers[timer])
+
+    override fun redraw() {
+        buttons.invalidate()
+        val stick = engine.playing && engine.layout.move != MoveStyle.DPAD && painter.stickRadius > 0
+        knob.visibility = if (stick) VISIBLE else GONE
+        if (stick) { knob(); knob.invalidate() }
     }
 
-    fun releaseAll() {
-        main.removeCallbacks(startBreaking)
-        walk(emptySet())
-        keys.forEach { k -> if ((k.pointer >= 0 && k.action == null) || k.on) key(k.code, false); k.pointer = -1; k.on = false }
-        if (breaking) CallbackBridge.sendMouseButton(LEFT, false)
-        releaseMouse()
-        breaking = false; stick = -1; look = -1; mouse = -1
-        invalidate()
+    override fun knob() {
+        knob.translationX = (if (engine.stickOn) engine.knobX else painter.stickX) - knobSize / 2f
+        knob.translationY = (if (engine.stickOn) engine.knobY else painter.stickY) - knobSize / 2f
     }
 
-    /** The game draws the hotbar 182×22 units wide at the bottom; a unit is the interface scale in game pixels. */
-    private fun hotbarSlot(x: Float, y: Float): Int? {
-        val auto = min(gameW / 320, gameH / 240).coerceAtLeast(1)
-        val scale = guiScale.let { if (it == 0) auto else min(it, auto) }
-        val gx = x * gameW / width - (gameW - 182 * scale) / 2f
-        val gy = y * gameH / height
-        if (gx < 0 || gx >= 182 * scale || gy < gameH - 22 * scale) return null
-        return (gx / (182 * scale / 9f)).toInt().coerceIn(0, 8)
+    override fun haptic(strong: Boolean) {
+        if (engine.layout.haptics) performHapticFeedback(if (strong) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.VIRTUAL_KEY)
     }
 
-    /** Read when the game takes the pointer: the options menu, if it was open, has just been closed and saved. */
-    private var guiScale = 0
-    private fun readScale(): Int {
-        val id = (context as GameActivity).intent.getStringExtra(GameActivity.INSTANCE) ?: return 0
-        val file = File(App.get(context).instances.gameDir(id), "options.txt")
-        return runCatching { file.readLines().firstOrNull { it.startsWith("guiScale:") }?.substringAfter(':')?.trim()?.toInt() }.getOrNull() ?: 0
-    }
+    override fun special(act: Act) { if (act == Act.PROFILE) post(::chooseProfile) else if (act == Act.KEYBOARD) toggleKeyboard() }
 
     // ---- Keyboard ----
 
@@ -335,12 +239,5 @@ class TouchControls(context: Context, private val settings: Settings) : View(con
                 return true
             }
         }
-    }
-
-    private companion object {
-        const val STICK = 58
-        val LEFT = LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT.toInt()
-        val RIGHT = LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_RIGHT.toInt()
-        const val SLOP = 10
     }
 }

@@ -31,7 +31,7 @@ class DiagnosticsProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
 
     companion object {
-        private const val NAME = "absolute-lr-diagnostico.zip"
+        private const val NAME = "lz-launcher-diagnostico.zip"
 
         /** Measurements, logs and crash reports of a session. The account is not in any of them. */
         fun share(context: Context, sessionId: String): Intent {

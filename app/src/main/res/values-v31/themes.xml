@@ -1,0 +1,11 @@
+<resources>
+    <style name="LR" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lz_black</item>
+        <item name="android:colorBackground">@color/lz_black</item>
+        <item name="android:colorAccent">@color/lz_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/lz_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

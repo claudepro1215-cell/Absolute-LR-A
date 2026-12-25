@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.Surface
 import android.view.SurfaceHolder
@@ -21,7 +20,6 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.annotation.Keep
 import com.tungsten.fcl.game.sdl.SdlBridge
 import com.tungsten.fclauncher.keycodes.EfficientAndroidLWJGLKeycode
@@ -30,6 +28,7 @@ import com.tungsten.fclauncher.keycodes.LwjglGlfwKeycode
 import dev.absolutelr.mc.App
 import dev.absolutelr.mc.BuildConfig
 import dev.absolutelr.mc.activePacks
+import dev.absolutelr.mc.describe
 import dev.absolutelr.mc.core.JvmPolicy
 import dev.absolutelr.mc.core.LaunchPlanner
 import dev.absolutelr.mc.core.LaunchRequest
@@ -52,7 +51,7 @@ import java.util.TimeZone
 /** The game. Lives in :game, starts Java once and ends with it. */
 class GameActivity : Activity(), GameLauncher.Listener {
     private lateinit var container: FrameLayout
-    private lateinit var status: TextView
+    private lateinit var status: StartView
     private lateinit var controls: TouchControls
     private val main = Handler(Looper.getMainLooper())
     private var launcher: GameLauncher? = null
@@ -72,14 +71,12 @@ class GameActivity : Activity(), GameLauncher.Listener {
         if (savedInstanceState != null) { finish(); return }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         container = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        status = TextView(this).apply {
-            setTextColor(0xFF8E9AB8.toInt()); textSize = 14f; text = "Preparando Java"
-            layoutParams = FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)
-        }
-        controls = TouchControls(this, App.get(this).settings.load())
+        status = StartView(this, instance.name, instance.describe())
+        controls = TouchControls(this, instance.id)
         container.addView(renderView(), FrameLayout.LayoutParams(-1, -1))
-        container.addView(status)
+        container.addView(status, FrameLayout.LayoutParams(-1, -1))
         container.addView(controls, FrameLayout.LayoutParams(-1, -1))
+        controls.visibility = View.INVISIBLE // until there is something to control
         setContentView(container)
         hideBars()
     }
@@ -179,8 +176,8 @@ class GameActivity : Activity(), GameLauncher.Listener {
 
     private fun watchFirstFrame() {
         val seen = recorder?.meta?.milestones.orEmpty()
-        if ("firstFrame" in seen) { status.visibility = View.GONE; return }
-        status.text = if ("bootstrap" in seen) "Abriendo Minecraft" else "Preparando Java"
+        if ("firstFrame" in seen) { container.removeView(status); controls.visibility = View.VISIBLE; return }
+        status.show(seen.keys)
         main.postDelayed(::watchFirstFrame, 300)
     }
 
@@ -195,6 +192,7 @@ class GameActivity : Activity(), GameLauncher.Listener {
     override fun onGrabChanged(grabbed: Boolean) = main.post { controls.setGrabbed(grabbed) }.let { }
 
     override fun onGameEnded(code: Int) {
+        recorder?.touch(controls.stats(), controls.profile)
         recorder?.finish(code)
         log?.close()
         startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.ENDED_SESSION, sessionId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
@@ -230,7 +228,7 @@ class GameActivity : Activity(), GameLauncher.Listener {
     }
 
     override fun onPause() { setActive(false); super.onPause() }
-    override fun onResume() { super.onResume(); setActive(true) }
+    override fun onResume() { super.onResume(); controls.reload(); setActive(true) }
 
     /** SDL asks for the orientation of its window and may ask for portrait. */
     @SuppressLint("SourceLockedOrientationActivity")

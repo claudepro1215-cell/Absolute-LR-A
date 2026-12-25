@@ -1,0 +1,8 @@
+<!-- The mark of LZ: an L that works as a set square and, in its corner, the stroke that completes the Z. Same shapes as Glyphs.kt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="28.6" android:translateY="29.6" android:scaleX="0.52" android:scaleY="0.52">
+        <path android:fillColor="#F2F4FA" android:pathData="M8,8H26V70H88L70,88H8Z" />
+        <path android:fillColor="#5470FF" android:pathData="M34,8H88V28L54,62H34L70,26H34Z" />
+        <path android:fillColor="#3A50E0" android:pathData="M88,8V28L54,62H34L70,26Z" />
+    </group>
+</vector>

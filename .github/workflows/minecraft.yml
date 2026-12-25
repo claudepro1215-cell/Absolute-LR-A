@@ -63,7 +63,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          APK=dist/AbsoluteLR-mc-0.1.${GITHUB_RUN_NUMBER}-arm64.apk
+          APK=dist/LZ-Launcher-0.2.${GITHUB_RUN_NUMBER}-arm64.apk
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           {
@@ -78,12 +78,13 @@ jobs:
             # Nothing of the game may travel inside: everything of Minecraft comes from Mojang, on the phone.
             if unzip -l "$APK" | grep -iE "minecraft.*\.jar|client\.jar|assets/minecraft/"; then echo "HAY ARCHIVOS DE MINECRAFT EN EL APK"; exit 1; else echo "sin archivos de Minecraft"; fi
           } | tee apk.txt
-      - uses: actions/upload-artifact@v4
+      # The APK as it is, not inside a ZIP. Uncompressed ZIPs made by this action keep each size after its data, and the
+      # unpackers of phones (Java's included) cannot read that: the file came out damaged and Android refused it.
+      - uses: actions/upload-artifact@v7
         if: steps.check.outcome == 'success'
         with:
-          name: AbsoluteLR-mc-0.1.${{ github.run_number }}
           path: dist/*.apk
-          compression-level: 0
+          archive: false
           if-no-files-found: error
       - name: Publish the summary
         if: always()

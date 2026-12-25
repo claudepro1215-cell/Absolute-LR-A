@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = build
-        versionName = "0.1.$build"
+        versionName = "0.2.$build"
         ndk { abiFilters += abi }
         buildConfigField("String", "COMMIT", "\"$commit\"")
         // Public identifier of the app registered at Microsoft; it is not a secret. Empty = signing in is not available.
