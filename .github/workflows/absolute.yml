@@ -177,12 +177,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: The APK of that run
+      - name: The run that made it
+        id: run
         shell: bash
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", MESSAGE: "${{ github.event.head_commit.message }}" }
-        run: |
-          run=$(sed -n 's/.*\[recorrer \([0-9]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
-          gh run download "$run" --dir dl --pattern '*.apk'; find dl -type f
+        env: { MESSAGE: "${{ github.event.head_commit.message }}" }
+        run: echo "id=$(sed -n 's/.*\[recorrer \([0-9]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with: { path: dl, merge-multiple: true, pattern: '*.apk', run-id: "${{ steps.run.outputs.id }}", github-token: "${{ secrets.GITHUB_TOKEN }}" }
       - name: Boot Android
         timeout-minutes: 12
         shell: bash
