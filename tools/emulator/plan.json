@@ -2,37 +2,26 @@
  "install": [
   {
    "version": "1.21.1"
-  },
-  {
-   "version": "1.20.1"
   }
  ],
  "play": [],
- "dump": [
-  {
-   "version": "1.21.1"
-  },
-  {
-   "version": "1.20.1"
-  }
- ],
  "bench": [
   {
-   "name": "archivo de Java",
+   "name": "memoria inicial de Java",
    "version": "1.21.1",
    "rounds": 8,
    "variants": [
     {
-     "label": "sin archivo (a)",
+     "label": "de referencia (a)",
      "renderer": "MOBILEGLUES"
     },
     {
-     "label": "con archivo",
+     "label": "arranca con 1 GB",
      "renderer": "MOBILEGLUES",
-     "jvm": "CLASS_ARCHIVE"
+     "extra": "-Xms1024m"
     },
     {
-     "label": "sin archivo (b)",
+     "label": "de referencia (b)",
      "renderer": "MOBILEGLUES"
     }
    ]

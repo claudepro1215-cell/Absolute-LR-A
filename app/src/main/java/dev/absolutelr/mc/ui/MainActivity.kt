@@ -292,10 +292,9 @@ private fun InstanceScreen(s: State, i: Instance, launcher: Launcher, done: () -
             Column { Txt("En prueba", Type.title); Txt("Cambios que todavía no demostraron ser mejores en tu teléfono. Jugá tres sesiones con cada opción y comparalas en Rendimiento.", Type.small, Ink.soft) }
             Choice("Salida de imagen", listOf(SurfaceMode.TEXTURE to "De referencia", SurfaceMode.SURFACE to "Directa"), i.surface, if (i.surface == SurfaceMode.SURFACE) "El cuadro va directo a la pantalla, sin pasar por el dibujo de Android." else "La que usa Fold Craft Launcher.") { launcher.change(i.copy(surface = it)) }
             Choice(
-                "Java", listOf(JvmProfile.REFERENCE to "De referencia", JvmProfile.CLASS_ARCHIVE to "Archivo de clases", JvmProfile.LOW_PAUSE to "Pausas cortas"), i.jvm,
+                "Java", listOf(JvmProfile.REFERENCE to "De referencia", JvmProfile.LOW_PAUSE to "Pausas cortas"), i.jvm,
                 when (i.jvm) {
                     JvmProfile.REFERENCE -> "Los valores propios de Java."
-                    JvmProfile.CLASS_ARCHIVE -> "Java guarda sus propias clases ya leídas y abre un poco más rápido. Ocupa 13 MB. Desde la 1.20.5."
                     JvmProfile.LOW_PAUSE -> "Recolector ZGC: menos tirones a cambio de más CPU. Desde la 1.20.5."
                 },
             ) { launcher.change(i.copy(jvm = it)) }
@@ -325,7 +324,7 @@ private fun SessionReport.setup(): String = with(meta) {
     listOfNotNull(
         rendererNames[renderer] + if (renderer == Renderer.VULKAN && graphics?.startsWith("OpenGL") == true) " → el juego pasó a OpenGL" else "", if (instance.driver == VulkanDriver.TURNIP) "Turnip" else null, "$width×$height", "$heapMb MB",
         if (instance.surface == SurfaceMode.SURFACE) "salida directa" else null,
-        when (instance.jvm) { JvmProfile.REFERENCE -> null; JvmProfile.CLASS_ARCHIVE -> "archivo de clases"; JvmProfile.LOW_PAUSE -> "pausas cortas" },
+        when (instance.jvm) { JvmProfile.REFERENCE -> null; JvmProfile.LOW_PAUSE -> "pausas cortas" },
         packs.firstOrNull { it.startsWith("shader: ") }?.removePrefix("shader: ")?.let { if (shaderProblem != null) "$it (Iris lo apagó)" else it },
     ).joinToString(" · ")
 }

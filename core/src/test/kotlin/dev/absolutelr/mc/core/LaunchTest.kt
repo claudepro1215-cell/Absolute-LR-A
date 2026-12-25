@@ -105,8 +105,7 @@ class LaunchTest {
 
     @Test fun `profiles add only what the Java in use understands`() {
         assertEquals(listOf("-Xmx1024m"), JvmPolicy.arguments(JvmProfile.REFERENCE, 8, 1024))
-        assertEquals(listOf("-Xmx1024m", "-Xshare:off"), JvmPolicy.arguments(JvmProfile.REFERENCE, 25, 1024))
-        assertEquals(listOf("-Xmx1024m"), JvmPolicy.arguments(JvmProfile.CLASS_ARCHIVE, 25, 1024))
+        assertEquals(listOf("-Xmx1024m"), JvmPolicy.arguments(JvmProfile.REFERENCE, 25, 1024))
         assertTrue("-XX:+ZGenerational" in JvmPolicy.arguments(JvmProfile.LOW_PAUSE, 21, 1024))
         assertFalse("-XX:+ZGenerational" in JvmPolicy.arguments(JvmProfile.LOW_PAUSE, 25, 1024))
     }

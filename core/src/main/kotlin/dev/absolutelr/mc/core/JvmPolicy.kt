@@ -36,11 +36,7 @@ object JvmPolicy {
     fun arguments(profile: JvmProfile, java: Int, heapMb: Int): List<String> = buildList {
         add("-Xmx${heapMb}m")
         when (profile) {
-            // No archive, even if another instance made one: this is how the engine ships.
-            JvmProfile.REFERENCE -> if (java > 8) add("-Xshare:off")
-            // The archive of Java's own classes, which the JVM picks up by itself from its folder. One that also held the
-            // game's was measured and dropped: Mojang signs its jar and the JVM leaves signed classes out. See OPTIMIZATION.md.
-            JvmProfile.CLASS_ARCHIVE -> Unit
+            JvmProfile.REFERENCE -> Unit
             JvmProfile.LOW_PAUSE -> if (java >= 21) {
                 add("-XX:+UseZGC")
                 if (java == 21) add("-XX:+ZGenerational") // the only mode from Java 24 on, where the flag is gone

@@ -70,9 +70,6 @@ enum class JvmProfile {
     /** Only the heap limit; every other setting is the JVM's default. This is what the rest is measured against. */
     REFERENCE,
 
-    /** [REFERENCE] plus the archive of the JDK's own classes, so they are mapped instead of parsed. */
-    CLASS_ARCHIVE,
-
     /** Generational ZGC: very short pauses in exchange for more CPU. Java 21 and later. */
     LOW_PAUSE,
 }

@@ -22,7 +22,7 @@ terminan siendo lo mismo: para usarlo de backend hay que cortar justo por donde 
 
 ```
 :app      interfaz (Compose), GameActivity en :game, controles, cuenta cifrada, diagnóstico
-  └ :engine   Android + NDK: Java dentro del proceso, runtimes, medidor, tareas aisladas en :tools
+  └ :engine   Android + NDK: Java dentro del proceso, runtimes, medidor, consulta de Vulkan en :tools
       ├ :core     Kotlin puro: versiones, descargas, argumentos, política de JVM, cuentas, estadísticas, causas de fallos
       └ upstream/  FCL 1.3.5.4 por commit + parches propios; se baja al compilar, no se copia al repositorio
 ```
@@ -42,7 +42,7 @@ terminan siendo lo mismo: para usarlo de backend hay que cortar justo por donde 
 
 - **Principal:** la interfaz. Se cierra mientras se juega y Android la reconstruye al volver.
 - **`:game`:** Java, el juego y el driver. Un cierre nativo no se lleva la interfaz, que después le pregunta a Android por qué terminó.
-- **`:tools`:** trabajos que terminan el proceso, como crear el archivo de clases o preguntarle al driver qué soporta.
+- **`:tools`:** le pregunta a cada driver qué soporta. Si el driver se cae, se cae solo ese proceso.
 
 ## Camino de un cuadro
 

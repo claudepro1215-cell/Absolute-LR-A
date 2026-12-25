@@ -204,21 +204,10 @@ class Launcher private constructor(context: Context) {
             }
             val version = app.installer.load(i)
             app.runtimes.prepare(version) { step -> state.update { it.copy(work = Work("Desempaquetando $step", detail = "Solo la primera vez")) } }
-            val java = JvmPolicy.runtimeFor(version.declaredJava)
-            if (i.jvm == JvmProfile.CLASS_ARCHIVE && java >= 21) baseArchive(java)
             app.instances.put(i.copy(lastPlayed = System.currentTimeMillis()))
             val session = app.sessions.create()
             withContext(Dispatchers.Main) { open(i, session) }
         }
-    }
-
-    /** The engine's Java ships without the archive of its own classes. It is made once per Java, on the phone. */
-    private suspend fun baseArchive(java: Int) {
-        val home = app.runtimes.paths.java(java)
-        if (File(home, "lib/server/classes.jsa").isFile) return
-        state.update { it.copy(work = Work("Preparando el archivo de clases", detail = "Solo la primera vez")) }
-        val answer = ToolService.java(context, home, listOf("-Xshare:dump"))
-        if (!File(home, "lib/server/classes.jsa").isFile) throw IOException("Java $java no pudo crear el archivo de clases (${answer?.first ?: "sin respuesta"})")
     }
 
     /** Looks at how a session ended. A process that Android killed cannot say goodbye, so Android is asked. */

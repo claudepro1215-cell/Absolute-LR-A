@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.util.Log
 import dev.absolutelr.mc.core.Fabric
 import dev.absolutelr.mc.core.Instance
-import dev.absolutelr.mc.core.JvmPolicy
 import dev.absolutelr.mc.core.JvmProfile
 import dev.absolutelr.mc.core.Loader
 import dev.absolutelr.mc.core.Modrinth
@@ -22,7 +21,7 @@ import kotlin.concurrent.thread
 /**
  * Installs and opens a version from adb, through the same code the interface uses. Without an account, so always the demo.
  *
- *     am start -n dev.absolutelr.mc/.AutomationActivity --es do install|play|dump|vulkan --es version 1.21.11 --es renderer ZINK …
+ *     am start -n dev.absolutelr.mc/.AutomationActivity --es do install|play|vulkan --es version 1.21.11 --es renderer ZINK …
  */
 class AutomationActivity : Activity() {
     override fun onCreate(state: Bundle?) {
@@ -59,11 +58,6 @@ class AutomationActivity : Activity() {
                             say("shaders ${pack.file}")
                         }
                         say("INSTALADO $version en ${(System.nanoTime() - t) / 1_000_000} ms")
-                    }
-                    "dump" -> runBlocking {
-                        val java = JvmPolicy.runtimeFor(app.installer.load(i).declaredJava)
-                        val r = ToolService.java(this@AutomationActivity, app.runtimes.paths.java(java), listOf("-Xshare:dump"))
-                        say("DUMP jre$java código ${r?.first} archivo ${File(app.runtimes.paths.java(java), "lib/server/classes.jsa").length()} ${r?.second?.takeLast(1500)}")
                     }
                     "vulkan" -> runBlocking { say("VULKAN " + ToolService.vulkan(this@AutomationActivity, false)) }
                     "play" -> {

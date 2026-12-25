@@ -69,8 +69,9 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
             gw, gh = m["width"], m["height"]
             g = max(1, min(3, gw // 320, gh // 240))
             tap(W // 2, H - gh + int((gh / g / 4 + 58) * g))()
-            for _ in range(60): # generating a world without a GPU takes its time
+            for n in range(100): # generating a world without a GPU takes its time
                 time.sleep(2)
+                if n in (12, 30): tap(W // 2, H - gh + int((gh / g / 4 + 58) * g))() # the loading screen was still on top
                 if "worldJoined" in meta(session).get("milestones", {}): break
             print("entrada al mundo:", meta(session).get("milestones", {}).get("worldJoined"))
             time.sleep(12); shot(f"{name}-{i + 2}")
@@ -131,17 +132,15 @@ def bench(name, version, variants, rounds, limit=240):
             time.sleep(4)
             ms = m.get("milestones", {})
             row = {k: ms.get(k) for k in ("jvmStart", "bootstrap", "window", "firstFrame", "resourcesLoaded")}
+            pauses = [float(x) for x in re.findall(r"Pause .*?([\d.]+)ms", own(f"cat files/sessions/{session}/gc.log", timeout=30))]
+            row["gcMs"], row["gcN"] = round(sum(pauses)), len(pauses)
             print(f"  ronda {r} {v['label']}: {row} memoria {mem} MB salida {meta(session).get('exitCode')}", flush=True)
             if r > 0 and row["resourcesLoaded"]: times[v["label"]].append({**row, "mem": mem}) # round 0 warms the disk and creates the archive
-            if r == 0:
-                log = own(f"cat files/sessions/{session}/log.txt", timeout=90)
-                for line in log.splitlines():
-                    if re.search(r"\[cds\]|\[warning\]|Shared|archive", line): print("     ", line[:260])
             sh(f"am force-stop {PKG}")
     for label, rows in times.items():
-        for k in ("bootstrap", "firstFrame", "resourcesLoaded", "mem"):
+        for k in ("bootstrap", "firstFrame", "resourcesLoaded", "gcN", "gcMs", "mem"):
             x = sorted(a[k] for a in rows if a.get(k))
-            if x: print(f"  {label:22} {k:16} mediana {x[len(x)//2]:7}  todas {x}")
+            if x: print(f"  {label:22} {k:16} mediana {(x[(len(x)-1)//2] + x[len(x)//2]) // 2:7}  todas {x}")
 
 def alive():
     """Drawing without a GPU sometimes takes the emulator down; it is started again and the next version gets its turn."""
@@ -171,10 +170,4 @@ for p in plan["play"]:
     play(p.pop("name"), p.pop("seconds", 20), p.pop("version"), steps, limit=p.pop("limit", 240), world_wait=p.pop("world_wait", 0), **p)
 
 alive()
-for v in plan.get("dump", []):
-    auto("dump", **v)
-    print(f"archivo base {v}:", (wait_log(r"DUMP [\s\S]*", 200) or "sin respuesta")[:1800], flush=True)
-    log = adb("logcat", "-d", timeout=60)
-    open(f"{OUT}/dump-logcat.txt", "w").write(log[-150000:])
-    print("\n".join("   " + l[:240] for l in log.splitlines() if re.search(r"LR-tool|LR-engine|F DEBUG|F libc|ANR in", l))[-2500:])
 for b in plan.get("bench", []): bench(**b)
