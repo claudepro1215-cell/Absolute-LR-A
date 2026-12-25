@@ -8,6 +8,7 @@ import dev.absolutelr.settingsdata.Change
 import dev.absolutelr.settingsdata.Journal
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -17,7 +18,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 enum class Phase {
     /** It shows what Android says. */ STILL,
@@ -49,7 +52,9 @@ class Engine(
     private val byId = items.associateBy { it.id }
     private val lives = ConcurrentHashMap<String, MutableStateFlow<Live<*>>>()
     private val saids = ConcurrentHashMap<String, MutableStateFlow<String?>>()
-    private val turns = ConcurrentHashMap<String, Mutex>()
+    /** Changes of the same setting go one after another, in the order in which they were asked. */
+    private class Turns { val lock = Mutex(); val waiting = AtomicInteger() }
+    private val turns = ConcurrentHashMap<String, Turns>()
 
     private val _routes = MutableStateFlow<Map<String, Route>?>(null)
     /** Which screens of the phone exist here, by item. Null until it is known. */
@@ -105,7 +110,7 @@ class Engine(
         val t = v?.let { quietly { s.text(it) } }
         val missing = s.always?.takeIf { !grants.has(it) }
         // while a change is on its way, what is read may still be the old value
-        flow(s).update { if (it.phase == Phase.CHECKING && !force) it else Live(v, t, Phase.STILL, missing, trouble) }
+        flow(s).update { if (it.phase == Phase.CHECKING && (!force || overtaken(s))) it else Live(v, t, Phase.STILL, missing, trouble) }
     }
 
     private fun <T> quietly(f: () -> T?): T? = try { f() } catch (_: Exception) { null }
@@ -117,16 +122,23 @@ class Engine(
      * What it returns is the permission that is missing, and then nothing was changed.
      */
     fun <T : Any> change(s: Setting<T>, want: T): Permit? {
-        val f = flow(s)
-        val now = f.value.value
-        missing(s, now, want)?.let { return it }
-        f.update { it.copy(value = want, phase = Phase.CHECKING, trouble = null) }
-        scope.launch(work) { turn(s).withLock { carry(s, want, quietly(s.read)) } }
+        missing(s, flow(s).value.value, want)?.let { return it }
+        queue(s, want) { carry(s, want, quietly(s.read)) }
         return null
     }
 
     private fun <T : Any> missing(s: Setting<T>, now: T?, want: T): Permit? = (s.always ?: s.asks(now, want))?.takeIf { !grants.has(it) }
-    private fun turn(s: Setting<*>) = turns.getOrPut(s.id) { Mutex() }
+    private fun turn(s: Setting<*>) = turns.getOrPut(s.id) { Turns() }
+
+    /** Shows [want] at once, takes its place in the queue before returning, and does the rest away from here. */
+    private fun <T : Any> queue(s: Setting<T>, want: T, todo: suspend () -> Unit) {
+        val t = turn(s)
+        t.waiting.incrementAndGet() // before it is shown, so that one that is ending does not cover it
+        flow(s).update { it.copy(value = want, phase = Phase.CHECKING, trouble = null) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { t.lock.withLock { withContext(work) { try { todo() } finally { t.waiting.decrementAndGet() } } } }
+    }
+    /** Somebody has already asked for something newer: what this one ended in is not to be shown. */
+    private fun overtaken(s: Setting<*>) = turn(s).waiting.get() > 1 || drags.containsKey(s.id)
 
     // a finger on a slider: the phone follows it, and only the end is a change
 
@@ -149,12 +161,11 @@ class Engine(
     fun settle(s: Setting<Int>, want: Int) {
         val d = drags.remove(s.id) ?: run { change(s, want); return }
         d.to.close()
-        flow(s).update { it.copy(value = want, phase = Phase.CHECKING) }
-        scope.launch(work) { d.job.join(); turn(s).withLock { carry(s, want, d.before as Int?) } }
+        queue(s, want) { d.job.join(); carry(s, want, d.before as Int?) }
     }
 
     private suspend fun <T : Any> carry(s: Setting<T>, want: T, before: T?, undoes: Long? = null): Boolean {
-        quietly { s.text(want) }?.let { t -> flow(s).update { it.copy(text = t) } }
+        quietly { s.text(want) }?.let { t -> if (!overtaken(s)) flow(s).update { it.copy(text = t) } }
         var why: String? = null
         try { s.write(want) } catch (_: SecurityException) { why = "Android no permitió este cambio." } catch (e: Exception) { why = "Android rechazó el cambio (${e.javaClass.simpleName})." }
         var ok = why == null && settled(s, want)
@@ -207,8 +218,7 @@ class Engine(
     private fun <T : Any> undo(s: Setting<T>, c: Change): Permit? {
         val want = s.code.open(c.before) ?: return null
         missing(s, flow(s).value.value, want)?.let { return it }
-        flow(s).update { it.copy(value = want, phase = Phase.CHECKING, trouble = null) }
-        scope.launch(work) { turn(s).withLock { carry(s, want, quietly(s.read), undoes = c.id) } }
+        queue(s, want) { carry(s, want, quietly(s.read), undoes = c.id) }
         return null
     }
 
@@ -222,14 +232,14 @@ class Engine(
         try { for (s in triable) tryOne(s) } finally { done() }
     }
 
-    private suspend fun <T : Any> tryOne(s: Setting<T>) = turn(s).withLock {
+    private suspend fun <T : Any> tryOne(s: Setting<T>) = turn(s).lock.withLock {
         val now = quietly(s.read) ?: return@withLock
         val near = s.beside?.invoke(now) ?: return@withLock
         if (missing(s, now, near) != null) return@withLock
         val works = try { s.write(near); settled(s, near) } catch (_: Exception) { false } finally { quietly { s.write(now) } }
         proofs.note(s.id, works && settled(s, now), clock())
         _tested.update { it + 1 }
-        show(s, force = true)
+        if (turn(s).waiting.get() == 0) show(s, force = true)
     }
 
     companion object {

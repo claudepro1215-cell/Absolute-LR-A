@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -146,11 +147,24 @@ class EngineTest {
         assertEquals(150, written.last())
     }
 
-    @Test fun touching_quickly_ends_in_the_last_one() {
-        engine.refresh(); until("leer") { engine.live(switch).value.value == false }
+    @Test fun touching_quickly_ends_in_the_last_one() = repeat(40) { round ->
+        journal.clear(); turns = false
+        engine.refresh(); until("leer") { engine.live(switch).value.let { it.value == false && it.phase == Phase.STILL } }
         for (i in 1..7) engine.change(switch, i % 2 == 1)
-        until("terminar") { engine.live(switch).value.phase == Phase.STILL && changes().size == 7 }
+        until("terminar ($round)") { engine.live(switch).value.phase == Phase.STILL && changes().size == 7 }
         assertTrue(turns); assertEquals(true, engine.live(switch).value.value)
+        assertEquals("en el orden en que se tocó", listOf("1", "0", "1", "0", "1", "0", "1"), changes().asReversed().map { it.after })
+    }
+
+    @Test fun an_old_change_that_ends_does_not_move_the_control() {
+        val seen = Collections.synchronizedList(mutableListOf<Int?>())
+        obeys = { v -> Thread.sleep(60); bright = v }
+        engine.refresh(); until("leer") { engine.live(slide).value.value == 40 }
+        val job = scope.launch(Dispatchers.Unconfined) { engine.live(slide).collect { seen += it.value } }
+        engine.change(slide, 100); engine.change(slide, 200)
+        until("terminar") { changes().size == 2 && engine.live(slide).value.phase == Phase.STILL }
+        job.cancel()
+        assertEquals("de 40 a 100, a 200, y nunca para atrás", listOf<Int?>(40, 100, 200), seen.toList().fold(emptyList<Int?>()) { l, v -> if (l.lastOrNull() == v) l else l + v })
     }
 
     @Test fun choosing_what_there_was_is_not_a_change() {

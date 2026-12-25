@@ -9,7 +9,8 @@ import java.util.Locale
 /** How the frames of this session went, in the words of the renderer of Android. [late]: the ones that were not ready in time. */
 data class Fluency(val frames: Int, val late: Int, val median: Float, val high: Float, val hz: Int) {
     val share: Float get() = if (frames == 0) 0f else 100f * late / frames
-    fun text(): String { fun n(x: Float) = String.format(Locale("es", "AR"), "%.1f", x); return "$frames cuadros a $hz Hz · ${n(share)} % tarde · mitad en ${n(median)} ms, 95 % en ${n(high)} ms" }
+    private fun n(x: Float) = String.format(Locale("es", "AR"), "%.1f", x)
+    fun text(): String = "$frames cuadros a $hz Hz · ${n(share)} % tarde · mitad en ${n(median)} ms, 95 % en ${n(high)} ms"
 }
 
 /** Counts the frames that the app draws while it is in sight. Android hands the numbers over; nothing is drawn to measure it. */

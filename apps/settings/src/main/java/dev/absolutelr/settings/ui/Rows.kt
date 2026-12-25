@@ -129,7 +129,7 @@ private fun SlideRow(s: Setting<Int>, modifier: Modifier, where: Boolean, onTitl
     Column(modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
         Head(s, live.text ?: "…", where, Modifier.heading(s, onTitle).padding(horizontal = 16.dp, vertical = 2.dp), live)
         LightSlider(
-            place, s.title, live.text.orEmpty(), Modifier.padding(horizontal = 8.dp).testTag("${s.id}.control"), stops = if (c.stepped) range.last - range.first + 1 else 0, locked = live.missing != null, onLocked = { live.missing?.let(desk.ask) },
+            place, s.title, live.text.orEmpty(), modifier = Modifier.padding(horizontal = 8.dp).testTag("${s.id}.control"), stops = if (c.stepped) range.last - range.first + 1 else 0, locked = live.missing != null, onLocked = { live.missing?.let(desk.ask) },
             onSlide = { desk.engine.slide(s, c.toValue(it, range))?.let(desk.ask) },
             onSettle = { p -> val v = c.toValue(p, range); val miss = desk.engine.slide(s, v); if (miss != null) desk.ask(miss) else desk.engine.settle(s, v) },
         )
@@ -147,7 +147,7 @@ private fun PickRow(s: Setting<Any>, modifier: Modifier, where: Boolean, onTitle
     Column(modifier.fillMaxWidth().padding(top = 10.dp, bottom = if (c.ordered) 4.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (c.ordered) 0.dp else 8.dp)) {
         Head(s, if (c.ordered) live.text ?: "…" else null, where, Modifier.heading(s, onTitle).padding(horizontal = 16.dp, vertical = 2.dp), live)
         if (c.ordered) LightSlider(
-            if (at >= 0 && options.size > 1) at / (options.size - 1f) else 0f, s.title, live.text.orEmpty(), Modifier.padding(horizontal = 8.dp).testTag("${s.id}.control"),
+            if (at >= 0 && options.size > 1) at / (options.size - 1f) else 0f, s.title, live.text.orEmpty(), modifier = Modifier.padding(horizontal = 8.dp).testTag("${s.id}.control"),
             stops = options.size, marks = true, locked = live.missing != null, onLocked = { live.missing?.let(desk.ask) }, onSlide = { },
             onSettle = { p -> choose(Math.round(p * (options.size - 1))) },
         ) else OrbitChoice(options.map { it.title }, at, ::choose, Modifier.padding(horizontal = 12.dp).testTag("${s.id}.control"), locked = live.missing != null)
