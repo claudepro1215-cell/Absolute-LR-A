@@ -3,4 +3,7 @@ tap 100 239
 tap 449 627
 wait 2
 tap 639 484
-shots 1-preparar 8 4
+wait 12
+tap 796 503
+wait 3
+shot 1-sin-cuenta
