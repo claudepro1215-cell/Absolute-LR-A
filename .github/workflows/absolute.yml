@@ -36,14 +36,20 @@ jobs:
         shell: bash
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
-          { echo "# Revisión · corrida ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA}"; grep -nE "^error|error\[|^warning: unused" -A16 check.log | head -300; tail -15 check.log; } > revisar.md
+          { echo "# Revisión · corrida ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA}"; grep -nE "^error|error\[|^warning: unused" -A16 check.log | head -300 || true; tail -15 check.log; } > revisar.md
           tools/absolute/publish.sh revisar.md
 
   apk:
     if: "!contains(github.event.head_commit.message, '[solo medir]') && !contains(github.event.head_commit.message, '[revisar]')"
     runs-on: ubuntu-latest
-    timeout-minutes: 150
-    env: { PROFILE: fast }
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        # `release` (thin LTO, one codegen unit) made the translator 10 % faster than `fast` on ARM64; Starling left it for
+        # want of memory on the runner. Tried beside it once: the one that builds and measures better stays.
+        profile: ${{ fromJSON(contains(github.event.head_commit.message, '[lto]') && '["fast", "release"]' || '["fast"]') }}
+    env: { PROFILE: "${{ matrix.profile }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -58,7 +64,7 @@ jobs:
           bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
           cargo install cargo-ndk --version 3.5.4 --locked
       - uses: Swatinem/rust-cache@v2
-        with: { shared-key: absolute-arm64, cache-on-failure: true }
+        with: { shared-key: 'absolute-arm64-${{ matrix.profile }}', cache-on-failure: true }
 
       # Signing: the project's key from Secrets if it is there; otherwise one made once and kept in this repository's
       # private cache. The summary always says which one was used.
@@ -113,14 +119,18 @@ jobs:
         id: check
         if: steps.build.outcome == 'success'
         shell: bash
-        run: tools/absolute/check_apk.sh target/android/Absolute-LR-*-arm64-v8a.apk 2>&1 | tee apk.txt
+        run: |
+          mkdir -p dist; name=$(basename target/android/Absolute-LR-*-arm64-v8a.apk -v8a.apk)
+          [ "$PROFILE" = fast ] || name="$name-$PROFILE"
+          mv target/android/Absolute-LR-*-arm64-v8a.apk "dist/$name.apk"
+          tools/absolute/check_apk.sh "dist/$name.apk" 2>&1 | tee apk.txt
       # The APK as it is, not inside a ZIP: Java's unpackers cannot read the uncompressed ZIPs this action makes.
       - uses: actions/upload-artifact@v7
         if: steps.check.outcome == 'success'
-        with: { path: target/android/Absolute-LR-*-arm64-v8a.apk, archive: false, if-no-files-found: error }
+        with: { path: dist/*.apk, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         if: steps.check.outcome == 'success'
-        with: { name: simbolos, path: target/android/lib*-symbols.so, retention-days: 30 }
+        with: { name: 'simbolos-${{ matrix.profile }}', path: target/android/lib*-symbols.so, retention-days: 30 }
       - name: Publish the summary
         if: always()
         shell: bash
@@ -133,12 +143,13 @@ jobs:
             echo; echo "## Errores"; grep -nE "^error|error\[|^build_apk:|signal: 9|FAILED" -A14 build.log | head -160 || true
             echo; echo "## Final del registro"; tail -40 build.log || true
           } > apk.md
-          tools/absolute/publish.sh apk.md
+          PUBLISH_AS="apk-$PROFILE" tools/absolute/publish.sh apk.md
 
   # The APK a phone gets, on an Android that translates ARM: that it installs, opens and what it shows. It draws with the
   # processor and has no Adreno: its frame rate says nothing about a phone.
   arm64:
     needs: apk
+    if: "!cancelled() && needs.apk.result != 'skipped'"
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -151,7 +162,7 @@ jobs:
         run: tools/absolute/boot.sh 34 2>&1 | tee boot.log
       - name: Install and open
         shell: bash
-        run: tools/absolute/open.sh "$(find dl -name '*.apk' | head -1)" 2>&1 | tee out.md
+        run: tools/absolute/open.sh "$(find dl -name '*-arm64.apk' | head -1)" 2>&1 | tee out.md
       - name: Publish what happened
         if: always()
         shell: bash
