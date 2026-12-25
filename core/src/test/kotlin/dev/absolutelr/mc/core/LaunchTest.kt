@@ -104,6 +104,11 @@ class LaunchTest {
         assertFalse("-XX:+ZGenerational" in JvmPolicy.arguments(JvmProfile.LOW_PAUSE, 25, 1024, null))
     }
 
+    @Test fun `the first language is written the way each version reads it`() {
+        assertTrue(plan(OLD).firstOptions.startsWith("lang:es_AR\n"))
+        assertTrue(plan(MODERN).firstOptions.startsWith("lang:es_ar\n"))
+    }
+
     @Test fun `options of the player survive`() {
         assertEquals("fov:0.5\ntouchscreen:false\nfullscreen:false\n", mergeOptions("fov:0.5\ntouchscreen:true\n", mapOf("touchscreen" to "false", "fullscreen" to "false")))
     }

@@ -59,6 +59,8 @@ data class LaunchPlan(
     val env: Map<String, String>,
     /** options.txt entries this app needs in a given state. The rest of the file belongs to the player. */
     val options: Map<String, String>,
+    /** options.txt of an instance that has never been opened. All of it can be changed inside the game. */
+    val firstOptions: String,
 ) {
     /** For the log: the token is a credential. */
     fun printable(): List<String> {
@@ -169,8 +171,16 @@ object LaunchPlanner {
         return LaunchPlan(
             java, lwjgl, renderer, jvm, "mio.Wrapper", listOf(r.version.mainClass) + args,
             environment(r, engine, renderer, java, libraryPath, egl, gl),
-            options(r, renderer),
+            options(r, renderer), firstOptions(r),
         )
+    }
+
+    private fun firstOptions(r: LaunchRequest): String {
+        val country = r.country.ifEmpty { "ar" }
+        // Up to 1.10 the game looked for es_AR; from 1.11 on, for es_ar.
+        val old = r.instance.gameVersion.startsWith("1.") && VersionOrder.compare(r.instance.gameVersion, "1.11") < 0
+        val lang = r.language.lowercase() + "_" + if (old) country.uppercase() else country.lowercase()
+        return "lang:$lang\nrenderDistance:8\nsimulationDistance:6\nmaxFps:260\nenableVsync:false\nguiScale:3\n"
     }
 
     private fun classpath(r: LaunchRequest, engine: EnginePaths, game: GamePaths, lwjgl: String, legacy: Boolean, host: Host): List<String> {
