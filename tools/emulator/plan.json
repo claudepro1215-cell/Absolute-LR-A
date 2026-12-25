@@ -2,45 +2,40 @@
  "install": [
   {
    "version": "1.21.1"
+  },
+  {
+   "version": "1.20.1"
   }
  ],
+ "play": [],
  "dump": [
   {
    "version": "1.21.1"
+  },
+  {
+   "version": "1.20.1"
   }
  ],
  "bench": [
   {
-   "name": "archivo-de-clases",
+   "name": "archivo de Java",
    "version": "1.21.1",
-   "rounds": 3,
+   "rounds": 8,
    "variants": [
     {
-     "label": "sin archivo",
-     "renderer": "MOBILEGLUES",
-     "extra": "-Xshare:off"
-    },
-    {
-     "label": "solo Java",
+     "label": "sin archivo (a)",
      "renderer": "MOBILEGLUES"
     },
     {
-     "label": "Java y juego",
+     "label": "con archivo",
      "renderer": "MOBILEGLUES",
      "jvm": "CLASS_ARCHIVE"
+    },
+    {
+     "label": "sin archivo (b)",
+     "renderer": "MOBILEGLUES"
     }
    ]
-  }
- ],
- "play": [
-  {
-   "name": "1211-mobileglues",
-   "version": "1.21.1",
-   "renderer": "MOBILEGLUES",
-   "enter": true,
-   "limit": 240,
-   "seconds": 5,
-   "world_wait": 30
   }
  ]
 }

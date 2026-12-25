@@ -60,7 +60,7 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
         if wait_for in m.get("milestones", {}) or m.get("exitCode") is not None: break
         time.sleep(3)
     if m.get("exitCode") is None and m.get("milestones") and wait_for not in m["milestones"]: stacks(name)
-    print("hitos (ms desde el inicio del proceso):", m.get("milestones"), "| salida:", m.get("exitCode"), "| gráficos:", m.get("graphics"), flush=True)
+    print("hitos (ms desde el inicio del proceso):", m.get("milestones"), "| salida:", m.get("exitCode"), "| gráficos:", m.get("graphics"), "| shaders:", m.get("shaderProblem"), flush=True)
     print(f"memoria del launcher antes de jugar: {before} MB, durante: {memory(PKG)} MB; juego: {memory(PKG + ':game')} MB")
     if m.get("exitCode") is None and m.get("milestones"):
         time.sleep(6); shot(f"{name}-1"); open(f"{OUT}/{name}-window.txt", "w").write(sh("dumpsys window windows | grep -A60 GameActivity | head -150")); print("   ", re.findall(r"mFrame=\S+|frame=\[[^ ]*", sh("dumpsys window windows | grep -A25 GameActivity"))[:3])
@@ -83,6 +83,8 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
     log = own(f"cat files/sessions/{session}/log.txt", timeout=90)
     open(f"{OUT}/{name}.log", "w").write(log[:60000] + ("\n[…]\n" + log[-60000:] if len(log) > 120000 else log[60000:]))
     open(f"{OUT}/{name}-samples.jsonl", "w").write(own(f"cat files/sessions/{session}/samples.jsonl")[-20000:])
+    end_meta = meta(session)
+    print("al final:", {k: end_meta.get("milestones", {}).get(k) for k in ("resourcesLoaded", "worldJoined")}, "| shaders:", end_meta.get("packs", [])[:1], end_meta.get("shaderProblem") or "sin aviso de Iris")
     print("cuadros registrados:", own(f"stat -c %s files/sessions/{session}/frames.bin").strip(), "bytes")
     for line in log.splitlines():
         if re.search(r"Backend library|OpenGL|Vulkan|Setting user|Sound engine|ERROR|FATAL|abort|Exception|GPU|Reloading|[Ss]haderpack|[Ss]hader ?pack|ShaderCompile", line): print("  ", line[:220])
@@ -114,7 +116,7 @@ def bench(name, version, variants, rounds, limit=240):
     print(f"\n### {name}: inicio de {version}, {rounds} rondas alternadas", flush=True)
     times = {v["label"]: [] for v in variants}
     for r in range(rounds + 1):
-        for v in variants:
+        for v in variants[r % len(variants):] + variants[:r % len(variants)]:
             alive()
             extras = {k: x for k, x in v.items() if k != "label"}
             auto("play", version=version, **extras)
@@ -131,12 +133,11 @@ def bench(name, version, variants, rounds, limit=240):
             row = {k: ms.get(k) for k in ("jvmStart", "bootstrap", "window", "firstFrame", "resourcesLoaded")}
             print(f"  ronda {r} {v['label']}: {row} memoria {mem} MB salida {meta(session).get('exitCode')}", flush=True)
             if r > 0 and row["resourcesLoaded"]: times[v["label"]].append({**row, "mem": mem}) # round 0 warms the disk and creates the archive
-            if r <= 1:
+            if r == 0:
                 log = own(f"cat files/sessions/{session}/log.txt", timeout=90)
                 for line in log.splitlines():
                     if re.search(r"\[cds\]|\[warning\]|Shared|archive", line): print("     ", line[:260])
             sh(f"am force-stop {PKG}")
-        print("  archivos:", own("ls -la cache/game/cds").replace("\n", " | ")[:300])
     for label, rows in times.items():
         for k in ("bootstrap", "firstFrame", "resourcesLoaded", "mem"):
             x = sorted(a[k] for a in rows if a.get(k))
@@ -175,5 +176,5 @@ for v in plan.get("dump", []):
     print(f"archivo base {v}:", (wait_log(r"DUMP [\s\S]*", 200) or "sin respuesta")[:1800], flush=True)
     log = adb("logcat", "-d", timeout=60)
     open(f"{OUT}/dump-logcat.txt", "w").write(log[-150000:])
-    print("\n".join("   " + l[:240] for l in log.splitlines() if re.search(r"LR-tool|LR-engine|F DEBUG|F libc|ANR in", l))[-6000:])
+    print("\n".join("   " + l[:240] for l in log.splitlines() if re.search(r"LR-tool|LR-engine|F DEBUG|F libc|ANR in", l))[-2500:])
 for b in plan.get("bench", []): bench(**b)

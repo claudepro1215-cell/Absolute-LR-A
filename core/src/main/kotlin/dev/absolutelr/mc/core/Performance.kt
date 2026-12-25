@@ -147,6 +147,8 @@ data class SessionMeta(
     val packs: List<String> = emptyList(),
     /** What the game said it draws with, which is not always what was asked: without the features it needs, Vulkan falls back to OpenGL. */
     val graphics: String? = null,
+    /** Why Iris turned the pack off, in its own words. A session like this did not run with shaders, whatever was chosen. */
+    val shaderProblem: String? = null,
     /** Milliseconds since the start of the process for each thing that happened: jvm, firstFrame, resourcesLoaded… */
     val milestones: Map<String, Long> = emptyMap(),
     val exitCode: Int? = null,

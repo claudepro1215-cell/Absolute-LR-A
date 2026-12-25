@@ -58,6 +58,12 @@ class PerfRecorder(private val context: Context, private val dir: File, @Volatil
     }
 
     @Synchronized
+    fun shaderProblem(text: String?) {
+        meta = meta.copy(shaderProblem = text)
+        saveMeta()
+    }
+
+    @Synchronized
     fun finish(code: Int) {
         running = false
         drainFrames()

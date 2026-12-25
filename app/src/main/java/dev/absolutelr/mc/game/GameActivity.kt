@@ -35,6 +35,7 @@ import dev.absolutelr.mc.core.LaunchPlanner
 import dev.absolutelr.mc.core.LaunchRequest
 import dev.absolutelr.mc.core.Loader
 import dev.absolutelr.mc.core.Milestones
+import dev.absolutelr.mc.core.ShaderWatch
 import dev.absolutelr.mc.core.Player
 import dev.absolutelr.mc.core.SessionMeta
 import dev.absolutelr.mc.core.SurfaceMode
@@ -59,6 +60,7 @@ class GameActivity : Activity(), GameLauncher.Listener {
     private var log: Writer? = null
     private var gameWidth = 0
     private var gameHeight = 0
+    private val shaders = ShaderWatch()
 
     private val instance by lazy { App.get(this).instances[intent.getStringExtra(INSTANCE)!!]!! }
     private val sessionId by lazy { intent.getStringExtra(SESSION)!! }
@@ -159,7 +161,6 @@ class GameActivity : Activity(), GameLauncher.Listener {
                 ),
                 app.runtimes.paths, app.paths,
             )
-            File(app.runtimes.paths.cache, "cds").mkdirs()
             recorder = PerfRecorder(
                 this, sessionDir,
                 SessionMeta(
@@ -186,6 +187,7 @@ class GameActivity : Activity(), GameLauncher.Listener {
     override fun onLogLine(line: String) {
         Milestones.of(line)?.let { recorder?.milestone(it) }
         Milestones.graphicsOf(line)?.let { recorder?.graphics(it) }
+        if (shaders.feed(line)) recorder?.shaderProblem(shaders.problem)
         log?.apply { write(line); write("\n"); flush() }
         if (BuildConfig.DEBUG) android.util.Log.i("LR-game", line)
     }

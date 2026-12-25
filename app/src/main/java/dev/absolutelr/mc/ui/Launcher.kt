@@ -212,7 +212,7 @@ class Launcher private constructor(context: Context) {
         }
     }
 
-    /** The engine's Java ships without the archive of its own classes, and nothing can be stacked on top without it. */
+    /** The engine's Java ships without the archive of its own classes. It is made once per Java, on the phone. */
     private suspend fun baseArchive(java: Int) {
         val home = app.runtimes.paths.java(java)
         if (File(home, "lib/server/classes.jsa").isFile) return
@@ -238,6 +238,9 @@ class Launcher private constructor(context: Context) {
             val loading = "worldJoined" !in report.meta.milestones || (report.frames?.seconds ?: 0.0) < 60
             val off = loading && disableShaders(app.instances.gameDir(report.meta.instance.id))
             state.update { it.copy(ending = Ending(report, killed + found, off)) }
+        } else report.meta.shaderProblem?.let { why ->
+            val d = Diagnosis("Iris no pudo usar el pack de shaders", "El juego siguió, pero sin shaders. Probá otra versión del pack u otro renderizador.", why)
+            state.update { it.copy(ending = Ending(report, listOf(d), false)) }
         }
         refresh()
     }

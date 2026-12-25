@@ -104,11 +104,11 @@ class LaunchTest {
     }
 
     @Test fun `profiles add only what the Java in use understands`() {
-        val archive = File("a.jsa")
-        assertEquals(listOf("-Xmx1024m"), JvmPolicy.arguments(JvmProfile.CLASS_ARCHIVE, 8, 1024, archive))
-        assertEquals(listOf("-Xmx1024m"), JvmPolicy.arguments(JvmProfile.REFERENCE, 25, 1024, archive))
-        assertTrue("-XX:+ZGenerational" in JvmPolicy.arguments(JvmProfile.LOW_PAUSE, 21, 1024, null))
-        assertFalse("-XX:+ZGenerational" in JvmPolicy.arguments(JvmProfile.LOW_PAUSE, 25, 1024, null))
+        assertEquals(listOf("-Xmx1024m"), JvmPolicy.arguments(JvmProfile.REFERENCE, 8, 1024))
+        assertEquals(listOf("-Xmx1024m", "-Xshare:off"), JvmPolicy.arguments(JvmProfile.REFERENCE, 25, 1024))
+        assertEquals(listOf("-Xmx1024m"), JvmPolicy.arguments(JvmProfile.CLASS_ARCHIVE, 25, 1024))
+        assertTrue("-XX:+ZGenerational" in JvmPolicy.arguments(JvmProfile.LOW_PAUSE, 21, 1024))
+        assertFalse("-XX:+ZGenerational" in JvmPolicy.arguments(JvmProfile.LOW_PAUSE, 25, 1024))
     }
 
     @Test fun `the first language is written the way each version reads it`() {

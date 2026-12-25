@@ -295,7 +295,7 @@ private fun InstanceScreen(s: State, i: Instance, launcher: Launcher, done: () -
                 "Java", listOf(JvmProfile.REFERENCE to "De referencia", JvmProfile.CLASS_ARCHIVE to "Archivo de clases", JvmProfile.LOW_PAUSE to "Pausas cortas"), i.jvm,
                 when (i.jvm) {
                     JvmProfile.REFERENCE -> "Los valores propios de Java."
-                    JvmProfile.CLASS_ARCHIVE -> "Guarda las clases ya leídas para abrir más rápido. Se nota desde la segunda vez. Desde la 1.20.5."
+                    JvmProfile.CLASS_ARCHIVE -> "Java guarda sus propias clases ya leídas y abre un poco más rápido. Ocupa 13 MB. Desde la 1.20.5."
                     JvmProfile.LOW_PAUSE -> "Recolector ZGC: menos tirones a cambio de más CPU. Desde la 1.20.5."
                 },
             ) { launcher.change(i.copy(jvm = it)) }
@@ -326,7 +326,7 @@ private fun SessionReport.setup(): String = with(meta) {
         rendererNames[renderer] + if (renderer == Renderer.VULKAN && graphics?.startsWith("OpenGL") == true) " → el juego pasó a OpenGL" else "", if (instance.driver == VulkanDriver.TURNIP) "Turnip" else null, "$width×$height", "$heapMb MB",
         if (instance.surface == SurfaceMode.SURFACE) "salida directa" else null,
         when (instance.jvm) { JvmProfile.REFERENCE -> null; JvmProfile.CLASS_ARCHIVE -> "archivo de clases"; JvmProfile.LOW_PAUSE -> "pausas cortas" },
-        packs.firstOrNull { it.startsWith("shader: ") }?.removePrefix("shader: "),
+        packs.firstOrNull { it.startsWith("shader: ") }?.removePrefix("shader: ")?.let { if (shaderProblem != null) "$it (Iris lo apagó)" else it },
     ).joinToString(" · ")
 }
 

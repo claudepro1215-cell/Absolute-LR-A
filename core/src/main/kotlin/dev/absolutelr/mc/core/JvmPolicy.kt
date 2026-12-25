@@ -33,20 +33,14 @@ object JvmPolicy {
         return minOf(wanted, ceiling, maxOf(free - 900, 768)).coerceIn(768, 4096) / 64 * 64
     }
 
-    fun arguments(profile: JvmProfile, java: Int, heapMb: Int, archive: File?): List<String> = buildList {
+    fun arguments(profile: JvmProfile, java: Int, heapMb: Int): List<String> = buildList {
         add("-Xmx${heapMb}m")
         when (profile) {
-            JvmProfile.REFERENCE -> Unit
-            JvmProfile.CLASS_ARCHIVE -> if (java >= 21 && archive != null) {
-                // Creates the archive when the game closes and uses it from the next start on; the JVM checks by itself
-                // that the archive matches the runtime and the classpath, and ignores it if it does not.
-                add("-XX:+AutoCreateSharedArchive")
-                add("-XX:SharedArchiveFile=${archive.path}")
-                // The engine's agents patch a few classes while they load. The JVM refuses to archive with agents unless told
-                // to; the classes they change are left out of the archive, so it only holds untouched ones.
-                add("-XX:+UnlockDiagnosticVMOptions")
-                add("-XX:+AllowArchivingWithJavaAgent")
-            }
+            // No archive, even if another instance made one: this is how the engine ships.
+            JvmProfile.REFERENCE -> if (java > 8) add("-Xshare:off")
+            // The archive of Java's own classes, which the JVM picks up by itself from its folder. One that also held the
+            // game's was measured and dropped: Mojang signs its jar and the JVM leaves signed classes out. See OPTIMIZATION.md.
+            JvmProfile.CLASS_ARCHIVE -> Unit
             JvmProfile.LOW_PAUSE -> if (java >= 21) {
                 add("-XX:+UseZGC")
                 if (java == 21) add("-XX:+ZGenerational") // the only mode from Java 24 on, where the flag is gone

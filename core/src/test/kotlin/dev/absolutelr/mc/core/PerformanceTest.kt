@@ -116,4 +116,18 @@ class PerformanceTest {
         assertEquals(listOf("Vulkan 1.2"), VulkanNeeds.missing(driver.copy(minor = 1), "26.4"))
         assertNotNull(driver.version)
     }
+
+    @Test fun `a pack that Iris turns off is not taken for one that works`() {
+        // Taken from a real session of 1.21.11 in the emulator.
+        val w = ShaderWatch()
+        assertFalse(w.feed("[15:05:35] [Render thread/INFO]: Using shaderpack: superDuperVanilla.zip"))
+        assertEquals("superDuperVanilla.zip", w.pack)
+        assertTrue(w.feed("[15:05:48] [Render thread/ERROR]: Failed to create shader rendering pipeline, disabling shaders!"))
+        assertTrue(w.feed("java.lang.IllegalStateException: Unexpected error while creating framebuffer: Draw buffers [0, 1, 2, 3] Status: 36054"))
+        assertEquals("Unexpected error while creating framebuffer: Draw buffers [0, 1, 2, 3] Status: 36054", w.problem)
+        assertFalse(w.feed("\tat net.irisshaders.iris.pipeline.IrisRenderingPipeline.<init>(IrisRenderingPipeline.java:1)"))
+        assertTrue(w.feed("[15:20:00] [Render thread/INFO]: Using shaderpack: otro.zip"))
+        assertNull(w.problem)
+        assertFalse(w.feed("[15:20:00] [Render thread/INFO]: Falling back to normal rendering without shaders because no shaderpack is set"))
+    }
 }

@@ -36,6 +36,29 @@ object Doctor {
     }
 }
 
+/** Follows what Iris says about the pack. The game goes on without shaders when one fails, so reaching the world proves nothing. */
+class ShaderWatch {
+    var pack: String? = null; private set
+    var problem: String? = null; private set
+    private var expectsReason = false
+
+    /** True when [problem] changed. */
+    fun feed(line: String): Boolean {
+        val before = problem
+        val text = line.substringAfter("]: ", line).trim()
+        when {
+            expectsReason && text.isNotEmpty() && !text.startsWith("at ") -> {
+                expectsReason = false
+                if (!line.startsWith("[")) problem = text.replace(Regex("""^[\w.$]+(Exception|Error): """), "").take(300)
+            }
+            "Using shaderpack: " in text -> { pack = text.substringAfter("Using shaderpack: "); problem = null }
+            "Failed to create shader rendering pipeline" in text -> { problem = text; expectsReason = true }
+            "Falling back to normal rendering without shaders because" in text && "no shaderpack is set" !in text -> problem = text
+        }
+        return problem != before
+    }
+}
+
 /** Points of a start that the game itself announces in its log. */
 object Milestones {
     private val marks = listOf(
