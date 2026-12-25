@@ -1,13 +1,13 @@
-# APK · corrida 9 (51803268422) · 0f69477db989659ea59380cf04301656580063e2
+# APK · corrida 10 (51805780520) · b09be62292189aa662f0d84d3cf1597ac2fb616b
 resultado: success / verificación: success
 firma: clave de prueba (caché del repositorio)
 V2 Signer: certificate SHA-256 digest: 5dee5f497ffea0d0750e1796fe4750e4857f54a5edcec646a995e727832fe346
-package: name='dev.absolutelr.mc' versionCode='9' versionName='0.1.9' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='dev.absolutelr.mc' versionCode='10' versionName='0.1.10' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 targetSdkVersion:'35'
 native-code: 'arm64-v8a'
-tamaño: 149955647 bytes
-sha256: 4c0577829dd857b8480644620a1f895acd79a34ec42dc5856e7d8c9186457640
-commit dentro del APK: 0f69477db989659ea59380cf04301656580063e2
+tamaño: 149956103 bytes
+sha256: d2549873c24d6464d114ccc8c488116dd694ce3a566daae32e1ea4d23d61f484
+commit dentro del APK: b09be62292189aa662f0d84d3cf1597ac2fb616b
 bibliotecas: 35
 assets/engine/java/jre17/bin.tar.xz 4580344
 assets/engine/java/jre17/universal.tar.xz 17155612
@@ -24,53 +24,53 @@ dev.absolutelr.mc.core.AuthTest: 4 pruebas, 0 fallas, 0 errores
 dev.absolutelr.mc.core.DownloaderTest: 7 pruebas, 0 fallas, 0 errores
 dev.absolutelr.mc.core.InstallTest: 8 pruebas, 0 fallas, 0 errores
 dev.absolutelr.mc.core.LaunchTest: 14 pruebas, 0 fallas, 0 errores
-dev.absolutelr.mc.core.PerformanceTest: 12 pruebas, 0 fallas, 0 errores
+dev.absolutelr.mc.core.PerformanceTest: 13 pruebas, 0 fallas, 0 errores
 
 ## Errores
 
 ## Final del registro
-> Task :engine:mergeReleaseShaders
+
+> Task :engine:mergeReleaseGeneratedProguardFiles
+> Task :engine:exportReleaseConsumerProguardFiles
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :engine:extractDeepLinksRelease FROM-CACHE
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :engine:prepareReleaseArtProfile
+> Task :engine:bundleLibCompileToJarRelease
+> Task :engine:processReleaseManifest
+> Task :app:mergeReleaseArtProfile
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :engine:bundleLibRuntimeToJarRelease
+> Task :app:extractProguardFiles
+> Task :engine:processReleaseJavaRes
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
 > Task :app:processReleaseManifestForPackage
-> Task :core:compileKotlin
-> Task :core:compileJava NO-SOURCE
-> Task :core:classes UP-TO-DATE
-> Task :core:jar
-> Task :app:processReleaseResources
-> Task :app:mergeReleaseNativeLibs
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :engine:mergeReleaseShaders
 > Task :engine:compileReleaseShaders NO-SOURCE
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseNativeDebugMetadata
 > Task :engine:engineAssets
 > Task :engine:generateReleaseAssets UP-TO-DATE
 > Task :engine:packageReleaseAssets
-> Task :app:stripReleaseDebugSymbols
-> Task :core:compileTestKotlin
 > Task :app:mergeReleaseAssets
-> Task :core:compileTestJava NO-SOURCE
-> Task :core:testClasses UP-TO-DATE
-> Task :core:test
 > Task :app:extractReleaseVersionControlInfo
-> Task :app:convertLinkedResourcesToProtoRelease
-> Task :engine:compileReleaseKotlin
 > Task :app:collectReleaseDependencies
-> Task :app:extractReleaseNativeSymbolTables
-
-> Task :engine:compileReleaseJavaWithJavac
-Note: Some input files use or override a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
-
-> Task :app:compressReleaseAssets
-> Task :engine:mergeReleaseGeneratedProguardFiles
-> Task :engine:exportReleaseConsumerProguardFiles
-> Task :engine:processReleaseJavaRes
-> Task :engine:bundleLibCompileToJarRelease
-> Task :engine:bundleLibRuntimeToJarRelease
 > Task :app:sdkReleaseDependencyData
-> Task :app:mergeReleaseNativeDebugMetadata
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
+> Task :app:convertLinkedResourcesToProtoRelease
+> Task :app:compressReleaseAssets
 
 > Task :app:compileReleaseKotlin
-w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/absolutelr/mc/game/GameActivity.kt:205:20 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/absolutelr/mc/game/GameActivity.kt:207:20 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
 
 > Task :app:compileReleaseJavaWithJavac
 > Task :app:mergeReleaseGeneratedProguardFiles
@@ -85,7 +85,7 @@ w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/ab
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798210681646.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798211879254.json
 
-BUILD SUCCESSFUL in 3m 40s
+BUILD SUCCESSFUL in 3m 13s
 77 actionable tasks: 74 executed, 3 from cache
