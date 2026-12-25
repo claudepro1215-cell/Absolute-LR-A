@@ -62,6 +62,7 @@ import dev.absolutelr.mc.App
 import dev.absolutelr.mc.DiagnosticsProvider
 import dev.absolutelr.mc.design.Glyphs
 import dev.absolutelr.mc.game.GameActivity
+import kotlinx.coroutines.delay
 
 /** Every screen, and which of the five sections it belongs to. */
 enum class Route(val section: Route? = null) {
@@ -175,10 +176,19 @@ private fun Bar(nav: Nav, side: Boolean) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Messages(s: State, launcher: Launcher, nav: Nav, modifier: Modifier) {
-    AnimatedVisibility(s.error != null || s.notice != null || s.ending != null, modifier, fadeIn(tween(Motion.QUICK)), fadeOut(tween(Motion.QUICK))) {
+    // Good news does not stop anybody: it shows for a while over the bar and leaves by itself.
+    val notice = s.notice
+    LaunchedEffect(notice) { if (notice != null) { delay(6000); launcher.dismissNotice(notice) } }
+    AnimatedVisibility(notice != null && s.error == null && s.ending == null, modifier, fadeIn(tween(Motion.QUICK)), fadeOut(tween(Motion.QUICK))) {
+        Row(
+            Modifier.safeDrawingPadding().padding(start = 14.dp, end = 14.dp, bottom = 80.dp).widthIn(max = 600.dp).fillMaxWidth().press(label = "Cerrar") { launcher.dismiss() }.clip(RoundedCornerShape(12.dp)).background(Ink.raised).padding(16.dp),
+            Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+        ) { Icon(Glyphs.CHECK, 20.dp, Ink.ok); Txt(notice.orEmpty(), Type.small, modifier = Modifier.weight(1f), lines = 6) }
+    }
+    AnimatedVisibility(s.error != null || s.ending != null, modifier, fadeIn(tween(Motion.QUICK)), fadeOut(tween(Motion.QUICK))) {
         val context = LocalContext.current
         val ending = s.ending
-        Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = if (ending != null) 0.72f else 0.4f)).clickable(remember { MutableInteractionSource() }, null, onClick = launcher::dismiss), Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().background(Ink.black.copy(alpha = 0.72f)).clickable(remember { MutableInteractionSource() }, null, onClick = launcher::dismiss), Alignment.BottomCenter) {
             Column(
                 Modifier.safeDrawingPadding().padding(14.dp).widthIn(max = 600.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ink.raised).clickable(remember { MutableInteractionSource() }, null) {}.verticalScroll(rememberScrollState()).padding(20.dp),
                 Arrangement.spacedBy(10.dp),
@@ -198,7 +208,7 @@ private fun Messages(s: State, launcher: Launcher, nav: Nav, modifier: Modifier)
                         Btn("Cerrar", onClick = launcher::dismiss)
                     }
                 } else {
-                    Txt(s.error ?: s.notice.orEmpty(), color = if (s.error != null) Ink.error else Ink.text)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Icon(Glyphs.WARN, 22.dp, Ink.error); Txt(s.error.orEmpty(), modifier = Modifier.weight(1f)) }
                     Btn("Entendido", onClick = launcher::dismiss)
                 }
             }

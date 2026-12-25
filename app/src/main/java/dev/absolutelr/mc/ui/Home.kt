@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -34,9 +35,9 @@ fun HomeScreen(s: State, launcher: Launcher, nav: Nav, wide: Boolean, play: () -
         Box(modifier.clipToBounds()) {
             Mark(
                 Modifier.align(Alignment.TopEnd).offset(if (wide) 40.dp else 88.dp, if (wide) (-30).dp else 26.dp).size(if (wide) 300.dp else 330.dp),
-                l = Color(0xFF0D1220), z = Ink.accent, fold = Ink.accentDeep, progress = s.work?.fraction ?: 0f, empty = Color(0xFF111831),
+                l = Color(0xFF10172A), z = Ink.accent, fold = Ink.accentDeep, progress = s.work?.fraction ?: 0f, empty = Color(0xFF151D3D),
             )
-            Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.widthIn(max = 460.dp).fillMaxWidth()) {
                 Row(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Mark(Modifier.size(30.dp))
                     Txt("LZ Launcher", Type.head)
@@ -84,7 +85,7 @@ fun HomeScreen(s: State, launcher: Launcher, nav: Nav, wide: Boolean, play: () -
         }
     }
     val scroll = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-    if (wide) Row(scroll.padding(start = Space.edge, end = Space.edge, top = 6.dp, bottom = Space.l), Arrangement.spacedBy(Space.xl)) { hero(Modifier.weight(1.1f)); rest(Modifier.weight(1f).padding(top = 14.dp)) }
+    if (wide) Row(scroll.padding(start = Space.edge, end = Space.edge, top = 6.dp, bottom = Space.l), Arrangement.spacedBy(Space.xl)) { hero(Modifier.weight(1.1f)); if (i != null) rest(Modifier.weight(1f).padding(top = 14.dp)) }
     else Column(scroll) { hero(Modifier.fillMaxWidth().padding(start = Space.edge, top = 8.dp).padding(end = Space.edge)); rest(Modifier.padding(horizontal = Space.edge, vertical = Space.l)) }
 }
 

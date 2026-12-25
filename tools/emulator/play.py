@@ -215,7 +215,6 @@ def interface(version, screen=None, density=None):
         if n == 3: shot("ui-03-instalando")
         if find("Jugar la demo"): break
     check("instalada con la interfaz en %d s" % (time.time() - start), bool(find("Jugar la demo")))
-    if find("Entendido"): press("Entendido")
     shot("ui-04-inicio")
     press("Biblioteca"); shot("ui-05-biblioteca")
     press("Jugar"); press("Mods"); shot("ui-06-mods"); check("Sodium e Iris en la lista", bool(find("iris", exact=False)) and bool(find("sodium", exact=False)))
@@ -239,6 +238,23 @@ def interface(version, screen=None, density=None):
     check("el perfil original sigue igual", next(i for x in book()["layouts"] if x["id"] == "bedrock" for i in x["items"] if i["act"] == "JUMP")["dx"] == 62)
     sh(f"am force-stop {PKG}"); sh("am start -W -n " + PKG + "/.ui.MainActivity"); time.sleep(4)
     press("Controles"); check("sigue después de cerrar la app", bool(find("Bedrock clásico mío", exact=False)))
+
+    # Files chosen by hand, through Android's own picker: a Bedrock configuration and a shader pack.
+    import zipfile
+    open("/tmp/options.txt", "w").write("mp_username:Steve\nctrl_interactionModel:1\nctrl_sensitivity_touch:0.75\ngfx_moveStickX:0.16\ngfx_moveStickY:0.7\ngfx_moveStickScale:1.1\ngfx_moveStickOpacity:0.8\n" + "".join(f"gfx_touchButton{n}X:{x}\ngfx_touchButton{n}Y:{y}\ngfx_touchButton{n}Scale:1\ngfx_touchButton{n}Opacity:0.7\n" for n, x, y in ((1, .94, .38), (2, .84, .5), (3, .94, .6), (4, .74, .82), (5, .9, .82))))
+    with zipfile.ZipFile("/tmp/pack-de-prueba.zip", "w") as z: z.writestr("shaders/shaders.properties", "")
+    adb("push", "/tmp/options.txt", "/sdcard/Download/options.txt"); adb("push", "/tmp/pack-de-prueba.zip", "/sdcard/Download/pack-de-prueba.zip")
+    press("Elegir archivo", scroll=h // 3); time.sleep(4); shot("ui-20-elegir")
+    if not find("options.txt"): press("Show roots"); press("Downloads")
+    press("options.txt"); time.sleep(5); shot("ui-21-bedrock-en-el-editor"); press("Guardar"); time.sleep(2)
+    l = active(); check(f"importó de Bedrock: {l.get('name')}, {l.get('move')}, {l.get('aim')}, sensibilidad {l.get('sensitivity')}", l.get("name") == "Mi Bedrock" and l.get("aim") == "CROSSHAIR" and abs(l.get("sensitivity", 0) - 1.25) < .01)
+    shot("ui-22-bedrock-guardado")
+    press("Jugar"); press("Shaders"); press("Agregar un pack"); time.sleep(4)
+    if not find("pack-de-prueba.zip"): press("Show roots"); press("Downloads")
+    press("pack-de-prueba.zip"); time.sleep(3); press("pack-de-prueba"); time.sleep(1); shot("ui-23-shader-encendido")
+    iris = own("cat files/launcher/instances/*/config/iris.properties"); check("el pack queda elegido para Iris", "shaderPack=pack-de-prueba.zip" in iris and "enableShaders=true" in iris)
+    press("pack-de-prueba"); time.sleep(1); check("y se apaga", "enableShaders=false" in own("cat files/launcher/instances/*/config/iris.properties"))
+    press("Controles"); press("Bedrock clásico mío", scroll=h // 4)
 
     press("Jugar"); press("Jugar la demo"); time.sleep(4); shot("ui-14-abriendo")
     session = lambda: (own("ls files/sessions").split()[-1:] or [""])[0]
@@ -274,7 +290,7 @@ class Fingers:
         adb("root"); time.sleep(4); adb("wait-for-device")
         self.dev = None
         for block in sh("getevent -lp").split("add device")[1:]:
-            if "ABS_MT_POSITION_X" in block:
+            if 'multi_touch_1"' in block and "ABS_MT_POSITION_X" in block: # there is one for each possible display; the first is the phone's
                 self.dev = re.search(r"(/dev/input/event\d+)", block).group(1)
                 self.max = [int(re.search(k + r".*?max (\d+)", block).group(1)) for k in ("ABS_MT_POSITION_X", "ABS_MT_POSITION_Y")]
                 break
@@ -306,11 +322,10 @@ def presses():
     return seq, most, held
 
 def controls_in_world(name):
-    """With a world open and F3 on: walking, looking, jumping and breaking with several fingers, and what happens on leaving."""
+    """With a world open: walking, looking, jumping and breaking with several fingers, and what happens on leaving."""
     print("  -- controles dentro del mundo", flush=True)
     f = Fingers()
     if not f.dev: check("hay un panel táctil", False); return
-    sh("input keyevent 133"); time.sleep(2)
     pads = {"bedrock": ((162, 558), (162, 474), (1187, 531), (1061, 468)), "personalizado": ((156, 564), (156, 490), (1193, 609), (1169, 501))}
     for profile, (stick, ahead, jump, attack) in pads.items():
         auto("controls", profile=profile); time.sleep(4); shot(f"{name}-{profile}-antes"); adb("logcat", "-c")
@@ -325,7 +340,6 @@ def controls_in_world(name):
         adb("logcat", "-c"); f.script([("down", 0, *ahead), ("down", 1, *jump), ("sleep", 0.5)]); sh("input keyevent 3"); time.sleep(2)
         seq, most, held = presses(); check(f"{profile}: al salir con los dedos apoyados se suelta todo: {seq}", {"17", "57"} <= most and not held)
         f.script([("up", 0), ("up", 1)]); sh(f"am start -n {PKG}/.ui.MainActivity"); time.sleep(1); auto("controls", profile=profile); time.sleep(2)
-    sh("input keyevent 133")
 
 plan = json.load(open(sys.argv[3]))
 for v in plan["install"]:

@@ -115,6 +115,8 @@ class Launcher private constructor(context: Context) {
     fun cancel() { job?.cancel() }
     fun dismiss() = state.update { it.copy(error = null, notice = null, ending = null) }
 
+    fun dismissNotice(which: String) = state.update { if (it.notice == which) it.copy(notice = null) else it }
+
     private fun explain(e: Exception) = when (e) {
         is java.net.UnknownHostException, is java.net.ConnectException, is java.net.SocketTimeoutException -> "No hay conexión a internet. Lo que ya está instalado sigue funcionando."
         else -> e.message ?: e.javaClass.simpleName

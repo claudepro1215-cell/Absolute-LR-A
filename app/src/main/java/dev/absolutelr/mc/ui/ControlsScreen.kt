@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -87,18 +88,22 @@ fun Preview(l: Layout, screen: Screen, modifier: Modifier) = Canvas(modifier.asp
     drawLine(Ink.line, Offset(0f, size.height * 0.58f), Offset(size.width, size.height * 0.58f), 1.dp.toPx())
     val bar = Size(size.height * 0.92f, size.height * 0.105f)
     drawRect(Ink.line, Offset((size.width - bar.width) / 2, size.height - bar.height), bar, style = line)
+    val face = Color(0xFF222C47); val rim = Color(0xFF46526F)
+    fun plate(x: Float, y: Float, r: Float) {
+        val at = Offset(x - r, y - r); val side = Size(r * 2, r * 2); val round = CornerRadius(r * 0.32f)
+        drawRoundRect(face, at, side, round); drawRoundRect(rim, at, side, round, line)
+    }
+    fun glyph(d: String, x: Float, y: Float, r: Float) { val g = r * 1.12f; drawPath(Glyphs.path(d, x - g / 2, y - g / 2, g).asComposePath(), Ink.text, style = Stroke(max(1f, r * 0.13f))) }
     for (i in l.items) {
         if (!i.visible || !i.act.shows(true)) continue
         val x = Placer.x(i, l, small); val y = Placer.y(i, l, small); val r = Placer.radius(i, l, small)
-        if (i.act == Act.MOVE) {
-            if (l.move == MoveStyle.DPAD) {
-                val t = r * 2 / 3
-                for ((dx, dy) in listOf(0 to -1, -1 to 0, 0 to 0, 1 to 0, 0 to 1)) drawRoundRect(Ink.raised, Offset(x + dx * t - t * 0.46f, y + dy * t - t * 0.46f), Size(t * 0.92f, t * 0.92f), CornerRadius(t * 0.16f))
-            } else { drawCircle(Ink.raised, r, Offset(x, y)); drawCircle(Ink.accent, r * 0.42f, Offset(x, y)) }
-            continue
-        }
-        drawRoundRect(Ink.raised, Offset(x - r, y - r), Size(r * 2, r * 2), CornerRadius(r * 0.36f))
-        val g = r * 1.12f
-        drawPath(Glyphs.path(Glyphs.of(i.act), x - g / 2, y - g / 2, g).asComposePath(), Ink.text, style = Stroke(max(1f, r * 0.13f)))
+        if (i.act != Act.MOVE) { plate(x, y, r); glyph(Glyphs.of(i.act), x, y, r); continue }
+        if (l.move == MoveStyle.DPAD) {
+            val t = r * 2 / 3
+            for ((n, d) in listOf("M5 15L12 8L19 15", "M5 9L12 16L19 9", "M15 5L8 12L15 19", "M9 5L16 12L9 19", "M12 5L19 12L12 19L5 12Z").withIndex()) {
+                val cx = x + when (n) { 2 -> -t; 3 -> t; else -> 0f }; val cy = y + when (n) { 0 -> -t; 1 -> t; else -> 0f }
+                plate(cx, cy, t * 0.46f); glyph(d, cx, cy, t * 0.42f)
+            }
+        } else { drawCircle(face, r, Offset(x, y)); drawCircle(rim, r, Offset(x, y), style = line); drawCircle(Ink.accent, r * 0.42f, Offset(x, y)) }
     }
 }

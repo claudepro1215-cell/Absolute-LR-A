@@ -25,6 +25,7 @@ import dev.absolutelr.mc.core.SurfaceMode
 import dev.absolutelr.mc.core.Verdict
 import dev.absolutelr.mc.core.VulkanDriver
 import dev.absolutelr.mc.core.VulkanNeeds
+import dev.absolutelr.mc.describe
 import dev.absolutelr.mc.design.Glyphs
 
 /** What tells two groups of sessions apart: the settings that can change the speed. */
@@ -73,7 +74,7 @@ fun MeasureScreen(s: State, launcher: Launcher) {
         }
         items(groups.entries.toList(), key = { "g" + it.key }) { (key, list) ->
             Line(
-                key.substringBefore('\n'), key.substringAfter('\n') + "\n" + if (list.size == 1) "1 sesión" else "${list.size} sesiones",
+                list.first().meta.instance.describe(), key.substringAfter('\n') + "\n" + if (list.size == 1) "1 sesión" else "${list.size} sesiones",
                 value = if (key == before) "Antes" else if (key == after) "Después" else "", valueColor = Ink.accentText, selected = key == before || key == after,
             ) { if (before == null || after != null) { before = key; after = null } else if (key != before) after = key }
         }

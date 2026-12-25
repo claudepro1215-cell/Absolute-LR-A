@@ -113,11 +113,11 @@ enum class Tone { PLAIN, DANGER }
 /** What the screen is for. There is one per screen. */
 @Composable
 fun MainButton(label: String, modifier: Modifier = Modifier, glyph: String? = null, enabled: Boolean = true, onClick: () -> Unit) = Row(
-    modifier.press(enabled, onClick = onClick).clip(CutShape()).background(Ink.accent).heightIn(min = 60.dp).padding(horizontal = 22.dp),
+    (if (enabled) modifier.press(onClick = onClick) else modifier).clip(CutShape()).background(if (enabled) Ink.accent else Ink.raised).heightIn(min = 60.dp).padding(horizontal = 22.dp),
     Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
     if (glyph != null) Icon(glyph, 22.dp, weight = 2.2f)
-    Txt(label, Type.title.copy(fontSize = Type.head.fontSize * 1.12f), lines = 1)
+    Txt(label, Type.title.copy(fontSize = Type.head.fontSize * 1.12f), if (enabled) Ink.text else Ink.soft, lines = 1)
 }
 
 @Composable
