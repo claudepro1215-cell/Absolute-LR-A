@@ -1,0 +1,372 @@
+=148042 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+12-25 13:15:59.149  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libnet.so
+12-25 13:15:59.150  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libnio.so
+12-25 13:15:59.153  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libawt.so
+12-25 13:15:59.127  6868  6868 W lr-jvm  : type=1400 audit(0.0:138): avc:  granted  { execute } for  path="/data/data/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjava.so" dev="dm-40" ino=148081 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+12-25 13:15:59.154  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libawt_headless.so
+12-25 13:15:59.155  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libfontmanager.so
+12-25 13:15:59.156  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/server/libjsig.so
+12-25 13:15:59.157  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libsctp.so
+12-25 13:15:59.157  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjava_crw_demo.so
+12-25 13:15:59.158  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libawt_xawt.so
+12-25 13:15:59.160  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libinstrument.so (error = dlopen failed: library "libtinyiconv.so" not found: needed by /data/data/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libinstrument.so in namespace clns-6)
+12-25 13:15:59.161  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libnpt.so (error = dlopen failed: library "libtinyiconv.so" not found: needed by /data/data/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libnpt.so in namespace clns-6)
+12-25 13:15:59.162  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjsdt.so
+12-25 13:15:59.163  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libj2pkcs11.so
+12-25 13:15:59.164  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libunpack.so
+12-25 13:15:59.164  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjawt.so
+12-25 13:15:59.165  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libj2gss.so
+12-25 13:15:59.166  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjaas_unix.so
+12-25 13:15:59.167  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libj2pcsc.so
+12-25 13:15:59.168  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjpeg.so
+12-25 13:15:59.169  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjdwp.so
+12-25 13:15:59.170  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjsound.so
+12-25 13:15:59.171  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/liblcms.so
+12-25 13:15:59.172  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libdt_socket.so
+12-25 13:15:59.173  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libtinyiconv.so
+12-25 13:15:59.174  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libzip.so
+12-25 13:15:59.175  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libmlib_image.so
+12-25 13:15:59.176  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libhprof.so
+12-25 13:15:59.177  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libmanagement.so
+12-25 13:15:59.178  6868  6895 I LR-game : DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libsunec.so
+12-25 13:15:59.190  6868  6895 I LR-game : DLOPEN: loading /data/app/~~gfYHAzC7N0N7UumE4HW2WA==/dev.absolutelr.mc-78ET42yeQPbUqrISnEhm6g==/lib/x86_64/libopenal.so
+12-25 13:15:59.191  6868  6895 I LR-game : Initialising gl4es
+12-25 13:15:59.192  6868  6895 I LR-game : v1.1.5 built on Jul 14 2024 19:40:21
+12-25 13:15:59.192  6868  6895 I LR-game : Using GLES 2.0 backend
+12-25 13:15:59.194  6868  6895 I LR-game : loaded: libGLESv2.so
+12-25 13:15:59.194  6868  6895 I LR-game : loaded: libEGL.so
+12-25 13:15:59.196  6868  6895 I LR-game : Using GLES 2.0 backend
+12-25 13:15:59.217  6868  6895 I LR-game : s_glBindAttribLocation: bind attrib 0 name inPosition
+12-25 13:15:59.219  6868  6895 I LR-game : s_glBindAttribLocation: bind attrib 1 name inColor
+12-25 13:15:59.220  6868  6895 I LR-game : s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+12-25 13:15:59.222  6868  6895 I LR-game : Hardware Full NPOT detected and used
+12-25 13:15:59.223  6868  6895 I LR-game : FBO are in core, and so used
+12-25 13:15:59.223  6868  6895 I LR-game : PointSprite are in core, and so used
+12-25 13:15:59.223  6868  6895 I LR-game : CubeMap are in core, and so used
+12-25 13:15:59.223  6868  6895 I LR-game : BlendColor is in core, and so used
+12-25 13:15:59.224  6868  6895 I LR-game : Blend Subtract is in core, and so used
+12-25 13:15:59.224  6868  6895 I LR-game : Blend Function and Equation Separation is in core, and so used
+12-25 13:15:59.224  6868  6895 I LR-game : Texture Mirrored Repeat is in core, and so used
+12-25 13:15:59.224  6868  6895 I LR-game : Extension GL_OES_element_index_uint  detected and used
+12-25 13:15:59.224  6868  6895 I LR-game : Extension GL_OES_packed_depth_stencil  detected and used
+12-25 13:15:59.226  6868  6895 I LR-game : Extension GL_OES_depth24  detected and used
+12-25 13:15:59.226  6868  6895 I LR-game : Extension GL_OES_rgb8_rgba8  detected and used
+12-25 13:15:59.227  6868  6895 I LR-game : Extension GL_EXT_texture_format_BGRA8888  detected and used
+12-25 13:15:59.229  6868  6895 I LR-game : Extension GL_OES_depth_texture  detected and used
+12-25 13:15:59.229  6868  6895 I LR-game : Extension GL_OES_texture_float  detected and used
+12-25 13:15:59.229  6868  6895 I LR-game : Extension GL_OES_texture_half_float  detected and used
+12-25 13:15:59.230  6868  6895 I LR-game : Extension GL_EXT_color_buffer_float  detected and used
+12-25 13:15:59.230  6868  6895 I LR-game : Extension GL_EXT_color_buffer_half_float  detected and used
+12-25 13:15:59.230  6868  6895 I LR-game : high precision float in fragment shader available and used
+12-25 13:15:59.231  6868  6895 I LR-game : Max vertex attrib: 16
+12-25 13:15:59.231  6868  6895 I LR-game : Extension GL_OES_standard_derivatives  detected and used
+12-25 13:15:59.231  6868  6895 I LR-game : Max texture size: 8192
+12-25 13:15:59.356  6868  6895 I LR-game : Max Varying Vector: 32
+12-25 13:15:59.357  6868  6895 I LR-game : Texture Units: 16/16 (hardware: 16), Max lights: 8, Max planes: 6
+12-25 13:15:59.357  6868  6895 I LR-game : Hardware vendor is Google (Google Inc.)
+12-25 13:15:59.357  6868  6895 I LR-game : GLSL 300 es supported
+12-25 13:15:59.359  6868  6895 I LR-game : Max Color Attachments: 8 / Draw buffers: 8
+12-25 13:15:59.360  6868  6895 I LR-game : EGLImage to Texture2D supported
+12-25 13:15:59.362   547   567 I ActivityTaskManager: Displayed dev.absolutelr.mc/.game.GameActivity for user 0: +1s68ms
+12-25 13:15:59.362  6868  6896 E libEGL  : call to OpenGL ES API with no current context (logged once per thread)
+12-25 13:15:59.363  6868  6895 I LR-game : ignore MipMap
+12-25 13:15:59.363  6868  6895 I LR-game : glGetError() always return GL_NOERROR
+12-25 13:15:59.364  6868  6895 I LR-game : Targeting OpenGL 2.1
+12-25 13:15:59.364  6868  6895 I LR-game : No hack in shader converter to define overloaded function with int
+12-25 13:15:59.364  6868  6895 I LR-game : Not trying to batch small subsequent glDrawXXXX
+12-25 13:15:59.364  6868  6895 I LR-game : try to use VBO
+12-25 13:15:59.365  6868  6895 I LR-game : Force texture for Attachment color0 on FBO
+12-25 13:15:59.365  6868  6895 I LR-game : Hack to trigger a SwapBuffers when a Full Framebuffer Blit on default FBO is done
+12-25 13:15:59.366  6868  6895 I LR-game : Force normals to be normalized on FPE shaders
+12-25 13:15:59.367  6868  6895 I LR-game : glX Will try to recycle EGL Surface
+12-25 13:15:59.367  6868  6895 I LR-game : Current folder is:/
+12-25 13:15:59.368  6868  6895 I LR-game : Not using PSA (prgbin_n=0, notexarray=0)
+12-25 13:15:59.370  6868  6895 I LR-game : DLOPEN: loading /data/app/~~gfYHAzC7N0N7UumE4HW2WA==/dev.absolutelr.mc-78ET42yeQPbUqrISnEhm6g==/lib/x86_64/libgl4es_114.so
+12-25 13:15:59.370  6868  6896 I LR-game : Absolute LR: Java 8, LWJGL 3.3.3, GL4ES
+12-25 13:15:59.370  6868  6896 I LR-game :   -Djava.awt.headless=false
+12-25 13:15:59.371  6868  6896 I LR-game :   -Dcacio.managed.screensize=1280x592
+12-25 13:15:59.371  6868  6896 I LR-game :   -Dcacio.font.fontmanager=sun.awt.X11FontManager
+12-25 13:15:59.371  6868  6896 I LR-game :   -Dcacio.font.fontscaler=sun.font.FreetypeFontScaler
+12-25 13:15:59.371  6868  6896 I LR-game :   -Dswing.defaultlaf=javax.swing.plaf.nimbus.NimbusLookAndFeel
+12-25 13:15:59.371  6868  6896 I LR-game :   -Dawt.toolkit=net.java.openjdk.cacio.ctc.CTCToolkit
+12-25 13:15:59.371  6868  6896 I LR-game :   -Djava.awt.graphicsenv=net.java.openjdk.cacio.ctc.CTCGraphicsEnvironment
+12-25 13:15:59.372  6868  6896 I LR-game :   -Xbootclasspath/p:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/ResConfHack.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/cacio-androidnw-1.10-SNAPSHOT.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/cacio-shared-1.10-SNAPSHOT.jar
+12-25 13:15:59.372  6868  6896 I LR-game :   -Xmx2048m
+12-25 13:15:59.372  6868  6896 I LR-game :   -Xloggc:/data/user/0/dev.absolutelr.mc/files/sessions/20261225-131558/gc.log
+12-25 13:15:59.372  6868  6896 I LR-game :   -Dfile.encoding=UTF-8
+12-25 13:15:59.372  6868  6896 I LR-game :   -Dsun.stdout.encoding=UTF-8
+12-25 13:15:59.373  6868  6896 I LR-game :   -Dsun.stderr.encoding=UTF-8
+12-25 13:15:59.373  6868  6896 I LR-game :   -Dlog4j2.formatMsgNoLookups=true
+12-25 13:15:59.373  6868  6896 I LR-game :   -Dcom.sun.jndi.rmi.object.trustURLCodebase=false
+12-25 13:15:59.373  6868  6896 I LR-game :   -Dcom.sun.jndi.cosnaming.object.trustURLCodebase=false
+12-25 13:15:59.373  6868  6896 I LR-game :   -Dext.net.resolvPath=/data/user/0/dev.absolutelr.mc/files/runtime/resolv.conf
+12-25 13:15:59.374  6868  6896 I LR-game :   -Djava.io.tmpdir=/data/user/0/dev.absolutelr.mc/cache/game
+12-25 13:15:59.374  6868  6896 I LR-game :   -Dos.name=Linux
+12-25 13:15:59.374  6868  6896 I LR-game :   -Dos.version=Android-14
+12-25 13:15:59.374  6868  6896 I LR-game :   -Duser.home=/data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-1.8.9
+12-25 13:15:59.375  6868  6896 I LR-game :   -Duser.language=en
+12-25 13:15:59.375  6868  6896 I LR-game :   -Duser.country=US
+12-25 13:15:59.375  6868  6896 I LR-game :   -Duser.timezone=Etc/UTC
+12-25 13:15:59.376  6868  6896 I LR-game :   -Dorg.lwjgl.opengl.libname=libgl4es_114.so
+12-25 13:15:59.377  6868  6896 I LR-game :   -Dorg.lwjgl.egl.libname=libEGL.so
+12-25 13:15:59.377  6868  6896 I LR-game :   -Dorg.lwjgl.openal.libname=/data/app/~~gfYHAzC7N0N7UumE4HW2WA==/dev.absolutelr.mc-78ET42yeQPbUqrISnEhm6g==/lib/x86_64/libopenal.so
+12-25 13:15:59.377  6868  6896 I LR-game :   -Dorg.lwjgl.vulkan.libname=libvulkan.so
+12-25 13:15:59.377  6868  6896 I LR-game :   -Dorg.lwjgl.spvc.libname=spirv-cross-c-shared
+12-25 13:15:59.378  6868  6896 I LR-game :   -Dorg.lwjgl.librarypath=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64
+12-25 13:15:59.378  6868  6896 I LR-game :   -Dorg.lwjgl.freetype.libname=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64/libfreetype.so
+12-25 13:15:59.378  6868  6896 I LR-game :   -Dorg.lwjgl.system.allocator=system
+12-25 13:15:59.379  6868  6896 I LR-game :   -Djna.boot.library.path=/data/app/~~gfYHAzC7N0N7UumE4HW2WA==/dev.absolutelr.mc-78ET42yeQPbUqrISnEhm6g==/lib/x86_64
+12-25 13:15:59.379  6868  6896 I LR-game :   -Djdk.lang.Process.launchMechanism=FORK
+12-25 13:15:59.379  6868  6896 I LR-game :   -Dglfwstub.initEgl=false
+12-25 13:15:59.379  6868  6896 I LR-game :   -Dfml.earlyprogresswindow=false
+12-25 13:15:59.379  6868  6896 I LR-game :   -Dloader.disable_forked_guis=true
+12-25 13:15:59.379  6868  6896 I LR-game :   -Dsodium.checks.issue2561=false
+12-25 13:15:59.379  6868  6896 I LR-game :   -Dcpu.name=ranchu
+12-25 13:15:59.380  6868  6896 I LR-game :   -Dminecraft.client.jar=/data/user/0/dev.absolutelr.mc/files/minecraft/versions/1.8.9/1.8.9.jar
+12-25 13:15:59.380  6868  6896 I LR-game :   -javaagent:/data/user/0/dev.absolutelr.mc/files/runtime/agents/MioLibPatcher.jar
+12-25 13:15:59.380  6868  6896 I LR-game :   -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/jli:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64:/data/app/~~gfYHAzC7N0N7UumE4HW2WA==/dev.absolutelr.mc-78ET42yeQPbUqrISnEhm6g==/lib/x86_64
+12-25 13:15:59.380  6868  6896 I LR-game :   -cp
+12-25 13:15:59.381  6868  6896 I LR-game :   /data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-lwjglx.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-3.3.3-merged-modules.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-freetype.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-nanovg.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-openal.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-shaderc.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-spvc.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-stb.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-tinyfd.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-vma.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-vulkan.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/netty/1.8.8/netty-1.8.8.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/oshi-project/oshi-core/1.1/oshi-core-1.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/dev/jna/jna/3.4.0/jna-3.4.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/dev/jna/platform/3.4.0/platform-3.4.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/ibm/icu/icu4j-core-mojang/51.2/icu4j-core-mojang-51.2.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/sf/jopt-simple/jopt-simple/4.6/jopt-simple-4.6.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/codecjorbis/20101023/codecjorbis-20101023.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/codecwav/20101023/codecwav-20101023.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/libraryjavasound/20101123/libraryjavasound-20101123.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/librarylwjglopenal/20100824/librarylwjglopenal-20100824.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/soundsystem/20120107/soundsystem-20120107.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-all/4.0.23.Final/netty-all-4.0.23.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/guava/guava/17.0/guava-17.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/commons/commons-lang3/3.3.2/commons-lang3-3.3.2.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-io/commons-io/2.4/commons-io-2.4.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-codec/commons-codec/1.9/commons-codec-1.9.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/jinput/jinput/2.0.5/jinput-2.0.5.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/jutils/jutils/1.0.0/jutils-1.0.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/code/gson/gson/2.2.4/gson-2.2.4.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/authlib/1.5.21/authlib-1.5.21.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/realms/1.7.59/realms-1.7.59.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/commons/commons-compress/1.8.1/commons-compress-1.8.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/httpcomponents/httpclient/4.3.3/httpclient-4.3.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-logging/commons-logging/1.1.3/commons-logging-1.1.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/httpcomponents/httpcore/4.3.2/httpcore-4.3.2.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-api/2.0-beta9/log4j-api-2.0-beta9.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-core/2.0-beta9/log4j-core-2.0-beta9.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/tv/twitch/twitch/6.5/twitch-6.5.jar:/data/user/0/dev.absolutelr.mc/file
+12-25 13:15:59.381  6868  6896 I LR-game :   mio.Wrapper
+12-25 13:15:59.382  6868  6896 I LR-game :   net.minecraft.client.main.Main
+12-25 13:15:59.382  6868  6896 I LR-game :   --username
+12-25 13:15:59.382  6868  6896 I LR-game :   Player
+12-25 13:15:59.382  6868  6896 I LR-game :   --version
+12-25 13:15:59.382  6868  6896 I LR-game :   1.8.9
+12-25 13:15:59.382  6868  6896 I LR-game :   --gameDir
+12-25 13:15:59.382  6868  6896 I LR-game :   /data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-1.8.9
+12-25 13:15:59.383  6868  6896 I LR-game :   --assetsDir
+12-25 13:15:59.383  6868  6896 I LR-game :   /data/user/0/dev.absolutelr.mc/files/minecraft/assets
+12-25 13:15:59.383  6868  6896 I LR-game :   --assetIndex
+12-25 13:15:59.383  6868  6896 I LR-game :   1.8
+12-25 13:15:59.383  6868  6896 I LR-game :   --uuid
+12-25 13:15:59.383  6868  6896 I LR-game :   00000000000000000000000000000000
+12-25 13:15:59.384  6868  6896 I LR-game :   --accessToken
+12-25 13:15:59.384  6868  6896 I LR-game :   ***
+12-25 13:15:59.384  6868  6896 I LR-game :   --userProperties
+12-25 13:15:59.384  6868  6896 I LR-game :   {}
+12-25 13:15:59.385  6868  6896 I LR-game :   --userType
+12-25 13:15:59.385  6868  6896 I LR-game :   msa
+12-25 13:15:59.385  6868  6896 I LR-game :   --width
+12-25 13:15:59.386  6868  6896 I LR-game :   1280
+12-25 13:15:59.386  6868  6896 I LR-game :   --height
+12-25 13:15:59.387  6868  6896 I LR-game :   592
+12-25 13:15:59.387  6868  6896 I LR-game :   --demo
+12-25 13:15:59.390  6868  6896 E FCL     : loading libdl.so (error = undefined symbol: android_update_LD_LIBRARY_PATH)
+12-25 13:15:59.395   547   570 I DisplayDeviceRepository: Display device changed: DisplayDeviceInfo{"Built-in Screen": uniqueId="local:4619827259835644672", 1280 x 720, modeId 1, renderFrameRate 60.000004, defaultModeId 1, supportedModes [{id=1, width=1280, height=720, fps=60.000004, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[], mMaxLuminance=500.0, mMaxAverageLuminance=500.0, mMinLuminance=0.0}, allmSupported false, gameContentTypeSupported false, density 240, 240.0 x 240.0 dpi, appVsyncOff 1000000, presDeadline 16666666, cutout DisplayCutout{insets=Rect(0, 128 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(492, 0 - 610, 128), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1280 displayHeight=720 physicalDisplayWidth=1280 physicalDisplayHeight=720 density={1.5} cutoutSpec={M 507,64 a 33,33 0 1 0 66,0 33,33 0 1 0 -66,0 Z @left} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}}}, touch INTERNAL, rotation 0, type INTERNAL, address {port=0, model=0x401cec6a7a2b7b}, deviceProductInfo DeviceProductInfo{name=EMU_display_0, manufacturerPnpId=GGL, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=0}, state ON, committedState ON, frameRateOverride {uid=10192 frameRateHz=60.000004} , brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 0.39763778, hdrSdrRatio NaN, roundedCorners RoundedCorners{[RoundedCorner{position=TopLeft, radius=28, center=Point(28, 28)}, RoundedCorner{position=TopRight, radius=28, center=Point(1252, 28)}, RoundedCorner{position=BottomRight, radius=28, center=Point(1252, 692)}, RoundedCorner{position=BottomLeft, radius=28, center=Point(28, 692)}]}, FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY, FLAG_ROTATES_WITH_CONTENT, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, installOrientation 0, displayShape DisplayShape{ spec=-1507169495 displayWidth=1280 displayHeight=720 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+12-25 13:15:59.401   547  2424 D CompatibilityChangeReporter: Compat change id reported: 214016041; UID 10192; state: ENABLED
+12-25 13:15:59.401   547  2424 I ImeTracker: dev.absolutelr.mc:9e960307: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 13:15:59.401   547  2424 I ImeTracker: dev.absolutelr.mc:9e960307: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 13:15:59.409  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 13:15:59.411  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 13:15:59.411  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=dev.absolutelr.mc fieldId=0 fieldName=null extras=null}, false)
+12-25 13:15:59.411  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 13:15:59.411  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-25 13:15:59.439   547   570 D OomAdjuster: Not killing cached processes
+12-25 13:15:59.633     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6900 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-25 13:15:59.440   547   570 I ActivityManager: PendingStartActivityUids startActivity to updateOomAdj delay:1017ms, uid:10192
+12-25 13:15:59.447  6868  6896 W bytehook_tag: bytehook version 1.0.10: bytehook init(mode: AUTOMATIC, debug: false), return: 0
+12-25 13:15:59.477  4260  4260 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@1d6dc3e
+12-25 13:15:59.477   547  1865 D CoreBackPreview: Window{d26ae53 u0 dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity}: Setting back callback null
+12-25 13:15:59.486  6868  6895 I LR-game : Successfully initialized exit hook, stub: 0x785712b33a90
+12-25 13:15:59.487   547  1248 W InputManager-JNI: Input channel object 'd26ae53 dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity (client)' was disposed without first being removed with the input manager!
+12-25 13:15:59.509  4578  4578 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_EXECUTE_QUEUED_CountryCodeDetectorAction elapsedRealTime: 184456 currentTimeMillis: 1798204559508
+12-25 13:15:59.518  4578  4578 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_EXECUTE_QUEUED_SelfParticipantsRefreshAction elapsedRealTime: 184466 currentTimeMillis: 1798204559518
+12-25 13:15:59.522  4578  6848 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_BACKGROUND_QUEUED_CountryCodeDetectorAction elapsedRealTime: 184470 currentTimeMillis: 1798204559522
+12-25 13:15:59.523  4578  6848 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_BACKGROUND_QUEUED_SelfParticipantsRefreshAction elapsedRealTime: 184471 currentTimeMillis: 1798204559523
+12-25 13:15:59.537  4578  6905 I Bugle   : CountryCodeDetector: updateMainDeviceCountry from default subscription network country. detected country: us
+12-25 13:15:59.537  4578  6905 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_RESPONSE_QUEUED_CountryCodeDetectorAction elapsedRealTime: 184485 currentTimeMillis: 1798204559537
+12-25 13:15:59.554  4578  6905 I BugleDataModel: ParticipantRefresh: ContactContentObserver created
+12-25 13:15:59.554  4578  6905 I BugleDataModel: ParticipantFullRefresh: Start participant refresh. refreshMode: SELF_ONLY
+12-25 13:15:59.558  4578  6905 I BugleDataModel: SelfParticipantsData#refreshSelfParticipantList([1])
+12-25 13:15:59.563  4578  6905 I BugleDataModel: SelfParticipantsData#findSelfParticipantForSim cant find self by serial for sub=1
+12-25 13:15:59.566  4578  6905 I BugleDataModel: SelfParticipantsData: insertSelfParticipant. participantId: 2, selfParticipantId: 2, subId: 1
+12-25 13:15:59.595  4578  6905 I Bugle   : CountryCodeDetector: updateMainDeviceCountry from default subscription network country. detected country: us
+12-25 13:15:59.611  6868  6895 I LR-game : SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x785712b47080 GetWindowFromEvent=0x785712b46f60 GetWindowFromID=0x785712b469c0 LoadFunction=0x785712b47fb0 EGLGetProcAddress=0x785712b46ed0 CreateWindow=0x785712b478f0 CreateWindowWithProps=0x785712b47e90 LoadObject=0x785712b47d70 UnloadObject=0x785712b46e40 DestroyWindow=0x785712b481f0 SetWindowSize=0x785712b465d0
+12-25 13:15:59.623  6868  6895 I LR-game : Done processing args
+12-25 13:15:59.623  6868  6895 I LR-game : Found JLI lib
+12-25 13:15:59.624  6868  6895 I LR-game : Calling JLI_Launch
+12-25 13:15:59.628  6868  6895 I LR-game : Permission denied
+12-25 13:15:59.628  6868  6895 I LR-game : Error: trying to exec /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/bin/java.
+12-25 13:15:59.628  6868  6895 I LR-game : Check if file exists and permissions are set correctly.
+12-25 13:15:59.652  4260  4260 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@1acaffc
+12-25 13:15:59.652   912   956 V WindowManagerShell: Transition requested: android.os.BinderProxy@cad7ccc TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=dev.absolutelr.mc/.ui.MainActivity } baseActivity=ComponentInfo{dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity} topActivity=ComponentInfo{dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity} origActivity=null realActivity=ComponentInfo{dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity} numActivities=1 lastActiveTime=184596 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@3ac7b15} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{52efe2a dev.absolutelr.mc.ui.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-25 13:15:59.655   547  1865 I ActivityTaskManager: START u0 {flg=0x34000000 cmp=dev.absolutelr.mc/.ui.MainActivity (has extras)} with LAUNCH_SINGLE_TOP from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=3
+12-25 13:15:59.657   547  1248 D CoreBackPreview: Window{480f556 u0 dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity}: Setting back callback null
+12-25 13:15:59.663   547   570 I DisplayDeviceRepository: Display device changed: DisplayDeviceInfo{"Built-in Screen": uniqueId="local:4619827259835644672", 1280 x 720, modeId 1, renderFrameRate 60.000004, defaultModeId 1, supportedModes [{id=1, width=1280, height=720, fps=60.000004, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[], mMaxLuminance=500.0, mMaxAverageLuminance=500.0, mMinLuminance=0.0}, allmSupported false, gameContentTypeSupported false, density 240, 240.0 x 240.0 dpi, appVsyncOff 1000000, presDeadline 16666666, cutout DisplayCutout{insets=Rect(0, 128 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(492, 0 - 610, 128), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1280 displayHeight=720 physicalDisplayWidth=1280 physicalDisplayHeight=720 density={1.5} cutoutSpec={M 507,64 a 33,33 0 1 0 66,0 33,33 0 1 0 -66,0 Z @left} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}}}, touch INTERNAL, rotation 0, type INTERNAL, address {port=0, model=0x401cec6a7a2b7b}, deviceProductInfo DeviceProductInfo{name=EMU_display_0, manufacturerPnpId=GGL, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=0}, state ON, committedState ON, frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 1.0, brightnessDefault 0.39763778, hdrSdrRatio NaN, roundedCorners RoundedCorners{[RoundedCorner{position=TopLeft, radius=28, center=Point(28, 28)}, RoundedCorner{position=TopRight, radius=28, center=Point(1252, 28)}, RoundedCorner{position=BottomRight, radius=28, center=Point(1252, 692)}, RoundedCorner{position=BottomLeft, radius=28, center=Point(28, 692)}]}, FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY, FLAG_ROTATES_WITH_CONTENT, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS, FLAG_TRUSTED, installOrientation 0, displayShape DisplayShape{ spec=-1507169495 displayWidth=1280 displayHeight=720 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+12-25 13:15:59.665  6868  6896 I olutelr.mc:game: System.exit called, status: 0
+12-25 13:15:59.665  6868  6896 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 13:15:59.671  4578  6905 I BugleDataModel: SubscriptionsTracker bindToTrackingMap bound participants: [ParticipantId=1 subId=-1, ParticipantId=2 subId=1]
+12-25 13:15:59.676   912   956 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity}
+12-25 13:15:59.676   547  1297 W InputManager-JNI: Input channel object '480f556 dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity (client)' was disposed without first being removed with the input manager!
+12-25 13:15:59.679   420   420 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-25 13:15:59.681  4260  4260 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@5d9ee95
+12-25 13:15:59.694   547  1297 D CoreBackPreview: Window{305423f u0 dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity}: Setting back callback null
+12-25 13:15:59.698   547   578 W UsageStatsService: Unexpected activity event reported! (dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity event : 23 instanceId : 107533438)
+12-25 13:15:59.705   547  1248 W InputManager-JNI: Input channel object '305423f dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity (client)' was disposed without first being removed with the input manager!
+12-25 13:15:59.709   912   975 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@e4f2117
+12-25 13:15:59.712  4260  4260 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@74a0c1d
+12-25 13:15:59.713   547  1297 W InputManager-JNI: Input channel object '412354 Splash Screen dev.absolutelr.mc (client)' was disposed without first being removed with the input manager!
+12-25 13:15:59.713   547  2424 D CoreBackPreview: Window{412354 u0 Splash Screen dev.absolutelr.mc EXITING}: Setting back callback null
+12-25 13:15:59.714   547  2424 W InputManager-JNI: Input channel object '1f64175 dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity (client)' was disposed without first being removed with the input manager!
+12-25 13:15:59.715  4260  4260 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@588e5df
+12-25 13:15:59.718   547  1297 W InputManager-JNI: Input channel object '61128 dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity (client)' was disposed without first being removed with the input manager!
+12-25 13:15:59.727   547   578 W UsageStatsService: Unexpected activity event reported! (dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity event : 23 instanceId : 29977497)
+12-25 13:15:59.727   547   578 W UsageStatsService: Unexpected activity event reported! (dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity event : 23 instanceId : 56897119)
+12-25 13:15:59.727   547  1248 I ActivityManager: Process dev.absolutelr.mc:game (pid 6868) has died: fg  TOP 
+12-25 13:15:59.731   356   356 I Zygote  : Process 6868 exited cleanly (0)
+12-25 13:15:59.732   547  1297 I WindowManager: WIN DEATH: Window{903fb69 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}
+12-25 13:15:59.732   547  1297 W InputManager-JNI: Input channel object '903fb69 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity (client)' was disposed without first being removed with the input manager!
+12-25 13:15:59.732   547   581 I libprocessgroup: Successfully killed process cgroup uid 10192 pid 6868 in 0ms
+12-25 13:15:59.925     0     0 I binder  : undelivered transaction 718720, process died.
+12-25 13:15:59.930     0     0 I binder  : undelivered transaction 718819, process died.
+12-25 13:15:59.738   547  1865 I ImeTracker: dev.absolutelr.mc:96148833: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-25 13:15:59.738   547  1865 I ImeTracker: dev.absolutelr.mc:96148833: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 13:15:59.766  4578  6905 I BugleDataModel: ParticipantFullRefresh: Number of participants refreshed: 2
+12-25 13:15:59.768  4578  6905 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_RESPONSE_QUEUED_SelfParticipantsRefreshAction elapsedRealTime: 184716 currentTimeMillis: 1798204559768
+12-25 13:15:59.770  4578  4661 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+12-25 13:15:59.772   547   973 W WindowManager: Failed looking up window session=Session{40eb354 4260:u0a10192} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:6034 com.android.server.wm.Session.setOnBackInvokedCallbackInfo:944 android.view.IWindowSession$Stub.onTransact:1145 
+12-25 13:15:59.772   547   973 I WindowManager: setOnBackInvokedCallback(): No window state for package:dev.absolutelr.mc
+12-25 13:15:59.773   547   973 W WindowManager: Failed looking up window session=Session{40eb354 4260:u0a10192} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:6034 com.android.server.wm.Session.setOnBackInvokedCallbackInfo:944 android.view.IWindowSession$Stub.onTransact:1145 
+12-25 13:15:59.773   547   973 I WindowManager: setOnBackInvokedCallback(): No window state for package:dev.absolutelr.mc
+12-25 13:15:59.773   547   578 W UsageStatsService: Unexpected activity event reported! (dev.absolutelr.mc/dev.absolutelr.mc.AutomationActivity event : 23 instanceId : 208705804)
+12-25 13:15:59.823   912   956 V WindowManagerShell: onTransitionReady android.os.BinderProxy@cad7ccc: {id=13 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK|IS_BEHIND_STARTING_WINDOW leash=Surface(name=ActivityRecord{9e95c8e u0 dev.absolutelr.mc/.game.GameActivity)/@0xaebe7d0 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{null m=TO_FRONT f=FILLS_TASK|IS_BEHIND_STARTING_WINDOW leash=Surface(name=ActivityRecord{4e4d0ca u0 dev.absolutelr.mc/.ui.MainActivity)/@0x1f343c9 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-25 13:15:59.823   912   956 V WindowManagerShell: Playing animation for (#13)android.os.BinderProxy@cad7ccc@0
+12-25 13:15:59.823   912   956 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@497e0af
+12-25 13:15:59.823   912   956 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@17a2cbc
+12-25 13:15:59.823   912   956 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@e8445
+12-25 13:15:59.823   912   956 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@4d9879a
+12-25 13:15:59.823   912   956 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-25 13:15:59.823   912   956 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@30bd8cb
+12-25 13:15:59.823   912   956 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@1b58a8
+12-25 13:15:59.823   912   956 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@a981fc1
+12-25 13:15:59.823   912   956 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=13 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK|IS_BEHIND_STARTING_WINDOW leash=Surface(name=ActivityRecord{9e95c8e u0 dev.absolutelr.mc/.game.GameActivity)/@0xaebe7d0 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{null m=TO_FRONT f=FILLS_TASK|IS_BEHIND_STARTING_WINDOW leash=Surface(name=ActivityRecord{4e4d0ca u0 dev.absolutelr.mc/.ui.MainActivity)/@0x1f343c9 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-25 13:15:59.823   912   956 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@3a8f501, appThread = android.app.IApplicationThread$Stub$Proxy@95ccfa6, debugName = LauncherToDream }}
+12-25 13:15:59.823   912   956 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@42d2de7, appThread = android.app.IApplicationThread$Stub$Proxy@2e31d94, debugName = QuickstepLaunchHome }}
+12-25 13:15:59.823   912   956 V WindowManagerShell:  Delegate animation for #13 to null
+12-25 13:15:59.823   912   956 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@396ff2
+12-25 13:15:59.823   912   956 V WindowManagerShell: start default transition animation, info = {id=13 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK|IS_BEHIND_STARTING_WINDOW leash=Surface(name=ActivityRecord{9e95c8e u0 dev.absolutelr.mc/.game.GameActivity)/@0xaebe7d0 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{null m=TO_FRONT f=FILLS_TASK|IS_BEHIND_STARTING_WINDOW leash=Surface(name=ActivityRecord{4e4d0ca u0 dev.absolutelr.mc/.ui.MainActivity)/@0x1f343c9 sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-25 13:15:59.823   912   956 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@e9bcdef animAttr=0x4 type=OPEN isEntrance=true
+12-25 13:15:59.824   547   567 V WindowManager: Sent Transition #13 createdAt=12-25 13:15:59.642 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=dev.absolutelr.mc/.ui.MainActivity } baseActivity=ComponentInfo{dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity} topActivity=ComponentInfo{dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity} origActivity=null realActivity=ComponentInfo{dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity} numActivities=1 lastActiveTime=184596 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{736a124 Task{144f392 #8 type=standard A=10192:dev.absolutelr.mc}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{d33c48d dev.absolutelr.mc.ui.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-25 13:15:59.824   547   567 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-25 13:15:59.824   912   956 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@f815a0b animAttr=0x5 type=OPEN isEntrance=false
+12-25 13:15:59.824   547   567 V WindowManager:     info={id=13 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK|IS_BEHIND_STARTING_WINDOW leash=Surface(name=ActivityRecord{9e95c8e u0 dev.absolutelr.mc/.game.GameActivity)/@0xecd88ec sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0},{null m=TO_FRONT f=FILLS_TASK|IS_BEHIND_STARTING_WINDOW leash=Surface(name=ActivityRecord{4e4d0ca u0 dev.absolutelr.mc/.ui.MainActivity)/@0x9058d6c sb=Rect(0, 0 - 1280, 720) eb=Rect(0, 0 - 1280, 720) d=0}]}
+12-25 13:15:59.834   912   995 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-25 13:15:59.882   912   995 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-25 13:15:59.893   912   956 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@396ff2
+12-25 13:15:59.893   912   956 W Looper  : Slow dispatch took 71ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda0@fe98be7 m=0
+12-25 13:15:59.972  4260  4293 I v.absolutelr.mc: Background young concurrent copying GC freed 18456(879KB) AllocSpace objects, 23(2556KB) LOS objects, 0% free, 11MB/11MB, paused 762us,78us total 119.880ms
+12-25 13:16:00.040  1748  2082 I AiAiEcho: Predicting[0]: 
+12-25 13:16:00.040  1748  2082 I AiAiEcho: EchoTargets: 
+12-25 13:16:00.040  1748  2082 I AiAiEcho: Filtered by AiAi flag check: 
+12-25 13:16:00.040  1748  2082 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-25 13:16:00.043  1748  2082 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-25 13:16:00.046   912   912 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-25 13:16:00.053   912   995 D EGL_emulation: app_time_stats: avg=37393.05ms min=37393.05ms max=37393.05ms count=1
+12-25 13:16:00.148   547   570 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{9e95c8e u0 dev.absolutelr.mc/.game.GameActivity t8 f} isExiting}
+12-25 13:16:00.314  4260  4293 I v.absolutelr.mc: Background concurrent copying GC freed 12013(562KB) AllocSpace objects, 9(2100KB) LOS objects, 48% free, 25MB/49MB, paused 9.560ms,263us total 341.770ms
+12-25 13:16:00.359   912   956 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#13)android.os.BinderProxy@cad7ccc@0
+12-25 13:16:00.360   547   567 V WindowManager: Finish Transition #13: created at 12-25 13:15:59.642 collect-started=0.019ms request-sent=7.124ms started=14.427ms ready=95.162ms sent=179.009ms finished=717.841ms
+12-25 13:16:00.361   547  1297 W WindowManager: Exception thrown during dispatchAppVisibility Window{903fb69 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity EXITING}
+12-25 13:16:00.361   547  1297 W WindowManager: android.os.DeadObjectException
+12-25 13:16:00.361   547  1297 W WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at android.view.IWindow$Stub$Proxy.dispatchAppVisibility(IWindow.java:546)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.WindowState.sendAppVisibilityToClients(WindowState.java:3271)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.WindowContainer.sendAppVisibilityToClients(WindowContainer.java:1221)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.WindowToken.setClientVisible(WindowToken.java:409)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.ActivityRecord.setClientVisible(ActivityRecord.java:6946)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.ActivityRecord.postApplyAnimation(ActivityRecord.java:5637)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.ActivityRecord.commitVisibility(ActivityRecord.java:5580)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.Transition.finishTransition(Transition.java:1151)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.TransitionController.finishTransition(TransitionController.java:868)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.WindowOrganizerController.finishTransition(WindowOrganizerController.java:396)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at android.window.IWindowOrganizerController$Stub.onTransact(IWindowOrganizerController.java:286)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at com.android.server.wm.WindowOrganizerController.onTransact(WindowOrganizerController.java:181)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-25 13:16:00.361   547  1297 W WindowManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-25 13:16:00.361   547  1297 I Process : Sending signal. PID: 6868 SIG: 9
+12-25 13:16:00.364   547   570 W ActivityManager: setHasOverlayUi called on unknown pid: 6868
+12-25 13:16:00.366   912   956 V WindowManagerShell: Track 0 became idle
+12-25 13:16:00.366   912   956 V WindowManagerShell: All active transition animations finished
+12-25 13:16:00.445   547  1297 I ImeTracker: dev.absolutelr.mc:e2a96d19: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 13:16:00.445   547  1297 I ImeTracker: dev.absolutelr.mc:e2a96d19: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 13:16:00.454  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-25 13:16:00.458  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-25 13:16:00.460  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=dev.absolutelr.mc fieldId=0 fieldName=null extras=null}, false)
+12-25 13:16:00.460  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-25 13:16:00.461  1665  1665 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-25 13:16:00.467   420   420 E BpTransactionCompletedListener: Failed to transact (-32)
+12-25 13:16:01.772  4578  4578 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_EXECUTE_QUEUED_GenericWorkerQueueAction elapsedRealTime: 186720 currentTimeMillis: 1798204561772
+12-25 13:16:01.773  4578  4693 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_BACKGROUND_QUEUED_GenericWorkerQueueAction elapsedRealTime: 186720 currentTimeMillis: 1798204561773
+12-25 13:16:01.775  4578  6905 I BugleJobs: GenericWorkerQueueAction: Work found
+12-25 13:16:01.776  4578  6907 I BugleJobs: GenericWorkerQueueAction: Rescheduling immediately to continue processing since we didn't yet reach the end.
+12-25 13:16:01.777  4578  6905 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_RESPONSE_QUEUED_GenericWorkerQueueAction elapsedRealTime: 186725 currentTimeMillis: 1798204561777
+12-25 13:16:01.780  4578  4662 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+12-25 13:16:01.780   547   636 W ProcessStats: Tracking association SourceState{ef43e99 com.google.android.apps.messaging/10131 ImpBg #13697} whose proc state 6 is better than process ProcessState{4df04fa android.process.acore/10085 pkg=com.android.providers.contacts (sub)} proc state 8 (254 skipped)
+12-25 13:16:01.783  4578  4578 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_EXECUTE_QUEUED_GenericWorkerQueueAction elapsedRealTime: 186731 currentTimeMillis: 1798204561783
+12-25 13:16:01.784  4578  6905 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_BACKGROUND_QUEUED_GenericWorkerQueueAction elapsedRealTime: 186732 currentTimeMillis: 1798204561784
+12-25 13:16:01.786  4578  6848 I BugleJobs: GenericWorkerQueueAction: Bailing early, no work found, no failed work found
+12-25 13:16:01.786  4578  6848 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_RESPONSE_QUEUED_GenericWorkerQueueAction elapsedRealTime: 186734 currentTimeMillis: 1798204561786
+12-25 13:16:01.788  1926  1952 D StrictMode: StrictMode policy violation: android.os.strictmode.SqliteObjectLeakedViolation: Finalizing a Cursor that has not been deactivated or closed. database = /data/user/0/com.android.providers.contacts/databases/contacts2.db, table = raw_contacts, query = SELECT contacts_view._id AS _id, contacts_view.display_name AS display_name, contacts_view.photo_thumb_uri AS photo_thumb_uri, data1 AS number, data2 AS type, data3 AS label, contacts_view.lookup AS lookup FROM raw_contacts JOIN view_contacts as contacts_view ON (contacts_view._id = raw_contacts.contact_id) JOIN (SELECT data_id,normalized_number FROM phone_lookup WHERE (phone_lookup.min_match = '7654321')) AS lookup ON lookup.data_id=data._id JOIN data ON data.raw_contact_id=raw_contacts._id WHERE (PHONE_NUMBERS_EQUAL(data.data1, '+15551234567', 0, 7)) ORDER BY  length(lookup.normalized_number) DESC
+12-25 13:16:01.788  1926  1952 D StrictMode: 	at android.os.StrictMode.onSqliteObjectLeaked(StrictMode.java:2222)
+12-25 13:16:01.788  1926  1952 D StrictMode: 	at android.database.sqlite.SQLiteCursor.finalize(SQLiteCursor.java:282)
+12-25 13:16:01.788  1926  1952 D StrictMode: 	at java.lang.Daemons$FinalizerDaemon.doFinalize(Daemons.java:339)
+12-25 13:16:01.788  1926  1952 D StrictMode: 	at java.lang.Daemons$FinalizerDaemon.processReference(Daemons.java:324)
+12-25 13:16:01.788  1926  1952 D StrictMode: 	at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:300)
+12-25 13:16:01.788  1926  1952 D StrictMode: 	at java.lang.Daemons$Daemon.run(Daemons.java:145)
+12-25 13:16:01.788  1926  1952 D StrictMode: 	at java.lang.Thread.run(Thread.java:1012)
+12-25 13:16:01.789  4578  4663 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+12-25 13:16:01.789  1926  1952 D StrictMode: StrictMode policy violation: android.os.strictmode.LeakedClosableViolation: A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.os.StrictMode$AndroidCloseGuardReporter.report(StrictMode.java:1994)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at dalvik.system.CloseGuard.warnIfOpen(CloseGuard.java:336)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.database.AbstractCursor.finalize(AbstractCursor.java:531)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.database.sqlite.SQLiteCursor.finalize(SQLiteCursor.java:291)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at java.lang.Daemons$FinalizerDaemon.doFinalize(Daemons.java:339)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at java.lang.Daemons$FinalizerDaemon.processReference(Daemons.java:324)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:300)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at java.lang.Daemons$Daemon.run(Daemons.java:145)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at java.lang.Thread.run(Thread.java:1012)
+12-25 13:16:01.789  1926  1952 D StrictMode: Caused by: java.lang.Throwable: Explicit termination method 'AbstractCursor.close' not called
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at dalvik.system.CloseGuard.openWithCallSite(CloseGuard.java:288)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at dalvik.system.CloseGuard.open(CloseGuard.java:257)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.database.AbstractCursor.<init>(AbstractCursor.java:227)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.database.AbstractWindowedCursor.<init>(AbstractWindowedCursor.java:39)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.database.sqlite.SQLiteCursor.<init>(SQLiteCursor.java:98)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.database.sqlite.SQLiteDirectCursorDriver.query(SQLiteDirectCursorDriver.java:52)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.database.sqlite.SQLiteDatabase.rawQueryWithFactory(SQLiteDatabase.java:1714)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:592)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.doQuery(ContactsProvider2.java:7543)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.queryLocal(ContactsProvider2.java:7249)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.queryCorpLookupIfNecessary(ContactsProvider2.java:7728)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.queryLookupEnterprise(ContactsProvider2.java:7867)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.queryPhoneLookupEnterprise(ContactsProvider2.java:7838)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.queryLocal(ContactsProvider2.java:7172)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.queryDirectoryIfNecessary(ContactsProvider2.java:5883)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.queryInternal(ContactsProvider2.java:5728)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at com.android.providers.contacts.ContactsProvider2.query(ContactsProvider2.java:5673)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.content.ContentProvider.query(ContentProvider.java:1692)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.content.ContentProvider$Transport.query(ContentProvider.java:292)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:107)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-25 13:16:01.789  1926  1952 D StrictMode: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-25 13:16:01.793  5781  6916 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-25 13:16:01.800   547  3518 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-25 13:16:01.801  5781  6916 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-25 13:16:01.805  5781  6916 I GmsDebugLogger: [73] 1801
+12-25 13:16:01.806  5781  6916 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-25 13:16:01.806  5781  6916 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 13:16:01.808  5781  6916 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-25 13:16:01.808  5781  6916 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-25 13:16:01.809  5781  6915 W Vision  : Request for optional module download of ocr failed. Request again.
+12-25 13:16:01.809  5781  6915 W Vision  : Would have logged:
+12-25 13:16:01.809  5781  6915 W Vision  : # dsae@37884fe7
+12-25 13:16:01.809  5781  6915 I Vision  : Schedule retrying download ocr at 186757 with backoff 40 seconds
+12-25 13:16:02.654   547  2424 D ActivityManager: freezer override set to true
+12-25 13:16:02.673  4260  4992 I v.absolutelr.mc: Explicit concurrent copying GC freed 313973(12MB) AllocSpace objects, 3(1060KB) LOS objects, 49% free, 5381KB/10MB, paused 11us,5us total 8.959ms
+12-25 13:16:02.686   547  2424 D ActivityManager: freezer override set to false
+12-25 13:16:02.699   547  2424 D ActivityManager: freezer override set to true
+12-25 13:16:02.707   547  2424 D ActivityManager: freezer override set to false
+12-25 13:16:02.720   547  2424 D ActivityManager: freezer override set to true
+12-25 13:16:02.720   547  2424 D ActivityManager: freezer override set to false
+12-25 13:16:02.990     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6940 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
