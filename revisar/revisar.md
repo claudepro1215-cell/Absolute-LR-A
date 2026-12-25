@@ -1,33 +1,16 @@
-# Revisión · corrida 1 · 087a458b1892ec7d20bdf3a100c8d9046b1dc81d
-779:error: failed to run custom build command for `sunrise-mod-host v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-mod-host)`
-780-
-781-Caused by:
-782-  process didn't exit successfully: `/home/runner/work/Absolute-LR-A/Absolute-LR-A/target/quick/build/sunrise-mod-host-ca5cbdd6437dcc81/build-script-build` (exit status: 101)
-783-  --- stdout
-784-  cargo:rerun-if-changed=/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-mod-host/assets/lang
-785-  cargo:rerun-if-env-changed=SUNRISE_GAME_BUILD_ID
-786-
-787-  --- stderr
-788-
-789-  thread 'main' (8551) panicked at crates/sunrise-mod-host/build.rs:8:5:
-790-  game build identity must not be empty
-791-  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-792-warning: build failed, waiting for other jobs to finish...
-793-note: If the build failed due to a missing target, you can run this command:
-794-note: 
-795-note:     rustup target install aarch64-linux-android
-    main()
-    ~~~~^^
-  File "/home/runner/work/Absolute-LR-A/Absolute-LR-A/packaging/android/build_apk.py", line 559, in main
-    build_library(args.profile, ndk, sdk, args.abi, check=True)
-    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/Absolute-LR-A/Absolute-LR-A/packaging/android/build_apk.py", line 216, in build_library
-    run(*command, cwd=ROOT, env=env)
-    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/Absolute-LR-A/Absolute-LR-A/packaging/android/build_apk.py", line 113, in run
-    subprocess.run([str(a) for a in args], check=True, **kwargs)
-    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.14/subprocess.py", line 578, in run
-    raise CalledProcessError(retcode, process.args,
-                             output=stdout, stderr=stderr)
-subprocess.CalledProcessError: Command '['cargo', 'ndk', '-t', 'arm64-v8a', '--platform', '26', 'check', '-Zbuild-std=std,panic_unwind', '--profile', 'quick', '-p', 'sunrise-android']' returned non-zero exit status 101.
+# Revisión · corrida 3 · 2706122448e0d47d2fdcd0de66e69371144d4478
+    Checking sunrise-controllers v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/extras/mods/controllers)
+    Checking sunrise-inventory v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/extras/mods/inventory)
+    Checking sunrise-game-data v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-game-data)
+    Checking sunrise-protocol v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-protocol)
+    Checking sunrise-items v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-items)
+    Checking sunrise-entity-data v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-entity-data)
+    Checking sunrise-client-input v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-client-input)
+    Checking sunrise-command v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-command)
+    Checking sunrise-server-files v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-server-files)
+    Checking sunrise-level v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-level)
+    Checking sunrise-sim v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-sim)
+    Checking sunrise-server-profiles-http v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-server-profiles-http)
+    Checking sunrise-client-render v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-client-render)
+    Checking sunrise-client-lib v0.1.0 (/home/runner/work/Absolute-LR-A/Absolute-LR-A/crates/sunrise-client-lib)
+    Finished `quick` profile [optimized] target(s) in 2m 45s
