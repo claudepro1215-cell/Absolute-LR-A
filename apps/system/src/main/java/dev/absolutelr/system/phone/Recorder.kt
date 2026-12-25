@@ -53,10 +53,12 @@ suspend fun press(h: Hands, button: String?, screen: String?, version: Long): To
             touched = h.run(touch)
             yes = until(12, 250, reacted)
         }
+        // if the recorder was asleep, Android may lose it on waking it up and connect it again five seconds later, with the touch still kept:
+        // until then nobody can say that it did not answer
+        val lost = touched && !yes && h.look()?.holds(button) == false
         h.run(Orders.PANEL_CLOSE)
-        // some buttons wait for the panel to leave. And if the recorder was asleep, Android may lose it on waking it up and connect it again five
-        // seconds later, with the touch still kept: until then nobody can say that it did not answer
-        if (!yes) yes = until(if (touched && h.look()?.holds(button) == false) 20 else 4, 250, reacted)
+        // some buttons wait for the panel to leave
+        if (!yes) yes = until(if (lost) 20 else 4, 250, reacted)
         if (yes) { h.deaf = null; return Took.BUTTON }
         h.deaf = here
     }
