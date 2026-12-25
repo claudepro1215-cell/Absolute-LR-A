@@ -114,7 +114,7 @@ class ScreensTest {
 
     @Test fun home() = engine().let { e -> paparazzi.snapshot { Phone(e) } }
     @Test fun home_low_battery() = engine(past = false).let { e -> paparazzi.snapshot { Phone(e, level = 9) } }
-    @Test fun home_down() = engine().let { e -> paparazzi.snapshot { Phone(e, scroll = 612) } }
+    @Test fun home_down() = engine().let { e -> paparazzi.snapshot { Phone(e, scroll = 714) } }
     @Test fun screen() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.SCREEN)) } }
     @Test fun screen_without_permission() = engine(given = false).let { e -> paparazzi.snapshot { Phone(e, at(Page.SCREEN)) } }
     @Test fun sound() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.SOUND)) } }
@@ -124,6 +124,6 @@ class ScreensTest {
     @Test fun phone() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.PHONE)) } }
 
     /** The two movements, picture by picture: going down, and going into Pantalla and coming back. */
-    @Test fun film_scroll() { val e = engine(); for (i in 0..18) { spin.nudge(0.05f); paparazzi.snapshot("%02d".format(i)) { Phone(e, scroll = 612 * i / 18) } } }
+    @Test fun film_scroll() { val e = engine(); for (i in 0..18) { spin.nudge(0.05f); paparazzi.snapshot("%02d".format(i)) { Phone(e, scroll = 714 * i / 18) } } }
     @Test fun film_fall() { val e = engine(); val from = Rect(42f, 870f, 1178f, 1146f); for (i in 0..18) { spin.nudge(0.05f); paparazzi.snapshot("%02d".format(i)) { Phone(e, at(Page.SCREEN, i / 18f, from)) } } }
 }

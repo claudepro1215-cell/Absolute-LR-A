@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -99,10 +96,9 @@ fun Heading(text: String, modifier: Modifier = Modifier) = LrText(text, modifier
 @Composable
 fun PageList(state: LazyListState = rememberLazyListState(), more: Dp = 24.dp, content: LazyListScope.() -> Unit) {
     val h = LocalHorizon.current
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         Modifier.fillMaxSize().padding(top = h.line), state = state,
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 18.dp, bottom = bottom + more),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 18.dp, bottom = h.foot + more),
         verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
     )
 }

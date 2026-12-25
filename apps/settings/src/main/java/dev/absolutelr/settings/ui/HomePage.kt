@@ -5,13 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -54,14 +51,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-private val RANGE = 204.dp
-
 /** The start: the hole, what LR changes by itself, the last thing that was changed, and the doors to the rest of the phone. */
 @Composable
 fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
     val desk = LocalDesk.current
     val h = LocalHorizon.current
-    val range = with(LocalDensity.current) { RANGE.toPx() }
+    val range = with(LocalDensity.current) { h.run.toPx() }
     // half open is not a place to stay: it ends whole or in a line
     LaunchedEffect(list, range) {
         snapshotFlow { list.isScrollInProgress }.collect { moving ->
@@ -80,7 +75,7 @@ fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
 
     Box(Modifier.fillMaxSize().nestedScroll(drag).testTag("inicio")) {
         PageList(list, more = 104.dp) {
-            item("hole") { Spacer(Modifier.height(h.hole - 30.dp)) }
+            item("hole") { Spacer(Modifier.height(h.run)) }
             item("screen") { Big("screen", SpaceIcons.Sun, Page.SCREEN, Modifier.lens(list, "screen"), 0, listOf("screen.brightness", "screen.timeout", "screen.rotation"), listOf(null, null, "Gira" to "Fija")) }
             item("sound") { Big("sound", SpaceIcons.Speaker, Page.SOUND, Modifier.lens(list, "sound"), 1, listOf("sound.media", "sound.mode", "sound.quiet"), listOf("Multimedia", null, "No molestar" to null)) }
             val change = last?.firstOrNull { it.ok && !it.undone && it.undoes == null }
@@ -103,7 +98,7 @@ fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     Slab(depth = 4) {
                         DOORS.forEachIndexed { i, (place, icon) ->
-                            if (i > 0) Seam(Modifier.padding(start = 66.dp))
+                            if (i > 0) Seam(Modifier.padding(start = 66.dp, end = 16.dp))
                             Way(place, icon)
                         }
                     }
@@ -185,7 +180,7 @@ private fun Way(place: Place, icon: ImageVector) {
 @Composable
 private fun SearchPill(modifier: Modifier) {
     val desk = LocalDesk.current
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottom = LocalHorizon.current.foot
     val spot = remember { Spot() }
     Box(modifier.fillMaxWidth().drawBehind { drawRect(Brush.verticalGradient(0f to Space.Abyss.copy(alpha = 0f), 0.45f to Space.Abyss.copy(alpha = 0.92f), 1f to Space.Abyss)) }.padding(top = 30.dp, bottom = bottom + 12.dp, start = 14.dp, end = 14.dp)) {
         Row(

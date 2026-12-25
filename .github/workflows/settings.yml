@@ -46,12 +46,13 @@ jobs:
         with: { name: LR-Settings, path: out }
       - name: La app real en Android 15
         # half the size of the screen of the 12T Pro, with the same width in dp
-        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swiftshader_indirect }
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect }
         run: |
           python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
           timeout 900 tools/emulator/boot.sh 35
           timeout 1500 python3 tools/emulator/settings.py out/LR-Settings-*.apk emu || true
           cp emulator.log emu/ || true
+          sudo dmesg | tail -15 > emu/nucleo.txt || true
           grep -q '^0 problemas' emu/resumen.txt
       - uses: actions/upload-artifact@v4
         if: always()

@@ -9,12 +9,17 @@ ACT = f'{PKG}/dev.absolutelr.settings.MainActivity'
 ADB = os.path.join(os.environ['ANDROID_HOME'], 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
 os.makedirs(OUT, exist_ok=True)
 notes, problems, n = [], [], [0]
+gone = False
 
 
 def adb(*a, timeout=60, text=True):
     try:
         r = subprocess.run([ADB, *a], capture_output=True, timeout=timeout)
-        return (r.stdout + r.stderr).decode('utf-8', 'replace') if text else r.stdout
+        said = (r.stdout + r.stderr).decode('utf-8', 'replace')
+        if b'no devices/emulators found' in r.stderr or b"device 'emulator" in r.stderr:
+            global gone
+            if not gone: gone = True; problems.append('el emulador se cayó: lo que sigue no se probó'); note('PROBLEMA: el emulador se cayó'); sys.exit(3)
+        return said if text else r.stdout
     except subprocess.TimeoutExpired:
         note(f'sin respuesta en {timeout} s: adb {" ".join(a)[:80]}'); return '' if text else b''
 def sh(c, timeout=60): return adb('shell', c, timeout=timeout).strip()
@@ -26,7 +31,7 @@ def ok(cond, what, more=''):
 
 @atexit.register
 def summary():
-    log = adb('logcat', '-d', '-b', 'crash,main', '-v', 'brief')
+    log = '' if gone else adb('logcat', '-d', '-b', 'crash,main', '-v', 'brief')
     mine = [l for l in log.splitlines() if 'FATAL EXCEPTION' in l or PKG in l and ('ANR' in l or 'Process:' in l)]
     if any('FATAL' in l for l in mine) and PKG in log[log.find('FATAL EXCEPTION'):][:400]: problems.append('la app se cerró'); open(os.path.join(OUT, 'cierre.txt'), 'w').write(log[max(0, log.find('FATAL EXCEPTION') - 200):][:9000])
     open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(problems)} problemas\n' + '\n'.join(problems))

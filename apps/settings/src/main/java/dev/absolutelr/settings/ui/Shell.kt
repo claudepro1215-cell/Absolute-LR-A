@@ -1,6 +1,8 @@
 package dev.absolutelr.settings.ui
 
 import android.content.Context
+import android.view.WindowInsets as Bars
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -95,8 +99,32 @@ val LocalDesk = staticCompositionLocalOf<Desk> { error("sin mesa") }
 
 /** Where the line of light is, from the top of the screen: under the bar with the title. The same on every page. */
 @Stable
-class Horizon(val status: Dp) { val bar = 56.dp; val line = status + bar; val hole = 268.dp }
-val LocalHorizon = staticCompositionLocalOf { Horizon(0.dp) }
+class Horizon(val status: Dp, /** What the bar of gestures takes. */ val foot: Dp) {
+    val line = status + 56.dp
+    /** The room of the hole at the start, and how far the page goes until it is a line: then the first row is where it is on any other page. */
+    val hole = 268.dp
+    val run = 238.dp
+}
+val LocalHorizon = staticCompositionLocalOf { Horizon(0.dp, 0.dp) }
+
+/** Android says how big its bars are a moment after the first frame, and everything would jump down: until then, it is asked to the window. */
+@Composable
+private fun horizon(): Horizon {
+    val c = LocalContext.current
+    val d = LocalDensity.current
+    val head = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues().calculateTopPadding()
+    val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val first = remember(LocalConfiguration.current.orientation) {
+        try {
+            val i = c.getSystemService(WindowManager::class.java).currentWindowMetrics.windowInsets
+            with(d) { i.getInsetsIgnoringVisibility(Bars.Type.statusBars() or Bars.Type.displayCutout()).top.toDp() to i.getInsetsIgnoringVisibility(Bars.Type.navigationBars()).bottom.toDp() }
+        } catch (_: Exception) { 0.dp to 0.dp }
+    }
+    val known = head > 0.dp || foot > 0.dp
+    val h = if (known) head else first.first
+    val f = if (known) foot else first.second
+    return remember(h, f) { Horizon(h, f) }
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -112,9 +140,8 @@ fun Shell(
         Desk(engine, handset.settings, open = { r -> if (doorman?.open(context, r) == false) say(context, "Este teléfono no tiene esa pantalla.") }, ask = { permit = it }, tones = { tone = it }, go = stage::open, back = { stage.close() })
     }
     val still = LocalStillness.current
-    val status = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues().calculateTopPadding()
-    val horizon = remember(status) { Horizon(status) }
-    val range = with(LocalDensity.current) { RANGE.toPx() }
+    val horizon = horizon()
+    val range = with(LocalDensity.current) { horizon.run.toPx() }
     val fall = remember(list, range) { derivedStateOf { if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / range).coerceIn(0f, 1f) } }
 
     LaunchedEffect(asked) { if (asked != null) { stage.open(asked); onAsked() } }
@@ -208,8 +235,6 @@ private fun Over(layer: Layer, content: @Composable () -> Unit) {
 }
 
 // ---------------------------------------------------------------- the hole
-
-private val RANGE = 204.dp
 
 /**
  * The hole and the horizon are one thing, drawn over every page. At the start it is whole: the lit part of its ring is the charge of the battery, and the
