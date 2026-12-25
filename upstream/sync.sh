@@ -29,13 +29,19 @@ S=checkout/FCL/src/main
 rm -rf "$OUT" && mkdir -p "$OUT/java" "$OUT/assets/app_runtime" "$OUT/assets/game" "$OUT/jre"
 cp -r "$S/jni" "$OUT/jni"
 cp -r "$S/jniLibs" "$OUT/jniLibs"
-cp -r checkout/FCL/libs "$OUT/libs"
+# Prebuilt renderers and LWJGL come as AARs with nothing but native libraries and licences inside.
+# libglxshim.so is left out: the one built from source replaces it, as in upstream's own APK.
+for aar in checkout/FCL/libs/*.aar; do
+  unzip -qo "$aar" 'jni/*' -d "$OUT/aar" -x '*/libglxshim.so' 2>/dev/null || [ $? = 11 ]
+  unzip -qo "$aar" 'assets/*' -d "$OUT" 2>/dev/null || [ $? = 11 ]
+done
+cp -r "$OUT/aar/jni/." "$OUT/jniLibs/" && rm -rf "$OUT/aar"
 cp -r "$S/assets/app_runtime/." "$OUT/assets/app_runtime/"
 cp "$S/assets/game/MioLibPatcher.jar" "$S/assets/game/MioLaunchWrapper.jar" "$OUT/assets/game/"
 cp -r "$S/jreAssets/app_runtime/java/." "$OUT/jre/"
 # Only the classes the native code talks to; the launcher, its interface and HMCL's core stay out.
 J="$S/java"
-for f in org/lwjgl/glfw/CallbackBridge.java com/oracle/dalvik/VMLauncher.java \
+for f in org/lwjgl/glfw/CallbackBridge.java com/oracle/dalvik/VMLauncher.java com/tungsten/fclauncher/CriticalNativeTest.java \
          com/tungsten/fcl/game/sdl/SdlBridge.kt com/tungsten/fcl/game/sdl/DirectGamepadEnableHandler.java \
          com/tungsten/fclauncher/keycodes/EfficientAndroidLWJGLKeycode.java \
          com/tungsten/fclauncher/keycodes/FCLKeycodes.java \
