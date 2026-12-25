@@ -1,6 +1,6 @@
-# APK · corrida 12 (51859907212) · da30f6a043c7b87ded66aecc441f5a085551db5e · perfil release
+# APK · corrida 14 (51862393560) · b5beaed5335fb0357b0ad06d19babec052947649 · perfil release
 resultado: success / verificación: success
-archivo: Absolute-LR-0.9.3-lr.12-arm64.apk
+archivo: Absolute-LR-0.9.3-lr.14-arm64.apk
 firma: clave de prueba (caché del repositorio)
 WARNING: A restricted method in java.lang.System has been called
 WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/35.0.0/lib/apksigner.jar)
@@ -8,13 +8,13 @@ WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers i
 WARNING: Restricted methods will be blocked in a future release unless native access is enabled
 
 Signer #1 certificate SHA-256 digest: 73b9dd3079d516391d54ca1d5fd248eb658984f0749183d68b7188fe607ac960
-package: name='dev.absolutelr.game' versionCode='1012' versionName='0.9.3-lr.12' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+package: name='dev.absolutelr.game' versionCode='1014' versionName='0.9.3-lr.14' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
 targetSdkVersion:'35'
 application-label:'Absolute LR'
 native-code: 'arm64-v8a'
-tamaño: 60721981 bytes
-sha256: b795968c9f4da4a90b43d53b55c60d702770eb66e46437c260ed38c6d659a203
-commit dentro del APK: da30f6a043c7b87ded66aecc441f5a085551db5e
+tamaño: 60726077 bytes
+sha256: e8abc86628a360ef00f3a84956e3f492a8713217b1249e9634c3ccd19c5cd70e
+commit dentro del APK: b5beaed5335fb0357b0ad06d19babec052947649
 sin identificadores de cuenta de otros proyectos
 lib/arm64-v8a/libadrenotools.so 55480
 lib/arm64-v8a/libc++_shared.so 1794776
@@ -23,7 +23,7 @@ lib/arm64-v8a/libhook_impl.so 55512
 lib/arm64-v8a/libmain_hook.so 5528
 lib/arm64-v8a/libstarling_java.so 7496
 lib/arm64-v8a/libstarling_javac.so 7720
-lib/arm64-v8a/libsunrise_android.so 122849240
+lib/arm64-v8a/libsunrise_android.so 122849368
 sin archivos de Minecraft
 
 ## Errores
@@ -56,16 +56,16 @@ sin archivos de Minecraft
       |     ^
 3 warnings generated.
 + /usr/local/lib/android/sdk/build-tools/35.0.0/zipalign -P 16 -f 4 /home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/unsigned.apk /home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/aligned.apk
-+ /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign --ks /home/runner/.lr-star-key/key.p12 --ks-key-alias lr --ks-pass env:SUNRISE_ANDROID_STORE_PASSWORD --key-pass env:SUNRISE_ANDROID_KEY_PASSWORD --out /home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/Absolute-LR-0.9.3-lr.12-arm64-v8a.apk /home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/aligned.apk
++ /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign --ks /home/runner/.lr-star-key/key.p12 --ks-key-alias lr --ks-pass env:SUNRISE_ANDROID_STORE_PASSWORD --key-pass env:SUNRISE_ANDROID_KEY_PASSWORD --out /home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/Absolute-LR-0.9.3-lr.14-arm64-v8a.apk /home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/aligned.apk
 WARNING: A restricted method in java.lang.System has been called
 WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/35.0.0/lib/apksigner.jar)
 WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
 WARNING: Restricted methods will be blocked in a future release unless native access is enabled
 
-+ /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner verify /home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/Absolute-LR-0.9.3-lr.12-arm64-v8a.apk
++ /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner verify /home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/Absolute-LR-0.9.3-lr.14-arm64-v8a.apk
 WARNING: A restricted method in java.lang.System has been called
 WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/35.0.0/lib/apksigner.jar)
 WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
 WARNING: Restricted methods will be blocked in a future release unless native access is enabled
 
-/home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/Absolute-LR-0.9.3-lr.12-arm64-v8a.apk
+/home/runner/work/Absolute-LR-A/Absolute-LR-A/target/android/Absolute-LR-0.9.3-lr.14-arm64-v8a.apk
