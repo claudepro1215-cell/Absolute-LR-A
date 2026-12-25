@@ -40,7 +40,7 @@ DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libi
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libextnet.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/librmi.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjsound.so
-DLOPEN: loading /data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1dipgAR09eSd4cQw==/lib/x86_64/libopenal.so
+DLOPEN: loading /data/app/~~mKeP2JTiFHFS3bjc0kOofw==/dev.absolutelr.mc-MpzNlWtBUDv7cG88T_y85Q==/lib/x86_64/libopenal.so
 Initializing MobileGlues ...
 The Open Source License of MobileGlues: 
   GNU LGPL-2.1 License
@@ -66,8 +66,8 @@ Enable-capability extensions: multisample_compatibility=0 clip_cull_distance=0 d
 [MobileGlues] multidrawOrderElementsBaseVertex   = indirect > unroll > compute
 [MobileGlues] multidrawOrderArraysIndirect       = indirect
 [MobileGlues] multidrawOrderElementsIndirect     = indirect
+DLOPEN: loading /data/app/~~mKeP2JTiFHFS3bjc0kOofw==/dev.absolutelr.mc-MpzNlWtBUDv7cG88T_y85Q==/lib/x86_64/libmobileglues.so
 Absolute LR: Java 25, LWJGL 3.4.1, MOBILEGLUES
-DLOPEN: loading /data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1dipgAR09eSd4cQw==/lib/x86_64/libmobileglues.so
   -Djava.awt.headless=false
   -Dcacio.managed.screensize=1280x720
   -Dcacio.font.fontmanager=sun.awt.X11FontManager
@@ -94,7 +94,7 @@ DLOPEN: loading /data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1di
   --add-opens=java.base/java.net=ALL-UNNAMED
   -Xbootclasspath/a:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-agent.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-shared-1.19.1-SNAPSHOT.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo17/cacio-tta-1.19.1-SNAPSHOT.jar
   -Xmx2048m
-  -Xlog:gc,gc+phases:file=/data/user/0/dev.absolutelr.mc/files/sessions/20261225-144624/gc.log:uptime,level,tags:filecount=0
+  -Xlog:gc,gc+phases:file=/data/user/0/dev.absolutelr.mc/files/sessions/20261225-150735/gc.log:uptime,level,tags:filecount=0
   -Dfile.encoding=UTF-8
   -Dstdout.encoding=UTF-8
   -Dstderr.encoding=UTF-8
@@ -104,14 +104,14 @@ DLOPEN: loading /data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1di
   -Dext.net.resolvPath=/data/user/0/dev.absolutelr.mc/files/runtime/resolv.conf
   -Djava.io.tmpdir=/data/user/0/dev.absolutelr.mc/cache/game
   -Dos.name=Linux
-  -Dos.version=Android-16
+  -Dos.version=Android-14
   -Duser.home=/data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-26.4.1
   -Duser.language=en
   -Duser.country=US
   -Duser.timezone=Etc/UTC
-  -Dorg.lwjgl.opengl.libname=/data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1dipgAR09eSd4cQw==/lib/x86_64/libSimpleFPEWrapper.so
+  -Dorg.lwjgl.opengl.libname=/data/app/~~mKeP2JTiFHFS3bjc0kOofw==/dev.absolutelr.mc-MpzNlWtBUDv7cG88T_y85Q==/lib/x86_64/libSimpleFPEWrapper.so
   -Dorg.lwjgl.egl.libname=libmobileglues.so
-  -Dorg.lwjgl.openal.libname=/data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1dipgAR09eSd4cQw==/lib/x86_64/libopenal.so
+  -Dorg.lwjgl.openal.libname=/data/app/~~mKeP2JTiFHFS3bjc0kOofw==/dev.absolutelr.mc-MpzNlWtBUDv7cG88T_y85Q==/lib/x86_64/libopenal.so
   -Dorg.lwjgl.vulkan.libname=libvulkan.so
   -Dorg.lwjgl.spvc.libname=spirv-cross-c-shared
   -Dorg.lwjgl.librarypath=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64
@@ -130,7 +130,7 @@ DLOPEN: loading /data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1di
   --enable-native-access=ALL-UNNAMED
   --add-exports
   java.base/jdk.internal.misc=ALL-UNNAMED
-  -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64:/data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1dipgAR09eSd4cQw==/lib/x86_64
+  -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre25/lib/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64:/data/app/~~mKeP2JTiFHFS3bjc0kOofw==/dev.absolutelr.mc-MpzNlWtBUDv7cG88T_y85Q==/lib/x86_64
   -Djna.tmpdir=/data/user/0/dev.absolutelr.mc/cache/game/jna
   -Dorg.lwjgl.system.SharedLibraryExtractPath=/data/user/0/dev.absolutelr.mc/cache/game/lwjgl
   -Dio.netty.native.workdir=/data/user/0/dev.absolutelr.mc/cache/game/netty
@@ -167,8 +167,8 @@ DLOPEN: loading /data/app/~~PuM3JDLfhQqj6GwGqnaqXw==/dev.absolutelr.mc-oFzNqT1di
   1280
   --height
   720
-Successfully initialized exit hook, stub: 0x772b694021d0
-SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x772b69410f30 GetWindowFromEvent=0x772b6940fee0 GetWindowFromID=0x772b69410630 LoadFunction=0x772b6940fc10 EGLGetProcAddress=0x772b6940fe50 CreateWindow=0x772b69410c60 CreateWindowWithProps=0x772b6940f8b0 LoadObject=0x772b69410bd0 UnloadObject=0x772b6940f670 DestroyWindow=0x772b694105a0 SetWindowSize=0x772b6940f4c0
+Successfully initialized exit hook, stub: 0x73f940e32140
+SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x73f940e4a7a0 GetWindowFromEvent=0x73f940e4bd00 GetWindowFromID=0x73f940e4a3b0 LoadFunction=0x73f940e4b9a0 EGLGetProcAddress=0x73f940e4cf00 CreateWindow=0x73f940e4b400 CreateWindowWithProps=0x73f940e4a0e0 LoadObject=0x73f940e4beb0 UnloadObject=0x73f940e4c690 DestroyWindow=0x73f940e4d2f0 SetWindowSize=0x73f940e4c8d0
 Done processing args
 Found JLI lib
 Calling JLI_Launch
@@ -184,43 +184,53 @@ Registered forkAndExec
 Installing LWJGL dlopen() hook
 EGLBridge: LWJGL-side Vulkan loader requested the Vulkan handle
 OSMDroid: loading vulkan regularly...
-OSMDroid: loaded vulkan, ptr=0xe0ee67f9fbc26811
+OSMDroid: loaded vulkan, ptr=0x34c85fa71a07aaad
 [MioLibPatcher/INFO]: Patch target class: oshi/software/os/linux/LinuxOperatingSystemFFM
-[14:46:31] [main/WARN]: File not found or not readable: /proc/stat
+[15:07:40] [main/WARN]: File not found or not readable: /proc/stat
 [MioLibPatcher/INFO]: Patch target class: oshi/ffm/platform/linux/LinuxLibcFunctions
 [MioLibPatcher/INFO]: Patch target class: oshi/hardware/CentralProcessor$ProcessorIdentifier
-[14:46:31] [main/WARN]: File not found or not readable: /etc/os-release
-[14:46:31] [main/WARN]: File not found or not readable: /etc/lsb-release
-[14:46:31] [main/WARN]: File not found or not readable: /proc/version
-[14:46:32] [Datafixer Bootstrap #0/INFO]: 313 Datafixer optimizations took 1083 milliseconds
-[14:46:38] [Render thread/INFO]: Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
-[14:46:38] [Render thread/INFO]: Setting user: Player
-[14:46:38] [Render thread/INFO]: Backend library: LWJGL version 3.4.1-snapshot+SNAPSHOT
-[14:46:38] [Render thread/WARN]: Detected unexpected shutdown during last game startup: resetting fullscreen mode
+[15:07:40] [main/WARN]: File not found or not readable: /etc/os-release
+[15:07:40] [main/WARN]: File not found or not readable: /etc/lsb-release
+[15:07:40] [main/WARN]: File not found or not readable: /proc/version
+[15:07:41] [Datafixer Bootstrap #0/INFO]: 313 Datafixer optimizations took 952 milliseconds
+[15:07:46] [Render thread/INFO]: Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[15:07:46] [Render thread/INFO]: Setting user: Player
+[15:07:46] [Render thread/INFO]: Backend library: LWJGL version 3.4.1-snapshot+SNAPSHOT
 SDL dlsym proxy for SDL_InitSubSystem
-[14:46:38] [Render thread/INFO]: SDL [SYSTEM]: App name: Minecraft
-[14:46:38] [Render thread/INFO]: SDL [SYSTEM]: App version: 26.4.1
-[14:46:38] [Render thread/INFO]: SDL [SYSTEM]: App ID: com.mojang.minecraft
-[14:46:38] [Render thread/INFO]: SDL [SYSTEM]: SDL revision: 
+[15:07:46] [Render thread/INFO]: SDL [SYSTEM]: App name: Minecraft
+[15:07:46] [Render thread/INFO]: SDL [SYSTEM]: App version: 26.4.1
+[15:07:46] [Render thread/INFO]: SDL [SYSTEM]: App ID: com.mojang.minecraft
+[15:07:46] [Render thread/INFO]: SDL [SYSTEM]: SDL revision: 
 SDL dlsym proxy for SDL_CreateWindow
 SDL dlsym proxy for SDL_CreateWindowWithProperties
 SDL dlsym proxy for SDL_GetWindowFromID
 SDL dlsym proxy for SDL_SetWindowSize
 SDL dlsym proxy for SDL_DestroyWindow
 SDL dlsym proxy for SDL_EGL_GetProcAddress
-[14:46:38] [Render thread/INFO]: SDL [APPLICATION]: pixel format wanted SDL_PIXELFORMAT_RGBA8888 (1), got SDL_PIXELFORMAT_RGBA8888 (1)
+[15:07:46] [Render thread/WARN]: Device [llvmpipe (LLVM 21.1.8, 256 bits)] does not support required extensions from FeatureSet [Minecraft base required], missing: [VK_EXT_vertex_attribute_divisor]
+[15:07:46] [Render thread/ERROR]: Failed to create backend Vulkan
+com.mojang.renderpearl.api.device.BackendCreationException: Device missing capabilities
+	at com.mojang.renderpearl.backend.vulkan.VulkanBackend.checkDeviceSuitability(VulkanBackend.java:401)
+	at com.mojang.renderpearl.backend.vulkan.VulkanBackend.findPhysicalDevice(VulkanBackend.java:247)
+	at com.mojang.renderpearl.backend.vulkan.VulkanBackend.createDevice(VulkanBackend.java:146)
+	at net.minecraft.client.Minecraft.<init>(Minecraft.java:525)
+	at net.minecraft.client.main.Main.main(Main.java:276)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at mio.Wrapper.main(Wrapper.java:21)
+[15:07:46] [Render thread/INFO]: SDL [APPLICATION]: pixel format wanted SDL_PIXELFORMAT_RGBA8888 (1), got SDL_PIXELFORMAT_RGBA8888 (1)
 SDL_Hook: retrying eglCreateContext without KHR version attrs (CV=3)
-SDL_Hook: reusing primary window 0x772c693f04f0
-[14:46:38] [Render thread/WARN]: Debug labels unavailable: neither KHR_debug nor EXT_debug_label are supported
-[14:46:38] [Render thread/INFO]: Using graphics backend OpenGL, using drivers: 4.0.0 MobileGlues 2.0.1·Dev1 (with Simple FPE Wrapper 26.11-dev, GIT@3042d8a)
-[14:46:38] [Render thread/INFO]: Using graphics device: Android Emulator OpenGL ES Translator (llvmpipe (LLVM 22.1.2, 256 bits)) | OpenGL ES 3.1 (SFPEW 26.11-dev) (Swung0x48, BZLZHH, Tungsten (SFPEW: MobileGL-Dev))
-[14:46:38] [Render thread/INFO]: Using graphics device extensions: GL_ARB_vertex_attrib_binding
-SDL_Hook: reusing primary window 0x772c693f04f0
-[14:46:38] [Render thread/INFO]: Created window using SDL video driver: android
-[14:46:38] [Render thread/WARN]: Failed to set window icon: That operation is not supported
+SDL_Hook: reusing primary window 0x73fa10ed0e20
+[15:07:46] [Render thread/WARN]: Debug labels unavailable: neither KHR_debug nor EXT_debug_label are supported
+[15:07:46] [Render thread/INFO]: Using graphics backend OpenGL, using drivers: 4.0.0 MobileGlues 2.0.1·Dev1 (with Simple FPE Wrapper 26.11-dev, GIT@3042d8a)
+[15:07:46] [Render thread/INFO]: Using graphics device: Android Emulator OpenGL ES Translator (llvmpipe (LLVM 22.1.2, 256 bits)) | OpenGL ES 3.1 (SFPEW 26.11-dev) (Swung0x48, BZLZHH, Tungsten (SFPEW: MobileGL-Dev))
+[15:07:46] [Render thread/INFO]: Using graphics device extensions: GL_ARB_vertex_attrib_binding
+SDL_Hook: reusing primary window 0x73fa10ed0e20
+[15:07:46] [Render thread/INFO]: Created window using SDL video driver: android
+[15:07:46] [Render thread/WARN]: Failed to set window icon: That operation is not supported
 SDL dlsym proxy for SDL_GetWindowFromEvent
 [MioLibPatcher/INFO]: Patch target class: org/lwjgl/openal/ALC10
-[14:46:39] [Download-2/ERROR]: Failed to fetch user properties
+[15:07:47] [Download-2/ERROR]: Failed to fetch user properties
 com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
 	at com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:67)
 	at com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:165)
@@ -238,7 +248,7 @@ Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=Er
 	... 5 more
 [MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/Narrator
 [MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/NarratorLinux
-[14:46:39] [Render thread/ERROR]: Error while loading the narrator
+[15:07:47] [Render thread/ERROR]: Error while loading the narrator
 com.mojang.text2speech.Narrator$InitializeException: flite returned code 1
 	at com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:24)
 	at com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41)
@@ -248,9 +258,12 @@ com.mojang.text2speech.Narrator$InitializeException: flite returned code 1
 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
 	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
 	at mio.Wrapper.main(Wrapper.java:21)
-[14:46:40] [Render thread/INFO]: Reloading ResourceManager: vanilla, vanilla
-[14:46:40] [Download-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
-[14:46:40] [Download-1/ERROR]: Failed to fetch Realms feature flags
+[15:07:47] [Render thread/INFO]: Reloading ResourceManager: vanilla, vanilla
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+[15:07:47] [Download-2/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+[15:07:47] [Download-2/ERROR]: Failed to fetch Realms feature flags
 com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: 0'
 	at com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:703)
 	at com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:674)
@@ -259,12 +272,7 @@ com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication 
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
-s_glBindAttribLocation: bind attrib 0 name position
-s_glBindAttribLocation: bind attrib 1 name color
-s_glBindAttribLocation: bind attrib 2 name localCoord
-[14:46:41] [Worker-Main-1/INFO]: Found unifont_all_no_pua-17.0.01.hex, loading
-[14:46:41] [Worker-Main-2/INFO]: Found unifont_pua-17.0.01.hex, loading
-[14:46:41] [Signaling/WARN]: Signaling authentication rejected; reconnect disabled for this service
+[15:07:48] [Signaling/WARN]: Signaling authentication rejected; reconnect disabled for this service
 java.util.concurrent.CompletionException: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=null]
 	at java.base/java.util.concurrent.CompletableFuture.wrapInCompletionException(CompletableFuture.java:323)
 	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:359)
@@ -282,4 +290,6 @@ Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=nu
 	at com.mojang.authlib.services.signaling.MinecraftServicesSignalingService.lambda$fetchConfiguration$2(MinecraftServicesSignalingService.java:332)
 	at java.base/java.util.concurrent.CompletableFuture$UniApply.tryFire(CompletableFuture.java:667)
 	... 8 more
-[14:46:42] [Worker-Main-1/INFO]: Found unifont_jp_patch-17.0.01.hex, loading
+[15:07:49] [Worker-Main-2/INFO]: Found unifont_pua-17.0.01.hex, loading
+[15:07:49] [Worker-Main-3/INFO]: Found unifont_all_no_pua-17.0.01.hex, loading
+[15:07:50] [Worker-Main-3/INFO]: Found unifont_jp_patch-17.0.01.hex, loading

@@ -1,29 +1,108 @@
-Threads: 55 total,   1 running,  54 sleeping,   0 stopped,   0 zombie
-  Mem:  8136432K total,  7828612K used,   307820K free,   482240K buffers
- Swap:  6102320K total,   508716K used,  5593604K free,  4939004K cached
-400%cpu   4%user   8%nice 108%sys 280%idle   0%iow   0%irq   0%sirq   0%host
+Threads: 68 total,   1 running,  67 sleeping,   0 stopped,   0 zombie
+  Mem:  8138712K total,  7456812K used,   681900K free,    99752K buffers
+ Swap:  6104028K total,   298240K used,  5805788K free,  4789764K cached
+400%cpu   4%user   0%nice 116%sys 280%idle   0%iow   0%irq   0%sirq   0%host
   TID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ THREAD          PROCESS
- 6331 u0_a216      12  -8  20G 995M 152M R  100  12.5   2:27.45 Thread-3        dev.absolutelr.mc:game
- 6323 u0_a216      30  10  20G 995M 152M S  8.0  12.5   0:02.99 lr-perf         dev.absolutelr.mc:game
- 6305 u0_a216      24   4  20G 995M 152M S  4.0  12.5   0:01.67 HeapTaskDaemon  dev.absolutelr.mc:game
- 6432 u0_a216      20   0  20G 995M 152M S  0.0  12.5   0:00.00 binder:6295_5   dev.absolutelr.mc:game
- 6422 u0_a216      12  -8  20G 995M 152M S  0.0  12.5   0:00.00 Signaling       dev.absolutelr.mc:game
- 6421 u0_a216      12  -8  20G 995M 152M S  0.0  12.5   0:00.02 HttpClient-1-Se dev.absolutelr.mc:game
- 6417 u0_a216      12  -8  20G 995M 152M S  0.0  12.5   0:00.00 JNA Cleaner     dev.absolutelr.mc:game
- 6391 u0_a216      12  -8  20G 995M 152M S  0.0  12.5   0:00.00 Sound engine    dev.absolutelr.mc:game
- 6382 u0_a216      12  -8  20G 995M 152M S  0.0  12.5   0:00.45 Minecraft Servi dev.absolutelr.mc:game
- 6381 u0_a216      12  -8  20G 995M 152M S  0.0  12.5   0:00.00 Timer hack thre dev.absolutelr.mc:game
- 6357 u0_a216      12  -8  20G 995M 152M S  0.0  12.5   0:00.33 GC Thread#3     dev.absolutelr.mc:game
- 6356 u0_a216      12  -8  20G 995M 152M S  0.0  12.5   0:00.33 GC Thread#2     dev.absolutelr.mc:game
+ 7199 u0_a192      12  -8  17G 1.1G 131M R  104  14.2   0:59.88 Thread-3        dev.absolutelr.mc:game
+ 7156 u0_a192      10 -10  17G 1.1G 131M S  4.0  14.2   0:00.93 olutelr.mc:game dev.absolutelr.mc:game
+ 7310 u0_a192      12  -8  17G 1.1G 131M S  0.0  14.2   0:00.05 HttpClient-1-Wo dev.absolutelr.mc:game
+ 7294 u0_a192      12  -8  17G 1.1G 131M S  0.0  14.2   0:00.03 HttpClient-1-Wo dev.absolutelr.mc:game
+ 7293 u0_a192      12  -8  17G 1.1G 131M S  0.0  14.2   0:00.00 IO-Worker-1     dev.absolutelr.mc:game
+ 7291 u0_a192      12  -8  17G 1.1G 131M S  0.0  14.2   0:00.00 Signaling       dev.absolutelr.mc:game
+running
+State:	R (running)
+voluntary_ctxt_switches:	3970
+nonvoluntary_ctxt_switches:	5100
+--
+running
+State:	R (running)
+voluntary_ctxt_switches:	3970
+nonvoluntary_ctxt_switches:	5132
+--
+running
+State:	R (running)
+voluntary_ctxt_switches:	3970
+nonvoluntary_ctxt_switches:	5163
+--
+running
+State:	R (running)
+voluntary_ctxt_switches:	3970
+nonvoluntary_ctxt_switches:	5206
+--
+running
+State:	R (running)
+voluntary_ctxt_switches:	3970
+nonvoluntary_ctxt_switches:	5240
+--
+running
+State:	R (running)
+voluntary_ctxt_switches:	3970
+nonvoluntary_ctxt_switches:	5276
+--
+running
+State:	R (running)
+voluntary_ctxt_switches:	3970
+nonvoluntary_ctxt_switches:	5308
+--
+running
+State:	R (running)
+voluntary_ctxt_switches:	3970
+nonvoluntary_ctxt_switches:	5350
+--
+    573 
+     99 [anon:scudo:secondary]
+     80 [anon:dalvik-large
+     74 [anon:.bss]
+     65 [anon:scudo:primary]
+     63 [anon:thread
+     52 [anon:dalvik-thread
+     34 [anon:scudo:primary_reserve]
+     32 [anon:bionic_alloc_small_objects]
+     25 [anon:dalvik-LinearAlloc]
+     17 [anon:cfi
+     15 [anon:bytehook-plt-trampolines]
+      9 [anon:dalvik-CompilerMetadata]
+      8 /system/lib64/libc++.so
+      8 /system/lib64/libbase.so
+[  313.653809] binder: 6043:5304 dead process or thread
+[  313.654860] binder: 5304:6043 transaction call to 1148:0 failed 753667/29202/0, size 484-8 line 3830
+[  313.662349] binder: 2107:547 dead process or thread
+[  313.672550] binder: 547:2107 transaction call to 1148:0 failed 753705/29202/0, size 0-0 line 3830
+[  313.720534] binder: undelivered transaction 753662, process died.
+[  315.869922] servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+[  315.980336] logd: logdr: UID=2000 GID=2000 PID=7150 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+[  316.748740] servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+[  316.992389] type=1400 audit(1798211256.881:99): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjli.so" dev="dm-40" ino=172388 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  316.999048] type=1400 audit(1798211256.885:100): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/java/jre25/lib/server/libjvm.so" dev="dm-40" ino=172373 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  317.030514] type=1400 audit(1798211256.917:101): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/java/jre25/lib/libfreetype.so" dev="dm-40" ino=172400 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  317.032861] audit: audit_lost=28 audit_rate_limit=5 audit_backlog_limit=64
+[  317.042508] audit: rate limit exceeded
+[  317.043565] type=1400 audit(1798211256.917:102): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/java/jre25/lib/libverify.so" dev="dm-40" ino=172390 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  317.048945] type=1400 audit(1798211256.917:103): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/java/jre25/lib/libjava.so" dev="dm-40" ino=172391 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  319.248916] type=1400 audit(1798211259.137:136): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/jna/5.19.1/libjnidispatch.so" dev="dm-40" ino=180228 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  319.364232] type=1400 audit(1798211259.253:137): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64/liblwjgl.so" dev="dm-40" ino=172425 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  319.681146] type=1400 audit(1798211259.569:138): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64/liblwjgl_opengl.so" dev="dm-40" ino=172427 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  319.729588] type=1400 audit(1798211259.617:139): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64/liblwjgl_stb.so" dev="dm-40" ino=172429 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  319.734102] type=1400 audit(1798211259.621:140): avc:  granted  { execute } for  comm="lr-jvm" path="/data/data/dev.absolutelr.mc/files/runtime/lwjgl/3.4.1/natives/x86_64/liblwjgl_vma.so" dev="dm-40" ino=172431 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  319.766241] audit: audit_lost=60 audit_rate_limit=5 audit_backlog_limit=64
+[  319.767715] audit: rate limit exceeded
+[  320.976061] type=1400 audit(1798211260.865:143): avc:  denied  { read } for  comm="lr-jvm" name="version" dev="proc" ino=4026532032 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_version:s0 tclass=file permissive=0 app=dev.absolutelr.mc
+[  327.639948] type=1400 audit(1798211267.529:144): avc:  granted  { execute } for  comm="Thread-3" path="/data/data/dev.absolutelr.mc/files/runtime/jna/5.19.1/libjnidispatch.so" dev="dm-40" ino=180228 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+[  338.829321] init: processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:44)
+[  338.832508] init: processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+[  338.834882] init: starting service 'exec 24 (/system/bin/lmkd --reinit)'...
+[  338.859762] init: ... started service 'exec 24 (/system/bin/lmkd --reinit)' has pid 7330
+[  338.904233] init: Service 'exec 24 (/system/bin/lmkd --reinit)' (pid 7330) exited with status 0 oneshot service took 0.066000 seconds in background
+[  338.907222] init: Sending signal 9 to service 'exec 24 (/system/bin/lmkd --reinit)' (pid 7330) process group...
+[  338.909890] libprocessgroup: Successfully killed process cgroup uid 0 pid 7330 in 0ms
+[  370.375819] healthd: battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+[  376.654766] init: Service 'adbd' (pid 437) exited with status 1
+[  376.656778] init: Sending signal 9 to service 'adbd' (pid 437) process group...
+[  376.659528] libprocessgroup: Successfully killed process cgroup uid 0 pid 437 in 0ms
+[  376.662585] init: Untracked pid 3507 exited with status 0
+[  376.664354] init: Untracked pid 3507 did not have an associated service entry and will not be reaped
+[  376.668023] init: starting service 'adbd'...
+[  376.669896] init: Created socket '/dev/socket/adbd', mode 660, user 1000, group 1000
+[  376.687935] init: ... started service 'adbd' has pid 7381
 libdebuggerd_client: failed to read status response from tombstoned: timeout reached?
-debuggerd: failed to dump process 6295
-
-=======
-Threads: 0 total,   0 running,   0 sleeping,   0 stopped,   0 zombie
-  Mem:  8136432K total,  6984832K used,  1151600K free,   482248K buffers
- Swap:  6102320K total,   508716K used,  5593604K free,  4932976K cached
-400%cpu   0%user   0%nice 100%sys 300%idle   0%iow   0%irq   0%sirq   0%host
-  TID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ THREAD          PROCESS
-debuggerd: failed to fetch info for process 6295: No such file or directory
-
-=======
+debuggerd: failed to dump process 7156
