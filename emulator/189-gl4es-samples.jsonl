@@ -1,1 +1,35 @@
-cat: files/sessions/20261225-131558/samples.jsonl: No such file or directory
+{"atMs":2129,"memoryMb":91,"busiestThread":"olutelr.mc:game","batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":3441,"cpuPercent":178.35365853658536,"busiestThread":"lr-jvm","busiestThreadPercent":72.40853658536585,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":4483,"cpuPercent":221.6890595009597,"busiestThread":"Client thread","busiestThreadPercent":80.61420345489442,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":5562,"cpuPercent":162.18721037998148,"busiestThread":"Client thread","busiestThreadPercent":36.14457831325302,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":6594,"cpuPercent":139.53488372093022,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":61.04651162790697,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":7747,"memoryMb":590,"cpuPercent":288.81179531656545,"busiestThread":"C2 CompilerThre","busiestThreadPercent":87.5975715524718,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":8886,"cpuPercent":225.6365232660228,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":86.91834942932397,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":9985,"cpuPercent":110.10009099181073,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":71.8835304822566,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":11094,"cpuPercent":105.50045085662758,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":62.21821460775473,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":12280,"cpuPercent":106.23946037099495,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":61.551433389544684,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":13447,"memoryMb":681,"cpuPercent":104.54155955441303,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":62.55355612682091,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":14602,"cpuPercent":117.74891774891776,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":74.45887445887446,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":15985,"cpuPercent":131.59797541576285,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":47.722342733188725,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":17096,"cpuPercent":119.71197119711971,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":63.00630063006301,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":18188,"cpuPercent":107.14285714285711,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":58.6080586080586,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":19290,"memoryMb":651,"cpuPercent":107.0780399274047,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":65.33575317604355,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":20437,"cpuPercent":105.4925893635571,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":56.66957279860506,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":21586,"cpuPercent":113.14186248912097,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":60.9225413402959,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":22741,"cpuPercent":106.49350649350649,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":58.00865800865801,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":23881,"cpuPercent":100.0,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":57.89473684210527,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":24983,"memoryMb":650,"cpuPercent":103.44827586206895,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":65.33575317604355,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":26180,"cpuPercent":109.44026733500418,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":61.82121971595655,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":27304,"cpuPercent":113.87900355871885,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":64.94661921708185,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":28444,"cpuPercent":108.77192982456141,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":62.28070175438597,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":29550,"cpuPercent":113.01989150090415,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":60.57866184448463,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":30663,"memoryMb":654,"cpuPercent":101.52740341419586,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":68.28391734052111,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":31878,"cpuPercent":112.75720164609054,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":64.19753086419753,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":33021,"cpuPercent":110.23622047244095,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":66.49168853893264,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":34158,"cpuPercent":102.02286719437114,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":60.686015831134554,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":35283,"cpuPercent":104.0,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":63.11111111111111,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":36376,"memoryMb":655,"cpuPercent":106.12991765782249,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":69.53339432753889,"batteryC":25.0,"thermalStatus":0,"thermalHeadroom":0.42666664719581604,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":37561,"cpuPercent":110.54852320675106,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":62.44725738396624,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":38667,"cpuPercent":105.78661844484627,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":62.38698010849909,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":39741,"cpuPercent":104.2830540037244,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":63.3147113594041,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
+{"atMs":40943,"cpuPercent":89.01830282861897,"busiestThread":"JNISurfaceTextu","busiestThreadPercent":46.58901830282863,"batteryC":25.0,"thermalStatus":0,"bigCoreMhz":0,"batteryMa":900}
