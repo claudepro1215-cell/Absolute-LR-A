@@ -20,6 +20,7 @@ object Doctor {
         Rule("""ShaderCompileException|Failed to (compile|create|link).{0,30}(shader|program)|shader.{0,20}(compilation|compile) (failed|error)|couldn't compile""", "Un shader no compiló", "Probá otra versión del pack u otro renderizador. El nombre del programa está abajo."),
         Rule("""VK_ERROR_NATIVE_WINDOW_IN_USE""", "Vulkan no pudo tomar la ventana", "Otra parte del juego ya la usaba con OpenGL. Desactivá la ventana temprana del cargador de mods."),
         Rule("""(No|Failed to (find|create|locate)).{0,40}Vulkan|VK_ERROR_(INCOMPATIBLE_DRIVER|INITIALIZATION_FAILED|EXTENSION_NOT_PRESENT|FEATURE_NOT_PRESENT)|Vulkan.{0,30}(not supported|unsupported)""", "El driver no alcanza para Vulkan", "Cambiá de driver o usá un renderizador OpenGL."),
+        Rule("""Failed to create backend Vulkan""", "El juego no pudo usar Vulkan y pasó a OpenGL", "Al driver le falta algo que esta versión pide. Probá Turnip o elegí OpenGL directamente."),
         Rule("""GLFW error|Failed to create (the )?(window|EGL|GL)|eglCreateContext|No OpenGL context|GLXBadFBConfig|EGL_BAD_""", "No se pudo crear la ventana de OpenGL", "El renderizador elegido no sirve para esta versión. Probá otro."),
         Rule("""UnsatisfiedLinkError|dlopen failed""", "Falta una biblioteca nativa", "Un mod trae código para computadora que no existe en Android."),
         Rule("""native abort: signal|SIGSEGV|SIGABRT""", "Se cerró código nativo", "Exportá el diagnóstico: el registro dice en qué biblioteca pasó."),
@@ -40,9 +41,15 @@ object Milestones {
     private val marks = listOf(
         "bootstrap" to Regex("""Setting user: """),
         "window" to Regex("""Backend library: |LWJGL Version|Using (Vulkan|OpenGL)"""),
+        "graphicsReady" to Regex("""Using graphics device: |OpenGL Vendor|Using optional rendering extensions"""),
         "resourcesLoaded" to Regex("""Sound engine started|SoundEngine started|Created: \d+x\d+.*gui.png-atlas"""),
         "worldJoined" to Regex("""Loaded \d+ advancements|joined the game"""),
     )
+
+    private val graphics = Regex("""Using graphics backend (.+)""")
+
+    /** "OpenGL, using drivers: 4.0.0 MobileGlues …": printed since 26.2, where the game itself chooses. */
+    fun graphicsOf(line: String): String? = graphics.find(line)?.groupValues?.get(1)?.replace(", using drivers:", ",")?.take(160)
 
     fun of(line: String): String? = marks.firstOrNull { it.second.containsMatchIn(line) }?.first
 }

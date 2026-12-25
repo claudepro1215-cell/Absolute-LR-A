@@ -186,6 +186,7 @@ class GameActivity : Activity(), GameLauncher.Listener {
 
     override fun onLogLine(line: String) {
         Milestones.of(line)?.let { recorder?.milestone(it) }
+        Milestones.graphicsOf(line)?.let { recorder?.graphics(it) }
         log?.apply { write(line); write("\n"); flush() }
         if (BuildConfig.DEBUG) android.util.Log.i("LR-game", line)
     }

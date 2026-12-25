@@ -42,6 +42,10 @@ object JvmPolicy {
                 // that the archive matches the runtime and the classpath, and ignores it if it does not.
                 add("-XX:+AutoCreateSharedArchive")
                 add("-XX:SharedArchiveFile=${archive.path}")
+                // The engine's agents patch a few classes while they load. The JVM refuses to archive with agents unless told
+                // to; the classes they change are left out of the archive, so it only holds untouched ones.
+                add("-XX:+UnlockDiagnosticVMOptions")
+                add("-XX:+AllowArchivingWithJavaAgent")
             }
             JvmProfile.LOW_PAUSE -> if (java >= 21) {
                 add("-XX:+UseZGC")

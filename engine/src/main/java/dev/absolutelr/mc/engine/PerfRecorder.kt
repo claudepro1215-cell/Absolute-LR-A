@@ -52,6 +52,12 @@ class PerfRecorder(private val context: Context, private val dir: File, @Volatil
     }
 
     @Synchronized
+    fun graphics(text: String) {
+        meta = meta.copy(graphics = text)
+        saveMeta()
+    }
+
+    @Synchronized
     fun finish(code: Int) {
         running = false
         drainFrames()
@@ -88,8 +94,8 @@ class PerfRecorder(private val context: Context, private val dir: File, @Volatil
                 batteryC = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)?.takeIf { it > Int.MIN_VALUE }?.div(10.0),
                 thermalStatus = if (Build.VERSION.SDK_INT >= 29) power.currentThermalStatus else null,
                 thermalHeadroom = if (Build.VERSION.SDK_INT >= 30 && tick % 10 == 0) power.getThermalHeadroom(0).toDouble().takeIf { !it.isNaN() } else null,
-                bigCoreMhz = read("/sys/devices/system/cpu/cpu${Runtime.getRuntime().availableProcessors() - 1}/cpufreq/scaling_cur_freq")?.toIntOrNull()?.div(1000),
-                gpuMhz = read("/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq")?.toLongOrNull()?.div(1_000_000)?.toInt(),
+                bigCoreMhz = read("/sys/devices/system/cpu/cpu${Runtime.getRuntime().availableProcessors() - 1}/cpufreq/scaling_cur_freq")?.toIntOrNull()?.div(1000)?.takeIf { it > 0 },
+                gpuMhz = read("/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq")?.toLongOrNull()?.div(1_000_000)?.toInt()?.takeIf { it > 0 },
                 gpuBusyPercent = read("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage")?.substringBefore(' ')?.toIntOrNull(),
                 batteryMa = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW).takeIf { it != Int.MIN_VALUE && it != 0 }?.div(1000),
             )

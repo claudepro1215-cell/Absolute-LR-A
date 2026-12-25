@@ -103,6 +103,8 @@ class PerformanceTest {
         assertEquals("window", Milestones.of("[12:00:01] [Render thread/INFO]: Backend library: LWJGL version 3.4.1"))
         assertEquals("resourcesLoaded", Milestones.of("[12:00:09] [Render thread/INFO]: Sound engine started"))
         assertNull(Milestones.of("otra cosa"))
+        assertEquals("OpenGL, 4.0.0 MobileGlues 2.0.1", Milestones.graphicsOf("[13:53:48] [Render thread/INFO]: Using graphics backend OpenGL, using drivers: 4.0.0 MobileGlues 2.0.1"))
+        assertNull(Milestones.graphicsOf("Using graphics device: x"))
     }
 
     @Test fun `a driver is checked against what each version asks`() {

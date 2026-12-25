@@ -323,7 +323,7 @@ private fun InstanceScreen(s: State, i: Instance, launcher: Launcher, done: () -
 /** What tells two groups of sessions apart: the settings that can change the speed. */
 private fun SessionReport.setup(): String = with(meta) {
     listOfNotNull(
-        rendererNames[renderer], if (instance.driver == VulkanDriver.TURNIP) "Turnip" else null, "$width×$height", "$heapMb MB",
+        rendererNames[renderer] + if (renderer == Renderer.VULKAN && graphics?.startsWith("OpenGL") == true) " → el juego pasó a OpenGL" else "", if (instance.driver == VulkanDriver.TURNIP) "Turnip" else null, "$width×$height", "$heapMb MB",
         if (instance.surface == SurfaceMode.SURFACE) "salida directa" else null,
         when (instance.jvm) { JvmProfile.REFERENCE -> null; JvmProfile.CLASS_ARCHIVE -> "archivo de clases"; JvmProfile.LOW_PAUSE -> "pausas cortas" },
         packs.firstOrNull { it.startsWith("shader: ") }?.removePrefix("shader: "),

@@ -145,6 +145,8 @@ data class SessionMeta(
     val app: String,
     val demo: Boolean,
     val packs: List<String> = emptyList(),
+    /** What the game said it draws with, which is not always what was asked: without the features it needs, Vulkan falls back to OpenGL. */
+    val graphics: String? = null,
     /** Milliseconds since the start of the process for each thing that happened: jvm, firstFrame, resourcesLoaded… */
     val milestones: Map<String, Long> = emptyMap(),
     val exitCode: Int? = null,

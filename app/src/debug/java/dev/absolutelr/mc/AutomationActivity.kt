@@ -38,6 +38,7 @@ class AutomationActivity : Activity() {
                     "auto-$version" + if (fabric) "-fabric" else "", version, version, if (fabric) Loader.FABRIC else Loader.VANILLA, loaderVersion,
                     renderer = text("renderer")?.let(Renderer::valueOf), surface = text("surface")?.let(SurfaceMode::valueOf) ?: SurfaceMode.TEXTURE,
                     jvm = text("jvm")?.let(JvmProfile::valueOf) ?: JvmProfile.REFERENCE, heapMb = text("heap")?.toInt(), scalePercent = text("scale")?.toInt() ?: 100,
+                    extraJvm = text("extra")?.split(' ').orEmpty(),
                 )
                 app.instances.put(i)
                 when (text("do")) {

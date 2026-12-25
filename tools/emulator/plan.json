@@ -1,8 +1,54 @@
 {
-  "install": [{"version": "1.8.9"}, {"version": "26.4.1"}, {"version": "1.21.11"}],
-  "play": [
-    {"name": "189-gl4es", "version": "1.8.9", "renderer": "GL4ES", "enter": true, "seconds": 40},
-    {"name": "2641-vulkan", "version": "26.4.1", "renderer": "VULKAN", "enter": true, "limit": 300},
-    {"name": "12111-zink", "version": "1.21.11", "renderer": "ZINK", "enter": true, "limit": 300}
-  ]
+ "install": [
+  {
+   "version": "1.8.9"
+  },
+  {
+   "version": "1.21.1"
+  }
+ ],
+ "dump": [
+  {
+   "version": "1.21.1"
+  }
+ ],
+ "bench": [
+  {
+   "name": "archivo-de-clases",
+   "version": "1.21.1",
+   "rounds": 3,
+   "variants": [
+    {
+     "label": "sin archivo",
+     "renderer": "MOBILEGLUES",
+     "extra": "-Xshare:off"
+    },
+    {
+     "label": "solo Java",
+     "renderer": "MOBILEGLUES"
+    },
+    {
+     "label": "Java y juego",
+     "renderer": "MOBILEGLUES",
+     "jvm": "CLASS_ARCHIVE"
+    }
+   ]
+  }
+ ],
+ "play": [
+  {
+   "name": "189-gl4es",
+   "version": "1.8.9",
+   "renderer": "GL4ES",
+   "enter": true,
+   "seconds": 30
+  },
+  {
+   "name": "1211-mobileglues",
+   "version": "1.21.1",
+   "renderer": "MOBILEGLUES",
+   "enter": true,
+   "limit": 240
+  }
+ ]
 }

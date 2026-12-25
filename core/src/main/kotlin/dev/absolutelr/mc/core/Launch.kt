@@ -109,6 +109,7 @@ object LaunchPlanner {
         val jvm = buildList {
             addAll(awtArguments(java, engine, r.width, r.height))
             addAll(JvmPolicy.arguments(r.instance.jvm, java, r.heapMb, File(engine.cache, "cds/${r.version.id}-jre$java.jsa")))
+            addAll(r.instance.extraJvm)
             add(JvmPolicy.gcLogArgument(java, File(r.sessionDir, "gc.log")))
             add("-Dfile.encoding=UTF-8")
             if (java < 19) { add("-Dsun.stdout.encoding=UTF-8"); add("-Dsun.stderr.encoding=UTF-8") }

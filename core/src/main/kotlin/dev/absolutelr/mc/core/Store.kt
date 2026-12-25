@@ -91,6 +91,8 @@ data class Instance(
     /** null = decided by [JvmPolicy] from the memory of the phone. */
     val heapMb: Int? = null,
     val scalePercent: Int = 100,
+    /** Extra JVM arguments, placed after the app's own so that they win. Used to compare configurations. */
+    val extraJvm: List<String> = emptyList(),
     val lastPlayed: Long = 0,
 ) {
     /** Id of the version file that is launched: the game's, or the loader's on top of it. */
