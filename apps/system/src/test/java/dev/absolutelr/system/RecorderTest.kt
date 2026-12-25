@@ -17,9 +17,9 @@ class RecorderTest {
     private val screen = Orders.recorderScreen("com.miui.screenrecorder.activity.Home")!!
 
     /** A phone like the one of Android: it only hands over the touch with the button connected, a moment after its panel opens, and always answers "well". */
-    private class Fake(var attends: Boolean = true, var listed: Boolean = true, val afterClosing: Boolean = false, val bridge: Boolean = true) : Hands {
+    private class Fake(var attends: Boolean = true, var listed: Boolean = true, val afterClosing: Boolean = false, val asleep: Boolean = false, val bridge: Boolean = true) : Hands {
         val done = mutableListOf<String>()
-        var panel = false; var held = false; var touched = false; var recording = false; var kept = 0
+        var panel = false; var held = false; var touched = false; var recording = false; var kept = 0; var woken = 0L
         var slept = 0L
         override var deaf: String? = null
         override suspend fun run(order: String): Boolean {
@@ -29,12 +29,12 @@ class RecorderTest {
             when {
                 order == Orders.PANEL_OPEN -> panel = true
                 order == Orders.PANEL_CLOSE -> { panel = false; held = false; if (touched && afterClosing) recording = !recording }
-                "click-tile" in order -> if (!held) kept++ else if (attends) { touched = true; if (!afterClosing) recording = !recording }
+                "click-tile" in order -> if (asleep) { held = false; woken = slept + 6500 } else if (!held) kept++ else if (attends) { touched = true; if (!afterClosing) recording = !recording }
             }
             return true
         }
         override suspend fun look() = if (bridge) Awake(listed, listOfNotNull("b com.miui.screenrecorder/.service.QuickService".takeIf { held }, "s com.miui.screenrecorder/.service.RecorderService sf".takeIf { recording })) else null
-        override suspend fun rest(ms: Long) { slept += ms; if (panel && listed) held = true }
+        override suspend fun rest(ms: Long) { slept += ms; if (woken > 0) { if (slept >= woken) { recording = true; held = true } } else if (panel && listed) held = true }
     }
 
     private fun Fake.touch(button: String? = name, screen: String? = this@RecorderTest.screen, version: Long = 1) = runBlocking { done.clear(); slept = 0; press(this@touch, button, screen, version) }
@@ -50,6 +50,11 @@ class RecorderTest {
     @Test fun `a button that waits for the panel to leave counts too`() {
         val p = Fake(afterClosing = true)
         assertEquals(Took.BUTTON, p.touch()); assertTrue(p.recording); assertNull(p.deaf)
+    }
+
+    @Test fun `if the recorder was asleep, the touch arrives late and nothing else is opened`() {
+        val p = Fake(asleep = true)
+        assertEquals(Took.BUTTON, p.touch()); assertTrue(p.recording); assertTrue(screen !in p.done); assertNull(p.deaf)
     }
 
     @Test fun `if nobody attends it, the recorder opens, and the next time it opens at once`() {

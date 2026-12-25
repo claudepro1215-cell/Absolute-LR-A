@@ -47,14 +47,16 @@ suspend fun press(h: Hands, button: String?, screen: String?, version: Long): To
         h.rest(450) // the panel of LR leaves first
         h.run(Orders.PANEL_OPEN)
         var yes = false
+        var touched = false
         if (until(10, 200) { it.holds(button) }) {
             h.rest(300)
-            h.run(touch)
+            touched = h.run(touch)
             yes = until(12, 250, reacted)
         }
         h.run(Orders.PANEL_CLOSE)
-        // some buttons wait for the panel to leave
-        if (!yes) yes = until(4, 250, reacted)
+        // some buttons wait for the panel to leave. And if the recorder was asleep, Android may lose it on waking it up and connect it again five
+        // seconds later, with the touch still kept: until then nobody can say that it did not answer
+        if (!yes) yes = until(if (touched && h.look()?.holds(button) == false) 20 else 4, 250, reacted)
         if (yes) { h.deaf = null; return Took.BUTTON }
         h.deaf = here
     }
