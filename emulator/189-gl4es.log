@@ -1,8 +1,8 @@
 Log pipe ready.
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/jli/libjli.so
 s_glBindAttribLocation: bind attrib 0 name inPosition
 s_glBindAttribLocation: bind attrib 1 name inColor
 s_glBindAttribLocation: bind attrib 2 name inTextureCoords
-DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/jli/libjli.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/server/libjvm.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libfreetype.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libverify.so
@@ -33,19 +33,19 @@ DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libtinyiconv.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libzip.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libmlib_image.so
+s_glBindAttribLocation: bind attrib 0 name inPosition
+s_glBindAttribLocation: bind attrib 1 name inColor
+s_glBindAttribLocation: bind attrib 2 name inCircleEdge
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libhprof.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libmanagement.so
 DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libsunec.so
-DLOPEN: loading /data/app/~~EUMuIcwKyzrcFaKpM_5qJg==/dev.absolutelr.mc-1p407MI_VwMHLsuoJOJH-g==/lib/x86_64/libopenal.so
+DLOPEN: loading /data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64/libopenal.so
 Initialising gl4es
 v1.1.5 built on Jul 14 2024 19:40:21
 Using GLES 2.0 backend
 loaded: libGLESv2.so
 loaded: libEGL.so
 Using GLES 2.0 backend
-s_glBindAttribLocation: bind attrib 0 name inPosition
-s_glBindAttribLocation: bind attrib 1 name inColor
-s_glBindAttribLocation: bind attrib 2 name inCircleEdge
 Hardware Full NPOT detected and used
 FBO are in core, and so used
 PointSprite are in core, and so used
@@ -88,6 +88,7 @@ Current folder is:/
 Not using PSA (prgbin_n=0, notexarray=0)
 Absolute LR: Java 8, LWJGL 3.3.3, GL4ES
   -Djava.awt.headless=false
+DLOPEN: loading /data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64/libgl4es_114.so
   -Dcacio.managed.screensize=1280x592
   -Dcacio.font.fontmanager=sun.awt.X11FontManager
   -Dcacio.font.fontscaler=sun.font.FreetypeFontScaler
@@ -96,7 +97,7 @@ Absolute LR: Java 8, LWJGL 3.3.3, GL4ES
   -Djava.awt.graphicsenv=net.java.openjdk.cacio.ctc.CTCGraphicsEnvironment
   -Xbootclasspath/p:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/ResConfHack.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/cacio-androidnw-1.10-SNAPSHOT.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/cacio-shared-1.10-SNAPSHOT.jar
   -Xmx2048m
-  -Xloggc:/data/user/0/dev.absolutelr.mc/files/sessions/20261225-135231/gc.log
+  -Xloggc:/data/user/0/dev.absolutelr.mc/files/sessions/20261225-141143/gc.log
   -Dfile.encoding=UTF-8
   -Dsun.stdout.encoding=UTF-8
   -Dsun.stderr.encoding=UTF-8
@@ -110,17 +111,16 @@ Absolute LR: Java 8, LWJGL 3.3.3, GL4ES
   -Duser.home=/data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-1.8.9
   -Duser.language=en
   -Duser.country=US
-DLOPEN: loading /data/app/~~EUMuIcwKyzrcFaKpM_5qJg==/dev.absolutelr.mc-1p407MI_VwMHLsuoJOJH-g==/lib/x86_64/libgl4es_114.so
   -Duser.timezone=Etc/UTC
   -Dorg.lwjgl.opengl.libname=libgl4es_114.so
   -Dorg.lwjgl.egl.libname=libEGL.so
-  -Dorg.lwjgl.openal.libname=/data/app/~~EUMuIcwKyzrcFaKpM_5qJg==/dev.absolutelr.mc-1p407MI_VwMHLsuoJOJH-g==/lib/x86_64/libopenal.so
+  -Dorg.lwjgl.openal.libname=/data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64/libopenal.so
   -Dorg.lwjgl.vulkan.libname=libvulkan.so
   -Dorg.lwjgl.spvc.libname=spirv-cross-c-shared
   -Dorg.lwjgl.librarypath=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64
   -Dorg.lwjgl.freetype.libname=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64/libfreetype.so
   -Dorg.lwjgl.system.allocator=system
-  -Djna.boot.library.path=/data/app/~~EUMuIcwKyzrcFaKpM_5qJg==/dev.absolutelr.mc-1p407MI_VwMHLsuoJOJH-g==/lib/x86_64
+  -Djna.boot.library.path=/data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64
   -Djdk.lang.Process.launchMechanism=FORK
   -Dglfwstub.initEgl=false
   -Dfml.earlyprogresswindow=false
@@ -129,7 +129,7 @@ DLOPEN: loading /data/app/~~EUMuIcwKyzrcFaKpM_5qJg==/dev.absolutelr.mc-1p407MI_V
   -Dcpu.name=ranchu
   -Dminecraft.client.jar=/data/user/0/dev.absolutelr.mc/files/minecraft/versions/1.8.9/1.8.9.jar
   -javaagent:/data/user/0/dev.absolutelr.mc/files/runtime/agents/MioLibPatcher.jar
-  -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/jli:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64:/data/app/~~EUMuIcwKyzrcFaKpM_5qJg==/dev.absolutelr.mc-1p407MI_VwMHLsuoJOJH-g==/lib/x86_64
+  -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/jli:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64:/data/app/~~2oBd6Pz08ZzGhRj2Wwp7Hg==/dev.absolutelr.mc-RDCKwLdeB4pxmcpGGsIM7Q==/lib/x86_64
   -cp
   /data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-lwjglx.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-3.3.3-merged-modules.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-freetype.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-nanovg.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-openal.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-shaderc.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-spvc.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-stb.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-tinyfd.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-vma.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-vulkan.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/netty/1.8.8/netty-1.8.8.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/oshi-project/oshi-core/1.1/oshi-core-1.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/dev/jna/jna/3.4.0/jna-3.4.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/dev/jna/platform/3.4.0/platform-3.4.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/ibm/icu/icu4j-core-mojang/51.2/icu4j-core-mojang-51.2.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/sf/jopt-simple/jopt-simple/4.6/jopt-simple-4.6.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/codecjorbis/20101023/codecjorbis-20101023.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/codecwav/20101023/codecwav-20101023.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/libraryjavasound/20101123/libraryjavasound-20101123.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/librarylwjglopenal/20100824/librarylwjglopenal-20100824.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/paulscode/soundsystem/20120107/soundsystem-20120107.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-all/4.0.23.Final/netty-all-4.0.23.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/guava/guava/17.0/guava-17.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/commons/commons-lang3/3.3.2/commons-lang3-3.3.2.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-io/commons-io/2.4/commons-io-2.4.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-codec/commons-codec/1.9/commons-codec-1.9.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/jinput/jinput/2.0.5/jinput-2.0.5.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/jutils/jutils/1.0.0/jutils-1.0.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/code/gson/gson/2.2.4/gson-2.2.4.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/authlib/1.5.21/authlib-1.5.21.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/realms/1.7.59/realms-1.7.59.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/commons/commons-compress/1.8.1/commons-compress-1.8.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/httpcomponents/httpclient/4.3.3/httpclient-4.3.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-logging/commons-logging/1.1.3/commons-logging-1.1.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/httpcomponents/httpcore/4.3.2/httpcore-4.3.2.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-api/2.0-beta9/log4j-api-2.0-beta9.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-core/2.0-beta9/log4j-core-2.0-beta9.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/tv/twitch/twitch/6.5/twitch-6.5.jar:/data/user/0/dev.absolutelr.mc/files/runtime/agents/MioLaunchWrapper.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/versions/1.8.9/1.8.9.jar
   mio.Wrapper
@@ -157,8 +157,8 @@ DLOPEN: loading /data/app/~~EUMuIcwKyzrcFaKpM_5qJg==/dev.absolutelr.mc-1p407MI_V
   --height
   592
   --demo
-Successfully initialized exit hook, stub: 0x7e8200a86bb0
-SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x7e8200a87c00 GetWindowFromEvent=0x7e8200a87e40 GetWindowFromID=0x7e8200a87a50 LoadFunction=0x7e8200a882c0 EGLGetProcAddress=0x7e8200a87ed0 CreateWindow=0x7e8200a89160 CreateWindowWithProps=0x7e8200a886b0 LoadObject=0x7e8200a87780 UnloadObject=0x7e8200a88350 DestroyWindow=0x7e8200a88620 SetWindowSize=0x7e8200a88e00
+Successfully initialized exit hook, stub: 0x74fcb69adfe0
+SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x74fcb69c4630 GetWindowFromEvent=0x74fcb69c46c0 GetWindowFromID=0x74fcb69c4d80 LoadFunction=0x74fcb69c3a60 EGLGetProcAddress=0x74fcb69c4360 CreateWindow=0x74fcb69c3b80 CreateWindowWithProps=0x74fcb69c34c0 LoadObject=0x74fcb69c3940 UnloadObject=0x74fcb69c35e0 DestroyWindow=0x74fcb69c4fc0 SetWindowSize=0x74fcb69c3670
 Done processing args
 Found JLI lib
 Calling JLI_Launch
@@ -167,9 +167,9 @@ OpenJDK 64-Bit Server VM warning: No monotonic clock was available - timed servi
 Registered forkAndExec
 Installing LWJGL dlopen() hook
 [MioLibPatcher/INFO]: Patch target class: org/lwjgl/system/Library
-[13:52:34] [Client thread/INFO]: Setting user: Player
-[13:52:34] [Client thread/INFO]: (Session ID is token:0:00000000000000000000000000000000)
-[13:52:35] [Client thread/INFO]: LWJGL Version: 3.3.3-snapshot+SNAPSHOT
+[14:11:46] [Client thread/INFO]: Setting user: Player
+[14:11:46] [Client thread/INFO]: (Session ID is token:0:00000000000000000000000000000000)
+[14:11:47] [Client thread/INFO]: LWJGL Version: 3.3.3-snapshot+SNAPSHOT
 LWJGLX: GL caps init
 java.lang.NullPointerException
 	at org.lwjgl.system.Pointer$Default.<init>(Pointer.java:88)
@@ -194,24 +194,24 @@ Grab: false
 cursor visibility: true
 [MioLibPatcher/INFO]: Patch target class: oshi/software/os/linux/LinuxHardwareAbstractionLayer
 [MioLibPatcher/INFO]: Patch target class: oshi/software/os/linux/proc/CentralProcessor
-[13:52:36] [Client thread/INFO]: Reloading ResourceManager: Default
+[14:11:48] [Client thread/INFO]: Reloading ResourceManager: Default
 s_glBindAttribLocation: bind attrib 0 name _gl4es_Vertex
 s_glBindAttribLocation: bind attrib 3 name _gl4es_Color
 s_glBindAttribLocation: bind attrib 8 name _gl4es_MultiTexCoord0
-GLFW: Set size for window 139092527308704, width=1280, height=592
-If on Windows, make sure to provide all of the necessary dll's as specified in the twitchsdk README. Also, make sure to set the PATH environment variable to point to the directory containing the dll's.
-[13:52:37] [Client thread/ERROR]: Couldn't initialize twitch stream
+GLFW: Set size for window 128627134013168, width=1280, height=592
 s_glBindAttribLocation: bind attrib 0 name position
 s_glBindAttribLocation: bind attrib 1 name color
 s_glBindAttribLocation: bind attrib 2 name localCoord
-[13:52:37] [Sound Library Loader/INFO]: Starting up SoundSystem...
-[13:52:37] [Thread-4/INFO]: Initializing LWJGL OpenAL
-[13:52:37] [Thread-4/INFO]: (The LWJGL binding of OpenAL.  For more information, see http://www.lwjgl.org)
+If on Windows, make sure to provide all of the necessary dll's as specified in the twitchsdk README. Also, make sure to set the PATH environment variable to point to the directory containing the dll's.
+[14:11:48] [Client thread/ERROR]: Couldn't initialize twitch stream
+[14:11:48] [Sound Library Loader/INFO]: Starting up SoundSystem...
+[14:11:48] [Thread-4/INFO]: Initializing LWJGL OpenAL
+[14:11:48] [Thread-4/INFO]: (The LWJGL binding of OpenAL.  For more information, see http://www.lwjgl.org)
 [MioLibPatcher/INFO]: Patch target class: org/lwjgl/openal/ALC10
-[13:52:37] [Thread-4/INFO]: OpenAL initialized.
-[13:52:37] [Sound Library Loader/INFO]: Sound engine started
-[13:52:38] [Client thread/INFO]: Created: 512x512 textures-atlas
-[13:52:39] [Client thread/WARN]: Failed to load shader: minecraft:shaders/post/entity_outline.json
+[14:11:49] [Thread-4/INFO]: OpenAL initialized.
+[14:11:49] [Sound Library Loader/INFO]: Sound engine started
+[14:11:49] [Client thread/INFO]: Created: 512x512 textures-atlas
+[14:11:50] [Client thread/WARN]: Failed to load shader: minecraft:shaders/post/entity_outline.json
 kc: Invalid shaders/program/entity_sobel.fsh: Couldn't compile fragment program: ERROR: 0:60: 'texture2D' : no matching overloaded function found 
 ERROR: 0:60: 'assign' :  cannot convert from 'const mediump float' to '4-component vector of float'
 ERROR: 0:66: 'texture2D' : no matching overloaded function found 
@@ -243,3 +243,41 @@ s_glBindAttribLocation: bind attrib 3 name _gl4es_Color
 s_glBindAttribLocation: bind attrib 8 name _gl4es_MultiTexCoord0
 s_glBindAttribLocation: bind attrib 0 name _gl4es_Vertex
 s_glBindAttribLocation: bind attrib 3 name _gl4es_Color
+[14:11:57] [Server thread/INFO]: Starting integrated minecraft server version 1.8.9
+[14:11:57] [Server thread/INFO]: Generating keypair
+[14:11:57] [Server thread/INFO]: Converting map!
+[14:11:57] [Server thread/INFO]: Scanning folders...
+[14:11:57] [Server thread/INFO]: Total conversion count is 0
+[14:11:57] [Server thread/INFO]: Preparing start region for level 0
+[14:11:58] [Server thread/INFO]: Preparing spawn area: 18%
+[14:11:59] [Server thread/INFO]: Preparing spawn area: 41%
+[14:12:00] [Server thread/INFO]: Preparing spawn area: 72%
+[14:12:01] [Server thread/INFO]: Changing view distance to 4, from 10
+[MioLibPatcher/INFO]: Patch target class: io/netty/util/internal/PlatformDependent
+[14:12:02] [Server thread/INFO]: Player[local:E:b1bb42c3] logged in with entity id 35 at (-26.5, 69.0, -62.5)
+[14:12:02] [Server thread/INFO]: Player joined the game
+s_glBindAttribLocation: bind attrib 0 name _gl4es_Vertex
+s_glBindAttribLocation: bind attrib 3 name _gl4es_Color
+s_glBindAttribLocation: bind attrib 0 name _gl4es_Vertex
+s_glBindAttribLocation: bind attrib 3 name _gl4es_Color
+s_glBindAttribLocation: bind attrib 8 name _gl4es_MultiTexCoord0
+s_glBindAttribLocation: bind attrib 0 name _gl4es_Vertex
+s_glBindAttribLocation: bind attrib 2 name _gl4es_Normal
+s_glBindAttribLocation: bind attrib 3 name _gl4es_Color
+s_glBindAttribLocation: bind attrib 8 name _gl4es_MultiTexCoord0
+s_glBindAttribLocation: bind attrib 9 name _gl4es_MultiTexCoord1
+Grab: true
+cursor visibility: false
+Grab: false
+cursor visibility: true
+s_glBindAttribLocation: bind attrib 0 name _gl4es_Vertex
+s_glBindAttribLocation: bind attrib 3 name _gl4es_Color
+s_glBindAttribLocation: bind attrib 8 name _gl4es_MultiTexCoord0
+s_glBindAttribLocation: bind attrib 9 name _gl4es_MultiTexCoord1
+s_glBindAttribLocation: bind attrib 0 name _gl4es_Vertex
+s_glBindAttribLocation: bind attrib 3 name _gl4es_Color
+s_glBindAttribLocation: bind attrib 8 name _gl4es_MultiTexCoord0
+[14:12:03] [Server thread/INFO]: Saving and pausing game...
+[14:12:03] [Server thread/INFO]: Saving chunks for level 'Demo_World'/Overworld
+[14:12:05] [Server thread/INFO]: Saving chunks for level 'Demo_World'/Nether
+[14:12:05] [Server thread/INFO]: Saving chunks for level 'Demo_World'/The End

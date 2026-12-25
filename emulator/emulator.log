@@ -12,7 +12,7 @@ INFO         |      Ok: Hardware GPU compatibility checks are not required
 INFO         |   Checking: hasSufficientSystem
 INFO         |      Ok: System requirements to run avd: `lr` are met
 WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
-INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 3661
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 4331
 INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
@@ -119,7 +119,7 @@ INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0
 INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
 INFO         | Graphics Device Extensions N/A
 INFO         | Disabling sparse binding feature support
-INFO         | Sending adb public key [QAAAAGWPJNqT9U5j7olDTZcQ7sCYVnmYhjgiARd1IttOGz8rj5Fz5RDEq84HE0KyadAPYHwcZydyaR+2RrPTxni/GQAvkdwsGfresB94qBadvN/rC/FHEKNCmvemfFMQoG6MRXwjJTuBLPz+jvtbUJdl1DmJNMES2ZPshtE4WbNMa8GGjTphQi71ZetldTmxp3pF2TpWCT8d45tqxrFyq67OxnyRaFoQbYkFj5f6eIYi8hQAlsoYzCApAIoDobltF7n0eabJCkyea+l2B0QNj6IYOIca1fsmKS93TLvEKb9ti1ZTR+VnzrTnNhcwTZgnwsaQUz7T9aPi+e2orzQyZX/edvPtt368j603aVc5KjAtUcGDxz0lYN8omBVPxyAgWWIjQYZkhJW2MmJ4mE1ZgFpI4ekqAbjaVlhTJM4NC36CcvBmjFC94IcnoBb3Hf+nAZ+cmDtXCpDaR0mQrWfL5ReZzF6CnlQS7WRRFaDHx4+xU2NfQpLraPGesPlt+zZ9OCvOKmoyGdwAhymVRbMrGtiGmwrcyB+5Yn/lAxwpfQJBOHNF5i0L9QswPrfmUxchMaPNjdQcHc93WSx3+v2iQIK1WNeMP6pQQCz2Xsw/YMmOFcARIiPm4aAOTiY2pOoWSgALx4iWmCkPIktr5cUkVlBzUD6VEJqfUsXmCSQCeMYt5umbOjljlwEAAQA= runner@unknown]
+INFO         | Sending adb public key [QAAAACXshuhTsMjZ9cDtJ9Bu55cGlbUtasW7RGirlJRQwHZ3z8d6dp8r3C1+5BvNOSnLlJUBBxe1SN1lQvgOZHwgQPwAd/wUs0TLFOzMG/z/AWyGppulqFhRU98K0p7ROeyBEXYGjRoeJgKKIR9LiLRh+e4xLix5TvQl29PJ6ASJTB7aATzpgowmc/SejiX2nifsx0HdgiHuawvzrq0/lueHxM2EL+ABEtC1ilBaAMECef+rfyHR4M1IJUetF0Nm9yWKxM05t6qMov0zcXdpBtFO00die4yzYryuCZPkGwZqiYXdy77xuD44C6uJAHlM5Hv/2t4+MnRHAtES/W4Q0q2zrxBRw6DQSXS2qJopKNN+OCjwKhUKSCahVE4giXjOj9LtXtT0QQ5YAP0uUee5zbRlhYOBGTzA174YLwKu0FJ8Y9XeF12pKwqwndgCzdPWUK5HPZKtMPedHMHZZPWWxDxeAuT4giK8a5jDgCfJf6r/sFk9MvLBk7O1IRa9cDgRhFEJ019RUKG247ymjuhReeNDeogVQzX25LP0M3YzI+WxW5R6EXjCtKWFJgSWPJg2tEWpg8ogygJqqPyvU/dLTMWIUHZxV7I6JDrAsK5mJSOtefLNn/11Cm4YwtLtzT0k8PV1580q7RRsu9sbSZNQWZ2I8OZbIA5GAxxb2G0/D89SfTYfmyDDUwEAAQA= runner@unknown]
 INFO         | Userspace boot properties:
 INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
 INFO         |   androidboot.dalvik.vm.heapsize=576m
@@ -131,7 +131,7 @@ INFO         |   androidboot.hardware.vulkan=ranchu
 INFO         |   androidboot.logcat=*:V
 INFO         |   androidboot.opengles.version=196608
 INFO         |   androidboot.qemu=1
-INFO         |   androidboot.qemu.adb.pubkey=QAAAAGWPJNqT9U5j7olDTZcQ7sCYVnmYhjgiARd1IttOGz8rj5Fz5RDEq84HE0KyadAPYHwcZydyaR+2RrPTxni/GQAvkdwsGfresB94qBadvN/rC/FHEKNCmvemfFMQoG6MRXwjJTuBLPz+jvtbUJdl1DmJNMES2ZPshtE4WbNMa8GGjTphQi71ZetldTmxp3pF2TpWCT8d45tqxrFyq67OxnyRaFoQbYkFj5f6eIYi8hQAlsoYzCApAIoDobltF7n0eabJCkyea+l2B0QNj6IYOIca1fsmKS93TLvEKb9ti1ZTR+VnzrTnNhcwTZgnwsaQUz7T9aPi+e2orzQyZX/edvPtt368j603aVc5KjAtUcGDxz0lYN8omBVPxyAgWWIjQYZkhJW2MmJ4mE1ZgFpI4ekqAbjaVlhTJM4NC36CcvBmjFC94IcnoBb3Hf+nAZ+cmDtXCpDaR0mQrWfL5ReZzF6CnlQS7WRRFaDHx4+xU2NfQpLraPGesPlt+zZ9OCvOKmoyGdwAhymVRbMrGtiGmwrcyB+5Yn/lAxwpfQJBOHNF5i0L9QswPrfmUxchMaPNjdQcHc93WSx3+v2iQIK1WNeMP6pQQCz2Xsw/YMmOFcARIiPm4aAOTiY2pOoWSgALx4iWmCkPIktr5cUkVlBzUD6VEJqfUsXmCSQCeMYt5umbOjljlwEAAQA= runner@unknown
+INFO         |   androidboot.qemu.adb.pubkey=QAAAACXshuhTsMjZ9cDtJ9Bu55cGlbUtasW7RGirlJRQwHZ3z8d6dp8r3C1+5BvNOSnLlJUBBxe1SN1lQvgOZHwgQPwAd/wUs0TLFOzMG/z/AWyGppulqFhRU98K0p7ROeyBEXYGjRoeJgKKIR9LiLRh+e4xLix5TvQl29PJ6ASJTB7aATzpgowmc/SejiX2nifsx0HdgiHuawvzrq0/lueHxM2EL+ABEtC1ilBaAMECef+rfyHR4M1IJUetF0Nm9yWKxM05t6qMov0zcXdpBtFO00die4yzYryuCZPkGwZqiYXdy77xuD44C6uJAHlM5Hv/2t4+MnRHAtES/W4Q0q2zrxBRw6DQSXS2qJopKNN+OCjwKhUKSCahVE4giXjOj9LtXtT0QQ5YAP0uUee5zbRlhYOBGTzA174YLwKu0FJ8Y9XeF12pKwqwndgCzdPWUK5HPZKtMPedHMHZZPWWxDxeAuT4giK8a5jDgCfJf6r/sFk9MvLBk7O1IRa9cDgRhFEJ019RUKG247ymjuhReeNDeogVQzX25LP0M3YzI+WxW5R6EXjCtKWFJgSWPJg2tEWpg8ogygJqqPyvU/dLTMWIUHZxV7I6JDrAsK5mJSOtefLNn/11Cm4YwtLtzT0k8PV1580q7RRsu9sbSZNQWZ2I8OZbIA5GAxxb2G0/D89SfTYfmyDDUwEAAQA= runner@unknown
 INFO         |   androidboot.qemu.avd_name=lr
 INFO         |   androidboot.qemu.camera_hq_edge_processing=0
 INFO         |   androidboot.qemu.camera_protocol_ver=1
@@ -150,26 +150,26 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7fa252801000 as it is in the protected range from 0x7fa052800000 to 0x7fa252a00000
+WARNING: cannnot unmap ptr 0x7f6407801000 as it is in the protected range from 0x7f6207800000 to 0x7f6407a00000
 pc_memory_init: above 4g size: 140000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3661/jwks/0d03a04c-0914-4120-a900-13da84846bb0/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/3661/jwks/0d03a04c-0914-4120-a900-13da84846bb0 for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/4331/jwks/91c635ad-a3fc-466f-b10e-eabe1cb1d436/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/4331/jwks/91c635ad-a3fc-466f-b10e-eabe1cb1d436 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_3661.ini
-INFO         | Successfully initialized netsim WiFi
+INFO         | Advertising in: /run/user/1001/avd/running/pid_4331.ini
 INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Successfully initialized netsim WiFi
 INFO         | Setting display: 0 configuration to: 1280x720, dpi: 240x240 
 INFO         | setDisplayActiveConfig: id:0, 1280x720
 INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 39363 ms
+INFO         | Boot completed in 33445 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-INFO         | Created VkInstance:0x564e4b12c000 for application:'FoldCraftLauncher' engine:''.
+INFO         | Created VkInstance:0x55b922002800 for application:'FoldCraftLauncher' engine:''.
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
@@ -179,35 +179,6 @@ INFO         | Created VkInstance:0x564e4b12c000 for application:'FoldCraftLaunc
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
 ../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000190002
-INFO         | Destroyed VkInstance:0x564e4b12c000 for application:'FoldCraftLauncher' engine:''.
-INFO         | Created VkInstance:0x564e4b12c000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x564e4b12c000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Created VkInstance:0x564e573f2000 for application:'Minecraft Java Edition' engine:'MinecraftJE'.
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
-../../third_party/SwiftShader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000190002
-INFO         | Destroyed VkInstance:0x564e573f2000 for application:'Minecraft Java Edition' engine:'MinecraftJE'.
-INFO         | Created VkInstance:0x564e53eca800 for application:'dev.absolutelr.mc:game' engine:'mesa zink'.
-INFO         | Destroyed VkInstance:0x564e53eca800 for application:'dev.absolutelr.mc:game' engine:'mesa zink'.
+INFO         | Destroyed VkInstance:0x55b922002800 for application:'FoldCraftLauncher' engine:''.
+INFO         | Created VkInstance:0x55b9379f9000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55b9379f9000 for application:'Vulkan Check' engine:'MobileGlues'.
