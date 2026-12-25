@@ -1,0 +1,241 @@
+Log pipe ready.
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/jli/libjli.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/server/libjvm.so
+s_glBindAttribLocation: bind attrib 0 name inPosition
+s_glBindAttribLocation: bind attrib 1 name inColor
+s_glBindAttribLocation: bind attrib 2 name inTextureCoords
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libfreetype.so
+s_glBindAttribLocation: bind attrib 0 name inPosition
+s_glBindAttribLocation: bind attrib 1 name inColor
+s_glBindAttribLocation: bind attrib 2 name inCircleEdge
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libverify.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjava.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libnet.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libnio.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libawt.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libawt_headless.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libfontmanager.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/server/libjsig.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libsctp.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjava_crw_demo.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libawt_xawt.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libinstrument.so (error = dlopen failed: library "libtinyiconv.so" not found: needed by /data/data/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libinstrument.so in namespace clns-6)
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libnpt.so (error = dlopen failed: library "libtinyiconv.so" not found: needed by /data/data/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libnpt.so in namespace clns-6)
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjsdt.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libj2pkcs11.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libunpack.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjawt.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libj2gss.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjaas_unix.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libj2pcsc.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjpeg.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjdwp.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libjsound.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/liblcms.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libdt_socket.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libtinyiconv.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libzip.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libmlib_image.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libhprof.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libmanagement.so
+DLOPEN: loading /data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/libsunec.so
+DLOPEN: loading /data/app/~~88Qj-Iyp2NyLTvmAjFbAow==/dev.absolutelr.mc-1VZGi8xLMFYkBHOikmKY2A==/lib/x86_64/libopenal.so
+Initializing MobileGlues ...
+The Open Source License of MobileGlues: 
+  GNU LGPL-2.1 License
+Failed to load config. Use default config.
+MG_DIR_PATH = /data/user/0/dev.absolutelr.mc/files/runtime/mobileglues
+[MobileGlues] Setting: enableAngle                 = false
+[MobileGlues] Setting: ignoreError                 = 0
+[MobileGlues] Setting: enableExtComputeShader      = false
+[MobileGlues] Setting: enableExtTimerQuery         = false
+[MobileGlues] Setting: enableExtDirectStateAccess  = false
+[MobileGlues] Setting: maxGlslCacheSize            = 0
+[MobileGlues] Setting: angleDepthClearFixMode      = 0
+[MobileGlues] Setting: bufferCoherentAsFlush       = 1
+[MobileGlues] Setting: customGLVersion             = 4.0.0
+[MobileGlues] Setting: fsr1Setting                 = 0
+[MobileGlues] Setting: hideMGEnvLevel              = 0
+EGL initialized successfully
+OpenGL ES Version: OpenGL ES 3.1 (310)
+Not Detected GL_EXT_multi_draw_indirect!
+Enable-capability extensions: multisample_compatibility=0 clip_cull_distance=0 depth_clamp=0 sRGB_write_control=0 NV_polygon_mode=0 OES_sample_shading=0
+[MobileGlues] multidrawOrderArrays               = unroll
+[MobileGlues] multidrawOrderElements             = indirect > unroll
+[MobileGlues] multidrawOrderElementsBaseVertex   = indirect > unroll > compute
+[MobileGlues] multidrawOrderArraysIndirect       = indirect
+[MobileGlues] multidrawOrderElementsIndirect     = indirect
+DLOPEN: loading /data/app/~~88Qj-Iyp2NyLTvmAjFbAow==/dev.absolutelr.mc-1VZGi8xLMFYkBHOikmKY2A==/lib/x86_64/libmobileglues.so
+Absolute LR: Java 8, LWJGL 3.3.3, MOBILEGLUES
+  -Djava.awt.headless=false
+  -Dcacio.managed.screensize=1280x720
+  -Dcacio.font.fontmanager=sun.awt.X11FontManager
+  -Dcacio.font.fontscaler=sun.font.FreetypeFontScaler
+  -Dswing.defaultlaf=javax.swing.plaf.nimbus.NimbusLookAndFeel
+  -Dawt.toolkit=net.java.openjdk.cacio.ctc.CTCToolkit
+  -Djava.awt.graphicsenv=net.java.openjdk.cacio.ctc.CTCGraphicsEnvironment
+  -Xbootclasspath/p:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/ResConfHack.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/cacio-androidnw-1.10-SNAPSHOT.jar:/data/user/0/dev.absolutelr.mc/files/runtime/caciocavallo/cacio-shared-1.10-SNAPSHOT.jar
+  -Xmx2048m
+  -Xloggc:/data/user/0/dev.absolutelr.mc/files/sessions/20261225-152500/gc.log
+  -Dfile.encoding=UTF-8
+  -Dsun.stdout.encoding=UTF-8
+  -Dsun.stderr.encoding=UTF-8
+  -Dlog4j2.formatMsgNoLookups=true
+  -Dcom.sun.jndi.rmi.object.trustURLCodebase=false
+  -Dcom.sun.jndi.cosnaming.object.trustURLCodebase=false
+  -Dext.net.resolvPath=/data/user/0/dev.absolutelr.mc/files/runtime/resolv.conf
+  -Djava.io.tmpdir=/data/user/0/dev.absolutelr.mc/cache/game
+  -Dos.name=Linux
+  -Dos.version=Android-14
+  -Duser.home=/data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-1.16.5
+  -Duser.language=en
+  -Duser.country=US
+  -Duser.timezone=Etc/UTC
+  -Dorg.lwjgl.opengl.libname=/data/app/~~88Qj-Iyp2NyLTvmAjFbAow==/dev.absolutelr.mc-1VZGi8xLMFYkBHOikmKY2A==/lib/x86_64/libSimpleFPEWrapper.so
+  -Dorg.lwjgl.egl.libname=libmobileglues.so
+  -Dorg.lwjgl.openal.libname=/data/app/~~88Qj-Iyp2NyLTvmAjFbAow==/dev.absolutelr.mc-1VZGi8xLMFYkBHOikmKY2A==/lib/x86_64/libopenal.so
+  -Dorg.lwjgl.vulkan.libname=libvulkan.so
+  -Dorg.lwjgl.spvc.libname=spirv-cross-c-shared
+  -Dorg.lwjgl.librarypath=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64
+  -Dorg.lwjgl.freetype.libname=/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64/libfreetype.so
+  -Dorg.lwjgl.system.allocator=system
+  -Djna.boot.library.path=/data/app/~~88Qj-Iyp2NyLTvmAjFbAow==/dev.absolutelr.mc-1VZGi8xLMFYkBHOikmKY2A==/lib/x86_64
+  -Djdk.lang.Process.launchMechanism=FORK
+  -Dglfwstub.initEgl=false
+  -Dfml.earlyprogresswindow=false
+  -Dloader.disable_forked_guis=true
+  -Dsodium.checks.issue2561=false
+  -Dcpu.name=ranchu
+  -Dminecraft.client.jar=/data/user/0/dev.absolutelr.mc/files/minecraft/versions/1.16.5/1.16.5.jar
+  -javaagent:/data/user/0/dev.absolutelr.mc/files/runtime/agents/MioLibPatcher.jar
+  -Djava.library.path=/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/jli:/data/user/0/dev.absolutelr.mc/files/runtime/java/jre8/lib/amd64/server:/data/user/0/dev.absolutelr.mc/files/runtime/jna:/system/lib64:/vendor/lib64:/vendor/lib64/hw:/system_ext/lib64:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64:/data/app/~~88Qj-Iyp2NyLTvmAjFbAow==/dev.absolutelr.mc-1VZGi8xLMFYkBHOikmKY2A==/lib/x86_64
+  -Dminecraft.launcher.brand=absolute-lr
+  -Dminecraft.launcher.version=1
+  -cp
+  /data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-3.3.3-merged-modules.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-freetype.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-nanovg.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-openal.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-shaderc.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-spvc.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-stb.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-tinyfd.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-vma.jar:/data/user/0/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/lwjgl-vulkan.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/patchy/1.3.9/patchy-1.3.9.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/oshi-project/oshi-core/1.1/oshi-core-1.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/dev/jna/jna/4.4.0/jna-4.4.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/dev/jna/platform/3.4.0/platform-3.4.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/ibm/icu/icu4j/66.1/icu4j-66.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/javabridge/1.0.22/javabridge-1.0.22.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/sf/jopt-simple/jopt-simple/5.0.3/jopt-simple-5.0.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/io/netty/netty-all/4.1.25.Final/netty-all-4.1.25.Final.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/guava/guava/21.0/guava-21.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/commons/commons-lang3/3.5/commons-lang3-3.5.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-io/commons-io/2.5/commons-io-2.5.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-codec/commons-codec/1.10/commons-codec-1.10.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/jinput/jinput/2.0.5/jinput-2.0.5.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/net/java/jutils/jutils/1.0.0/jutils-1.0.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/brigadier/1.0.17/brigadier-1.0.17.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/datafixerupper/4.0.26/datafixerupper-4.0.26.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/google/code/gson/gson/2.8.0/gson-2.8.0.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/authlib/2.1.28/authlib-2.1.28.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/commons/commons-compress/1.8.1/commons-compress-1.8.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/httpcomponents/httpclient/4.3.3/httpclient-4.3.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/commons-logging/commons-logging/1.1.3/commons-logging-1.1.3.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/httpcomponents/httpcore/4.3.2/httpcore-4.3.2.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/it/unimi/dsi/fastutil/8.2.1/fastutil-8.2.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-api/2.8.1/log4j-api-2.8.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/org/apache/logging/log4j/log4j-core/2.8.1/log4j-core-2.8.1.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/libraries/com/mojang/text2speech/1.11.3/text2speech-1.11.3.jar:/data/user/0/dev.absolutelr.mc/files/runtime/agents/MioLaunchWrapper.jar:/data/user/0/dev.absolutelr.mc/files/minecraft/versions/1.16.5/1.16.5.jar
+  mio.Wrapper
+  net.minecraft.client.main.Main
+  --username
+  Player
+  --version
+  1.16.5
+  --gameDir
+  /data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-1.16.5
+  --assetsDir
+  /data/user/0/dev.absolutelr.mc/files/minecraft/assets
+  --assetIndex
+  1.16
+  --uuid
+  00000000000000000000000000000000
+  --accessToken
+  ***
+  --userType
+  msa
+  --versionType
+  release
+  --demo
+  --width
+  1280
+  --height
+  720
+Successfully initialized exit hook, stub: 0x7cd1e5841460
+SDL_Hook: Successfully initialized SDL hooks, stubs: InitSubSystem=0x7cd1e5857870 GetWindowFromEvent=0x7cd1e5857cf0 GetWindowFromID=0x7cd1e5856dc0 LoadFunction=0x7cd1e5857510 EGLGetProcAddress=0x7cd1e5856d30 CreateWindow=0x7cd1e5857120 CreateWindowWithProps=0x7cd1e5856ca0 LoadObject=0x7cd1e5857750 UnloadObject=0x7cd1e5857090 DestroyWindow=0x7cd1e58569d0 SetWindowSize=0x7cd1e5856820
+Done processing args
+Found JLI lib
+Calling JLI_Launch
+OpenJDK 64-Bit Server VM warning: No monotonic clock was available - timed services may be adversely affected if the time-of-day clock changes
+[MioLibPatcher/INFO]: MioPatcher is running!
+[15:25:05] [Render thread/INFO]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[15:25:06] [Render thread/INFO]: Setting user: Player
+Registered forkAndExec
+Installing LWJGL dlopen() hook
+[MioLibPatcher/INFO]: Patch target class: org/lwjgl/system/Library
+[15:25:06] [Render thread/INFO]: Backend library: LWJGL version 3.3.3-snapshot+SNAPSHOT
+EGLBridge: Binding to OpenGL ES
+Native surface dimensions (1280 x 720)
+Switching to new native surface
+[MioLibPatcher/INFO]: Patch target class: oshi/software/os/linux/LinuxHardwareAbstractionLayer
+[MioLibPatcher/INFO]: Patch target class: oshi/software/os/linux/proc/CentralProcessor
+[MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/Narrator
+[MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/NarratorLinux
+[15:25:08] [Render thread/WARN]: ERROR : Generic error while loading narrator : 
+
+There is an incompatible JNA native library installed on this system
+Expected: 5.1.0
+Found:    6.1.6
+(at /data/app/~~88Qj-Iyp2NyLTvmAjFbAow==/dev.absolutelr.mc-1VZGi8xLMFYkBHOikmKY2A==/lib/x86_64/libjnidispatch.so).
+To resolve this issue you may do one of the following:
+ - remove or uninstall the offending library
+ - set the system property jna.nosys=true
+ - set jna.boot.library.path to include the path to the version of the 
+   jnidispatch library included with the JNA jar file you are using
+
+[15:25:08] [Render thread/INFO]: Reloading ResourceManager: Default
+[15:25:08] [Render thread/INFO]: [STDOUT]: GLFW: Set size for window 137242014466128, width=1280, height=720
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+[15:25:09] [Realms Notification Availability checker #1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+[MioLibPatcher/INFO]: Patch target class: org/lwjgl/openal/ALC10
+[15:25:13] [Render thread/INFO]: OpenAL initialized.
+[15:25:13] [Render thread/INFO]: Sound engine started
+[15:25:13] [Render thread/INFO]: Created: 1024x1024x4 minecraft:textures/atlas/blocks.png-atlas
+[15:25:14] [Render thread/INFO]: Created: 256x128x4 minecraft:textures/atlas/signs.png-atlas
+[15:25:14] [Render thread/INFO]: Created: 1024x512x4 minecraft:textures/atlas/banner_patterns.png-atlas
+[15:25:14] [Render thread/INFO]: Created: 1024x512x4 minecraft:textures/atlas/shield_patterns.png-atlas
+[15:25:14] [Render thread/INFO]: Created: 256x256x4 minecraft:textures/atlas/chest.png-atlas
+[15:25:14] [Render thread/INFO]: Created: 512x256x4 minecraft:textures/atlas/beds.png-atlas
+[15:25:14] [Render thread/INFO]: Created: 512x256x4 minecraft:textures/atlas/shulker_boxes.png-atlas
+[15:25:15] [Render thread/INFO]: Created: 256x256x0 minecraft:textures/atlas/particles.png-atlas
+[15:25:15] [Render thread/INFO]: Created: 256x256x0 minecraft:textures/atlas/paintings.png-atlas
+[15:25:15] [Render thread/INFO]: Created: 256x128x0 minecraft:textures/atlas/mob_effects.png-atlas
+[15:25:24] [Render thread/WARN]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[15:25:24] [Render thread/WARN]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:25:24] [Render thread/WARN]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:25:24] [Render thread/WARN]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[15:25:24] [Render thread/WARN]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:25:24] [Render thread/INFO]: Reloading ResourceManager: Default
+[15:25:24] [Render thread/INFO]: Loaded 7 recipes
+[15:25:25] [Render thread/INFO]: Loaded 927 advancements
+[15:25:26] [Render thread/INFO]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[15:25:26] [Server thread/INFO]: Starting integrated minecraft server version 1.16.5
+[15:25:26] [Server thread/INFO]: Generating keypair
+[15:25:30] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
+[15:25:32] [Render thread/INFO]: Preparing spawn area: 0%
+[15:25:32] [Render thread/INFO]: Preparing spawn area: 0%
+[15:25:32] [Render thread/INFO]: Preparing spawn area: 0%
+[15:25:32] [Render thread/INFO]: Preparing spawn area: 5%
+[15:25:33] [Render thread/INFO]: Preparing spawn area: 11%
+[15:25:33] [Render thread/INFO]: Preparing spawn area: 15%
+[15:25:34] [Render thread/INFO]: Preparing spawn area: 23%
+[15:25:34] [Render thread/INFO]: Preparing spawn area: 25%
+[15:25:34] [Render thread/INFO]: Preparing spawn area: 31%
+[15:25:35] [Render thread/INFO]: Preparing spawn area: 39%
+[15:25:36] [Render thread/INFO]: Preparing spawn area: 44%
+[15:25:36] [Render thread/INFO]: Preparing spawn area: 56%
+[15:25:37] [Render thread/INFO]: Preparing spawn area: 66%
+[15:25:37] [Render thread/INFO]: Preparing spawn area: 74%
+[15:25:38] [Render thread/INFO]: Preparing spawn area: 79%
+[15:25:38] [Render thread/INFO]: Preparing spawn area: 88%
+[15:25:38] [Render thread/INFO]: Time elapsed: 7923 ms
+[15:25:38] [Server thread/INFO]: Changing view distance to 3, from 10
+[MioLibPatcher/INFO]: Patch target class: io/netty/util/internal/PlatformDependent
+Dec 25, 2026 3:25:39 PM io.netty.util.internal.MacAddressUtil defaultMachineId
+WARNING: Failed to find a usable hardware address from the network interfaces; using random bytes: a3:7e:96:0a:ca:78:34:85
+[15:25:39] [Server thread/INFO]: Player[local:E:d83a124e] logged in with entity id 192 at (-183.5, 63.0, -204.5)
+[15:25:39] [Server thread/INFO]: Player joined the game
+[15:25:39] [Server thread/INFO]: Saving and pausing game...
+[15:25:39] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:overworld
+cursor visibility: false
+[15:25:39] [Render thread/INFO]: Loaded 0 advancements
+[15:25:40] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_nether
+[15:25:40] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_end
+cursor visibility: true
+[15:25:42] [Server thread/INFO]: Saving and pausing game...
+[15:25:42] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:overworld
+[15:25:42] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_nether
+[15:25:42] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_end
+cursor visibility: false
+[15:25:55] [Render thread/INFO]: [CHAT] Use the W, A, S, D keys and the mouse to move around
+[15:25:59] [Render thread/INFO]: [CHAT] Jump by pressing the Space key
+[15:26:03] [Render thread/INFO]: [CHAT] Use the E key to open your inventory

@@ -1,0 +1,543 @@
+0) throttle end: throttle time(9)
+12-25 15:29:24.942  8350  8389 D EGL_emulation: app_time_stats: avg=23.74ms min=13.63ms max=42.08ms count=41
+12-25 15:29:24.954  8350  8370 D EGL_emulation: app_time_stats: avg=21.59ms min=4.17ms max=39.20ms count=38
+12-25 15:29:25.229  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:29:25.229  8350  8525 D AudioTrack: stop(19): called with 1065472 frames delivered
+12-25 15:29:25.488   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:29:25.953  8350  8389 D EGL_emulation: app_time_stats: avg=23.17ms min=13.05ms max=44.15ms count=41
+12-25 15:29:25.980  8350  8370 D EGL_emulation: app_time_stats: avg=23.84ms min=4.76ms max=49.98ms count=36
+12-25 15:29:26.358   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(8)
+12-25 15:29:26.652   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:29:26.975  8350  8389 D EGL_emulation: app_time_stats: avg=23.26ms min=12.35ms max=43.00ms count=43
+12-25 15:29:27.011  8350  8370 D EGL_emulation: app_time_stats: avg=24.63ms min=4.95ms max=49.06ms count=36
+12-25 15:29:27.233  5590  7360 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 1061568]
+12-25 15:29:27.234  5590  7360 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 1061569]
+12-25 15:29:27.239   546  1925 D OomAdjuster: Not killing cached processes
+12-25 15:29:27.241  5590  5590 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-25 15:29:27.241  5590  5590 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-25 15:29:27.990  8350  8389 D EGL_emulation: app_time_stats: avg=24.10ms min=15.61ms max=39.51ms count=40
+12-25 15:29:28.045  8350  8370 D EGL_emulation: app_time_stats: avg=23.89ms min=4.19ms max=40.97ms count=38
+12-25 15:29:28.495   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:29:29.026  8350  8389 D EGL_emulation: app_time_stats: avg=23.66ms min=13.70ms max=38.84ms count=42
+12-25 15:29:29.064  8350  8370 D EGL_emulation: app_time_stats: avg=22.82ms min=4.18ms max=42.63ms count=37
+12-25 15:29:30.026   546  1925 D WifiNl80211Manager: Scan result ready event
+12-25 15:29:30.026   546  1925 D WifiNative: Scan result ready event
+12-25 15:29:30.026  8350  8389 D EGL_emulation: app_time_stats: avg=23.71ms min=12.07ms max=37.56ms count=40
+12-25 15:29:30.113  8350  8370 D EGL_emulation: app_time_stats: avg=26.07ms min=4.79ms max=51.65ms count=36
+12-25 15:29:31.005   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(5)
+12-25 15:29:31.029  8350  8389 D EGL_emulation: app_time_stats: avg=23.43ms min=14.03ms max=32.31ms count=41
+12-25 15:29:31.144  8350  8370 D EGL_emulation: app_time_stats: avg=21.81ms min=5.21ms max=40.96ms count=40
+12-25 15:29:31.500   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:29:31.979   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:29:32.050  8350  8389 D EGL_emulation: app_time_stats: avg=21.55ms min=12.82ms max=34.41ms count=44
+12-25 15:29:32.092   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:29:32.160  8350  8370 D EGL_emulation: app_time_stats: avg=25.52ms min=4.24ms max=44.83ms count=35
+12-25 15:29:32.954   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:29:33.063  8350  8389 D EGL_emulation: app_time_stats: avg=22.28ms min=13.76ms max=41.68ms count=43
+12-25 15:29:33.183  8350  8370 D EGL_emulation: app_time_stats: avg=22.70ms min=4.07ms max=44.35ms count=37
+12-25 15:29:33.320  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:29:33.321  8350  8525 D AudioTrack: stop(19): called with 387584 frames delivered
+12-25 15:29:33.972   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:29:34.081  8350  8389 D EGL_emulation: app_time_stats: avg=22.18ms min=12.94ms max=49.52ms count=43
+12-25 15:29:34.193  8350  8370 D EGL_emulation: app_time_stats: avg=26.22ms min=4.08ms max=48.40ms count=34
+12-25 15:29:35.108  8350  8389 D EGL_emulation: app_time_stats: avg=23.03ms min=13.08ms max=37.41ms count=42
+12-25 15:29:35.216  8350  8370 D EGL_emulation: app_time_stats: avg=22.51ms min=3.12ms max=45.29ms count=38
+12-25 15:29:36.104   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:29:36.113  8350  8389 D EGL_emulation: app_time_stats: avg=23.67ms min=12.01ms max=46.33ms count=40
+12-25 15:29:36.216  8350  8370 D EGL_emulation: app_time_stats: avg=21.19ms min=4.67ms max=52.48ms count=36
+12-25 15:29:36.558   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(7)
+12-25 15:29:37.116  8350  8389 D EGL_emulation: app_time_stats: avg=22.30ms min=11.43ms max=36.53ms count=43
+12-25 15:29:37.239  8350  8370 D EGL_emulation: app_time_stats: avg=22.57ms min=4.15ms max=44.80ms count=37
+12-25 15:29:38.119  8350  8389 D EGL_emulation: app_time_stats: avg=24.96ms min=11.95ms max=47.43ms count=39
+12-25 15:29:38.242  8350  8370 D EGL_emulation: app_time_stats: avg=24.09ms min=4.75ms max=47.60ms count=36
+12-25 15:29:39.129  8350  8389 D EGL_emulation: app_time_stats: avg=23.23ms min=13.56ms max=36.87ms count=40
+12-25 15:29:39.277  8350  8370 D EGL_emulation: app_time_stats: avg=22.35ms min=3.21ms max=43.62ms count=37
+12-25 15:29:40.138  8350  8389 D EGL_emulation: app_time_stats: avg=23.12ms min=12.69ms max=39.32ms count=43
+12-25 15:29:40.293  8350  8370 D EGL_emulation: app_time_stats: avg=24.68ms min=3.62ms max=47.29ms count=37
+12-25 15:29:41.147  8350  8389 D EGL_emulation: app_time_stats: avg=23.03ms min=10.98ms max=34.79ms count=43
+12-25 15:29:41.304  8350  8370 D EGL_emulation: app_time_stats: avg=24.36ms min=6.76ms max=44.65ms count=37
+12-25 15:29:42.160  8350  8389 D EGL_emulation: app_time_stats: avg=25.70ms min=12.69ms max=50.61ms count=38
+12-25 15:29:42.307  8350  8370 D EGL_emulation: app_time_stats: avg=26.88ms min=4.67ms max=53.37ms count=33
+12-25 15:29:42.310   546  2381 D OomAdjuster: Not killing cached processes
+12-25 15:29:42.314  5590  5590 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.scheduler.ACTION_PROXY_SCHEDULE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-25 15:29:42.884   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(5)
+12-25 15:29:43.153   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:29:43.163  8350  8389 D EGL_emulation: app_time_stats: avg=23.49ms min=14.40ms max=38.68ms count=40
+12-25 15:29:43.334  8350  8370 D EGL_emulation: app_time_stats: avg=19.34ms min=3.92ms max=44.24ms count=39
+12-25 15:29:43.979   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:29:44.168  8350  8389 D EGL_emulation: app_time_stats: avg=23.77ms min=12.47ms max=41.32ms count=39
+12-25 15:29:44.349  8350  8370 D EGL_emulation: app_time_stats: avg=23.49ms min=5.91ms max=40.57ms count=37
+12-25 15:29:44.785   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:29:44.854   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(5)
+12-25 15:29:45.182  8350  8389 D EGL_emulation: app_time_stats: avg=24.87ms min=14.80ms max=44.40ms count=39
+12-25 15:29:45.379  8350  8370 D EGL_emulation: app_time_stats: avg=23.10ms min=5.12ms max=48.46ms count=38
+12-25 15:29:45.692   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:29:46.199  8350  8389 D EGL_emulation: app_time_stats: avg=23.34ms min=13.30ms max=41.02ms count=42
+12-25 15:29:46.386  8350  8370 D EGL_emulation: app_time_stats: avg=24.54ms min=4.02ms max=47.54ms count=35
+12-25 15:29:46.440   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(5)
+12-25 15:29:46.621   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:29:47.214  8350  8389 D EGL_emulation: app_time_stats: avg=22.97ms min=11.77ms max=35.77ms count=43
+12-25 15:29:47.409  8350  8370 D EGL_emulation: app_time_stats: avg=24.49ms min=5.19ms max=46.40ms count=37
+12-25 15:29:48.232  8350  8389 D EGL_emulation: app_time_stats: avg=23.37ms min=13.28ms max=44.62ms count=42
+12-25 15:29:48.425  8350  8370 D EGL_emulation: app_time_stats: avg=25.19ms min=3.12ms max=48.36ms count=36
+12-25 15:29:49.070   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(6)
+12-25 15:29:49.258  8350  8389 D EGL_emulation: app_time_stats: avg=22.88ms min=13.29ms max=36.46ms count=42
+12-25 15:29:49.303   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:29:49.483  8350  8370 D EGL_emulation: app_time_stats: avg=23.52ms min=4.16ms max=45.24ms count=37
+12-25 15:29:50.274  8350  8389 D EGL_emulation: app_time_stats: avg=24.22ms min=12.53ms max=43.41ms count=41
+12-25 15:29:50.499  8350  8370 D EGL_emulation: app_time_stats: avg=24.53ms min=4.40ms max=43.61ms count=36
+12-25 15:29:51.297  8350  8389 D EGL_emulation: app_time_stats: avg=24.59ms min=13.77ms max=55.24ms count=40
+12-25 15:29:51.499  8350  8370 D EGL_emulation: app_time_stats: avg=23.81ms min=3.63ms max=63.10ms count=36
+12-25 15:29:51.654   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:29:52.310  8350  8389 D EGL_emulation: app_time_stats: avg=23.75ms min=12.01ms max=44.81ms count=41
+12-25 15:29:52.391  8350  8360 I olutelr.mc:game: Background concurrent copying GC freed 14224(1648KB) AllocSpace objects, 121(2420KB) LOS objects, 49% free, 3102KB/6205KB, paused 6.037ms,10us total 43.335ms
+12-25 15:29:52.506  8350  8370 D EGL_emulation: app_time_stats: avg=24.07ms min=2.98ms max=52.57ms count=35
+12-25 15:29:53.322  8350  8389 D EGL_emulation: app_time_stats: avg=25.15ms min=12.72ms max=67.99ms count=39
+12-25 15:29:53.526  8350  8370 D EGL_emulation: app_time_stats: avg=26.07ms min=4.88ms max=53.60ms count=36
+12-25 15:29:53.839  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:29:53.839  8350  8525 D AudioTrack: stop(19): called with 984064 frames delivered
+12-25 15:29:53.974   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:29:54.343  8350  8389 D EGL_emulation: app_time_stats: avg=23.31ms min=13.12ms max=39.85ms count=42
+12-25 15:29:54.553  8350  8370 D EGL_emulation: app_time_stats: avg=22.39ms min=4.93ms max=49.42ms count=38
+12-25 15:29:54.555   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(8)
+12-25 15:29:55.349  8350  8389 D EGL_emulation: app_time_stats: avg=23.35ms min=13.34ms max=41.57ms count=41
+12-25 15:29:55.531   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:29:55.571  8350  8370 D EGL_emulation: app_time_stats: avg=21.46ms min=4.60ms max=42.16ms count=38
+12-25 15:29:55.960   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(9)
+12-25 15:29:56.357  8350  8389 D EGL_emulation: app_time_stats: avg=24.44ms min=12.17ms max=47.53ms count=40
+12-25 15:29:56.576  8350  8370 D EGL_emulation: app_time_stats: avg=28.76ms min=5.90ms max=45.21ms count=33
+12-25 15:29:56.935   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:29:57.320   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:29:57.358  8350  8389 D EGL_emulation: app_time_stats: avg=23.24ms min=13.03ms max=39.43ms count=41
+12-25 15:29:57.615  8350  8370 D EGL_emulation: app_time_stats: avg=22.39ms min=3.65ms max=45.14ms count=38
+12-25 15:29:57.706   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(5)
+12-25 15:29:57.912   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(3)
+12-25 15:29:58.360  8350  8389 D EGL_emulation: app_time_stats: avg=24.45ms min=15.83ms max=43.52ms count=40
+12-25 15:29:58.455   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:29:58.535   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:29:58.621  8350  8370 D EGL_emulation: app_time_stats: avg=24.21ms min=5.82ms max=43.83ms count=37
+12-25 15:29:59.361  8350  8389 D EGL_emulation: app_time_stats: avg=23.77ms min=11.95ms max=38.49ms count=40
+12-25 15:29:59.631  8350  8370 D EGL_emulation: app_time_stats: avg=20.83ms min=4.06ms max=46.23ms count=37
+12-25 15:30:00.037  1722  2016 I AiAiEcho: Predicting[0]: 
+12-25 15:30:00.037  1722  2016 I AiAiEcho: EchoTargets: 
+12-25 15:30:00.037  1722  2016 I AiAiEcho: Filtered by AiAi flag check: 
+12-25 15:30:00.037  1722  2016 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-25 15:30:00.037  1722  2016 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-25 15:30:00.042   908   995 D EGL_emulation: app_time_stats: avg=36040.92ms min=36040.92ms max=36040.92ms count=1
+12-25 15:30:00.044   908   908 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-25 15:30:00.363  8350  8389 D EGL_emulation: app_time_stats: avg=23.57ms min=12.61ms max=36.32ms count=39
+12-25 15:30:00.664  8350  8370 D EGL_emulation: app_time_stats: avg=20.64ms min=3.23ms max=41.63ms count=39
+12-25 15:30:00.702  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:30:00.702  8350  8525 D AudioTrack: stop(19): called with 330752 frames delivered
+12-25 15:30:00.721   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:30:00.951  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:30:00.951  8350  8525 D AudioTrack: stop(19): called with 12288 frames delivered
+12-25 15:30:01.369  8350  8389 D EGL_emulation: app_time_stats: avg=23.06ms min=16.21ms max=41.36ms count=40
+12-25 15:30:01.539   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:30:01.546   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:30:01.698  8350  8370 D EGL_emulation: app_time_stats: avg=20.72ms min=4.02ms max=39.66ms count=39
+12-25 15:30:02.081   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(3)
+12-25 15:30:02.399  8350  8389 D EGL_emulation: app_time_stats: avg=23.61ms min=12.99ms max=40.57ms count=42
+12-25 15:30:02.713  8350  8370 D EGL_emulation: app_time_stats: avg=24.17ms min=4.35ms max=40.31ms count=36
+12-25 15:30:02.738   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:30:03.179   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(3)
+12-25 15:30:03.413  8350  8389 D EGL_emulation: app_time_stats: avg=23.10ms min=12.77ms max=43.99ms count=43
+12-25 15:30:03.555   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(6)
+12-25 15:30:03.723  8350  8370 D EGL_emulation: app_time_stats: avg=23.61ms min=4.47ms max=40.40ms count=38
+12-25 15:30:03.978   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:30:04.146   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:30:04.430  8350  8389 D EGL_emulation: app_time_stats: avg=24.30ms min=15.18ms max=34.84ms count=39
+12-25 15:30:04.549   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:30:04.574  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:30:04.574  8350  8525 D AudioTrack: stop(19): called with 173056 frames delivered
+12-25 15:30:04.581  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:30:04.581  8350  8525 D AudioTrack: stop(19): called with 512 frames delivered
+12-25 15:30:04.581  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:30:04.581  8350  8525 D AudioTrack: stop(19): called with 512 frames delivered
+12-25 15:30:04.723  8350  8370 D EGL_emulation: app_time_stats: avg=22.37ms min=3.13ms max=47.05ms count=36
+12-25 15:30:05.460  8350  8389 D EGL_emulation: app_time_stats: avg=24.33ms min=13.02ms max=44.46ms count=41
+12-25 15:30:05.617  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:30:05.617  8350  8525 D AudioTrack: stop(19): called with 49152 frames delivered
+12-25 15:30:05.741  8350  8370 D EGL_emulation: app_time_stats: avg=24.13ms min=4.45ms max=42.44ms count=36
+12-25 15:30:06.479  8350  8389 D EGL_emulation: app_time_stats: avg=23.99ms min=15.30ms max=51.63ms count=41
+12-25 15:30:06.769  8350  8370 D EGL_emulation: app_time_stats: avg=25.33ms min=5.30ms max=41.60ms count=37
+12-25 15:30:07.499  8350  8389 D EGL_emulation: app_time_stats: avg=22.34ms min=12.06ms max=35.27ms count=44
+12-25 15:30:07.797  8350  8370 D EGL_emulation: app_time_stats: avg=23.20ms min=4.36ms max=48.13ms count=37
+12-25 15:30:08.065   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(12)
+12-25 15:30:08.381   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:30:08.515  8350  8389 D EGL_emulation: app_time_stats: avg=23.65ms min=15.34ms max=39.88ms count=41
+12-25 15:30:08.807  8350  8370 D EGL_emulation: app_time_stats: avg=22.48ms min=3.88ms max=51.59ms count=36
+12-25 15:30:08.951   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(16)
+12-25 15:30:09.536  8350  8389 D EGL_emulation: app_time_stats: avg=25.28ms min=12.41ms max=82.20ms count=39
+12-25 15:30:09.855  8350  8370 D EGL_emulation: app_time_stats: avg=25.99ms min=4.50ms max=62.83ms count=36
+12-25 15:30:10.556  8350  8389 D EGL_emulation: app_time_stats: avg=24.50ms min=12.56ms max=48.26ms count=40
+12-25 15:30:10.856  8350  8370 D EGL_emulation: app_time_stats: avg=23.47ms min=4.58ms max=73.59ms count=37
+12-25 15:30:11.574  8350  8389 D EGL_emulation: app_time_stats: avg=23.84ms min=11.72ms max=45.00ms count=42
+12-25 15:30:11.736   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(3)
+12-25 15:30:11.880  8350  8370 D EGL_emulation: app_time_stats: avg=25.54ms min=5.18ms max=44.01ms count=35
+12-25 15:30:12.577  8350  8389 D EGL_emulation: app_time_stats: avg=23.51ms min=12.04ms max=42.69ms count=40
+12-25 15:30:12.904  8350  8370 D EGL_emulation: app_time_stats: avg=22.68ms min=3.54ms max=47.63ms count=38
+12-25 15:30:13.593  8350  8389 D EGL_emulation: app_time_stats: avg=22.22ms min=12.32ms max=42.64ms count=44
+12-25 15:30:13.915  8350  8370 D EGL_emulation: app_time_stats: avg=24.83ms min=4.56ms max=49.32ms count=36
+12-25 15:30:13.972   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:30:14.624  8350  8389 D EGL_emulation: app_time_stats: avg=32.16ms min=17.78ms max=40.08ms count=32
+12-25 15:30:14.947  8350  8370 D EGL_emulation: app_time_stats: avg=33.27ms min=20.60ms max=50.98ms count=31
+12-25 15:30:15.263     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-25 15:30:15.659  8350  8389 D EGL_emulation: app_time_stats: avg=33.34ms min=25.75ms max=38.48ms count=31
+12-25 15:30:15.818  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:30:15.818  8350  8525 D AudioTrack: stop(19): called with 490496 frames delivered
+12-25 15:30:15.980  8350  8370 D EGL_emulation: app_time_stats: avg=33.31ms min=19.96ms max=57.28ms count=31
+12-25 15:30:16.692  8350  8389 D EGL_emulation: app_time_stats: avg=33.32ms min=29.41ms max=38.77ms count=31
+12-25 15:30:16.981  8350  8370 D EGL_emulation: app_time_stats: avg=33.34ms min=20.53ms max=52.87ms count=30
+12-25 15:30:17.694  8350  8389 D EGL_emulation: app_time_stats: avg=33.39ms min=25.64ms max=43.39ms count=30
+12-25 15:30:17.982  8350  8370 D EGL_emulation: app_time_stats: avg=32.87ms min=5.37ms max=53.73ms count=30
+12-25 15:30:18.724  8350  8389 D EGL_emulation: app_time_stats: avg=33.23ms min=24.47ms max=41.67ms count=31
+12-25 15:30:19.014  8350  8370 D EGL_emulation: app_time_stats: avg=33.30ms min=20.04ms max=53.06ms count=31
+12-25 15:30:19.724  8350  8389 D EGL_emulation: app_time_stats: avg=33.32ms min=28.95ms max=40.71ms count=30
+12-25 15:30:20.047  8350  8370 D EGL_emulation: app_time_stats: avg=33.29ms min=20.34ms max=53.39ms count=31
+12-25 15:30:20.428   546   574 D ActivityManager: sync unfroze 5668 com.google.android.gms for 3
+12-25 15:30:20.429   546   574 D OomAdjuster: Not killing cached processes
+12-25 15:30:20.446  1861  1861 I BgTaskExecutorImpl: Starting EXCLUSIVE background task UPLOAD_ASSISTANT_DEVICE_SETTINGS.
+12-25 15:30:20.455  1861  2458 I A       : Using proto config with mendel
+12-25 15:30:20.455  1861  2458 I A       : Using proto config with mendel
+12-25 15:30:20.456  1861  2458 I A       : Using proto config with mendel
+12-25 15:30:20.456  1861  2458 I A       : Merging legacy hotword config map with new proto.
+12-25 15:30:20.456  1861  2458 I A       : Adding from config to map. Locale: cmn-Hant-TW modelPrefix: x_google Location:4e7cae00daee30ec565c34e3aa67a51f isSpeakerIdSupported: true
+12-25 15:30:20.456  1861  2458 I A       : Adding from config to map. Locale: id-ID modelPrefix: x_google Location:cfffcc1a4c1c084c003c8eb27f73d770 isSpeakerIdSupported: true
+12-25 15:30:20.456  1861  2458 I A       : Adding from config to map. Locale: ko-KR modelPrefix: x_google Location:0b132163a2eb2c1194b202067475724b isSpeakerIdSupported: true
+12-25 15:30:20.456  1861  2458 I A       : Skipping. Expected model: 2 Found: 1
+12-25 15:30:20.456  1861  2458 I A       : Adding from config to map. Locale: zh-TW modelPrefix: x_google Location:4e7cae00daee30ec565c34e3aa67a51f isSpeakerIdSupported: true
+12-25 15:30:20.456  1861  2458 I A       : Using proto config with mendel
+12-25 15:30:20.456  1861  2458 I A       : Using proto config with mendel
+12-25 15:30:20.457  1861  2458 I A       : Using proto config with mendel
+12-25 15:30:20.473  1861  2458 I MicroDetectionState: Should stop hotword detection immediately - true
+12-25 15:30:20.473  1861  2544 W LocationOracle: getBestLocation(): no location is available
+12-25 15:30:20.474  1861  8687 I NetworkRecognitionRnr: Using pair HTTP connection
+12-25 15:30:20.476  1861  4331 I A       : [Upload] Connected
+12-25 15:30:20.482  1861  2407 W CronetNetworkRqstWrppr: Upload request without a content type.
+12-25 15:30:20.484  1861  2417 W LocationOracle: No location returned by GMS core getLastLocation()
+12-25 15:30:20.485  1861  4331 I NetworkRecognitionRnr: Using pair HTTP connection
+12-25 15:30:20.485  1861  1861 E A       : onError
+12-25 15:30:20.485  1861  1861 E A       : com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.cd.g.a.f.e(PG:2)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-25 15:30:20.485  1861  1861 E A       : 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-25 15:30:20.485  1861  1861 E A       : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-25 15:30:20.485  1861  1861 E A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-25 15:30:20.485  1861  1861 E A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-25 15:30:20.485  1861  1861 E A       : 	at java.lang.Thread.run(Thread.java:1012)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-25 15:30:20.485  1861  1861 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-25 15:30:20.485  1861  1861 E A       : 	... 15 more
+12-25 15:30:20.485  1861  1861 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-25 15:30:20.485  1861  1861 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-25 15:30:20.485  1861  1861 E A       : 	... 12 more
+12-25 15:30:20.485  1861  8689 I A       : [Upload] Connected
+12-25 15:30:20.486  1861  1861 W A       : Failed to sync device settings.
+12-25 15:30:20.486  1861  1861 I A       : Retrying to sync device settings.
+12-25 15:30:20.486  1861  2452 W A       : Failed to get connectivityLock in 4000 ms
+12-25 15:30:20.486  1861  2452 W CronetNetworkRqstWrppr: Upload request without a content type.
+12-25 15:30:20.501   546  2408 W JobScheduler: Job didn't exist in JobStore: f17363d #u0a132/-353 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+12-25 15:30:20.503  5668  8690 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-25 15:30:20.523  5668  8690 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-25 15:30:20.539  5668  8690 I GmsDebugLogger: [73] 1801
+12-25 15:30:20.540  5668  8690 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-25 15:30:20.540  5668  8690 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 15:30:20.543  5668  8690 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-25 15:30:20.543  5668  8690 I ChimeraConfigurator: Update complete: success
+12-25 15:30:20.556  5668  8690 I GmsModuleFndr: Beginning GMS chimera module scan
+12-25 15:30:20.566  5668  8690 I ModuleSetMgr: Computing pending module set with APKs: [[AdsFdrDynamite.integ:231004600100000], [Cronetdynamite:231818190800], [Dynamiteloader:231818190000], [Dynamitemodulesa:231818190000], [Dynamitemodulesc:231818190000], [Googlecertificates:231818190000], [Mapsdynamite:231818190000], [Measurementdynamite:231818190000]]
+12-25 15:30:20.580  5668  8690 I ModuleSetMgr: Pending container module APKs: []
+12-25 15:30:20.580  5668  8690 I ModuleSetMgr: Pending non-container module APKs: []
+12-25 15:30:20.593  5668  8690 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000000/AdsDynamite.apk Binary XML file line #15
+12-25 15:30:20.599  5668  8690 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000004/DynamiteModulesC.apk Binary XML file line #15
+12-25 15:30:20.614  5668  8690 I ChimeraConfigurator: Checking 1 listeners. All downloaded: false
+12-25 15:30:20.614  5668  8690 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-25 15:30:20.616  5668  8686 W Vision  : Request for optional module download of ocr failed. Request again.
+12-25 15:30:20.616  5668  8686 W Vision  : Would have logged:
+12-25 15:30:20.616  5668  8686 W Vision  : # dsae@37884fe7
+12-25 15:30:20.616  5668  8686 I Vision  : Schedule retrying download ocr at 554952 with backoff 320 seconds
+12-25 15:30:20.735  8350  8389 D EGL_emulation: app_time_stats: avg=33.61ms min=20.16ms max=48.18ms count=30
+12-25 15:30:21.048  8350  8370 D EGL_emulation: app_time_stats: avg=32.67ms min=8.04ms max=59.87ms count=30
+12-25 15:30:21.437   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(3)
+12-25 15:30:21.778  8350  8389 D EGL_emulation: app_time_stats: avg=33.60ms min=25.07ms max=44.19ms count=31
+12-25 15:30:21.870   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(6)
+12-25 15:30:22.080  8350  8370 D EGL_emulation: app_time_stats: avg=32.39ms min=3.58ms max=59.76ms count=31
+12-25 15:30:22.512   546  2381 D ConnectivityService: requestNetwork for uid/pid:10132/1861 activeRequest: null callbackRequest: 153 [NetworkRequest [ REQUEST id=153, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 15:30:22.515   357   407 I netd    : networkSetPermissionForNetwork(100, 0) <2.24ms>
+12-25 15:30:22.518   546   836 D ConnectivityService: NetReassign [153 : null → 100] [c 0] [a 4] [i 2]
+12-25 15:30:22.518   546   836 D ConnectivityService: reportNetworkConnectivity(101, false) by 10132
+12-25 15:30:22.520  1079  3146 D NetworkMonitor/101: Forcing reevaluation for UID 10132. Dns signal count: 0
+12-25 15:30:22.525  1079  8704 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 15:30:22.525  1079  8703 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
+12-25 15:30:22.526  1079  8704 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 15:30:22.526  1079  8703 D TrafficStats: tagSocket(108) with statsTag=0xffffff81, statsUid=-1
+12-25 15:30:22.527   357  8705 I resolv  : ResNSendHandler::run: 0 / {101 983141 101 983141 1073 1}
+12-25 15:30:22.528   357  8706 I resolv  : ResNSendHandler::run: 0 / {101 983141 101 983141 1073 1}
+12-25 15:30:22.528   357  8706 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726b277e5dd0
+12-25 15:30:22.529   357  8707 I resolv  : ResNSendHandler::run: 0 / {101 983141 101 983141 1073 1}
+12-25 15:30:22.535   357  8708 I resolv  : ResNSendHandler::run: 0 / {101 983141 101 983141 1073 1}
+12-25 15:30:22.539   357  8705 I resolv  : res_nsend: used send_dg 75 terrno: 0
+12-25 15:30:22.539   357  8708 I resolv  : res_nsend: used send_dg 160 terrno: 0
+12-25 15:30:22.539  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.540  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.540  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.540  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.540  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.541  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.541  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.541  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.541  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.541  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.542  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.548   357  8707 I resolv  : res_nsend: used send_dg 63 terrno: 0
+12-25 15:30:22.552  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.554  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.555  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.558  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.565  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.565  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.566  1079  1079 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 15:30:22.566  1079  8703 D NetworkMonitor/101: PROBE_DNS www.google.com 40ms OK 142.251.156.119,142.251.153.119,142.251.151.119,142.251.157.119,142.251.152.119,142.251.154.119,142.251.155.119,142.251.150.119,2001:4860:4827:7700::,2001:4860:4829:7700::,2001:4860:482d:7700::,2001:4860:482c:7700::,2001:4860:482b:7700::,2001:4860:4828:7700::,2001:4860:4826:7700::,2001:4860:482a:7700::
+12-25 15:30:22.566  1079  8704 D NetworkMonitor/101: PROBE_DNS connectivitycheck.gstatic.com 41ms OK 142.251.150.120,2001:4860:4826:7800::
+12-25 15:30:22.567   357  8709 I resolv  : GetAddrInfoHandler::run: {101 983141 101 983141 1073 1}
+12-25 15:30:22.568   357  8711 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:30:22.568   357  8711 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726a977e2550
+12-25 15:30:22.568   357  8712 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:30:22.568   357  8711 I resolv  : doQuery: rcode=0, ancount=1, return value=75
+12-25 15:30:22.568   357  8712 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726a977e22b0
+12-25 15:30:22.568   357  8712 I resolv  : doQuery: rcode=0, ancount=1, return value=63
+12-25 15:30:22.568  1079  8704 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 15:30:22.577   357  8710 I resolv  : GetAddrInfoHandler::run: {101 983141 101 983141 1073 1}
+12-25 15:30:22.578   357  8714 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:30:22.578   357  8715 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:30:22.578   357  8714 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726b277e5dd0
+12-25 15:30:22.578   357  8714 I resolv  : doQuery: rcode=0, ancount=8, return value=256
+12-25 15:30:22.578   357  8715 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726c677e71d0
+12-25 15:30:22.578   357  8715 I resolv  : doQuery: rcode=0, ancount=8, return value=160
+12-25 15:30:22.581  1079  8703 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
+12-25 15:30:22.589   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:30:22.593  1079  8704 D NetworkMonitor/101: PROBE_HTTP http://connectivitycheck.gstatic.com/generate_204 time=27ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 25 Dec 2026 15:30:22 GMT], X-Android-Received-Millis=[1798212622593], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798212622584]}
+12-25 15:30:22.619  1079  8703 D NetworkMonitor/101: PROBE_HTTPS https://www.google.com/generate_204 time=52ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Alt-Svc=[h3=":443"; ma=2592000,h3-29=":443"; ma=2592000], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 25 Dec 2026 15:30:22 GMT], X-Android-Received-Millis=[1798212622618], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798212622605]}
+12-25 15:30:22.620  1079  8702 D NetworkMonitor/101: isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=96ms
+12-25 15:30:22.621   546   836 D ConnectivityService: [101 WIFI] validation passed
+12-25 15:30:22.800  8350  8389 D EGL_emulation: app_time_stats: avg=32.68ms min=20.67ms max=41.61ms count=31
+12-25 15:30:23.119  8350  8370 D EGL_emulation: app_time_stats: avg=32.45ms min=4.50ms max=58.59ms count=31
+12-25 15:30:23.807  8350  8389 D EGL_emulation: app_time_stats: avg=33.42ms min=22.07ms max=42.51ms count=30
+12-25 15:30:23.974   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:30:24.106  1861  2544 W A       : [Download] response code: 400
+12-25 15:30:24.147  8350  8370 D EGL_emulation: app_time_stats: avg=33.06ms min=9.29ms max=60.20ms count=31
+12-25 15:30:24.839  8350  8389 D EGL_emulation: app_time_stats: avg=33.03ms min=23.56ms max=47.05ms count=31
+12-25 15:30:25.174  8350  8370 D EGL_emulation: app_time_stats: avg=33.31ms min=4.53ms max=61.56ms count=30
+12-25 15:30:25.435   546  1811 D OomAdjuster: Not killing cached processes
+12-25 15:30:25.848  8350  8389 D EGL_emulation: app_time_stats: avg=33.58ms min=23.51ms max=44.80ms count=30
+12-25 15:30:26.198  8350  8370 D EGL_emulation: app_time_stats: avg=34.13ms min=10.88ms max=59.14ms count=30
+12-25 15:30:26.859  8350  8389 D EGL_emulation: app_time_stats: avg=33.67ms min=14.68ms max=46.00ms count=30
+12-25 15:30:27.240  8350  8370 D EGL_emulation: app_time_stats: avg=34.72ms min=13.50ms max=56.13ms count=30
+12-25 15:30:27.864  8350  8389 D EGL_emulation: app_time_stats: avg=33.14ms min=16.25ms max=46.46ms count=30
+12-25 15:30:28.272  8350  8370 D EGL_emulation: app_time_stats: avg=31.65ms min=6.93ms max=61.06ms count=31
+12-25 15:30:28.594   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:30:28.875  8350  8389 D EGL_emulation: app_time_stats: avg=33.69ms min=20.47ms max=46.73ms count=30
+12-25 15:30:29.236  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:30:29.236  8350  8525 D AudioTrack: stop(19): called with 644096 frames delivered
+12-25 15:30:29.323  8350  8370 D EGL_emulation: app_time_stats: avg=34.97ms min=13.25ms max=55.78ms count=30
+12-25 15:30:29.878  8350  8389 D EGL_emulation: app_time_stats: avg=33.29ms min=17.87ms max=51.03ms count=30
+12-25 15:30:30.345  8350  8370 D EGL_emulation: app_time_stats: avg=32.95ms min=13.96ms max=47.07ms count=31
+12-25 15:30:30.895  8350  8389 D EGL_emulation: app_time_stats: avg=33.72ms min=24.35ms max=45.29ms count=30
+12-25 15:30:31.368  8350  8370 D EGL_emulation: app_time_stats: avg=32.28ms min=7.02ms max=58.58ms count=31
+12-25 15:30:31.917  8350  8389 D EGL_emulation: app_time_stats: avg=32.93ms min=20.02ms max=44.53ms count=31
+12-25 15:30:32.422  8350  8370 D EGL_emulation: app_time_stats: avg=32.66ms min=6.05ms max=62.76ms count=31
+12-25 15:30:32.918  8350  8389 D EGL_emulation: app_time_stats: avg=33.22ms min=20.13ms max=46.58ms count=30
+12-25 15:30:33.453  8350  8370 D EGL_emulation: app_time_stats: avg=33.22ms min=10.54ms max=58.39ms count=31
+12-25 15:30:33.925  8350  8389 D EGL_emulation: app_time_stats: avg=33.50ms min=21.95ms max=45.28ms count=30
+12-25 15:30:33.972   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:30:34.467  8350  8370 D EGL_emulation: app_time_stats: avg=32.10ms min=6.27ms max=64.93ms count=31
+12-25 15:30:34.960  8350  8389 D EGL_emulation: app_time_stats: avg=33.31ms min=24.99ms max=40.24ms count=31
+12-25 15:30:35.482  8350  8370 D EGL_emulation: app_time_stats: avg=33.82ms min=19.52ms max=74.59ms count=30
+12-25 15:30:35.533   546  2383 D OomAdjuster: Not killing cached processes
+12-25 15:30:35.994  8350  8389 D EGL_emulation: app_time_stats: avg=33.34ms min=12.87ms max=41.44ms count=31
+12-25 15:30:36.103   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:30:36.513  8350  8370 D EGL_emulation: app_time_stats: avg=34.36ms min=24.22ms max=51.38ms count=30
+12-25 15:30:36.996  8350  8389 D EGL_emulation: app_time_stats: avg=33.31ms min=13.29ms max=48.45ms count=30
+12-25 15:30:37.546  8350  8370 D EGL_emulation: app_time_stats: avg=33.29ms min=16.72ms max=48.12ms count=31
+12-25 15:30:37.671   546   637 D ActivityManager: freezing 5668 com.google.android.gms
+12-25 15:30:37.736   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(9)
+12-25 15:30:38.027  8350  8389 D EGL_emulation: app_time_stats: avg=33.26ms min=20.04ms max=40.67ms count=31
+12-25 15:30:38.546  8350  8370 D EGL_emulation: app_time_stats: avg=33.33ms min=26.90ms max=39.04ms count=30
+12-25 15:30:39.061  8350  8389 D EGL_emulation: app_time_stats: avg=33.30ms min=20.00ms max=45.18ms count=31
+12-25 15:30:39.547  8350  8370 D EGL_emulation: app_time_stats: avg=33.34ms min=13.25ms max=54.16ms count=30
+12-25 15:30:40.062  8350  8389 D EGL_emulation: app_time_stats: avg=33.35ms min=21.72ms max=47.75ms count=30
+12-25 15:30:40.579  8350  8370 D EGL_emulation: app_time_stats: avg=33.26ms min=15.03ms max=54.88ms count=31
+12-25 15:30:40.759   546  1077 D OomAdjuster: Not killing cached processes
+12-25 15:30:40.762   546  1077 W AppOps  : Noting op not finished: uid 10127 pkg com.google.android.gms code 113 startTime of in progress event=1798212127272
+12-25 15:30:41.072  8350  8389 D EGL_emulation: app_time_stats: avg=33.56ms min=19.69ms max=44.09ms count=30
+12-25 15:30:41.579  8350  8370 D EGL_emulation: app_time_stats: avg=34.49ms min=15.69ms max=55.90ms count=29
+12-25 15:30:42.097  8350  8389 D EGL_emulation: app_time_stats: avg=32.96ms min=19.68ms max=43.65ms count=31
+12-25 15:30:42.579  8350  8370 D EGL_emulation: app_time_stats: avg=34.47ms min=13.79ms max=55.01ms count=29
+12-25 15:30:43.129  8350  8389 D EGL_emulation: app_time_stats: avg=33.27ms min=27.38ms max=38.12ms count=31
+12-25 15:30:43.581  8350  8370 D EGL_emulation: app_time_stats: avg=33.36ms min=16.15ms max=52.34ms count=30
+12-25 15:30:43.972   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:30:44.132  8350  8389 D EGL_emulation: app_time_stats: avg=33.42ms min=22.08ms max=42.33ms count=30
+12-25 15:30:44.614  8350  8370 D EGL_emulation: app_time_stats: avg=33.31ms min=29.23ms max=36.46ms count=31
+12-25 15:30:45.162  8350  8389 D EGL_emulation: app_time_stats: avg=33.22ms min=26.62ms max=43.53ms count=31
+12-25 15:30:45.646  8350  8370 D EGL_emulation: app_time_stats: avg=33.28ms min=31.15ms max=35.39ms count=31
+12-25 15:30:46.164  8350  8389 D EGL_emulation: app_time_stats: avg=33.37ms min=25.03ms max=39.64ms count=30
+12-25 15:30:46.649  8350  8370 D EGL_emulation: app_time_stats: avg=33.42ms min=17.29ms max=48.91ms count=30
+12-25 15:30:46.870   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(3)
+12-25 15:30:47.196  8350  8389 D EGL_emulation: app_time_stats: avg=33.19ms min=13.40ms max=48.23ms count=31
+12-25 15:30:47.680  8350  8370 D EGL_emulation: app_time_stats: avg=33.25ms min=13.47ms max=57.10ms count=31
+12-25 15:30:47.980   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:30:48.229  8350  8389 D EGL_emulation: app_time_stats: avg=33.26ms min=18.46ms max=43.45ms count=31
+12-25 15:30:48.712  8350  8370 D EGL_emulation: app_time_stats: avg=34.41ms min=28.12ms max=48.47ms count=30
+12-25 15:30:49.069   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:30:49.230  8350  8389 D EGL_emulation: app_time_stats: avg=33.35ms min=27.31ms max=39.41ms count=30
+12-25 15:30:49.714  8350  8370 D EGL_emulation: app_time_stats: avg=33.38ms min=3.17ms max=47.53ms count=30
+12-25 15:30:50.239  8350  8389 D EGL_emulation: app_time_stats: avg=33.39ms min=21.39ms max=40.05ms count=30
+12-25 15:30:50.734  8350  8370 D EGL_emulation: app_time_stats: avg=32.43ms min=4.27ms max=63.13ms count=30
+12-25 15:30:51.242  8350  8389 D EGL_emulation: app_time_stats: avg=33.28ms min=23.89ms max=41.71ms count=30
+12-25 15:30:51.767  8350  8370 D EGL_emulation: app_time_stats: avg=33.28ms min=12.69ms max=47.61ms count=31
+12-25 15:30:52.248  8350  8389 D EGL_emulation: app_time_stats: avg=33.44ms min=23.06ms max=42.64ms count=30
+12-25 15:30:52.796  8350  8370 D EGL_emulation: app_time_stats: avg=33.17ms min=17.03ms max=54.53ms count=31
+12-25 15:30:53.249  8350  8389 D EGL_emulation: app_time_stats: avg=33.36ms min=25.27ms max=39.65ms count=30
+12-25 15:30:53.796  8350  8370 D EGL_emulation: app_time_stats: avg=33.31ms min=28.31ms max=37.28ms count=30
+12-25 15:30:53.972   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:30:54.256  8350  8389 D EGL_emulation: app_time_stats: avg=33.51ms min=26.34ms max=45.04ms count=30
+12-25 15:30:54.797  8350  8370 D EGL_emulation: app_time_stats: avg=32.84ms min=5.91ms max=63.93ms count=30
+12-25 15:30:55.285  8350  8389 D EGL_emulation: app_time_stats: avg=33.10ms min=23.30ms max=42.50ms count=31
+12-25 15:30:55.829  8350  8370 D EGL_emulation: app_time_stats: avg=33.27ms min=16.73ms max=57.56ms count=31
+12-25 15:30:56.320  8350  8389 D EGL_emulation: app_time_stats: avg=33.31ms min=13.23ms max=52.70ms count=31
+12-25 15:30:56.829  8350  8370 D EGL_emulation: app_time_stats: avg=32.59ms min=5.98ms max=63.26ms count=30
+12-25 15:30:57.024   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(5)
+12-25 15:30:57.325  8350  8389 D EGL_emulation: app_time_stats: avg=33.36ms min=19.52ms max=46.56ms count=30
+12-25 15:30:57.847  8350  8370 D EGL_emulation: app_time_stats: avg=33.20ms min=4.72ms max=67.21ms count=30
+12-25 15:30:58.359  8350  8389 D EGL_emulation: app_time_stats: avg=33.35ms min=26.17ms max=40.28ms count=31
+12-25 15:30:58.880  8350  8370 D EGL_emulation: app_time_stats: avg=33.29ms min=12.01ms max=62.03ms count=31
+12-25 15:30:59.359   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(13)
+12-25 15:30:59.363  8350  8389 D EGL_emulation: app_time_stats: avg=33.45ms min=25.42ms max=43.37ms count=30
+12-25 15:30:59.903  8350  8370 D EGL_emulation: app_time_stats: avg=32.97ms min=16.29ms max=48.97ms count=31
+12-25 15:31:00.011  1722  2016 I AiAiEcho: Predicting[0]: 
+12-25 15:31:00.011  1722  2016 I AiAiEcho: EchoTargets: 
+12-25 15:31:00.011  1722  2016 I AiAiEcho: Filtered by AiAi flag check: 
+12-25 15:31:00.011  1722  2016 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-25 15:31:00.012  1722  2016 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-25 15:31:00.040   908   908 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-25 15:31:00.041  1722  2016 I AiAiEcho: Predicting[0]: 
+12-25 15:31:00.041  1722  2016 I AiAiEcho: EchoTargets: 
+12-25 15:31:00.041  1722  2016 I AiAiEcho: Filtered by AiAi flag check: 
+12-25 15:31:00.041  1722  2016 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-25 15:31:00.042  1722  2016 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-25 15:31:00.043   908   908 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-25 15:31:00.043   908   995 D EGL_emulation: app_time_stats: avg=60001.12ms min=60001.12ms max=60001.12ms count=1
+12-25 15:31:00.375  8350  8389 D EGL_emulation: app_time_stats: avg=33.71ms min=30.25ms max=43.23ms count=30
+12-25 15:31:00.912  8350  8370 D EGL_emulation: app_time_stats: avg=33.64ms min=16.60ms max=54.34ms count=30
+12-25 15:31:01.400  8350  8389 D EGL_emulation: app_time_stats: avg=32.93ms min=19.43ms max=41.39ms count=31
+12-25 15:31:01.603   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:31:01.671   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:31:01.913  8350  8370 D EGL_emulation: app_time_stats: avg=32.48ms min=4.67ms max=57.37ms count=30
+12-25 15:31:02.434  8350  8389 D EGL_emulation: app_time_stats: avg=33.34ms min=21.43ms max=46.06ms count=31
+12-25 15:31:02.514   546   836 D ConnectivityService: releasing NetworkRequest [ REQUEST id=153, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-25 15:31:02.515   546   836 I ConnectivityService: Update capabilities for net 100 : -FOREGROUND
+12-25 15:31:02.518   357   407 I netd    : networkSetPermissionForNetwork(100, 1) <2.74ms>
+12-25 15:31:02.914  8350  8370 D EGL_emulation: app_time_stats: avg=33.34ms min=13.47ms max=53.93ms count=30
+12-25 15:31:03.466  8350  8389 D EGL_emulation: app_time_stats: avg=33.22ms min=24.27ms max=43.97ms count=31
+12-25 15:31:03.485  8350  8360 I olutelr.mc:game: Background concurrent copying GC freed 11817(1380KB) AllocSpace objects, 103(2060KB) LOS objects, 49% free, 3604KB/7209KB, paused 5.046ms,9us total 24.018ms
+12-25 15:31:03.736   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:31:03.947  8350  8370 D EGL_emulation: app_time_stats: avg=33.33ms min=28.79ms max=36.53ms count=31
+12-25 15:31:03.972   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:31:03.978   908   995 D EGL_emulation: app_time_stats: avg=3934.41ms min=3934.41ms max=3934.41ms count=1
+12-25 15:31:04.439   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(3)
+12-25 15:31:04.497  8350  8389 D EGL_emulation: app_time_stats: avg=33.18ms min=21.30ms max=46.11ms count=31
+12-25 15:31:04.982  8350  8370 D EGL_emulation: app_time_stats: avg=33.39ms min=12.91ms max=57.46ms count=31
+12-25 15:31:05.497  8350  8389 D EGL_emulation: app_time_stats: avg=33.33ms min=20.74ms max=42.37ms count=30
+12-25 15:31:05.638   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:31:06.012  8350  8370 D EGL_emulation: app_time_stats: avg=33.21ms min=30.68ms max=36.11ms count=31
+12-25 15:31:06.498  8350  8389 D EGL_emulation: app_time_stats: avg=33.35ms min=26.71ms max=40.93ms count=30
+12-25 15:31:07.012  8350  8370 D EGL_emulation: app_time_stats: avg=33.28ms min=10.97ms max=59.55ms count=30
+12-25 15:31:07.533  8350  8389 D EGL_emulation: app_time_stats: avg=33.21ms min=19.53ms max=43.53ms count=31
+12-25 15:31:07.770   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(2)
+12-25 15:31:08.013  8350  8370 D EGL_emulation: app_time_stats: avg=33.28ms min=15.90ms max=53.64ms count=30
+12-25 15:31:08.564  8350  8389 D EGL_emulation: app_time_stats: avg=33.20ms min=20.88ms max=43.55ms count=31
+12-25 15:31:09.013  8350  8370 D EGL_emulation: app_time_stats: avg=33.35ms min=13.47ms max=55.65ms count=30
+12-25 15:31:09.597  8350  8389 D EGL_emulation: app_time_stats: avg=33.27ms min=22.75ms max=40.89ms count=31
+12-25 15:31:10.014  8350  8370 D EGL_emulation: app_time_stats: avg=33.34ms min=28.59ms max=38.26ms count=30
+12-25 15:31:10.598  8350  8389 D EGL_emulation: app_time_stats: avg=33.33ms min=28.26ms max=38.42ms count=30
+12-25 15:31:11.049  8350  8370 D EGL_emulation: app_time_stats: avg=33.39ms min=29.06ms max=37.90ms count=31
+12-25 15:31:11.598  8350  8389 D EGL_emulation: app_time_stats: avg=33.33ms min=25.04ms max=41.19ms count=30
+12-25 15:31:12.079  8350  8370 D EGL_emulation: app_time_stats: avg=33.21ms min=28.26ms max=38.12ms count=31
+12-25 15:31:12.631  8350  8389 D EGL_emulation: app_time_stats: avg=33.31ms min=25.82ms max=39.92ms count=31
+12-25 15:31:13.080  8350  8370 D EGL_emulation: app_time_stats: avg=33.33ms min=10.91ms max=58.93ms count=30
+12-25 15:31:13.631  8350  8389 D EGL_emulation: app_time_stats: avg=33.25ms min=21.25ms max=39.97ms count=30
+12-25 15:31:13.978   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:31:14.112  8350  8370 D EGL_emulation: app_time_stats: avg=34.42ms min=12.75ms max=57.05ms count=30
+12-25 15:31:14.137   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:31:14.666  8350  8389 D EGL_emulation: app_time_stats: avg=33.35ms min=23.18ms max=49.33ms count=31
+12-25 15:31:15.263     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-25 15:31:15.112  8350  8370 D EGL_emulation: app_time_stats: avg=32.57ms min=7.25ms max=63.54ms count=30
+12-25 15:31:15.700  8350  8389 D EGL_emulation: app_time_stats: avg=33.29ms min=18.73ms max=48.81ms count=31
+12-25 15:31:15.829   546   574 D OomAdjuster: Not killing cached processes
+12-25 15:31:15.830   546   574 D ActivityManager: sync unfroze 1137 com.android.settings for 10
+12-25 15:31:15.830   546   574 D ActivityManager: sync unfroze 3875 com.android.dynsystem:dynsystem for 10
+12-25 15:31:15.830   546   574 D ActivityManager: sync unfroze 3842 com.android.dynsystem for 10
+12-25 15:31:15.830   546   574 D ActivityManager: sync unfroze 2747 com.android.localtransport for 10
+12-25 15:31:15.830   546   574 D ActivityManager: sync unfroze 1964 com.android.keychain for 10
+12-25 15:31:16.113  8350  8370 D EGL_emulation: app_time_stats: avg=33.35ms min=10.03ms max=61.19ms count=30
+12-25 15:31:16.701  8350  8389 D EGL_emulation: app_time_stats: avg=33.28ms min=27.24ms max=40.16ms count=30
+12-25 15:31:17.146  8350  8370 D EGL_emulation: app_time_stats: avg=32.61ms min=4.21ms max=61.34ms count=31
+12-25 15:31:17.734  8350  8389 D EGL_emulation: app_time_stats: avg=33.22ms min=22.33ms max=44.74ms count=31
+12-25 15:31:17.836  8350  8525 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:31:17.836  8350  8525 D AudioTrack: stop(19): called with 2332672 frames delivered
+12-25 15:31:18.146  8350  8370 D EGL_emulation: app_time_stats: avg=32.46ms min=4.16ms max=59.47ms count=30
+12-25 15:31:18.671   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:31:18.767  8350  8389 D EGL_emulation: app_time_stats: avg=33.17ms min=22.95ms max=42.86ms count=31
+12-25 15:31:19.179  8350  8370 D EGL_emulation: app_time_stats: avg=32.55ms min=3.07ms max=66.60ms count=31
+12-25 15:31:19.239   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:31:19.801  8350  8389 D EGL_emulation: app_time_stats: avg=33.32ms min=24.83ms max=45.07ms count=31
+12-25 15:31:19.804   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(1)
+12-25 15:31:20.212  8350  8370 D EGL_emulation: app_time_stats: avg=33.32ms min=12.32ms max=59.04ms count=31
+12-25 15:31:20.810  8350  8389 D EGL_emulation: app_time_stats: avg=33.63ms min=26.54ms max=41.09ms count=30
+12-25 15:31:21.235  8350  8370 D EGL_emulation: app_time_stats: avg=34.06ms min=20.62ms max=51.93ms count=30
+12-25 15:31:21.814  8350  8389 D EGL_emulation: app_time_stats: avg=33.44ms min=28.25ms max=42.81ms count=30
+12-25 15:31:22.255  8350  8370 D EGL_emulation: app_time_stats: avg=32.59ms min=19.13ms max=48.44ms count=31
+12-25 15:31:22.847  8350  8389 D EGL_emulation: app_time_stats: avg=33.33ms min=27.11ms max=40.33ms count=31
+12-25 15:31:23.298  8350  8370 D EGL_emulation: app_time_stats: avg=33.63ms min=19.11ms max=52.47ms count=31
+12-25 15:31:23.879  8350  8389 D EGL_emulation: app_time_stats: avg=33.29ms min=28.15ms max=43.38ms count=31
+12-25 15:31:23.977   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:31:24.330  8350  8370 D EGL_emulation: app_time_stats: avg=34.41ms min=20.74ms max=50.99ms count=30
+12-25 15:31:24.914  8350  8389 D EGL_emulation: app_time_stats: avg=33.35ms min=13.55ms max=46.93ms count=31
+12-25 15:31:24.934  8798  8798 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 15:31:24.934  8798  8798 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 15:31:25.008   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 15:31:25.008  8798  8799 I Gralloc4: mapper 4.x is not supported
+12-25 15:31:25.189     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 15:31:25.378  8350  8370 D EGL_emulation: app_time_stats: avg=36.11ms min=17.26ms max=95.79ms count=29
+12-25 15:31:25.842   546   629 D OomAdjuster: Not killing cached processes
+12-25 15:31:25.930  8350  8389 D EGL_emulation: app_time_stats: avg=34.80ms min=16.49ms max=83.62ms count=29
+12-25 15:31:26.379  8350  8370 D EGL_emulation: app_time_stats: avg=31.53ms min=5.72ms max=58.24ms count=31
+12-25 15:31:26.932  8350  8389 D EGL_emulation: app_time_stats: avg=33.37ms min=21.89ms max=45.97ms count=30
+12-25 15:31:27.380  8350  8370 D EGL_emulation: app_time_stats: avg=33.36ms min=14.50ms max=55.89ms count=30
+12-25 15:31:27.935  8350  8389 D EGL_emulation: app_time_stats: avg=33.42ms min=27.86ms max=38.85ms count=30
+12-25 15:31:28.236   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(8)
+12-25 15:31:28.383  8350  8370 D EGL_emulation: app_time_stats: avg=33.42ms min=14.41ms max=52.53ms count=30
+12-25 15:31:28.964  8350  8389 D EGL_emulation: app_time_stats: avg=33.13ms min=20.18ms max=44.89ms count=31
+12-25 15:31:29.412  8350  8370 D EGL_emulation: app_time_stats: avg=33.20ms min=28.69ms max=39.91ms count=31
+12-25 15:31:29.816   908   993 I QuickAccessWalletTile: QAW service is unavailable, recreating the wallet client.
+12-25 15:31:29.997  8350  8389 D EGL_emulation: app_time_stats: avg=33.31ms min=23.55ms max=37.22ms count=31
+12-25 15:31:30.418  8350  8370 D EGL_emulation: app_time_stats: avg=33.51ms min=6.29ms max=62.01ms count=30
+12-25 15:31:30.490  8805  8805 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 15:31:30.490  8805  8805 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 15:31:30.516   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 15:31:30.516  8805  8806 I Gralloc4: mapper 4.x is not supported
+12-25 15:31:30.692     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 15:31:31.015  8350  8389 D EGL_emulation: app_time_stats: avg=33.79ms min=19.11ms max=50.85ms count=30
+12-25 15:31:31.207     0     0 I logd    : logdr: UID=2000 GID=2000 PID=8819 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+12-25 15:31:31.224     0     0 I logd    : logdr: UID=2000 GID=2000 PID=8822 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

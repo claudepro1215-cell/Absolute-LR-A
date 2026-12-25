@@ -1,0 +1,504 @@
+-25 15:24:08.383  5590  5623 W GLSUser : 	... 9 more
+12-25 15:24:08.386  5590  7028 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService finished executing. cause:5 result: 3 elapsed_millis: 127 uptime_millis: 127 exec_start_elapsed_seconds: 182 [CONTEXT service_id=218 ]
+12-25 15:24:08.895  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: LWJGL Version: 3.3.3-snapshot+SNAPSHOT
+12-25 15:24:08.920  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: java.lang.NullPointerException
+12-25 15:24:08.920  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at org.lwjgl.system.Pointer$Default.<init>(Pointer.java:88)
+12-25 15:24:08.920  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at org.lwjgl.system.CustomBuffer.<init>(CustomBuffer.java:25)
+12-25 15:24:08.920  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at org.lwjgl.system.StructBuffer.<init>(StructBuffer.java:20)
+12-25 15:24:08.921  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at org.lwjgl.glfw.GLFWImage$Buffer.<init>(GLFWImage.java:303)
+12-25 15:24:08.921  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at org.lwjgl.opengl.Display.setIcon(Display.java:945)
+12-25 15:24:08.921  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at bib.av(SourceFile:661)
+12-25 15:24:08.921  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at bib.aq(SourceFile:456)
+12-25 15:24:08.921  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at bib.a(SourceFile:404)
+12-25 15:24:08.921  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at net.minecraft.client.main.Main.main(SourceFile:123)
+12-25 15:24:08.922  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+12-25 15:24:08.922  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at sun.reflect.NativeMethodAccessorImpl.invoke(Unknown Source)
+12-25 15:24:08.922  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at sun.reflect.DelegatingMethodAccessorImpl.invoke(Unknown Source)
+12-25 15:24:08.922  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at java.lang.reflect.Method.invoke(Unknown Source)
+12-25 15:24:08.922  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDERR]: 	at mio.Wrapper.main(Wrapper.java:21)
+12-25 15:24:08.925  6961  6988 I LR-game : EGLBridge: Binding to OpenGL ES
+12-25 15:24:08.928  6961  7006 I SFPEW   : Simple FPE Wrapper 26.11-dev (development build) initialized, commit 3042d8a87b4d, built Oct 31 2026 18:39:03
+12-25 15:24:08.945  6961  6988 I LR-game : [15:24:08] [Client thread/INFO]: [STDOUT]: LWJGLX: ready-handle context created
+12-25 15:24:08.947  6961  7006 I GLBridge: Main window bundle is now 0x7cd2258b7830
+12-25 15:24:08.947  6961  7006 I GLBridge: Making current, surface=0x0, nativeSurface=0x0, newNativeSurface=0x7cd125840f10
+12-25 15:24:09.229  6961  6981 D EGL_emulation: app_time_stats: avg=299.53ms min=297.15ms max=301.19ms count=4
+12-25 15:24:09.688   546  3309 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-25 15:24:09.697  6961  6988 I LR-game : Native surface dimensions (1280 x 720)
+12-25 15:24:09.697  6961  6988 I LR-game : Switching to new native surface
+12-25 15:24:09.701  6961  6988 I LR-game : [15:24:09] [Client thread/INFO]: [STDOUT]: LWJGLX: GL caps init
+12-25 15:24:09.706  6961  7006 I GLBridge: Making current, surface=0x7cd1e59520d0, nativeSurface=0x7cd125840f10, newNativeSurface=0x0
+12-25 15:24:09.704  6961  6961 W com.google.android.settings.intelligence: type=1400 audit(0.0:166): avc:  granted  { execute } for  comm=436C69656E7420746872656164 path="/data/data/dev.absolutelr.mc/files/runtime/lwjgl/3.3.3/natives/x86_64/liblwjgl_opengl.so" dev="dm-40" ino=148649 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=dev.absolutelr.mc
+12-25 15:24:09.779  6961  6988 I LR-game : [15:24:09] [Client thread/INFO]: [STDOUT]: Grab: false
+12-25 15:24:09.779  6961  6988 I LR-game : cursor visibility: true
+12-25 15:24:09.792  6961  6988 I LR-game : [MioLibPatcher/INFO]: Patch target class: oshi/software/os/linux/LinuxHardwareAbstractionLayer
+12-25 15:24:09.796  6961  6988 I LR-game : [MioLibPatcher/INFO]: Patch target class: oshi/software/os/linux/proc/CentralProcessor
+12-25 15:24:09.833  6961  7006 I SFPEW   : backend "4.0.0 MobileGlues 2.0.1·Dev1": BGRA uploads converted to RGBA
+12-25 15:24:09.840  6961  6988 I LR-game : [15:24:09] [Client thread/INFO]: Reloading ResourceManager: Default
+12-25 15:24:09.891  6961  7006 E libEGL  : called unimplemented OpenGL ES API
+12-25 15:24:09.891  6961  7006 E emuglGLESv2_enc: device/generic/goldfish-opengl/system/GLESv2_enc/GL2Encoder.cpp:s_glMapBufferRange:3391 GL error 0x501
+12-25 15:24:09.931  5590  6767 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.droidguard.DroidGuardGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 184 [CONTEXT service_id=218 ]
+12-25 15:24:09.933  5590  6527 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.droidguard.DroidGuardGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 11 uptime_millis: 11 exec_start_elapsed_seconds: 184 [CONTEXT service_id=218 ]
+12-25 15:24:09.944   357  7037 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10127 0}
+12-25 15:24:09.949  5590  6767 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 184 [CONTEXT service_id=218 ]
+12-25 15:24:09.952  5590  6767 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 6 uptime_millis: 6 exec_start_elapsed_seconds: 184 [CONTEXT service_id=218 ]
+12-25 15:24:09.961   357  7038 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:09.961   357  7039 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:09.967   357  7039 I resolv  : res_nsend: used send_dg 164 terrno: 0
+12-25 15:24:09.968   357  7039 I resolv  : doQuery: rcode=0, ancount=8, return value=164
+12-25 15:24:09.969   357  7038 I resolv  : res_nsend: used send_dg 260 terrno: 0
+12-25 15:24:09.969   357  7038 I resolv  : doQuery: rcode=0, ancount=8, return value=260
+12-25 15:24:09.970  2475  3385 D TrafficStats: tagSocket(81) with statsTag=0x1803, statsUid=10127
+12-25 15:24:09.974  6961  7006 I NativeInput: Input ready: 1
+12-25 15:24:09.976  6961  6988 I LR-game : [15:24:09] [Client thread/INFO]: [STDOUT]: GLFW: Set size for window 137242014873648, width=1280, height=720
+12-25 15:24:09.978  6961  6988 I LR-game : s_glBindAttribLocation: bind attrib 0 name position
+12-25 15:24:09.979  6961  6988 I LR-game : s_glBindAttribLocation: bind attrib 1 name color
+12-25 15:24:09.979  6961  6988 I LR-game : s_glBindAttribLocation: bind attrib 2 name localCoord
+12-25 15:24:10.013   546  2381 D WifiNl80211Manager: Scan result ready event
+12-25 15:24:10.013   546  2381 D WifiNative: Scan result ready event
+12-25 15:24:10.070   546  2378 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-25 15:24:10.072   546   546 I RegistrationProxy: onServiceConnected: com.android.rkpdapp.service.RemoteProvisioningService
+12-25 15:24:10.075   546  2378 I RegistrationProxy: IGetRegistrationCallback.onSuccess
+12-25 15:24:10.258     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-25 15:24:10.076   546  2381 I RemoteProvisionSysSvc: Fetching key 10127 for client 198944158
+12-25 15:24:10.076   546  2381 I RegistrationProxy: getKeyAsync operation started with callback 254793855
+12-25 15:24:10.076  3666  3766 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10127, callback: 20396076
+12-25 15:24:10.077  3666  3766 I RkpdRegistrationBinder: Key successfully assigned to client
+12-25 15:24:10.077   546   546 I RemoteProvisionSysSvc: Successfully fetched key for client 198944158
+12-25 15:24:10.089   546  2378 D BiometricService: Sensor ID(4), oemStrength: 15, updatedStrength: 15, modality 8, state: 0, cookie: 0, sensorId 4, hasEnrollments: false cannot participate in Keystore operations
+12-25 15:24:10.089   546  2378 D BiometricService: Sensor ID(0), oemStrength: 15, updatedStrength: 15, modality 2, state: 0, cookie: 0, sensorId 0, hasEnrollments: false cannot participate in Keystore operations
+12-25 15:24:10.118  6961  6988 I LR-game : [15:24:10] [Sound Library Loader/INFO]: Starting up SoundSystem...
+12-25 15:24:10.351  6961  6988 I LR-game : [15:24:10] [Thread-2/INFO]: Initializing LWJGL OpenAL
+12-25 15:24:10.352  6961  6988 I LR-game : [15:24:10] [Thread-2/INFO]: (The LWJGL binding of OpenAL.  For more information, see http://www.lwjgl.org)
+12-25 15:24:10.363  6961  6988 I LR-game : [MioLibPatcher/INFO]: Patch target class: org/lwjgl/openal/ALC10
+12-25 15:24:10.369  6961  7046 D openal  : [ALSOFT] (II) Initializing library v1.25.2-e2bb0e8 master
+12-25 15:24:10.370  6961  7046 D openal  : [ALSOFT] (II) Supported backends: oboe, opensl, null, wave
+12-25 15:24:10.370  6961  7046 D openal  : [ALSOFT] (II) Loading config /etc/openal/alsoft.conf...
+12-25 15:24:10.370  6961  7046 D openal  : [ALSOFT] (II) Loading config /etc/xdg/alsoft.conf...
+12-25 15:24:10.370  6961  7046 D openal  : [ALSOFT] (II) Loading config /data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-1.12.2/.alsoftrc...
+12-25 15:24:10.370  6961  7046 D openal  : [ALSOFT] (II) Loading config /data/user/0/dev.absolutelr.mc/files/launcher/instances/auto-1.12.2/.config/alsoft.conf...
+12-25 15:24:10.370  6961  7046 D openal  : [ALSOFT] (II) Got binary: "/system/bin", "app_process64"
+12-25 15:24:10.370  6961  7046 D openal  : [ALSOFT] (II) Loading config /system/bin/alsoft.conf...
+12-25 15:24:10.372  6961  7046 D openal  : [ALSOFT] (II) Vendor ID: "AuthenticAMD"
+12-25 15:24:10.372  6961  7046 D openal  : [ALSOFT] (II) Name: "Android virtual processor"
+12-25 15:24:10.372  6961  7046 D openal  : [ALSOFT] (II) Extensions: +SSE +SSE2 +SSE3 +SSE4.1
+12-25 15:24:10.373  6961  7046 D openal  : [ALSOFT] (II) Initialized backend "opensl"
+12-25 15:24:10.373  6961  7046 D openal  : [ALSOFT] (II) Added "opensl" for playback
+12-25 15:24:10.373  6961  7046 D openal  : [ALSOFT] (II) Added "opensl" for capture
+12-25 15:24:10.373  6961  7046 D openal  : [ALSOFT] (II) Opening default playback device
+12-25 15:24:10.373  6961  7046 D openal  : [ALSOFT] (II) Created device 0x7cd2d5f7aa00, "OpenSL"
+12-25 15:24:10.374  6961  7046 D openal  : [ALSOFT] (II) ALC_FREQUENCY = 44100
+12-25 15:24:10.374  6961  7046 D openal  : [ALSOFT] (II) ALC_REFRESH = 60
+12-25 15:24:10.374  6961  7046 D openal  : [ALSOFT] (II) ALC_MAX_AUXILIARY_SENDS = 4
+12-25 15:24:10.374  6961  7046 D openal  : [ALSOFT] (II) ALC_SYNC = 0
+12-25 15:24:10.374  6961  7046 D openal  : [ALSOFT] (II) Pre-reset: Stereo, Float32, *44100hz, 470 / 1411 buffer
+12-25 15:24:10.376  6961  7046 D olutelr.mc:game: PlayerBase::PlayerBase()
+12-25 15:24:10.377  6961  7046 D olutelr.mc:game: TrackPlayerBase::TrackPlayerBase()
+12-25 15:24:10.377  6961  7046 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-25 15:24:10.380   415   850 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000104) and output flags (00000002)
+12-25 15:24:10.380   415   850 D AudioFlinger: Client defaulted notificationFrames to 882 for frameCount 4012
+12-25 15:24:10.381   415   850 D AF::TrackHandle: OpPlayAudio: track:55 usage:1 not muted
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Post-reset: Stereo, Int16, 44100hz, 470 / 1411 buffer
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Stereo rendering
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Channel config, Main: 3, Real: 2
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Allocating 5 channels, 20480 bytes
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Enabling single-band first-order ambisonic decoder
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Max sources: 256 (255 + 1), effect slots: 64, sends: 4
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Dithering enabled (16-bit, 32768)
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Output limiter enabled, -0.0005dB limit
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Fixed device latency: 997732ns
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Post-start: Stereo, Int16, 44100hz, 470 / 1411 buffer
+12-25 15:24:10.384  6961  7046 D openal  : [ALSOFT] (II) Increasing allocated voices to 256
+12-25 15:24:10.385  6961  7046 D openal  : [ALSOFT] (II) Created context 0x7cd09590fc60
+12-25 15:24:10.391  6961  7050 W openal  : [ALSOFT] (WW) pthread_setschedparam failed: Operation not permitted (1)
+12-25 15:24:10.391  6961  7050 W openal  : [ALSOFT] (WW) D-Bus not supported
+12-25 15:24:10.395   357  7052 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10127 0}
+12-25 15:24:10.396  2475  7023 D TrafficStats: tagSocket(124) with statsTag=0x1809, statsUid=-1
+12-25 15:24:10.396   415   850 D audioserver: FGS Logger Transaction failed
+12-25 15:24:10.396   415   850 D audioserver: -129
+12-25 15:24:10.397  2475  7023 D TrafficStats: tagSocket(124) with statsTag=0x1809, statsUid=-1
+12-25 15:24:10.397  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.397  6961  7049 D AudioTrack: stop(15): called with 1410 frames delivered
+12-25 15:24:10.398  2475  7023 D TrafficStats: tagSocket(124) with statsTag=0x1809, statsUid=-1
+12-25 15:24:10.398  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.398  6961  7049 D AudioTrack: stop(15): called with 470 frames delivered
+12-25 15:24:10.399  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.399  6961  7049 D AudioTrack: stop(15): called with 470 frames delivered
+12-25 15:24:10.399  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.399  6961  7049 D AudioTrack: stop(15): called with 470 frames delivered
+12-25 15:24:10.399  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.399  6961  7049 D AudioTrack: stop(15): called with 470 frames delivered
+12-25 15:24:10.399  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.399  6961  7049 D AudioTrack: stop(15): called with 470 frames delivered
+12-25 15:24:10.403  6961  6988 I LR-game : [15:24:10] [Thread-2/INFO]: OpenAL initialized.
+12-25 15:24:10.403  6961  7046 D openal  : [ALSOFT] (II) Increasing allocated context properties to 2
+12-25 15:24:10.434  2475  7023 W SystemServiceRegistry: No service published for: persistent_data_block
+12-25 15:24:10.436  6961  6981 D EGL_emulation: app_time_stats: avg=241.46ms min=114.16ms max=300.93ms count=5
+12-25 15:24:10.454  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.454  6961  7049 D AudioTrack: stop(15): called with 3760 frames delivered
+12-25 15:24:10.454  2475  7023 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-25 15:24:10.454  2475  7023 W libc    : Access denied finding property "service.adb.tls.port"
+12-25 15:24:10.436  2475  2475 W IntentService[D: type=1400 audit(0.0:167): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-25 15:24:10.452  2475  2475 W IntentService[D: type=1400 audit(0.0:168): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-25 15:24:10.460  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.460  6961  7049 D AudioTrack: stop(15): called with 470 frames delivered
+12-25 15:24:10.460  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.460  6961  7049 D AudioTrack: stop(15): called with 470 frames delivered
+12-25 15:24:10.461  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.461  6961  7049 D AudioTrack: stop(15): called with 470 frames delivered
+12-25 15:24:10.470   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(31)
+12-25 15:24:10.606  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:10.606  6961  7049 D AudioTrack: stop(15): called with 7050 frames delivered
+12-25 15:24:10.751  6961  6988 I LR-game : [15:24:10] [Sound Library Loader/INFO]: Sound engine started
+12-25 15:24:10.933  5668  5797 E WakeLock: DG:service ** IS FORCE-RELEASED ON TIMEOUT **
+12-25 15:24:11.053   546  2382 D OomAdjuster: Not killing cached processes
+12-25 15:24:11.083  5590  5590 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.phenotype.service.START pkg=com.google.android.gms }
+12-25 15:24:11.113  5590  5590 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.phenotype.service.START pkg=com.google.android.gms }
+12-25 15:24:11.117  6961  6988 I LR-game : [15:24:11] [Client thread/INFO]: Created: 1024x512 textures-atlas
+12-25 15:24:11.482  5590  5590 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.clearcut.service.START pkg=com.google.android.gms }
+12-25 15:24:13.191   546  2369 D ActivityManager: freezer override set to true
+12-25 15:24:13.215  4505  4532 I v.absolutelr.mc: Explicit concurrent copying GC freed 6158(338KB) AllocSpace objects, 2(40KB) LOS objects, 49% free, 5489KB/10MB, paused 11us,6us total 8.498ms
+12-25 15:24:13.230   546  2369 D ActivityManager: freezer override set to false
+12-25 15:24:13.242   546  2369 D ActivityManager: freezer override set to true
+12-25 15:24:13.265  6961  6984 I olutelr.mc:game: Explicit concurrent copying GC freed 3560(333KB) AllocSpace objects, 20(400KB) LOS objects, 49% free, 2656KB/5312KB, paused 53us,7us total 5.081ms
+12-25 15:24:13.287   546  2369 D ActivityManager: freezer override set to false
+12-25 15:24:13.831  6961  6988 I LR-game : [MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/Narrator
+12-25 15:24:13.831  6961  6988 I LR-game : [MioLibPatcher/INFO]: Patch target class: com/mojang/text2speech/NarratorLinux
+12-25 15:24:13.841  6961  6988 I LR-game : [15:24:13] [Client thread/WARN]: ERROR : Generic error while loading narrator : 
+12-25 15:24:13.842  6961  6988 I LR-game : 
+12-25 15:24:13.842  6961  6988 I LR-game : There is an incompatible JNA native library installed on this system
+12-25 15:24:13.842  6961  6988 I LR-game : Expected: 5.1.0
+12-25 15:24:13.842  6961  6988 I LR-game : Found:    6.1.6
+12-25 15:24:13.842  6961  6988 I LR-game : (at /data/app/~~88Qj-Iyp2NyLTvmAjFbAow==/dev.absolutelr.mc-1VZGi8xLMFYkBHOikmKY2A==/lib/x86_64/libjnidispatch.so).
+12-25 15:24:13.842  6961  6988 I LR-game : To resolve this issue you may do one of the following:
+12-25 15:24:13.843  6961  6988 I LR-game :  - remove or uninstall the offending library
+12-25 15:24:13.843  6961  6988 I LR-game :  - set the system property jna.nosys=true
+12-25 15:24:13.843  6961  6988 I LR-game :  - set jna.boot.library.path to include the path to the version of the 
+12-25 15:24:13.843  6961  6988 I LR-game :    jnidispatch library included with the JNA jar file you are using
+12-25 15:24:13.843  6961  6988 I LR-game : 
+12-25 15:24:13.964   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:24:14.007  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:14.007  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:14.056   357  7069 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+12-25 15:24:14.057   357  7070 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:14.057   357  7071 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:14.071   357  7070 I resolv  : res_nsend: used send_dg 174 terrno: 0
+12-25 15:24:14.071   357  7070 I resolv  : doQuery: rcode=0, ancount=3, return value=174
+12-25 15:24:14.071   357  7071 I resolv  : res_nsend: used send_dg 162 terrno: 0
+12-25 15:24:14.071   357  7071 I resolv  : doQuery: rcode=0, ancount=3, return value=162
+12-25 15:24:14.072   357  7073 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:14.072   357  7072 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:14.072   357  7072 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726b477ea210
+12-25 15:24:14.072   357  7072 I resolv  : doQuery: rcode=0, ancount=3, return value=174
+12-25 15:24:14.081   357  7073 I resolv  : res_nsend: used send_dg 162 terrno: 0
+12-25 15:24:14.081   357  7073 I resolv  : doQuery: rcode=0, ancount=3, return value=162
+12-25 15:24:14.567  6961  6981 D EGL_emulation: app_time_stats: avg=1376.82ms min=299.77ms max=3530.16ms count=3
+12-25 15:24:14.571   357  7074 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+12-25 15:24:14.571   357  7076 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:14.571   357  7075 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:14.592   357  7076 I resolv  : res_nsend: used send_dg 123 terrno: 0
+12-25 15:24:14.593   357  7076 I resolv  : doQuery: rcode=3, ancount=0, return value=123
+12-25 15:24:14.593   357  7075 I resolv  : res_nsend: used send_dg 123 terrno: 0
+12-25 15:24:14.593   357  7075 I resolv  : doQuery: rcode=3, ancount=0, return value=123
+12-25 15:24:14.596   357  7077 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:14.596   357  7077 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726c677eb9d0
+12-25 15:24:14.596   357  7077 I resolv  : doQuery: rcode=3, ancount=0, return value=123
+12-25 15:24:14.596   357  7078 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:14.596   357  7078 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726c677eaa10
+12-25 15:24:14.596   357  7078 I resolv  : doQuery: rcode=3, ancount=0, return value=123
+12-25 15:24:14.609  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:14.609  6961  7049 D AudioTrack: stop(15): called with 25380 frames delivered
+12-25 15:24:14.674  6961  6988 I LR-game : [15:24:14] [Realms Notification Availability checker #1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+12-25 15:24:15.263     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-25 15:24:15.566  6961  7006 D EGL_emulation: app_time_stats: avg=399.22ms min=56.67ms max=4577.85ms count=14
+12-25 15:24:15.581  6961  6981 D EGL_emulation: app_time_stats: avg=77.97ms min=48.20ms max=249.05ms count=13
+12-25 15:24:16.121   546   637 D ActivityManager: freezing 2547 com.google.android.contacts
+12-25 15:24:16.121   546   637 D ActivityManager: freezing 1912 com.google.android.youtube
+12-25 15:24:16.122   546   637 D ActivityManager: freezing 4163 com.google.android.projection.gearhead:shared
+12-25 15:24:16.122   546   637 D ActivityManager: freezing 4178 com.google.android.gm
+12-25 15:24:16.123   546   637 D ActivityManager: freezing 4910 com.google.android.googlequicksearchbox
+12-25 15:24:16.123   546   637 D ActivityManager: freezing 2751 com.google.android.tts
+12-25 15:24:16.124   546   637 D ActivityManager: freezing 2115 com.google.android.partnersetup
+12-25 15:24:16.124   546   637 D ActivityManager: freezing 1675 com.android.carrierconfig
+12-25 15:24:16.124   546   637 D ActivityManager: freezing 1964 com.android.keychain
+12-25 15:24:16.124   546   637 D ActivityManager: freezing 1886 com.google.android.googlesdksetup
+12-25 15:24:16.125   546   637 D ActivityManager: freezing 2026 com.android.printspooler
+12-25 15:24:16.125   546   637 D ActivityManager: freezing 1410 com.android.cellbroadcastreceiver
+12-25 15:24:16.125   546   637 D ActivityManager: freezing 2747 com.android.localtransport
+12-25 15:24:16.125   546   637 D ActivityManager: freezing 1224 com.android.bluetooth
+12-25 15:24:16.125   546   637 D ActivityManager: freezing 2820 com.android.externalstorage
+12-25 15:24:16.126   546   637 D ActivityManager: freezing 3436 com.google.android.onetimeinitializer
+12-25 15:24:16.126   546   637 D ActivityManager: freezing 3539 com.android.carrierdefaultapp
+12-25 15:24:16.126   546   637 D ActivityManager: freezing 3025 com.google.android.webview:webview_service
+12-25 15:24:16.126   546   637 D ActivityManager: freezing 2531 com.android.imsserviceentitlement
+12-25 15:24:16.126   546   637 D ActivityManager: freezing 3814 com.android.camera2
+12-25 15:24:16.126   546   637 D ActivityManager: freezing 3842 com.android.dynsystem
+12-25 15:24:16.127   546   637 D ActivityManager: freezing 3875 com.android.dynsystem:dynsystem
+12-25 15:24:16.127   546   637 D ActivityManager: freezing 2639 com.android.providers.calendar
+12-25 15:24:16.127   546   637 D ActivityManager: freezing 4599 com.android.emergency
+12-25 15:24:16.127   546   637 D ActivityManager: freezing 3323 com.android.traceur
+12-25 15:24:16.127   546   637 D ActivityManager: freezing 1346 com.google.android.cellbroadcastreceiver
+12-25 15:24:16.127   546   637 D ActivityManager: freezing 4615 com.google.android.healthconnect.controller
+12-25 15:24:16.127   546   637 D ActivityManager: freezing 5220 com.google.android.webview
+12-25 15:24:16.127   546   637 D ActivityManager: freezing 4051 com.google.android.configupdater
+12-25 15:24:16.128   546   637 D ActivityManager: freezing 3228 com.android.chrome
+12-25 15:24:16.128   546   637 D ActivityManager: freezing 1639 com.google.android.apps.wellbeing
+12-25 15:24:16.128   546   637 D ActivityManager: freezing 1137 com.android.settings
+12-25 15:24:16.129   546   637 D ActivityManager: freezing 4664 com.google.android.marvin.talkback
+12-25 15:24:16.131   546   637 D ActivityManager: freezing 1859 com.google.android.apps.youtube.music
+12-25 15:24:16.131   546   637 D ActivityManager: freezing 2942 com.google.android.apps.wallpaper
+12-25 15:24:16.131   546   637 D ActivityManager: freezing 2172 com.google.android.as.oss
+12-25 15:24:16.131   546   637 D ActivityManager: freezing 2328 android.process.media
+12-25 15:24:16.132   546   637 D ActivityManager: freezing 2011 com.google.process.gapps
+12-25 15:24:16.132   546   637 D ActivityManager: freezing 909 com.google.android.permissioncontroller
+12-25 15:24:16.132   546   637 D ActivityManager: freezing 5799 com.google.android.gms.ui
+12-25 15:24:16.132   546   637 D ActivityManager: freezing 2951 com.google.android.documentsui
+12-25 15:24:16.259   546   836 D ConnectivityService: releasing NetworkRequest [ REQUEST id=147, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+12-25 15:24:16.260   546   836 I ConnectivityService: Update capabilities for net 100 : -FOREGROUND
+12-25 15:24:16.266   357   407 I netd    : networkSetPermissionForNetwork(100, 1) <5.89ms>
+12-25 15:24:16.267   546   637 D ActivityManager: freezing 5301 com.google.android.settings.intelligence
+12-25 15:24:16.585  6961  7006 D EGL_emulation: app_time_stats: avg=63.70ms min=56.30ms max=89.24ms count=16
+12-25 15:24:16.597  6961  6981 D EGL_emulation: app_time_stats: avg=63.51ms min=48.03ms max=100.95ms count=16
+12-25 15:24:16.682  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:16.682  6961  7049 D AudioTrack: stop(15): called with 92590 frames delivered
+12-25 15:24:16.904   546  2369 D OomAdjuster: Not killing cached processes
+12-25 15:24:17.598  6961  6981 D EGL_emulation: app_time_stats: avg=62.54ms min=49.02ms max=76.94ms count=16
+12-25 15:24:17.636  6961  7006 D EGL_emulation: app_time_stats: avg=61.79ms min=56.12ms max=81.95ms count=17
+12-25 15:24:18.236   546   637 D ActivityManager: freezing 4606 com.google.android.apps.messaging
+12-25 15:24:18.241   546   637 D ActivityManager: freezing 2066 android.process.acore
+12-25 15:24:18.630  6961  6981 D EGL_emulation: app_time_stats: avg=60.72ms min=47.41ms max=77.06ms count=17
+12-25 15:24:18.669  6961  7006 D EGL_emulation: app_time_stats: avg=60.76ms min=54.26ms max=77.69ms count=17
+12-25 15:24:18.838  6961  7048 D openal  : [ALSOFT] (II) Increasing allocated voice properties to 32
+12-25 15:24:19.019   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:24:19.385  7083  7083 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 15:24:19.385  7083  7083 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 15:24:19.398   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 15:24:19.399  7083  7084 I Gralloc4: mapper 4.x is not supported
+12-25 15:24:19.581     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 15:24:19.693  6961  7006 D EGL_emulation: app_time_stats: avg=73.15ms min=55.62ms max=109.83ms count=14
+12-25 15:24:19.717  6961  6981 D EGL_emulation: app_time_stats: avg=72.43ms min=48.69ms max=103.21ms count=15
+12-25 15:24:19.722  3914  3914 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=640.0, y[0]=354.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=194055, downTime=194055, deviceId=-1, source=0x1002, displayId=0, eventId=-893577410 }
+12-25 15:24:19.733  3914  3914 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=640.0, y[0]=354.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=194055, downTime=194055, deviceId=-1, source=0x1002, displayId=0, eventId=-374515487 }
+12-25 15:24:20.024  6961  6988 I LR-game : [15:24:20] [Server thread/INFO]: Starting integrated minecraft server version 1.12.2
+12-25 15:24:20.024  6961  6988 I LR-game : [15:24:20] [Server thread/INFO]: Generating keypair
+12-25 15:24:20.080   546   637 D ActivityManager: freezing 3666 com.google.android.rkpdapp
+12-25 15:24:20.081  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:20.081  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:20.232  6961  6988 I LR-game : [15:24:20] [Server thread/INFO]: Loaded 488 advancements
+12-25 15:24:20.410   176  7040 I keystore2: system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-25 15:24:20.527  6961  6988 I LR-game : [15:24:20] [Server thread/INFO]: Preparing start region for level 0
+12-25 15:24:20.906  6961  7006 D EGL_emulation: app_time_stats: avg=172.78ms min=38.50ms max=246.03ms count=7
+12-25 15:24:20.925  6961  6981 D EGL_emulation: app_time_stats: avg=172.25ms min=42.13ms max=222.42ms count=7
+12-25 15:24:21.532  6961  6988 I LR-game : [15:24:21] [Server thread/INFO]: Preparing spawn area: 19%
+12-25 15:24:22.005  6961  7006 D EGL_emulation: app_time_stats: avg=215.82ms min=213.08ms max=217.08ms count=5
+12-25 15:24:22.045  6961  6981 D EGL_emulation: app_time_stats: avg=223.87ms min=195.53ms max=243.00ms count=5
+12-25 15:24:22.534  6961  6988 I LR-game : [15:24:22] [Server thread/INFO]: Preparing spawn area: 39%
+12-25 15:24:22.714   546   565 D OomAdjuster: Not killing cached processes
+12-25 15:24:23.078  6961  7006 D EGL_emulation: app_time_stats: avg=214.06ms min=208.31ms max=220.32ms count=5
+12-25 15:24:23.105  6961  6981 D EGL_emulation: app_time_stats: avg=211.99ms min=187.56ms max=227.00ms count=5
+12-25 15:24:23.353   546   637 D ActivityManager: freezing 2475 com.google.android.gms.unstable
+12-25 15:24:23.481  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:23.481  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:23.538  6961  6988 I LR-game : [15:24:23] [Server thread/INFO]: Preparing spawn area: 63%
+12-25 15:24:23.958   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:24:24.152  6961  7006 D EGL_emulation: app_time_stats: avg=214.79ms min=207.89ms max=220.73ms count=5
+12-25 15:24:24.169  6961  6981 D EGL_emulation: app_time_stats: avg=212.67ms min=209.15ms max=217.03ms count=5
+12-25 15:24:24.539  6961  6988 I LR-game : [15:24:24] [Server thread/INFO]: Preparing spawn area: 95%
+12-25 15:24:24.704  6961  6988 I LR-game : [15:24:24] [Server thread/INFO]: Changing view distance to 4, from 10
+12-25 15:24:24.789  6961  6988 I LR-game : [MioLibPatcher/INFO]: Patch target class: io/netty/util/internal/PlatformDependent
+12-25 15:24:24.824  6961  6961 W JNISurfaceTextu: type=1400 audit(0.0:169): avc:  denied  { read } for  name="if_inet6" dev="proc" ino=4026532152 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
+12-25 15:24:24.832  6961  6988 I LR-game : Dec 25, 2026 3:24:24 PM io.netty.util.internal.MacAddressUtil defaultMachineId
+12-25 15:24:24.832  6961  6988 I LR-game : WARNING: Failed to find a usable hardware address from the network interfaces; using random bytes: 0a:88:5b:d9:03:b2:8f:ac
+12-25 15:24:24.828  6961  6961 W JNISurfaceTextu: type=1400 audit(0.0:170): avc:  denied  { getattr } for  path="/proc/sys/net/core/somaxconn" dev="proc" ino=80384 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
+12-25 15:24:24.828  6961  6961 W JNISurfaceTextu: type=1400 audit(0.0:171): avc:  denied  { read } for  name="if_inet6" dev="proc" ino=4026532152 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
+12-25 15:24:24.828  6961  6961 W JNISurfaceTextu: type=1400 audit(0.0:172): avc:  denied  { ioctl } for  path="socket:[80387]" dev="sockfs" ino=80387 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
+12-25 15:24:24.828  6961  6961 W JNISurfaceTextu: type=1400 audit(0.0:173): avc:  denied  { ioctl } for  path="socket:[80388]" dev="sockfs" ino=80388 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
+12-25 15:24:25.028   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:24:25.106  6961  6988 I LR-game : [15:24:25] [Server thread/INFO]: Player[local:E:1f1949cf] logged in with entity id 378 at (-16.5, 66.0, -53.5)
+12-25 15:24:25.122  6961  6988 I LR-game : [15:24:25] [Server thread/INFO]: Player joined the game
+12-25 15:24:25.716  6961  6988 I LR-game : [15:24:25] [Server thread/INFO]: Saving and pausing game...
+12-25 15:24:25.733  6961  6988 I LR-game : [15:24:25] [Server thread/INFO]: Saving chunks for level 'Demo_World'/overworld
+12-25 15:24:26.158  6961  6988 I LR-game : [15:24:26] [Server thread/INFO]: Saving chunks for level 'Demo_World'/the_nether
+12-25 15:24:26.159  6961  6988 I LR-game : [15:24:26] [Server thread/INFO]: Saving chunks for level 'Demo_World'/the_end
+12-25 15:24:26.583  6961  7006 D EGL_emulation: app_time_stats: avg=220.67ms min=7.54ms max=1448.72ms count=11
+12-25 15:24:26.586  6961  6988 I LR-game : [15:24:26] [Client thread/INFO]: [STDOUT]: Grab: true
+12-25 15:24:26.586  6961  6988 I LR-game : cursor visibility: false
+12-25 15:24:26.599  6961  6981 D EGL_emulation: app_time_stats: avg=242.29ms min=8.67ms max=1450.89ms count=10
+12-25 15:24:26.881  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:26.881  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:26.916   546   637 D ActivityManager: freezing 5668 com.google.android.gms
+12-25 15:24:28.029   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:24:28.118   357  7118 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+12-25 15:24:28.119   357  7119 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:28.120   357  7120 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:28.131   357  7120 I resolv  : res_nsend: used send_dg 150 terrno: 0
+12-25 15:24:28.131   357  7119 I resolv  : res_nsend: used send_dg 162 terrno: 0
+12-25 15:24:28.131   357  7120 I resolv  : doQuery: rcode=0, ancount=3, return value=150
+12-25 15:24:28.131   357  7119 I resolv  : doQuery: rcode=0, ancount=3, return value=162
+12-25 15:24:28.132   357  7121 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:28.133   357  7122 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:28.133   357  7121 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726b477e7610
+12-25 15:24:28.133   357  7121 I resolv  : doQuery: rcode=0, ancount=3, return value=162
+12-25 15:24:28.134   357  7122 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726c677ea110
+12-25 15:24:28.134   357  7122 I resolv  : doQuery: rcode=0, ancount=3, return value=150
+12-25 15:24:28.226  6961  7006 D EGL_emulation: app_time_stats: avg=1642.52ms min=1642.52ms max=1642.52ms count=1
+12-25 15:24:28.244  6961  6988 I LR-game : [15:24:28] [Client thread/INFO]: [STDOUT]: Grab: false
+12-25 15:24:28.245  6961  6988 I LR-game : cursor visibility: true
+12-25 15:24:28.257  6961  6981 D EGL_emulation: app_time_stats: avg=829.09ms min=38.95ms max=1619.23ms count=2
+12-25 15:24:29.168  6961  6988 I LR-game : [15:24:29] [Server thread/INFO]: Saving and pausing game...
+12-25 15:24:29.169  6961  6988 I LR-game : [15:24:29] [Server thread/INFO]: Saving chunks for level 'Demo_World'/overworld
+12-25 15:24:29.188  6961  6988 I LR-game : [15:24:29] [Server thread/INFO]: Saving chunks for level 'Demo_World'/the_nether
+12-25 15:24:29.189  6961  6988 I LR-game : [15:24:29] [Server thread/INFO]: Saving chunks for level 'Demo_World'/the_end
+12-25 15:24:29.689  6961  7006 D EGL_emulation: app_time_stats: avg=731.54ms min=577.30ms max=885.77ms count=2
+12-25 15:24:29.697  6961  6981 D EGL_emulation: app_time_stats: avg=480.07ms min=43.85ms max=828.34ms count=3
+12-25 15:24:30.281  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:30.281  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:30.439  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:30.439  6961  7049 D AudioTrack: stop(15): called with 7050 frames delivered
+12-25 15:24:30.768  6961  7006 D EGL_emulation: app_time_stats: avg=539.34ms min=538.32ms max=540.36ms count=2
+12-25 15:24:30.779  6961  6981 D EGL_emulation: app_time_stats: avg=540.86ms min=532.66ms max=549.06ms count=2
+12-25 15:24:31.033   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:24:31.845  6961  7006 D EGL_emulation: app_time_stats: avg=538.61ms min=520.90ms max=556.32ms count=2
+12-25 15:24:31.865  6961  6981 D EGL_emulation: app_time_stats: avg=542.61ms min=521.39ms max=563.84ms count=2
+12-25 15:24:32.985  6961  7006 D EGL_emulation: app_time_stats: avg=569.69ms min=539.81ms max=599.57ms count=2
+12-25 15:24:32.997  6961  6981 D EGL_emulation: app_time_stats: avg=565.94ms min=530.03ms max=601.85ms count=2
+12-25 15:24:33.839  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:33.839  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:33.839  7127  7127 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 15:24:33.840  7127  7127 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 15:24:33.849   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 15:24:33.849  7127  7128 I Gralloc4: mapper 4.x is not supported
+12-25 15:24:34.033     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 15:24:33.961   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:24:33.981   908   995 D EGL_emulation: app_time_stats: avg=33949.07ms min=33949.07ms max=33949.07ms count=1
+12-25 15:24:34.113  6961  7006 D EGL_emulation: app_time_stats: avg=563.96ms min=543.61ms max=584.32ms count=2
+12-25 15:24:34.138  6961  6981 D EGL_emulation: app_time_stats: avg=570.74ms min=550.18ms max=591.29ms count=2
+12-25 15:24:35.213  6961  7006 D EGL_emulation: app_time_stats: avg=550.33ms min=535.91ms max=564.75ms count=2
+12-25 15:24:35.234  6961  6981 D EGL_emulation: app_time_stats: avg=547.99ms min=533.59ms max=562.39ms count=2
+12-25 15:24:36.248  6961  7006 D EGL_emulation: app_time_stats: avg=517.19ms min=509.05ms max=525.33ms count=2
+12-25 15:24:36.266  6961  6981 D EGL_emulation: app_time_stats: avg=515.88ms min=494.86ms max=536.89ms count=2
+12-25 15:24:37.041   908   908 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 15:24:37.239  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:37.240  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:37.322  6961  7006 D EGL_emulation: app_time_stats: avg=536.73ms min=531.12ms max=542.35ms count=2
+12-25 15:24:37.336  6961  6981 D EGL_emulation: app_time_stats: avg=534.80ms min=532.15ms max=537.46ms count=2
+12-25 15:24:38.407  6961  7006 D EGL_emulation: app_time_stats: avg=542.29ms min=535.91ms max=548.67ms count=2
+12-25 15:24:38.433  6961  6981 D EGL_emulation: app_time_stats: avg=548.51ms min=544.21ms max=552.80ms count=2
+12-25 15:24:39.464  6961  7006 D EGL_emulation: app_time_stats: avg=528.50ms min=527.01ms max=529.99ms count=2
+12-25 15:24:39.492  6961  6981 D EGL_emulation: app_time_stats: avg=529.29ms min=516.55ms max=542.03ms count=2
+12-25 15:24:40.582  6961  7006 D EGL_emulation: app_time_stats: avg=558.64ms min=555.27ms max=562.00ms count=2
+12-25 15:24:40.604  6961  6981 D EGL_emulation: app_time_stats: avg=555.73ms min=540.87ms max=570.58ms count=2
+12-25 15:24:40.639  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:40.639  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:41.685  6961  7006 D EGL_emulation: app_time_stats: avg=551.58ms min=543.96ms max=559.19ms count=2
+12-25 15:24:41.699  6961  6981 D EGL_emulation: app_time_stats: avg=547.29ms min=543.85ms max=550.74ms count=2
+12-25 15:24:42.770  6961  7006 D EGL_emulation: app_time_stats: avg=542.55ms min=535.79ms max=549.31ms count=2
+12-25 15:24:42.782  6961  6981 D EGL_emulation: app_time_stats: avg=541.86ms min=531.31ms max=552.42ms count=2
+12-25 15:24:43.832  6961  7006 D EGL_emulation: app_time_stats: avg=531.13ms min=489.71ms max=572.55ms count=2
+12-25 15:24:43.848  6961  6981 D EGL_emulation: app_time_stats: avg=531.60ms min=496.19ms max=567.00ms count=2
+12-25 15:24:43.956   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:24:43.969  3914  3914 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=817.0, y[0]=528.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=218304, downTime=218304, deviceId=-1, source=0x1002, displayId=0, eventId=-455192669 }
+12-25 15:24:43.971  3914  3914 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=817.0, y[0]=528.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=218304, downTime=218304, deviceId=-1, source=0x1002, displayId=0, eventId=-770829955 }
+12-25 15:24:44.039  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:44.039  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:44.447  6961  6988 I LR-game : [15:24:44] [Client thread/INFO]: [STDOUT]: Grab: true
+12-25 15:24:44.448  6961  6988 I LR-game : cursor visibility: false
+12-25 15:24:44.957  6961  7006 D EGL_emulation: app_time_stats: avg=562.33ms min=550.22ms max=574.44ms count=2
+12-25 15:24:44.968  6961  6981 D EGL_emulation: app_time_stats: avg=373.28ms min=101.68ms max=549.96ms count=3
+12-25 15:24:46.217  6961  7006 D EGL_emulation: app_time_stats: avg=630.10ms min=622.98ms max=637.21ms count=2
+12-25 15:24:46.237  6961  6981 D EGL_emulation: app_time_stats: avg=634.51ms min=630.88ms max=638.14ms count=2
+12-25 15:24:47.050  7139  7139 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 15:24:47.050  7139  7139 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 15:24:47.247     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 15:24:47.064   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 15:24:47.064  7139  7140 I Gralloc4: mapper 4.x is not supported
+12-25 15:24:47.221  3914  3914 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=220.0, y[0]=600.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=221555, downTime=221555, deviceId=-1, source=0x1002, displayId=0, eventId=-785050853 }
+12-25 15:24:47.257  6961  6981 D EGL_emulation: app_time_stats: avg=339.45ms min=24.25ms max=644.63ms count=3
+12-25 15:24:47.320   357  7146 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+12-25 15:24:47.321   357  7148 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:47.321   357  7147 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:47.321   357  7147 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726c677eb9d0
+12-25 15:24:47.321   357  7148 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726c677eaa10
+12-25 15:24:47.321   357  7148 I resolv  : doQuery: rcode=3, ancount=0, return value=123
+12-25 15:24:47.321   357  7147 I resolv  : doQuery: rcode=3, ancount=0, return value=123
+12-25 15:24:47.322   357  7150 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 15:24:47.322   357  7150 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726c677eaa10
+12-25 15:24:47.322   357  7150 I resolv  : doQuery: rcode=3, ancount=0, return value=123
+12-25 15:24:47.322   357  7149 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 15:24:47.322   357  7149 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x726c677eb9d0
+12-25 15:24:47.322   357  7149 I resolv  : doQuery: rcode=3, ancount=0, return value=123
+12-25 15:24:47.439  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:47.439  6961  7049 D AudioTrack: stop(15): called with 149930 frames delivered
+12-25 15:24:47.841  1861  2458 I WorkerManager: dispose()
+12-25 15:24:47.842  1861  2458 W A       : Queue length for executor EventBus is now 11. Perhaps some tasks are too long, or the pool is too small.
+12-25 15:24:48.261  6961  6981 D EGL_emulation: app_time_stats: avg=9.01ms min=3.47ms max=20.21ms count=56
+12-25 15:24:48.726  6961  7006 D EGL_emulation: app_time_stats: avg=1254.35ms min=645.04ms max=1863.67ms count=2
+12-25 15:24:48.730  6961  6988 I LR-game : [15:24:48] [Client thread/INFO]: [CHAT] Use the W, A, S, D keys and the mouse to move around
+12-25 15:24:48.754   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(4)
+12-25 15:24:49.269  6961  6981 D EGL_emulation: app_time_stats: avg=8.98ms min=3.21ms max=48.37ms count=57
+12-25 15:24:50.270  6961  6981 D EGL_emulation: app_time_stats: avg=6.27ms min=3.39ms max=14.09ms count=60
+12-25 15:24:50.999  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:50.999  6961  7049 D AudioTrack: stop(15): called with 156980 frames delivered
+12-25 15:24:51.285  6961  6981 D EGL_emulation: app_time_stats: avg=7.25ms min=3.51ms max=37.78ms count=58
+12-25 15:24:51.314  6961  7006 D EGL_emulation: app_time_stats: avg=2588.37ms min=2588.37ms max=2588.37ms count=1
+12-25 15:24:51.320  6961  6988 I LR-game : [15:24:51] [Client thread/INFO]: [CHAT] Jump by pressing the SPACE key
+12-25 15:24:51.538   546   574 D ActivityManager: sync unfroze 5668 com.google.android.gms for 3
+12-25 15:24:51.539   546   574 D OomAdjuster: Not killing cached processes
+12-25 15:24:51.583  5668  7152 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-25 15:24:51.595  5668  7152 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-25 15:24:51.600  5668  7152 I GmsDebugLogger: [73] 1801
+12-25 15:24:51.608  5668  7152 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-25 15:24:51.608  5668  7152 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-25 15:24:51.614  5668  7152 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-25 15:24:51.614  5668  7152 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-25 15:24:51.615  5668  7151 W Vision  : Request for optional module download of ocr failed. Request again.
+12-25 15:24:51.616  5668  7151 W Vision  : Would have logged:
+12-25 15:24:51.616  5668  7151 W Vision  : # dsae@37884fe7
+12-25 15:24:51.616  5668  7151 I Vision  : Schedule retrying download ocr at 225952 with backoff 80 seconds
+12-25 15:24:52.154   415   513 D AudioFlinger: mixer(0x7bb86f4bf930) throttle end: throttle time(5)
+12-25 15:24:52.228  3914  3914 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=220.0, y[0]=470.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=226564, downTime=221555, deviceId=-1, source=0x1002, displayId=0, eventId=-1046389306 }
+12-25 15:24:52.287  6961  6981 D EGL_emulation: app_time_stats: avg=7.08ms min=3.61ms max=40.17ms count=57
+12-25 15:24:52.335  7158  7158 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 15:24:52.335  7158  7158 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 15:24:52.346   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 15:24:52.346  7158  7159 I Gralloc4: mapper 4.x is not supported
+12-25 15:24:52.530     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 15:24:52.449  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:52.449  6961  7049 D AudioTrack: stop(15): called with 62980 frames delivered
+12-25 15:24:52.523  3914  3914 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=850.0, y[0]=420.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=226856, downTime=226856, deviceId=-1, source=0x1002, displayId=0, eventId=-206731312 }
+12-25 15:24:52.723  6961  7006 D EGL_emulation: app_time_stats: avg=1408.38ms min=1408.38ms max=1408.38ms count=1
+12-25 15:24:53.426  3914  3914 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=1050.0, y[0]=380.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=227761, downTime=226856, deviceId=-1, source=0x1002, displayId=0, eventId=-369202857 }
+12-25 15:24:53.792  6961  7006 D EGL_emulation: app_time_stats: avg=534.48ms min=519.38ms max=549.57ms count=2
+12-25 15:24:53.815  6961  6981 D EGL_emulation: app_time_stats: avg=509.31ms min=448.10ms max=548.47ms count=3
+12-25 15:24:53.958   908   908 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 15:24:54.927  6961  7006 D EGL_emulation: app_time_stats: avg=567.35ms min=552.63ms max=582.07ms count=2
+12-25 15:24:54.928  6961  6988 I LR-game : [15:24:54] [Client thread/INFO]: [CHAT] Use the E key to open your inventory
+12-25 15:24:54.948  6961  6981 D EGL_emulation: app_time_stats: avg=566.72ms min=563.18ms max=570.25ms count=2
+12-25 15:24:55.468  6961  7049 D olutelr.mc:game: PlayerBase::stop() from IPlayer
+12-25 15:24:55.468  6961  7049 D AudioTrack: stop(15): called with 133950 frames delivered
+12-25 15:24:55.508  7167  7167 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 15:24:55.508  7167  7167 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 15:24:55.526   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 15:24:55.526  7167  7168 I Gralloc4: mapper 4.x is not supported
+12-25 15:24:55.710     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 15:24:56.060  6961  7006 D EGL_emulation: app_time_stats: avg=566.55ms min=563.66ms max=569.43ms count=2
+12-25 15:24:56.083  6961  6981 D EGL_emulation: app_time_stats: avg=567.57ms min=567.14ms max=567.99ms count=2
+12-25 15:24:56.441  2888  4251 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.442  2888  2888 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:118 discarding deferred status [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.443  2888  2888 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.prepareStop:371 no more tasks, stopping service if no task are added in 5000 millis [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.443  2888  2888 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_AUTO_RETRY_ACTIVATION
+12-25 15:24:56.444  2888  2888 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:68 task received [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.444  2888  2888 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:73 TaskExecutor already running [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.444  2888  2888 I DialerTasks: com.android.voicemail.impl.scheduling.Tasks.createTask:59 Task.createTask create task:com.android.voicemail.impl.ActivationTask [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.444  2888  2888 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCreate:81 retry #3 for com.android.voicemail.impl.ActivationTask@49fe73 queued, executing in 5000 [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.446  2888  2888 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.addTask:299 com.android.voicemail.impl.ActivationTask@49fe73 added [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.446  2888  2888 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.runNextTask:345 minimal wait time:4998 [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:56.447  2888  2888 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.sleep:355 sleep for 4998 millis [CONTEXT enable_persistent_logger=true ]
+12-25 15:24:57.165  6961  7006 D EGL_emulation: app_time_stats: avg=552.50ms min=544.06ms max=560.94ms count=2
+12-25 15:24:57.185  6961  6981 D EGL_emulation: app_time_stats: avg=550.74ms min=545.87ms max=555.61ms count=2
+12-25 15:24:57.750  7171  7171 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 15:24:57.754  7171  7171 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 15:24:57.784   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 15:24:57.785  7171  7172 I Gralloc4: mapper 4.x is not supported
+12-25 15:24:57.964     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 15:24:58.198     0     0 I logd    : logdr: UID=2000 GID=2000 PID=7185 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+12-25 15:24:58.211     0     0 I logd    : logdr: UID=2000 GID=2000 PID=7188 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
