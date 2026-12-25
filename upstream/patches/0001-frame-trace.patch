@@ -1,0 +1,111 @@
+diff --git a/FCL/src/main/jni/CMakeLists.txt b/FCL/src/main/jni/CMakeLists.txt
+index 587df96..8a71424 100644
+--- a/FCL/src/main/jni/CMakeLists.txt
++++ b/FCL/src/main/jni/CMakeLists.txt
+@@ -150,6 +150,7 @@ add_library(
+     virgl/virgl.c
+     jre_launcher.c
+     utils.c
++    lr_frames.c
+     jvm_hooks/java_exec_hooks.c
+     jvm_hooks/emui_iterator_fix_hook.c
+     jvm_hooks/lwjgl_dlopen_hook.c
+diff --git a/FCL/src/main/jni/egl_bridge.c b/FCL/src/main/jni/egl_bridge.c
+index 34c7227..abb0876 100644
+--- a/FCL/src/main/jni/egl_bridge.c
++++ b/FCL/src/main/jni/egl_bridge.c
+@@ -65,6 +65,9 @@ static int lastSwapInterval = -1;
+ 
+ static atomic_uint fps = 0;
+ 
++// lr_frames.c: timestamp of every presented frame
++extern void lr_frame_mark(void);
++
+ EXTERNAL_API void pojavTerminate() {
+     printf("EGLBridge: Terminating\n");
+ 
+@@ -381,6 +384,7 @@ EXTERNAL_API void pojavSetWindowHint(int hint, int value) {
+ 
+ EXTERNAL_API void pojavSwapBuffers() {
+     atomic_fetch_add(&fps, 1);
++    lr_frame_mark();
+     // SDL 模式（config_renderer 未匹配任何渲染桥）下这些调用必须为 no-op，
+     // 否则 br_* 函数指针为 NULL 会空指针崩溃（fixPojavGLContext 路径）
+     if (pojav_environ->config_renderer == RENDERER_VK_ZINK
+@@ -453,9 +457,11 @@ Java_org_lwjgl_glfw_CallbackBridge_getFps(JNIEnv *env, jclass clazz) {
+ // SDL 路径下由 eglSwapBuffers 代理调用来计帧（sdl_hook.c）
+ EXTERNAL_API void calculateFPS(void) {
+     atomic_fetch_add(&fps, 1);
++    lr_frame_mark();
+ }
+ 
+ EXTERNAL_API JNIEXPORT void JNICALL
+ Java_org_lwjgl_vulkan_VK_updateFps(ABI_COMPAT JNIEnv *env, ABI_COMPAT jclass thiz) {
+     atomic_fetch_add(&fps, 1);
++    lr_frame_mark();
+ }
+\ No newline at end of file
+diff --git a/FCL/src/main/jni/lr_frames.c b/FCL/src/main/jni/lr_frames.c
+new file mode 100644
+index 0000000..0dc04f9
+--- /dev/null
++++ b/FCL/src/main/jni/lr_frames.c
+@@ -0,0 +1,58 @@
++// Absolute LR: per-frame timestamps for the performance recorder.
++//
++// Every presented frame leaves a CLOCK_MONOTONIC timestamp in a lock-free ring; the recorder drains it once per second
++// from another thread. The cost on the render thread is one clock read, one atomic add and one store: no allocation,
++// no lock, no JNI call.
++//
++// Upstream only keeps a counter that is read and reset once per second. That gives an average FPS and hides exactly
++// what a player feels: 1% lows, 0.1% lows and stutter need the time of each frame.
++#include <jni.h>
++#include <stdatomic.h>
++#include <stdint.h>
++#include <time.h>
++
++#define LR_RING 65536u // more than a minute at 1000 FPS; a power of two
++
++static _Atomic int64_t ring[LR_RING];
++static _Atomic uint64_t head = 0;
++static uint64_t tail = 0; // touched only by the drain thread
++
++static int64_t now_ns(void) {
++    struct timespec ts;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (int64_t) ts.tv_sec * 1000000000LL + ts.tv_nsec;
++}
++
++__attribute__((visibility("default"))) void lr_frame_mark(void) {
++    uint64_t at = atomic_fetch_add_explicit(&head, 1, memory_order_relaxed);
++    atomic_store_explicit(&ring[at & (LR_RING - 1)], now_ns(), memory_order_release);
++}
++
++// Copies the timestamps not read yet and returns how many. Slots that were claimed but not written yet read as zero
++// and wait for the next call. If the reader fell a whole ring behind, the oldest frames are lost and counted in
++// lost[0].
++JNIEXPORT jint JNICALL
++Java_dev_absolutelr_mc_engine_FrameTrace_drain(JNIEnv *env, jclass clazz, jlongArray out, jlongArray lost) {
++    jsize room = (*env)->GetArrayLength(env, out);
++    uint64_t end = atomic_load_explicit(&head, memory_order_acquire);
++    if (end - tail > LR_RING) {
++        jlong skipped = (jlong) (end - tail - LR_RING);
++        (*env)->SetLongArrayRegion(env, lost, 0, 1, &skipped);
++        tail = end - LR_RING;
++    }
++    jlong chunk[512];
++    jsize total = 0;
++    while (tail < end && total < room) {
++        jsize n = 0;
++        while (tail < end && total + n < room && n < 512) {
++            int64_t t = atomic_exchange_explicit(&ring[tail & (LR_RING - 1)], 0, memory_order_acq_rel);
++            if (t == 0) { end = tail; break; }
++            chunk[n++] = t;
++            tail++;
++        }
++        if (n == 0) break;
++        (*env)->SetLongArrayRegion(env, out, total, n, chunk);
++        total += n;
++    }
++    return total;
++}

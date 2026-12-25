@@ -1,0 +1,39 @@
+diff --git a/FCL/src/main/java/org/libsdl/app/SDLActivity.java b/FCL/src/main/java/org/libsdl/app/SDLActivity.java
+index a25906c..a272631 100644
+--- a/FCL/src/main/java/org/libsdl/app/SDLActivity.java
++++ b/FCL/src/main/java/org/libsdl/app/SDLActivity.java
+@@ -47,10 +47,9 @@ import android.widget.TextView;
+ import android.widget.Toast;
+ 
+ import androidx.annotation.Keep;
+-import androidx.appcompat.app.AlertDialog;
++import android.app.AlertDialog;
++import android.widget.Button;
+ 
+-import com.google.android.material.button.MaterialButton;
+-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+ import com.tungsten.fcl.game.sdl.SdlBridge;
+ import com.tungsten.fclauncher.bridge.FCLBridge;
+ 
+@@ -1639,10 +1638,10 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
+ 
+         host.runOnUiThread(() -> {
+             try {
+-                final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(host).setCancelable(false);
++                final AlertDialog.Builder builder = new AlertDialog.Builder(host).setCancelable(false);
+                 if (title != null) builder.setTitle(title);
+ 
+-                final ArrayList<MaterialButton> extraButtons = new ArrayList<>();
++                final ArrayList<Button> extraButtons = new ArrayList<>();
+                 if (buttonIds.length > 3) {
+                     LinearLayout customView = new LinearLayout(host);
+                     customView.setOrientation(LinearLayout.VERTICAL);
+@@ -1654,7 +1653,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
+                         customView.addView(messageScroll);
+                     }
+                     for (int i = 3; i < buttonIds.length; ++i) {
+-                        MaterialButton button = new MaterialButton(host);
++                        Button button = new Button(host);
+                         button.setText(buttonTexts[i]);
+                         customView.addView(button);
+                         extraButtons.add(button);

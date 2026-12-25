@@ -1,0 +1,4 @@
+# Runtime layer reused from Fold Craft Launcher (GPL-3.0). A commit hash pins every byte.
+repo=https://github.com/FCL-Team/FoldCraftLauncher
+commit=c3080bb0f4df0207ef95754a6e850d160759d513
+version=1.3.5.4
