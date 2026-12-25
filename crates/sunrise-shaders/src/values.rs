@@ -21,6 +21,11 @@ impl Values {
         self.values.is_empty() && self.caps.is_empty()
     }
 
+    /// The value picked for `name`, if any.
+    pub fn get(&self, name: &str) -> Option<&str> {
+        self.values.get(name).map(String::as_str)
+    }
+
     pub fn set(&mut self, name: &str, value: &str) {
         self.values.insert(name.to_owned(), value.to_owned());
     }

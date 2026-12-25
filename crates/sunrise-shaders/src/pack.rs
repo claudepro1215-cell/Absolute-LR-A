@@ -139,6 +139,14 @@ impl Pack {
         &self.chosen
     }
 
+    /// The value picked for the switch `name` ([`Pack::set_values`]), when it is `true` or
+    /// `false`: the only two that rewrite a switch's line.
+    pub(crate) fn picked_switch(&self, name: &str) -> Option<&str> {
+        self.values
+            .get(name)
+            .filter(|value| matches!(*value, "true" | "false"))
+    }
+
     /// The folder or file name the pack was opened from (`BSL.zip`).
     pub fn name(&self) -> &str {
         &self.name

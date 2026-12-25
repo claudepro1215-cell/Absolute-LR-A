@@ -8,8 +8,13 @@
 //!   --programs  one line per program (default: only the totals and the causes)
 //!   --backends  also write every module with the SPIR-V writer wgpu uses on Vulkan (Android)
 //!   --stress    also load it with its options at extremes (all switches on or off, values highest or lowest)
+//!   --profiles      also load each profile the pack offers, as a player picking it does
+//!   --set A=1,B=x   options changed for the whole report
 //!   --dims 0,-1,1   dimensions to load (default: each distinct folder of the three)
 //!   --example N     show up to N full messages per cause (default 1)
+//!   --varyings N    the device's `max_inter_stage_shader_variables` (default 16, wgpu's; the game asks
+//!                   for the adapter's own: 30 where a phone gives 124 fragment input components)
+//!   --repeat N      load each folder N times and print the fastest (default 1)
 //! ```
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,8 +30,12 @@ struct Options {
     programs: bool,
     backends: bool,
     stress: bool,
+    profiles: bool,
+    set: String,
     dims: Vec<i32>,
     examples: usize,
+    varyings: u32,
+    repeat: usize,
 }
 
 fn main() {
@@ -35,8 +44,12 @@ fn main() {
         programs: false,
         backends: false,
         stress: false,
+        profiles: false,
+        set: String::new(),
         dims: vec![0, -1, 1],
         examples: 1,
+        varyings: naga::front::glsl::InterfaceLimits::WGPU_DEFAULT.inter_stage_variables,
+        repeat: 1,
     };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -44,6 +57,8 @@ fn main() {
             "--programs" => opts.programs = true,
             "--backends" => opts.backends = true,
             "--stress" => opts.stress = true,
+            "--profiles" => opts.profiles = true,
+            "--set" => opts.set = args.next().unwrap_or_default(),
             "--dims" => {
                 opts.dims = args
                     .next()
@@ -51,6 +66,15 @@ fn main() {
                     .split(',')
                     .filter_map(|d| d.trim().parse().ok())
                     .collect();
+            }
+            "--varyings" => {
+                opts.varyings = args
+                    .next()
+                    .and_then(|n| n.parse().ok())
+                    .unwrap_or(opts.varyings);
+            }
+            "--repeat" => {
+                opts.repeat = args.next().and_then(|n| n.parse().ok()).unwrap_or(1).max(1)
             }
             "--example" => opts.examples = args.next().and_then(|n| n.parse().ok()).unwrap_or(1),
             _ => paths.push(PathBuf::from(a)),
@@ -84,11 +108,21 @@ fn main() {
 }
 
 /// The vertex inputs of the game's geometry, like `gfx/pack_post.rs` writes them.
-fn game_inputs() -> GameInputs {
+fn game_inputs(varyings: u32) -> GameInputs {
     let terrain = GbuffersInputs {
         declarations: "layout(location = 0) in vec3 hz_v_pos;".into(),
         body: "    hz_Vertex = vec4(hz_v_pos, 1.0);\n    hz_Color = vec4(1.0);\n".into(),
-        attributes: vec![("mc_Entity".into(), "vec4(-1.0)".into())],
+        // The names `PackAtlas::terrain_inputs` gives terrain; without `mc_chunkFade` a pack that
+        // reads it (Complementary r5.10) looked refused here when the game draws it.
+        attributes: [
+            ("mc_Entity", "vec4(-1.0)"),
+            ("mc_chunkFade", "1.0"),
+            ("at_midBlock", "vec4(0.0)"),
+            ("mc_midTexCoord", "vec4(0.5, 0.5, 0.0, 1.0)"),
+            ("at_tangent", "vec4(1.0, 0.0, 0.0, 1.0)"),
+        ]
+        .map(|(n, v)| (n.to_owned(), v.to_owned()))
+        .to_vec(),
         // A phone's depth pass, so the report sees what it adds to the pack's varyings.
         after: "    hz_prepass_uv = hz_MultiTexCoord0.xy;\n".into(),
         prepass_uv: true,
@@ -115,6 +149,10 @@ fn game_inputs() -> GameInputs {
                 .into(),
             index: "uint(@)".into(),
         }),
+        interface_limits: naga::front::glsl::InterfaceLimits {
+            inter_stage_variables: varyings,
+            ..Default::default()
+        },
         ..Default::default()
     }
 }
@@ -201,13 +239,18 @@ fn stem_kind(name: &str) -> &'static str {
 
 fn report(name: &str, path: &Path, opts: &Options) {
     let start = Instant::now();
-    let pack = match Pack::open(path) {
+    let mut pack = match Pack::open(path) {
         Ok(p) => p,
         Err(e) => {
             println!("== {name}: cannot open: {e}");
             return;
         }
     };
+    if !opts.set.is_empty() {
+        let mut values = sunrise_shaders::Values::default();
+        values.parse_list(&opts.set);
+        pack.set_values(values);
+    }
     let mut macros = Macros::standard();
     macros.define_renderer(4);
     let (shaders, feature_notes) = sunrise_shaders::read_properties(&pack, &mut macros);
@@ -219,6 +262,7 @@ fn report(name: &str, path: &Path, opts: &Options) {
     );
     let ranked =
         sunrise_shaders::Values::profiles_by_cost(&shaders, &sunrise_shaders::options(&pack));
+    let ranked_profiles = ranked.clone();
     let ranked: Vec<String> = ranked.iter().map(|(n, c)| format!("{n} {c:.1}")).collect();
     println!(
         "   profiles, lightest first (what Auto reads): {}",
@@ -235,8 +279,15 @@ fn report(name: &str, path: &Path, opts: &Options) {
     let mut causes: BTreeMap<String, (usize, BTreeSet<String>, String)> = BTreeMap::new();
     let (mut total_ok, mut total_fail, mut total_unused) = (0, 0, 0);
     for (folder, dims) in &folders {
-        let t = Instant::now();
-        let post = load_post(&pack, folder, &shaders, &macros, &game_inputs());
+        let inputs = game_inputs(opts.varyings);
+        let mut fastest = u128::MAX;
+        let mut post = None;
+        for _ in 0..opts.repeat {
+            let t = Instant::now();
+            post = Some(load_post(&pack, folder, &shaders, &macros, &inputs));
+            fastest = fastest.min(t.elapsed().as_millis());
+        }
+        let post = post.expect("one load at least");
         let loaded = loaded(&post);
         let failed: BTreeMap<&str, &Vec<String>> = post
             .skipped
@@ -302,8 +353,7 @@ fn report(name: &str, path: &Path, opts: &Options) {
         total_unused += unused;
         println!(
             "-- folder `{folder}` (dimension {dims:?}): {ok} translate, {fail} fail, {unused} unused; \
-             {} ms",
-            t.elapsed().as_millis()
+             {fastest} ms"
         );
         let slot = |p: &Option<PostProgram>| p.as_ref().map_or("-".to_owned(), |p| p.name.clone());
         println!(
@@ -322,6 +372,12 @@ fn report(name: &str, path: &Path, opts: &Options) {
             .collect();
         println!("   ok/fail/unused by kind: {}", by_kind.join(", "));
         if opts.programs {
+            for i in &post.images {
+                println!("  image  {} {} {:?}", i.name, i.qualifier, i.size);
+            }
+            for n in &post.notes {
+                println!("  note   {n}");
+            }
             for l in lines {
                 println!("{l}");
             }
@@ -335,7 +391,12 @@ fn report(name: &str, path: &Path, opts: &Options) {
         start.elapsed().as_millis()
     );
     if opts.stress {
-        stress(name, path);
+        stress(name, path, opts.varyings);
+    }
+    if opts.profiles {
+        for (profile, _) in &ranked_profiles {
+            profile_report(name, path, profile, opts);
+        }
     }
     let mut causes: Vec<_> = causes.into_iter().collect();
     causes.sort_by_key(|c| std::cmp::Reverse(c.1.0));
@@ -351,7 +412,52 @@ fn report(name: &str, path: &Path, opts: &Options) {
 /// The pack with its options pushed to extremes (every switch on, every switch off, every valued
 /// option at its highest and at its lowest value): the branches other packs' players reach by
 /// choosing options, which the defaults do not. Prints what fails in each.
-fn stress(name: &str, path: &Path) {
+/// The pack as a player runs it after picking `profile`: what no program translates.
+fn profile_report(name: &str, path: &Path, profile: &str, opts: &Options) {
+    let Ok(mut pack) = Pack::open(path) else {
+        return;
+    };
+    let mut macros = Macros::standard();
+    macros.define_renderer(4);
+    let first = sunrise_shaders::read_properties(&pack, &mut macros).0;
+    let Some(mut values) = sunrise_shaders::Values::profile(&first, profile) else {
+        println!("   {name} profile {profile}: unreadable");
+        return;
+    };
+    values.parse_list(&opts.set);
+    pack.set_values(values);
+    let mut macros = Macros::standard();
+    macros.define_renderer(4);
+    let properties = sunrise_shaders::read_properties(&pack, &mut macros).0;
+    for &d in &opts.dims {
+        let folder = dimension_folder(&pack, d);
+        let post = load_post(
+            &pack,
+            &folder,
+            &properties,
+            &macros,
+            &game_inputs(opts.varyings),
+        );
+        println!(
+            "   {name} profile {profile} dimension {d}: {} load, {} fail{}",
+            loaded(&post).len(),
+            post.skipped.len(),
+            post.skipped
+                .iter()
+                .take(opts.examples)
+                .map(|s| format!("\n      {}: {}", s.name, s.reasons.join(" | ")))
+                .collect::<String>()
+        );
+        if opts.programs {
+            let names: Vec<String> = loaded(&post).into_keys().collect();
+            println!("      programs: {}", names.join(" "));
+            let images: Vec<&str> = post.images.iter().map(|i| i.name.as_str()).collect();
+            println!("      images: {}", images.join(" "));
+        }
+    }
+}
+
+fn stress(name: &str, path: &Path, varyings: u32) {
     let Ok(base) = Pack::open(path) else { return };
     let options = sunrise_shaders::options(&base);
     for variant in [
@@ -396,7 +502,7 @@ fn stress(name: &str, path: &Path) {
             early.unwrap_or_else(|| sunrise_shaders::read_properties(&pack, &mut macros).0);
         let folder = dimension_folder(&pack, 0);
         let t = Instant::now();
-        let post = load_post(&pack, &folder, &shaders, &macros, &game_inputs());
+        let post = load_post(&pack, &folder, &shaders, &macros, &game_inputs(varyings));
         let n = loaded(&post).len();
         println!(
             "   stress `{variant}`: {n} translate, {} fail, {} ms",

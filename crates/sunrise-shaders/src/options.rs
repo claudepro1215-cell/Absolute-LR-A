@@ -25,12 +25,19 @@ pub fn switches_on(pack: &Pack) -> BTreeSet<String> {
         .iter()
         .chain(&scan.off)
         .filter(|name| scan.switch_tested.contains(*name))
-        .filter(|name| match chosen.get(*name).map(String::as_str) {
-            Some("true") => true,
-            Some("false") => false,
-            // Defined both ways is ambiguous (8.1): it keeps its default only where it is on
-            // everywhere.
-            _ => scan.on.contains(*name) && !scan.off.contains(*name),
+        // The picked values (`Pack::set_values`: a profile) rewrite the sources after the chosen
+        // ones, so they answer first here too: with the chosen ones alone a profile's switches
+        // reached the stage files but neither `shaders.properties` nor `program.*.enabled`.
+        .filter(|name| {
+            let picked = pack.picked_switch(name);
+            let chosen = || chosen.get(*name).map(String::as_str);
+            match picked.or_else(chosen) {
+                Some("true") => true,
+                Some("false") => false,
+                // Defined both ways is ambiguous (8.1): it keeps its default only where it is on
+                // everywhere.
+                _ => scan.on.contains(*name) && !scan.off.contains(*name),
+            }
         })
         .cloned()
         .collect()
