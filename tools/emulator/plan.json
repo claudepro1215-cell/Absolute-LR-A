@@ -1,10 +1,8 @@
 {
-  "install": [{"version": "1.8.9"}, {"version": "1.21.11"}, {"version": "26.4.1"}],
+  "install": [{"version": "1.8.9"}, {"version": "26.4.1"}, {"version": "1.21.11"}],
   "play": [
-    {"name": "189-gl4es", "version": "1.8.9", "renderer": "GL4ES", "enter": true},
-    {"name": "12111-mobileglues", "version": "1.21.11", "renderer": "MOBILEGLUES"},
-    {"name": "12111-zink", "version": "1.21.11", "renderer": "ZINK", "enter": true},
-    {"name": "2641-vulkan", "version": "26.4.1", "renderer": "VULKAN", "enter": true},
-    {"name": "2641-mobileglues", "version": "26.4.1", "renderer": "MOBILEGLUES"}
+    {"name": "189-gl4es", "version": "1.8.9", "renderer": "GL4ES", "enter": true, "seconds": 40},
+    {"name": "2641-vulkan", "version": "26.4.1", "renderer": "VULKAN", "enter": true, "limit": 300},
+    {"name": "12111-zink", "version": "1.21.11", "renderer": "ZINK", "enter": true, "limit": 300}
   ]
 }

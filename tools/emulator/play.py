@@ -56,12 +56,13 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
     m = {}
     while time.time() < end:
         m = meta(session)
+        if adb("get-state").strip() != "device": print("el emulador se cayó durante el arranque"); break
         if wait_for in m.get("milestones", {}) or m.get("exitCode") is not None: break
         time.sleep(3)
     print("hitos (ms desde el inicio del proceso):", m.get("milestones"), "| salida:", m.get("exitCode"), flush=True)
     print(f"memoria del launcher antes de jugar: {before} MB, durante: {memory(PKG)} MB; juego: {memory(PKG + ':game')} MB")
     if m.get("exitCode") is None and m.get("milestones"):
-        time.sleep(6); shot(f"{name}-1")
+        time.sleep(6); shot(f"{name}-1"); print("   ", re.findall(r"mFrame=\S+|frame=\[[^ ]*", sh("dumpsys window windows | grep -A25 GameActivity"))[:3])
         for i, step in enumerate(steps or []): step(); time.sleep(4); shot(f"{name}-{i + 2}")
         time.sleep(seconds); shot(f"{name}-fin")
     log = own(f"cat files/sessions/{session}/log.txt", timeout=90)
@@ -78,10 +79,18 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
     time.sleep(2)
     return m
 
+def alive():
+    """Drawing without a GPU sometimes takes the emulator down; it is started again and the next version gets its turn."""
+    if adb("get-state").strip() == "device" and "1" in sh("getprop sys.boot_completed"): return
+    print("el emulador se cayó; se enciende de nuevo", flush=True)
+    subprocess.run(["pkill", "-9", "-f", "qemu-system"], check=False); time.sleep(3)
+    print(subprocess.run(["tools/emulator/boot.sh", "34"], capture_output=True, text=True, timeout=600).stdout[-300:])
+
 def tap(x, y): return lambda: sh(f"input tap {x} {y}")
 
 print(adb("install", "-r", APK, timeout=300).strip())
 print("Android", sh("getprop ro.build.version.release").strip(), "| GLES", sh("getprop ro.opengles.version").strip(), "| vulkan", sh("getprop ro.hardware.vulkan").strip(), "|", sh("wm size").strip())
+print(re.findall(r"DisplayCutout\{insets=[^}]*", sh("dumpsys window displays"))[:1])
 sh("am start -W -n " + PKG + "/.ui.MainActivity"); time.sleep(6); shot("interfaz")
 print("memoria del launcher:", memory(PKG), "MB")
 auto("vulkan"); print((wait_log(r"VULKAN .*", 40) or "sin respuesta")[:600])
@@ -93,6 +102,7 @@ for v in plan["install"]:
 W, H = 1280, 720
 for p in plan["play"]:
     # "Play Demo World" is centred, 58 interface units below a quarter of the height.
+    alive()
     g = p.pop("gui", 3)
     steps = [tap(W // 2, int((H / g / 4 + 58) * g))] if p.pop("enter", False) else None
     play(p.pop("name"), p.pop("seconds", 20), p.pop("version"), steps, limit=p.pop("limit", 240), **p)
