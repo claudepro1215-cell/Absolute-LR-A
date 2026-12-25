@@ -1,4 +1,4 @@
-# Emulador · corrida 13 · 1ebda10c2c8b094b2edea83971e0672c617f996f
+# Emulador · corrida 14 · 9f9418ca9fbc4378334aa105877c0fd4265a47eb
 compilación: success / juego: success
 
     Max core profile version: 4.6
@@ -11,7 +11,7 @@ yes: standard output: Broken pipe
 
 * daemon not running; starting now at tcp:5037
 * daemon started successfully
-iniciado en 81 s
+iniciado en 98 s
 Performing Streamed Install
 Success
 Android 14 | GLES 196609 | vulkan ranchu | Physical size: 1280x720
@@ -23,11 +23,11 @@ VULKAN VulkanInfo(major=1, minor=3, patch=0, extensions=[VK_KHR_incremental_pres
   toqué: Crear instancia (325, 632)
   toqué: Fabric (219, 445)
   no apareció: Instalar
-  toqué: 1.21.11 (591, 493)
+  toqué: 1.21.11 (591, 484)
   toqué: Crear con la 1.21.11 (640, 621)
-  instalada en 60 s
+  instalada en 35 s
   toqué: Jugar la demo (325, 546)
-  procesos: ['dev.absolutelr.mc:game      1104716', ''] | juego: 964 MB
+  procesos: ['dev.absolutelr.mc:game      1084272', ''] | juego: 945 MB
   salida del juego: 0
   toqué: Rendimiento (188, 161)
   toqué: Jugar (65, 161)
