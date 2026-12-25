@@ -5,6 +5,7 @@ on:
     branches: [starling-1]
 
 permissions:
+  actions: read # the APK of an earlier run
   contents: write # only to publish the plain-text summary to the ci-starling branch
 
 concurrency:
@@ -40,7 +41,7 @@ jobs:
           tools/absolute/publish.sh revisar.md
 
   apk:
-    if: "!contains(github.event.head_commit.message, '[solo medir]') && !contains(github.event.head_commit.message, '[revisar]')"
+    if: "!contains(github.event.head_commit.message, '[solo medir]') && !contains(github.event.head_commit.message, '[revisar]') && !contains(github.event.head_commit.message, '[recorrer')"
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -168,6 +169,32 @@ jobs:
         shell: bash
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: mkdir -p out; cp out.md out/arm64.md 2>/dev/null || true; tools/absolute/publish.sh out/*
+
+  # Walks an APK already made, without making another: `[recorrer RUN]` in the commit, with the number of the run that made it.
+  recorrer:
+    if: contains(github.event.head_commit.message, '[recorrer')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: The APK of that run
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", MESSAGE: "${{ github.event.head_commit.message }}" }
+        run: |
+          run=$(sed -n 's/.*\[recorrer \([0-9]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
+          gh run download "$run" --dir dl --pattern '*.apk'; find dl -type f
+      - name: Boot Android
+        timeout-minutes: 12
+        shell: bash
+        run: tools/absolute/boot.sh 34 2>&1 | tee boot.log
+      - name: Walk
+        shell: bash
+        run: tools/absolute/tour.sh "$(find dl -type f -name '*-arm64*.apk' | sort | head -1)" tools/absolute/tour.txt 2>&1 | tee out.md
+      - name: Publish what happened
+        if: always()
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: mkdir -p out; cp out.md out/recorrido.md 2>/dev/null || true; tools/absolute/publish.sh out/*
 
   # What the changes and the compiler's settings are worth on real ARM64 cores (not a phone's, but the same instruction
   # set and family), on the translator with real packs: before and after on the same machine.
