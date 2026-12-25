@@ -2121,6 +2121,8 @@ thread_local! {
     /// The stage files the loader preprocessed on this thread (`Loader::preprocess`).
     pub(super) static STAGES_READ: std::cell::RefCell<Vec<String>> =
         std::cell::RefCell::default();
+    /// Whether loads on this thread translate ahead (`post/ahead.rs`).
+    pub(super) static AHEAD: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }
 
 /// The stage files the identity scan reads (`program_stages`) are those the loader reads,

@@ -8,6 +8,8 @@
 //!   --programs  one line per program (default: only the totals and the causes)
 //!   --backends  also write every module with the SPIR-V writer wgpu uses on Vulkan (Android)
 //!   --stress    also load it with its options at extremes (all switches on or off, values highest or lowest)
+//!   --digest        one number for all a folder loads (every module, note and setting), to tell
+//!                   whether two builds of the translator make the same of a pack
 //!   --profiles      also load each profile the pack offers, as a player picking it does
 //!   --set A=1,B=x   options changed for the whole report
 //!   --dims 0,-1,1   dimensions to load (default: each distinct folder of the three)
@@ -31,6 +33,7 @@ struct Options {
     backends: bool,
     stress: bool,
     profiles: bool,
+    digest: bool,
     set: String,
     dims: Vec<i32>,
     examples: usize,
@@ -45,6 +48,7 @@ fn main() {
         backends: false,
         stress: false,
         profiles: false,
+        digest: false,
         set: String::new(),
         dims: vec![0, -1, 1],
         examples: 1,
@@ -57,6 +61,7 @@ fn main() {
             "--programs" => opts.programs = true,
             "--backends" => opts.backends = true,
             "--stress" => opts.stress = true,
+            "--digest" => opts.digest = true,
             "--profiles" => opts.profiles = true,
             "--set" => opts.set = args.next().unwrap_or_default(),
             "--dims" => {
@@ -190,6 +195,87 @@ fn loaded(post: &Post) -> BTreeMap<String, String> {
         }
     }
     out
+}
+
+/// FNV-1a of everything `post` loaded: each program's modules, interface and state, the notes, the
+/// buffer settings and what was skipped.
+fn digest(post: &Post) -> u64 {
+    struct Fnv(u64);
+    impl std::fmt::Write for Fnv {
+        fn write_str(&mut self, s: &str) -> std::fmt::Result {
+            for b in s.bytes() {
+                self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+            }
+            Ok(())
+        }
+    }
+    use std::fmt::Write;
+    let mut out = Fnv(0xcbf2_9ce4_8422_2325);
+    let one = [
+        &post.terrain,
+        &post.terrain_cutout,
+        &post.water,
+        &post.sky,
+        &post.sky_textured,
+        &post.entities,
+        &post.block,
+        &post.block_translucent,
+        &post.entities_translucent,
+        &post.particles,
+        &post.particles_translucent,
+        &post.beacon_beam,
+        &post.damaged_block,
+        &post.clouds,
+        &post.lines,
+        &post.weather,
+        &post.hand,
+        &post.hand_water,
+        &post.shadow,
+        &post.shadow_water,
+        &post.shadow_water_plain,
+        &post.shadow_entities,
+        &post.shadow_block,
+    ];
+    let slots = (post.programs.iter().map(Some))
+        .chain(post.shadow_comp.iter().map(Some))
+        .chain(one.into_iter().map(Option::as_ref));
+    for (slot, p) in slots.enumerate() {
+        let _ = write!(out, "[{slot}]");
+        let Some(p) = p else { continue };
+        let _ = write!(
+            out,
+            "{} {:?} {:?} {:?} {:?} {:?} {} {} {:?}",
+            p.name,
+            p.group,
+            p.buffers,
+            p.flips,
+            p.blend,
+            p.buffer_blends,
+            p.mipmaps,
+            p.geometry_triangles,
+            p.scale
+        );
+        if let Some(q) = &p.program {
+            let _ = write!(
+                out,
+                "{:?} {:?} {:?} {:?} {:?}",
+                q.vertex, q.fragment, q.interface, q.varyings, q.notes
+            );
+        }
+        for (name, c) in &p.compute {
+            let _ = write!(
+                out,
+                "{name} {:?} {:?} {:?} {:?} {:?} {:?}",
+                c.module, c.interface, c.notes, c.work_groups, c.work_groups_render, c.indirect
+            );
+        }
+    }
+    let _ = write!(
+        out,
+        "{:?} {:?} {:?} {} {}",
+        post.notes, post.config, post.skipped, post.shadow_pass, post.particles_late
+    );
+    out.0
 }
 
 /// The part of a message that does not depend on the pack: numbers, quoted names and
@@ -371,6 +457,9 @@ fn report(name: &str, path: &Path, opts: &Options) {
             .map(|(k, [o, f, u])| format!("{k} {o}/{f}/{u}"))
             .collect();
         println!("   ok/fail/unused by kind: {}", by_kind.join(", "));
+        if opts.digest {
+            println!("   digest {:016x}", digest(&post));
+        }
         if opts.programs {
             for i in &post.images {
                 println!("  image  {} {} {:?}", i.name, i.qualifier, i.size);
@@ -448,6 +537,9 @@ fn profile_report(name: &str, path: &Path, profile: &str, opts: &Options) {
                 .map(|s| format!("\n      {}: {}", s.name, s.reasons.join(" | ")))
                 .collect::<String>()
         );
+        if opts.digest {
+            println!("      digest {:016x}", digest(&post));
+        }
         if opts.programs {
             let names: Vec<String> = loaded(&post).into_keys().collect();
             println!("      programs: {}", names.join(" "));

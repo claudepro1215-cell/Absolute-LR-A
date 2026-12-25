@@ -214,7 +214,7 @@ const LINEAR_ENCODE: &str = "    vec3 hz_linear = @.rgb;\n    \
 
 /// What a gbuffers-style program's vertex stage reads. The game writes it: it knows its vertex
 /// formats, the translator only places it.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct GbuffersInputs {
     /// GLSL declarations: the vertex inputs and any bindings of set 1.
     pub declarations: String,
@@ -269,7 +269,7 @@ pub struct GbuffersInputs {
 }
 
 /// Terrain's two parts drawn in one pass (`GbuffersInputs::parts`).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Parts {
     /// A GLSL `bool` expression of the vertex's inputs (set by `body`): its quad is solid
     /// terrain, not cutout. All four vertices of a quad agree.
