@@ -70,7 +70,7 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
     print("cuadros registrados:", own(f"stat -c %s files/sessions/{session}/frames.bin").strip(), "bytes")
     for line in log.splitlines():
         if re.search(r"Backend library|OpenGL|Vulkan|Setting user|Sound engine|ERROR|FATAL|abort|Exception|GPU|Reloading", line): print("  ", line[:220])
-        if line.startswith("   ") : pass
+    if m.get("exitCode") is not None: print("   …últimas líneas:\n      " + "\n      ".join(l[:240] for l in log.splitlines()[-30:]))
     crash = adb("logcat", "-d", "-b", "crash")
     if crash.strip(): open(f"{OUT}/{name}-crash.txt", "w").write(crash[-20000:])
     open(f"{OUT}/{name}-logcat.txt", "w").write(adb("logcat", "-d")[-60000:])
