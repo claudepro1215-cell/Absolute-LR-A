@@ -1,13 +1,13 @@
-# APK · corrida 19 (51825397969) · 40f951402a18ce8b620a05427915774e56047dad
+# APK · corrida 20 (51828062067) · 277f51cc41aa7bc83551a76f851960fdad2ead7e
 resultado: success / verificación: success
 firma: clave de prueba (caché del repositorio)
 V2 Signer: certificate SHA-256 digest: 5dee5f497ffea0d0750e1796fe4750e4857f54a5edcec646a995e727832fe346
-package: name='dev.absolutelr.mc' versionCode='19' versionName='0.2.19' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='dev.absolutelr.mc' versionCode='20' versionName='0.2.20' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 targetSdkVersion:'35'
 native-code: 'arm64-v8a'
-tamaño: 150127323 bytes
-sha256: 4cf34008f2b440c0aefcfaf0540451d70ae0847cac7fdd622ef5aa5c4972ce67
-commit dentro del APK: 40f951402a18ce8b620a05427915774e56047dad
+tamaño: 150128359 bytes
+sha256: ba563879265a5c9c5802d7c8fddf2e308a1d296e8e71bd1819a216bc2adca12f
+commit dentro del APK: 277f51cc41aa7bc83551a76f851960fdad2ead7e
 bibliotecas: 35
 assets/engine/java/jre17/bin.tar.xz 4580344
 assets/engine/java/jre17/universal.tar.xz 17155612
@@ -29,46 +29,48 @@ dev.absolutelr.mc.core.PerformanceTest: 13 pruebas, 0 fallas, 0 errores
 dev.absolutelr.mc.core.ProfilesTest: 8 pruebas, 0 fallas, 0 errores
 
 ## Errores
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+e: The daemon has terminated unexpectedly on startup attempt #2 with error code: 0. The daemon process output:
 
 ## Final del registro
-> Task :engine:prepareReleaseArtProfile
-> Task :app:mergeReleaseArtProfile
-> Task :app:extractProguardFiles
-> Task :app:mergeReleaseStartupProfile
-> Task :app:mergeReleaseShaders
-> Task :app:compileReleaseShaders NO-SOURCE
-> Task :app:generateReleaseAssets UP-TO-DATE
 > Task :engine:mergeReleaseShaders
 > Task :engine:compileReleaseShaders NO-SOURCE
-> Task :app:extractReleaseNativeSymbolTables
-> Task :core:compileTestKotlin
 > Task :engine:engineAssets
-> Task :core:compileTestJava NO-SOURCE
-> Task :core:testClasses UP-TO-DATE
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseNativeLibs
+> Task :app:stripReleaseDebugSymbols
+> Task :app:processReleaseResources
+> Task :engine:generateReleaseAssets UP-TO-DATE
+> Task :engine:packageReleaseAssets
+> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseNativeSymbolTables
 > Task :engine:compileReleaseKotlin
-> Task :core:test
+> Task :core:compileTestKotlin
 > Task :app:mergeReleaseNativeDebugMetadata
 
 > Task :engine:compileReleaseJavaWithJavac
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 
+> Task :app:compressReleaseAssets
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+> Task :core:test
 > Task :engine:mergeReleaseGeneratedProguardFiles
 > Task :engine:exportReleaseConsumerProguardFiles
 > Task :engine:processReleaseJavaRes
-> Task :engine:generateReleaseAssets UP-TO-DATE
 > Task :engine:bundleLibCompileToJarRelease
 > Task :engine:bundleLibRuntimeToJarRelease
-> Task :engine:packageReleaseAssets
-> Task :app:mergeReleaseAssets
 > Task :app:extractReleaseVersionControlInfo
 > Task :app:collectReleaseDependencies
+> Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:sdkReleaseDependencyData
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
-> Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:writeReleaseSigningConfigVersions
-> Task :app:compressReleaseAssets
 
 > Task :app:compileReleaseKotlin
 w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/absolutelr/mc/controls/ControlsActivity.kt:81:20 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
@@ -87,7 +89,7 @@ w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/ab
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798221473256.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798222752149.json
 
-BUILD SUCCESSFUL in 2m 49s
+BUILD SUCCESSFUL in 2m 57s
 77 actionable tasks: 74 executed, 3 from cache
