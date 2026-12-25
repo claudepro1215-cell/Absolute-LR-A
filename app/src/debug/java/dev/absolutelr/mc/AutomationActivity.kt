@@ -64,13 +64,14 @@ class AutomationActivity : Activity() {
                         if (!options.isFile) options.writeText("lang:en_us\nonboardAccessibility:false\nguiScale:3\nrenderDistance:4\nsimulationDistance:5\nmaxFps:260\nenableVsync:false\npauseOnLostFocus:false\n")
                         val session = app.sessions.create()
                         say("SESION $session")
-                        runOnUiThread { startActivity(GameActivity.intent(this, i.id, session)); finish() }
+                        runOnUiThread { startActivity(GameActivity.intent(this, i.id, session)) }
                     }
                 }
             } catch (e: Throwable) {
                 Log.e(TAG, "ERROR", e)
                 say("ERROR $e")
             }
+            runOnUiThread { finish() } // left open, Android would bring it to the front instead of running the next order
         }
     }
 

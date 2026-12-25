@@ -59,10 +59,11 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
         if adb("get-state").strip() != "device": print("el emulador se cayó durante el arranque"); break
         if wait_for in m.get("milestones", {}) or m.get("exitCode") is not None: break
         time.sleep(3)
+    if m.get("exitCode") is None and m.get("milestones") and wait_for not in m["milestones"]: stacks(name)
     print("hitos (ms desde el inicio del proceso):", m.get("milestones"), "| salida:", m.get("exitCode"), "| gráficos:", m.get("graphics"), flush=True)
     print(f"memoria del launcher antes de jugar: {before} MB, durante: {memory(PKG)} MB; juego: {memory(PKG + ':game')} MB")
     if m.get("exitCode") is None and m.get("milestones"):
-        time.sleep(6); shot(f"{name}-1"); print("   ", re.findall(r"mFrame=\S+|frame=\[[^ ]*", sh("dumpsys window windows | grep -A25 GameActivity"))[:3])
+        time.sleep(6); shot(f"{name}-1"); open(f"{OUT}/{name}-window.txt", "w").write(sh("dumpsys window windows | grep -A60 GameActivity | head -150")); print("   ", re.findall(r"mFrame=\S+|frame=\[[^ ]*", sh("dumpsys window windows | grep -A25 GameActivity"))[:3])
         for i, step in enumerate(steps or []):
             # The game caps the interface scale so that at least 320x240 units fit.
             gw, gh = m["width"], m["height"]
@@ -72,7 +73,11 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
                 time.sleep(2)
                 if "worldJoined" in meta(session).get("milestones", {}): break
             print("entrada al mundo:", meta(session).get("milestones", {}).get("worldJoined"))
-            time.sleep(15); shot(f"{name}-{i + 2}")
+            time.sleep(12); shot(f"{name}-{i + 2}")
+            if "worldJoined" not in meta(session).get("milestones", {}): break
+            tap(W // 2 + 59 * g, H - gh + gh // 2 + 56 * g)(); time.sleep(3); shot(f"{name}-mundo")  # "Continue Playing!"
+            sh("input swipe 220 600 220 470 5000"); shot(f"{name}-caminar")                          # stick forward
+            sh("input swipe 850 420 1050 380 900"); time.sleep(2); shot(f"{name}-mirar")             # look around
         time.sleep(seconds); shot(f"{name}-fin")
     log = own(f"cat files/sessions/{session}/log.txt", timeout=90)
     open(f"{OUT}/{name}.log", "w").write(log[:60000] + ("\n[…]\n" + log[-60000:] if len(log) > 120000 else log[60000:]))
@@ -87,6 +92,15 @@ def play(name, seconds, version, steps=None, wait_for="resourcesLoaded", limit=2
     sh(f"am force-stop {PKG}")
     time.sleep(2)
     return m
+
+def stacks(name):
+    """The game is alive but does not advance: what each thread is doing, twice, to tell a slow start from a loop."""
+    adb("root"); time.sleep(4); adb("wait-for-device")
+    pid = sh(f"pidof {PKG}:game").strip()
+    text = ""
+    for _ in range(2):
+        text += sh(f"top -H -b -n 1 -m 12 -p {pid}") + sh(f"debuggerd -b {pid}", timeout=90) + "\n=======\n"; time.sleep(5)
+    open(f"{OUT}/{name}-stacks.txt", "w").write(text)
 
 def quit_game():
     """Asks Java to end the way it does when the player quits: with its shutdown hooks and its archive."""
@@ -130,7 +144,7 @@ def alive():
     if adb("get-state").strip() == "device" and "1" in sh("getprop sys.boot_completed"): return
     print("el emulador se cayó; se enciende de nuevo", flush=True)
     subprocess.run(["pkill", "-9", "-f", "qemu-system"], check=False); time.sleep(3)
-    print(subprocess.run(["tools/emulator/boot.sh", "34"], capture_output=True, text=True, timeout=600).stdout[-300:])
+    print(subprocess.run(["tools/emulator/boot.sh", os.environ.get("API", "34")], capture_output=True, text=True, timeout=600).stdout[-300:])
 
 def tap(x, y): return lambda: sh(f"input tap {x} {y}")
 
@@ -156,4 +170,7 @@ alive()
 for v in plan.get("dump", []):
     auto("dump", **v)
     print(f"archivo base {v}:", (wait_log(r"DUMP [\s\S]*", 200) or "sin respuesta")[:1800], flush=True)
+    log = adb("logcat", "-d", timeout=60)
+    open(f"{OUT}/dump-logcat.txt", "w").write(log[-150000:])
+    print("\n".join("   " + l[:240] for l in log.splitlines() if re.search(r"LR-tool|LR-engine|F DEBUG|F libc|ANR in", l))[-6000:])
 for b in plan.get("bench", []): bench(**b)

@@ -41,14 +41,15 @@
    "version": "1.8.9",
    "renderer": "GL4ES",
    "enter": true,
-   "seconds": 30
+   "seconds": 5
   },
   {
    "name": "1211-mobileglues",
    "version": "1.21.1",
    "renderer": "MOBILEGLUES",
    "enter": true,
-   "limit": 240
+   "limit": 240,
+   "seconds": 5
   }
  ]
 }

@@ -38,7 +38,7 @@ class ToolService : Service() {
         val log = StringBuilder()
         lateinit var bridge: FCLBridge
         bridge = FCLBridge(object : FCLBridge.Listener {
-            override fun onLog(text: String) { log.append(text) }
+            override fun onLog(text: String) { log.append(text); Log.i("LR-tool", text.trimEnd()) }
             override fun onCursor(grabbed: Boolean) = Unit
             override fun onExit(code: Int) {
                 Thread.sleep(200) // the last lines are still in the pipe

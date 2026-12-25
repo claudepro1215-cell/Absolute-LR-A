@@ -112,9 +112,9 @@ jobs:
       matrix:
         # Two software GPUs: the emulator's own (OpenGL ES 3.0, stable) and Mesa's (newer OpenGL and Vulkan, which 26.x needs).
         include:
-          - { name: emulator, gpu: swiftshader_indirect, plan: tools/emulator/plan.json, emu: "" }
-          - { name: emulator-mesa, gpu: host, plan: tools/emulator/plan-mesa.json, emu: "-feature GLESDynamicVersion" }
-    env: { PUBLISH_AS: "${{ matrix.name }}", GPU: "${{ matrix.gpu }}", EMU_ARGS: "${{ matrix.emu }}" }
+          - { name: emulator, api: 34, gpu: swiftshader_indirect, plan: tools/emulator/plan.json, emu: "" }
+          - { name: emulator-mesa, api: 36, gpu: host, plan: tools/emulator/plan-mesa.json, emu: "-feature GLESDynamicVersion" }
+    env: { PUBLISH_AS: "${{ matrix.name }}", API: "${{ matrix.api }}", GPU: "${{ matrix.gpu }}", EMU_ARGS: "${{ matrix.emu }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -139,7 +139,7 @@ jobs:
       - name: Boot Android
         timeout-minutes: 12
         shell: bash
-        run: tools/emulator/boot.sh 34 2>&1 | tee boot.log
+        run: tools/emulator/boot.sh ${{ matrix.api }} 2>&1 | tee boot.log
       - name: Play
         id: play
         shell: bash

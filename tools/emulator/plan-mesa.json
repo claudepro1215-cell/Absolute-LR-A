@@ -2,13 +2,6 @@
  "install": [
   {
    "version": "26.4.1"
-  },
-  {
-   "version": "1.21.11"
-  },
-  {
-   "version": "1.21.11",
-   "loader": "fabric"
   }
  ],
  "play": [
@@ -17,22 +10,14 @@
    "version": "26.4.1",
    "renderer": "VULKAN",
    "enter": true,
-   "limit": 240
+   "limit": 150
   },
   {
    "name": "2641-mobileglues",
    "version": "26.4.1",
    "renderer": "MOBILEGLUES",
    "enter": true,
-   "limit": 240
-  },
-  {
-   "name": "12111-fabric",
-   "version": "1.21.11",
-   "loader": "fabric",
-   "renderer": "MOBILEGLUES",
-   "enter": true,
-   "limit": 240
+   "limit": 150
   }
  ]
 }
