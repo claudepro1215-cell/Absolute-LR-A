@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.absolutelr.mc.App
 import dev.absolutelr.mc.BuildConfig
 import dev.absolutelr.mc.DiagnosticsProvider
@@ -120,7 +121,7 @@ private fun Root(launcher: Launcher, play: () -> Unit) {
     BackHandler(screen != Screen.PLAY) { screen = Screen.PLAY }
     Box(Modifier.fillMaxSize().background(Ink.space)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp), Arrangement.spacedBy(22.dp), Alignment.CenterVertically) {
+            Row(Modifier.widthIn(max = 1100.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp), Arrangement.spacedBy(22.dp), Alignment.CenterVertically) {
                 Tab("Jugar", screen == Screen.PLAY) { screen = Screen.PLAY }
                 Tab("Rendimiento", screen == Screen.MEASURE) { screen = Screen.MEASURE }
                 Tab("Cuenta", screen == Screen.ACCOUNT) { screen = Screen.ACCOUNT }
@@ -177,11 +178,11 @@ private fun PlayScreen(s: State, launcher: Launcher, play: () -> Unit, new: () -
     val wide = maxWidth > 720.dp
     val i = s.selected
     val hero = @Composable { modifier: Modifier ->
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Canvas(Modifier.fillMaxWidth().height(if (wide) 150.dp else 190.dp)) { block(Offset(size.height * 0.42f, size.height * 0.56f), size.height * 0.36f) }
-            Txt(i?.name ?: "Minecraft Java Edition en tu teléfono", Type.hero, lines = 2)
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 14.dp)) {
+            // The light fades out inside its own space, so scrolling never shows an edge.
+            Canvas(Modifier.fillMaxWidth().height(if (wide) 104.dp else 200.dp)) { block(Offset(size.height * 0.4f, size.height * 0.5f), size.height * (if (wide) 0.34f else 0.3f)) }
+            Txt(i?.name ?: "Minecraft Java Edition en tu teléfono", if (wide) Type.hero.copy(fontSize = 32.sp, lineHeight = 36.sp) else Type.hero, lines = 2)
             Txt(i?.describe() ?: "Creá una instancia para empezar. El juego se baja de los servidores de Mojang.", color = Ink.soft)
-            Gap(4.dp)
             when {
                 i == null -> PlayButton("Crear instancia", s.work, Modifier.fillMaxWidth()) { if (s.work != null) launcher.cancel() else new() }
                 s.work != null -> PlayButton("", s.work, Modifier.fillMaxWidth(), launcher::cancel)

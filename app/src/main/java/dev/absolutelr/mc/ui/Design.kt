@@ -170,7 +170,9 @@ val screenPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 12.dp, botto
 
 /** The mark: a block with one lit side, over the glow of its own light. Drawn once; nothing here moves by itself. */
 fun DrawScope.block(center: Offset, r: Float) {
-    drawCircle(Brush.radialGradient(listOf(Ink.light.copy(alpha = 0.38f), Color.Transparent), center.copy(y = center.y - r * 0.5f), r * 2.6f), r * 2.6f, center.copy(y = center.y - r * 0.5f))
+    // Reaches zero exactly at the nearest border of the drawing area.
+    val reach = minOf(center.y, size.height - center.y, center.x + 24 * density)
+    drawCircle(Brush.radialGradient(0f to Ink.light.copy(alpha = 0.42f), 0.6f to Ink.light.copy(alpha = 0.14f), 1f to Color.Transparent, center = center, radius = reach), reach, center)
     fun face(color: Brush, p: List<Offset>) = drawPath(Path().apply { moveTo(p[0].x, p[0].y); for (i in 1 until p.size) lineTo(p[i].x, p[i].y); close() }, color)
     val (cx, cy) = center
     val w = r * 0.866f

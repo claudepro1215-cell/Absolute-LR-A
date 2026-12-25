@@ -69,6 +69,7 @@ class GameActivity : Activity(), GameLauncher.Listener {
         // Android brought the screen back after the process died: there is no game to go back to.
         if (savedInstanceState != null) { finish(); return }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (Build.VERSION.SDK_INT >= 30) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
         container = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         status = TextView(this).apply {
             setTextColor(0xFF8E9AB8.toInt()); textSize = 14f; text = "Preparando Java"
