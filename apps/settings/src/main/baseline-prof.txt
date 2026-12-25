@@ -1,0 +1,14 @@
+# Compiled ahead of time when the app is installed (profileinstaller), instead of being interpreted during the first frames.
+HSPLdev/absolutelr/settings/**->**(**)**
+Ldev/absolutelr/settings/**;
+HSPLdev/absolutelr/engine/**->**(**)**
+Ldev/absolutelr/engine/**;
+HSPLdev/absolutelr/capabilities/**->**(**)**
+HSPLdev/absolutelr/settingsdata/**->**(**)**
+HSPLdev/absolutelr/design/**->**(**)**
+Ldev/absolutelr/design/**;
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/**->**(**)**
+HSPLandroidx/compose/foundation/**->**(**)**
+HSPLandroidx/compose/animation/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**

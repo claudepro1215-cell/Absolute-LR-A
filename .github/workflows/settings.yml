@@ -1,0 +1,72 @@
+# LR Settings: tests, trial APK and screens, and then the real app on an Android 15. It runs with each push to a branch settings-*, and builds nothing else.
+# The APK carries a debug signature: this file does not name any secret, and the key of LR is not used (docs/SETTINGS.md, «Firma»).
+# Everything that comes out is kept 90 days as an artifact, and in a draft that only the owner sees, which does not expire.
+name: settings
+on:
+  push:
+    branches: ["settings-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: settings-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.lr-gradle
+          key: gradle-settings-${{ hashFiles('gradle/libs.versions.toml') }}
+      # the same debug key for every build, so that each one installs over the one before. If GitHub forgets it, another one is made
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: lr-settings-depuracion-1 }
+      - name: Pruebas, APK de prueba y capturas
+        env: { LR_OUT: "${{ github.workspace }}/ci-out" }
+        run: tools/ci/settings.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: LR-Settings, path: ci-out, retention-days: 90 }
+  telefono:
+    needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[sin emulador]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: LR-Settings, path: out }
+      - name: La app real en Android 15
+        # half the size of the screen of the 12T Pro, with the same width in dp
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swiftshader_indirect }
+        run: |
+          python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 1500 python3 tools/emulator/settings.py out/LR-Settings-*.apk emu || true
+          cp emulator.log emu/ || true
+          grep -q '^0 problemas' emu/resumen.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: LR-Settings-android15, path: emu, retention-days: 90 }
+  borrador:
+    needs: [build, telefono]
+    if: ${{ always() && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      - env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          if [ -d all/LR-Settings-android15 ]; then (cd all && zip -qr LR-Settings/android15.zip LR-Settings-android15); fi
+          gh release create "settings-$GITHUB_RUN_NUMBER" all/LR-Settings/* --draft --title "LR Settings $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"

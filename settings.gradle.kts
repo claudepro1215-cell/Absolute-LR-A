@@ -21,11 +21,15 @@ include(
     ":core:hole",
     ":core:sysinfo",
     ":core:media",
+    ":core:capabilities",
+    ":core:settingsdata",
+    ":core:engine",
     ":apps:launcher",
     ":apps:center",
     ":apps:cameraprobe",
     ":apps:camera",
     ":apps:system",
+    ":apps:settings",
 )
 
 // Only for the emulator tests of LR System.
