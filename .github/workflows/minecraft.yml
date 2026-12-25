@@ -112,8 +112,8 @@ jobs:
       matrix:
         # Two software GPUs: the emulator's own (OpenGL ES 3.0, stable) and Mesa's (newer OpenGL and Vulkan, which 26.x needs).
         include:
-          - { name: emulator, api: 34, gpu: swiftshader_indirect, plan: tools/emulator/plan.json, emu: "" }
-          - { name: emulator-mesa, api: 34, gpu: host, plan: tools/emulator/plan-mesa.json, emu: "-feature GLESDynamicVersion" }
+          - { name: emulator, api: 34, gpu: swiftshader_indirect, plan: tools/emulator/plan.json, build: debug, emu: "" }
+          - { name: emulator-mesa, api: 34, gpu: host, plan: tools/emulator/plan-mesa.json, build: release, emu: "-feature GLESDynamicVersion" }
     env: { PUBLISH_AS: "${{ matrix.name }}", API: "${{ matrix.api }}", GPU: "${{ matrix.gpu }}", EMU_ARGS: "${{ matrix.emu }}" }
     steps:
       - uses: actions/checkout@v4
@@ -127,7 +127,11 @@ jobs:
       - name: Build for the emulator
         id: build
         shell: bash
-        run: gradle --no-daemon --console=plain :app:assembleDebug -Pabi=x86_64 2>&1 | tee build.log
+        run: |
+          # The release build goes through the code shrinker, which can remove what native code looks up by name.
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/t.p12" -storetype PKCS12 -storepass emulator -alias lr -keyalg RSA -keysize 2048 -validity 30 -dname "CN=emulator"
+          export LR_KEYSTORE_PATH="$RUNNER_TEMP/t.p12" LR_KEYSTORE_PASSWORD=emulator LR_KEY_ALIAS=lr LR_KEY_PASSWORD=emulator
+          gradle --no-daemon --console=plain :app:assemble${{ matrix.build == 'release' && 'Release' || 'Debug' }} -Pabi=x86_64 2>&1 | tee build.log
       - name: Mesa
         if: matrix.gpu == 'host'
         run: |
@@ -143,7 +147,7 @@ jobs:
       - name: Play
         id: play
         shell: bash
-        run: python3 tools/emulator/play.py app/build/outputs/apk/debug/app-debug.apk out ${{ matrix.plan }} 2>&1 | tee play.log
+        run: python3 tools/emulator/play.py app/build/outputs/apk/${{ matrix.build }}/app-${{ matrix.build }}.apk out ${{ matrix.plan }} 2>&1 | tee play.log
       - name: Publish what happened
         if: always()
         shell: bash

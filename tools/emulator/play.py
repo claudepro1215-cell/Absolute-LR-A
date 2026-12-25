@@ -16,7 +16,9 @@ def adb(*a, timeout=60, binary=False):
     return r.stdout if binary else (r.stdout + r.stderr).decode(errors="replace")
 
 def sh(cmd, **k): return adb("shell", cmd, **k)
-def own(cmd, **k): return adb("exec-out", f"run-as {PKG} sh -c '{cmd}'", **k)
+RELEASE = "release" in os.path.basename(APK) # the shrunk build people install: no automation inside, and its files need root
+
+def own(cmd, **k): return adb("exec-out", f"cd /data/data/{PKG} && {cmd}" if RELEASE else f"run-as {PKG} sh -c '{cmd}'", **k)
 
 def auto(do, **extras):
     adb("logcat", "-c")
@@ -156,7 +158,8 @@ print("Android", sh("getprop ro.build.version.release").strip(), "| GLES", sh("g
 print(re.findall(r"DisplayCutout\{insets=[^}]*", sh("dumpsys window displays"))[:1])
 sh("am start -W -n " + PKG + "/.ui.MainActivity"); time.sleep(6); shot("interfaz")
 print("memoria del launcher:", memory(PKG), "MB")
-auto("vulkan"); print((wait_log(r"VULKAN .*", 40) or "sin respuesta")[:600])
+if RELEASE: adb("root"); time.sleep(4); adb("wait-for-device")
+else: auto("vulkan"); print((wait_log(r"VULKAN .*", 40) or "sin respuesta")[:600])
 
 def find(text, exact=True):
     """Centre of a text on screen, read from Android's accessibility tree: what a person could tap."""
