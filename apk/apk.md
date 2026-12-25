@@ -1,13 +1,13 @@
-# APK · corrida 11 (51809376044) · 645a930267b44688da1389c837465e99a4f7c6ac
+# APK · corrida 12 (51812385218) · bb8b7e75dcab1173467ced0fb40b401759f2854e
 resultado: success / verificación: success
 firma: clave de prueba (caché del repositorio)
 V2 Signer: certificate SHA-256 digest: 5dee5f497ffea0d0750e1796fe4750e4857f54a5edcec646a995e727832fe346
-package: name='dev.absolutelr.mc' versionCode='11' versionName='0.1.11' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='dev.absolutelr.mc' versionCode='12' versionName='0.1.12' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 targetSdkVersion:'35'
 native-code: 'arm64-v8a'
-tamaño: 149953971 bytes
-sha256: de7c9100eaea126b784b1b9eee44c6f1dc951d85395f00cd28046528d8e682bd
-commit dentro del APK: 645a930267b44688da1389c837465e99a4f7c6ac
+tamaño: 149953943 bytes
+sha256: 8911566c13dae7bffab53867156f5a5a6fd930d54f3ca6e25efc002415eb66bc
+commit dentro del APK: bb8b7e75dcab1173467ced0fb40b401759f2854e
 bibliotecas: 35
 assets/engine/java/jre17/bin.tar.xz 4580344
 assets/engine/java/jre17/universal.tar.xz 17155612
@@ -29,25 +29,23 @@ dev.absolutelr.mc.core.PerformanceTest: 13 pruebas, 0 fallas, 0 errores
 ## Errores
 
 ## Final del registro
-> Task :core:compileTestJava NO-SOURCE
-> Task :core:testClasses UP-TO-DATE
-> Task :app:processReleaseResources
-> Task :app:extractReleaseNativeSymbolTables
-> Task :engine:compileReleaseKotlin
-> Task :core:test
-> Task :app:mergeReleaseNativeDebugMetadata
-
-> Task :engine:compileReleaseJavaWithJavac
-Note: Some input files use or override a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
 
 > Task :engine:mergeReleaseGeneratedProguardFiles
 > Task :engine:exportReleaseConsumerProguardFiles
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:parseReleaseLocalResources
+> Task :app:extractDeepLinksRelease
+> Task :engine:extractDeepLinksRelease FROM-CACHE
 > Task :app:javaPreCompileRelease FROM-CACHE
 > Task :engine:prepareReleaseArtProfile
 > Task :engine:bundleLibCompileToJarRelease
+> Task :engine:processReleaseManifest
 > Task :app:mergeReleaseArtProfile
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
 > Task :engine:bundleLibRuntimeToJarRelease
+> Task :app:mergeReleaseNativeDebugMetadata
 > Task :app:extractProguardFiles
 > Task :engine:processReleaseJavaRes
 > Task :app:mergeReleaseStartupProfile
@@ -60,13 +58,15 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :engine:generateReleaseAssets UP-TO-DATE
 > Task :engine:packageReleaseAssets
 > Task :app:mergeReleaseAssets
+> Task :app:processReleaseManifestForPackage
 > Task :app:extractReleaseVersionControlInfo
 > Task :app:collectReleaseDependencies
-> Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:sdkReleaseDependencyData
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseResources
+> Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:compressReleaseAssets
 
 > Task :app:compileReleaseKotlin
@@ -85,7 +85,7 @@ w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/ab
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798213612696.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798215079443.json
 
-BUILD SUCCESSFUL in 3m 33s
+BUILD SUCCESSFUL in 2m 42s
 77 actionable tasks: 74 executed, 3 from cache
