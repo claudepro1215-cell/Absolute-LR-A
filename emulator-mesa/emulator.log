@@ -15,7 +15,7 @@ INFO         |      Ok: Hardware GPU requirements to run avd: `lr` are passed
 INFO         |   Checking: hasSufficientSystem
 INFO         |      Ok: System requirements to run avd: `lr` are met
 WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
-INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 4034
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 3811
 INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
@@ -151,7 +151,7 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Sending adb public key [QAAAAFu3sPwtX7/cLpxks9D2uFRmPoFmrZzGSt3XXE5OUFgFTulcjhoLvt0smC/bsOf12zZKX8ry/NSuGPlphgjG+cxbeSbLXT/s+L/duM/7afYnGCCU8nEueWZ8CpuZMiEtDd2/OR2tDU+sygqu6HRIv8iNHC/b+iPESmQZ6vJc17UjnuZKdqwIXt25NAVpwb8Mc9TlSnreU7cDysbwu3Vj9WJ9PCWGvtp9fnZ0yaRklarJL5M2nZ+D/+PsJ7FvXJTJPtDwLZwy/2J8Kis7WVILpFVbPZ5SSDkwyszJmoXE990YEvlwyXXUCsvVOdDW7iN2MH69w1rS5KFKlrR5ZX2yqZLiPYvogQFHubWx5/4GqOYaBnxYO266Jmqq/gYKOMWGs4YBTkvLkPTT4cEZ33UiAeiGzqE/AMzqvHeklTWO0MJ0hRBi5fT3E8IO0jgyJ5R4rMbfQoRXXJlmQkADmuLkbAEWqMeaRKhwT1a0RfbJC0PP+4+cYD2ES2oM4aHJoxSLWUhCDa3HfIVwdJskwveMIRXw6XClM147d2dPFP7mlrGytbfjJjYe7DcLXiAGz91WkQD3+w12FsxxH97Ul6zrL5Da6AdI7NvNAxCkGAGK0WWmTyR36Efwvz5fihCA+wjaKMOjjNwT4ZVncvAsC9E2Y13yhVwwBFw9q/F4l9+6RoI4pYDWKgEAAQA= runner@unknown]
+INFO         | Sending adb public key [QAAAAKGJZPSfZQJ4uaq5Qh2ImEOd+B/EzoYwnyEVVo3cZsQQP1rJs8eC+Nch2Dy5cvsFEe9Z/J19xyWWIn7ej/pRKjTpA7xaGMnZAK8QeJTRKKeKOuDADDSQ/Frc9o01K5tBKwYgSeYiFF+ALDoGfTf89jD76xnR91wtiiyUSid/2/gUEPBdKM1SOwKRNkQDQGSm+gfnkLcPhqGkwrQdZnt8A9WopekgwIV6ynCm+3ZcL8VeJfYWNwBdLNWUoUIan5kjry48GtKFjIrrw/1y1NqMJxdKRd69QgjgnUP0EFpAeXXLqfMZL48AgmNBNB5uYx9pBfpoUE5Vu0Fdwr+rhKjBA3rSKpGYr9x1R2AhcEbVwZWURh1FC5f/PppB9XggudPA9NfY7I4JecFYn7PHZeLlroowxjqHrnky8S5G64meGCcIiVH3fcGrlYZ7Q8IKz7TDlLzN+pTMkx2NQ20LeRrwcajfhtqjd7rFQnAU1VswhAni5wJpAyFZ/E4GDH01suyzfZlIF2AO8zXwbIzAqgc2ZKYm7tjNXV51jQns+iRoZXqTIuNbA6RtAtp66tZSMEBKl8IX7mJLZHS1X0aPyA1Di6CCbB02mRgHKR5gWyczF/GMZi9iQ3fznNRiedmlz8I2DeVZdXGCEOD/shU/5xNLE1wa14+CIsnMKxrOaQUyQGFgc3G5CQEAAQA= runner@unknown]
 INFO         | Userspace boot properties:
 INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
 INFO         |   androidboot.dalvik.vm.heapsize=576m
@@ -163,7 +163,7 @@ INFO         |   androidboot.hardware.vulkan=ranchu
 INFO         |   androidboot.logcat=*:V
 INFO         |   androidboot.opengles.version=196609
 INFO         |   androidboot.qemu=1
-INFO         |   androidboot.qemu.adb.pubkey=QAAAAFu3sPwtX7/cLpxks9D2uFRmPoFmrZzGSt3XXE5OUFgFTulcjhoLvt0smC/bsOf12zZKX8ry/NSuGPlphgjG+cxbeSbLXT/s+L/duM/7afYnGCCU8nEueWZ8CpuZMiEtDd2/OR2tDU+sygqu6HRIv8iNHC/b+iPESmQZ6vJc17UjnuZKdqwIXt25NAVpwb8Mc9TlSnreU7cDysbwu3Vj9WJ9PCWGvtp9fnZ0yaRklarJL5M2nZ+D/+PsJ7FvXJTJPtDwLZwy/2J8Kis7WVILpFVbPZ5SSDkwyszJmoXE990YEvlwyXXUCsvVOdDW7iN2MH69w1rS5KFKlrR5ZX2yqZLiPYvogQFHubWx5/4GqOYaBnxYO266Jmqq/gYKOMWGs4YBTkvLkPTT4cEZ33UiAeiGzqE/AMzqvHeklTWO0MJ0hRBi5fT3E8IO0jgyJ5R4rMbfQoRXXJlmQkADmuLkbAEWqMeaRKhwT1a0RfbJC0PP+4+cYD2ES2oM4aHJoxSLWUhCDa3HfIVwdJskwveMIRXw6XClM147d2dPFP7mlrGytbfjJjYe7DcLXiAGz91WkQD3+w12FsxxH97Ul6zrL5Da6AdI7NvNAxCkGAGK0WWmTyR36Efwvz5fihCA+wjaKMOjjNwT4ZVncvAsC9E2Y13yhVwwBFw9q/F4l9+6RoI4pYDWKgEAAQA= runner@unknown
+INFO         |   androidboot.qemu.adb.pubkey=QAAAAKGJZPSfZQJ4uaq5Qh2ImEOd+B/EzoYwnyEVVo3cZsQQP1rJs8eC+Nch2Dy5cvsFEe9Z/J19xyWWIn7ej/pRKjTpA7xaGMnZAK8QeJTRKKeKOuDADDSQ/Frc9o01K5tBKwYgSeYiFF+ALDoGfTf89jD76xnR91wtiiyUSid/2/gUEPBdKM1SOwKRNkQDQGSm+gfnkLcPhqGkwrQdZnt8A9WopekgwIV6ynCm+3ZcL8VeJfYWNwBdLNWUoUIan5kjry48GtKFjIrrw/1y1NqMJxdKRd69QgjgnUP0EFpAeXXLqfMZL48AgmNBNB5uYx9pBfpoUE5Vu0Fdwr+rhKjBA3rSKpGYr9x1R2AhcEbVwZWURh1FC5f/PppB9XggudPA9NfY7I4JecFYn7PHZeLlroowxjqHrnky8S5G64meGCcIiVH3fcGrlYZ7Q8IKz7TDlLzN+pTMkx2NQ20LeRrwcajfhtqjd7rFQnAU1VswhAni5wJpAyFZ/E4GDH01suyzfZlIF2AO8zXwbIzAqgc2ZKYm7tjNXV51jQns+iRoZXqTIuNbA6RtAtp66tZSMEBKl8IX7mJLZHS1X0aPyA1Di6CCbB02mRgHKR5gWyczF/GMZi9iQ3fznNRiedmlz8I2DeVZdXGCEOD/shU/5xNLE1wa14+CIsnMKxrOaQUyQGFgc3G5CQEAAQA= runner@unknown
 INFO         |   androidboot.qemu.avd_name=lr
 INFO         |   androidboot.qemu.camera_hq_edge_processing=0
 INFO         |   androidboot.qemu.camera_protocol_ver=1
@@ -182,15 +182,15 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f8c41e01000 as it is in the protected range from 0x7f8a41e00000 to 0x7f8c42000000
+WARNING: cannnot unmap ptr 0x7f2190c01000 as it is in the protected range from 0x7f1f90c00000 to 0x7f2190e00000
 pc_memory_init: above 4g size: 140000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/4034/jwks/ea0757db-46f6-46fa-aa0a-56598e89f3ad/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/4034/jwks/ea0757db-46f6-46fa-aa0a-56598e89f3ad for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3811/jwks/1dc5c274-749a-4327-a84d-ba6d58debda9/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/3811/jwks/1dc5c274-749a-4327-a84d-ba6d58debda9 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_4034.ini
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3811.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1280x720, dpi: 240x240 
@@ -524,10 +524,7 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Boot completed in 39688 ms
+INFO         | Boot completed in 33525 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
@@ -785,8 +782,6 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Created VkInstance:0x55fb26b62800 for application:'FoldCraftLauncher' engine:''.
-INFO         | Destroyed VkInstance:0x55fb26b62800 for application:'FoldCraftLauncher' engine:''.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
@@ -858,6 +853,8 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+INFO         | Created VkInstance:0x5636bdd9c800 for application:'FoldCraftLauncher' engine:''.
+INFO         | Destroyed VkInstance:0x5636bdd9c800 for application:'FoldCraftLauncher' engine:''.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
@@ -1018,8 +1015,6 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Created VkInstance:0x55fb26b5f800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x55fb26b5f800 for application:'Vulkan Check' engine:'MobileGlues'.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
@@ -1063,264 +1058,6 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Created VkInstance:0x55fb44f05000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x55fb44f05000 for application:'Vulkan Check' engine:'MobileGlues'.
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Created VkInstance:0x55fb4757e800 for application:'Minecraft Java Edition' engine:'MinecraftJE'.
-INFO         | Destroyed VkInstance:0x55fb4757e800 for application:'Minecraft Java Edition' engine:'MinecraftJE'.
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-ERROR        | Failed to find ColorBuffer: 422
-ERROR        | Failed to bind to texture: invalid color buffer.
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Created VkInstance:0x55fb0ca07000 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x55fb0ca07000 for application:'Vulkan Check' engine:'MobileGlues'.
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Created VkInstance:0x55fb4757d000 for application:'Minecraft Java Edition' engine:'MinecraftJE'.
-INFO         | Destroyed VkInstance:0x55fb4757d000 for application:'Minecraft Java Edition' engine:'MinecraftJE'.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
