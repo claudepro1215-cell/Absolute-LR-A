@@ -36,8 +36,6 @@ def shot(name):
     png = adb("exec-out", "screencap", "-p", binary=True)
     if len(png) > 1000:
         open(f"{OUT}/{name}.png", "wb").write(png)
-        subprocess.run(["convert", f"{OUT}/{name}.png", "-resize", "960x", "-quality", "80", f"{OUT}/{name}.jpg"], check=False)
-        if os.path.exists(f"{OUT}/{name}.jpg"): os.remove(f"{OUT}/{name}.png")
 
 def meta(session):
     try: return json.loads(own(f"cat files/sessions/{session}/meta.json"))
