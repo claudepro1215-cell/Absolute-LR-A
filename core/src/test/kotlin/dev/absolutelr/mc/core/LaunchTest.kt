@@ -83,6 +83,13 @@ class LaunchTest {
         assertFalse("preferredGraphicsBackend" in plan(OLD).options)
     }
 
+    @Test fun `Java's folders are for the linker, never for LD_LIBRARY_PATH`() {
+        for (j in listOf(MODERN, OLD)) plan(j).let { p ->
+            assertFalse("/java/jre" in p.env.getValue("LD_LIBRARY_PATH"))
+            assertTrue("/java/jre${p.java}/lib" in p.linkerPath)
+        }
+    }
+
     @Test fun `knows which versions have Vulkan`() {
         assertTrue(listOf("26.2", "26.3", "26.4.1", "26.4-pre-1", "27.1").all(LaunchPlanner::hasVulkan))
         assertFalse(listOf("26.1", "1.21.11", "1.8.9", "23w13a").any(LaunchPlanner::hasVulkan))

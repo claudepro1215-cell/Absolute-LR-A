@@ -57,6 +57,8 @@ data class LaunchPlan(
     val mainClass: String,
     val gameArgs: List<String>,
     val env: Map<String, String>,
+    /** Where the linker of this process looks for libraries, Java's own included. Not the same as LD_LIBRARY_PATH. */
+    val linkerPath: String,
     /** options.txt entries this app needs in a given state. The rest of the file belongs to the player. */
     val options: Map<String, String>,
     /** options.txt of an instance that has never been opened. All of it can be changed inside the game. */
@@ -170,7 +172,7 @@ object LaunchPlanner {
 
         return LaunchPlan(
             java, lwjgl, renderer, jvm, "mio.Wrapper", listOf(r.version.mainClass) + args,
-            environment(r, engine, renderer, java, libraryPath, egl, gl),
+            environment(r, engine, renderer, java, lwjgl, egl, gl), libraryPath,
             options(r, renderer), firstOptions(r),
         )
     }
@@ -243,12 +245,12 @@ object LaunchPlanner {
         return listOf("$home/lib/$arch", "$home/lib/$arch/jli", "$home/lib/$arch/server")
     }
 
-    private fun libraryPath(engine: EnginePaths, java: Int, lwjgl: String): String {
+    private fun libraryPath(engine: EnginePaths, java: Int, lwjgl: String): String =
+        (javaLibDirs(engine, java) + sharedLibDirs(engine, lwjgl)).joinToString(":")
+
+    private fun sharedLibDirs(engine: EnginePaths, lwjgl: String): List<String> {
         val lib = if (engine.abi.contains("64")) "lib64" else "lib"
-        return (javaLibDirs(engine, java) + listOf(
-            "${engine.runtime}/jna", "/system/$lib", "/vendor/$lib", "/vendor/$lib/hw", "/system_ext/$lib",
-            lwjglNatives(engine, lwjgl).path, engine.nativeLibs.path,
-        )).joinToString(":")
+        return listOf("${engine.runtime}/jna", "/system/$lib", "/vendor/$lib", "/vendor/$lib/hw", "/system_ext/$lib", lwjglNatives(engine, lwjgl).path, engine.nativeLibs.path)
     }
 
     private fun usesFixedPipelineLayer(r: Renderer) = r == Renderer.MOBILEGLUES || r == Renderer.VULKAN
@@ -268,13 +270,15 @@ object LaunchPlanner {
     }
 
     /** Environment of the native bridge. The names are upstream's (FCL and PojavLauncher). */
-    private fun environment(r: LaunchRequest, engine: EnginePaths, renderer: Renderer, java: Int, libraryPath: String, egl: String, gl: String): Map<String, String> = buildMap {
+    private fun environment(r: LaunchRequest, engine: EnginePaths, renderer: Renderer, java: Int, lwjgl: String, egl: String, gl: String): Map<String, String> = buildMap {
         put("HOME", r.gameDir.path)
         put("JAVA_HOME", engine.java(java).path)
         put("TMPDIR", engine.cache.path)
         put("FCL_NATIVEDIR", engine.nativeLibs.path)
         put("POJAV_NATIVEDIR", engine.nativeLibs.path)
-        put("LD_LIBRARY_PATH", libraryPath)
+        // Without Java's folders: when its launcher finds libjvm in this variable it restarts itself with exec, and Android
+        // does not let an app execute files from its data.
+        put("LD_LIBRARY_PATH", sharedLibDirs(engine, lwjgl).joinToString(":"))
         put("FORCE_VSYNC", "false")
         put("ALSOFT_DRIVERS", "opensl")
         put("MOD_ANDROID_RUNTIME", File(engine.runtime, "mods").path)

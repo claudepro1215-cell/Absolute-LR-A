@@ -96,7 +96,7 @@ class GameLauncher(
             onLog("Absolute LR: Java ${plan.java}, LWJGL ${plan.lwjgl}, ${plan.renderer}\n")
             plan.printable().forEach { onLog("  $it\n") }
             bridge.chdir(gameDir.path)
-            bridge.setLdLibraryPath(plan.env.getValue("LD_LIBRARY_PATH"))
+            bridge.setLdLibraryPath(plan.linkerPath)
             bridge.setupExitTrap(bridge)
             FCLBridge.initializeHooks()
             val code = VMLauncher.launchJVM((listOf(engine.java(plan.java).path + "/bin/java") + plan.jvmArgs + plan.mainClass + plan.gameArgs).toTypedArray())

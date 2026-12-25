@@ -51,7 +51,7 @@ class ToolService : Service() {
         val dirs = listOfNotNull(libs["libjava.so"]?.parent, libs["libjli.so"]?.parent, libs["libjvm.so"]?.parent, "/system/lib64", applicationInfo.nativeLibraryDir)
         bridge.setenv("JAVA_HOME", home)
         bridge.setenv("TMPDIR", cacheDir.path)
-        bridge.setenv("LD_LIBRARY_PATH", dirs.joinToString(":"))
+        bridge.setenv("LD_LIBRARY_PATH", "/system/lib64:${applicationInfo.nativeLibraryDir}") // never Java's folders: see LaunchPlanner
         for (n in listOf("libjli.so", "libjvm.so", "libverify.so", "libjava.so", "libnet.so", "libnio.so")) libs[n]?.let { bridge.dlopen(it.path) }
         bridge.setLdLibraryPath(dirs.joinToString(":"))
         bridge.setupExitTrap(bridge)
