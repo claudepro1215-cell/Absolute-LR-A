@@ -183,7 +183,7 @@ object LaunchPlanner {
         // Up to 1.10 the game looked for es_AR; from 1.11 on, for es_ar.
         val old = r.instance.gameVersion.startsWith("1.") && VersionOrder.compare(r.instance.gameVersion, "1.11") < 0
         val lang = r.language.lowercase() + "_" + if (old) country.uppercase() else country.lowercase()
-        return "lang:$lang\nrenderDistance:8\nsimulationDistance:6\nmaxFps:260\nenableVsync:false\nguiScale:3\n"
+        return "lang:$lang\nrenderDistance:8\nsimulationDistance:6\nmaxFps:260\nenableVsync:false\nguiScale:0\n"
     }
 
     private fun classpath(r: LaunchRequest, engine: EnginePaths, game: GamePaths, lwjgl: String, legacy: Boolean, host: Host): List<String> {
