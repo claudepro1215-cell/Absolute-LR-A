@@ -8,10 +8,12 @@ tap 796 503
 wait 3
 tap 761 477
 wait 3
-shot 1-nombre
+tap 640 404
+wait 2
 text PruebaLR
 wait 2
-shot 2-escrito
-key 66
-wait 5
-shots 3-preparando 60 14
+shot 1-escrito
+tap 765 497
+wait 4
+shot 2-usar
+shots 3-preparando 60 24
