@@ -15,5 +15,6 @@
             </intent-filter>
         </service>
         <service android:name=".service.RecorderService" android:exported="false" />
+        <receiver android:name=".Stop" android:exported="true" />
     </application>
 </manifest>

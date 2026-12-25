@@ -11,8 +11,7 @@ from lr import *
 
 FAKE_APK, SHIZUKU = sys.argv[3:5]
 REC, SHI = 'com.miui.screenrecorder', 'moe.shizuku.privileged.api'
-TILE = f'custom({REC}/.service.QuickService)'
-OTHERS = 'internet,bt,flashlight,dnd'
+BUTTON = f'{REC}/{REC}.service.QuickService'
 
 def nodes():
     for _ in range(3):
@@ -34,10 +33,18 @@ W, H = size()
 def top(): return sh('dumpsys activity activities | grep topResumedActivity')
 def recording(): return 'isForeground=true' in sh(f'dumpsys activity services {REC}')
 def heard(): return [l.split('FakeRecorder: ')[-1].strip() for l in sh('logcat -d -s FakeRecorder:I').split('\n') if 'FakeRecorder: ' in l]
-def stop(): sh(f'am force-stop {REC}; cmd statusbar collapse'); home()
+def stop():
+    # not by force: Android stops handing touches over to an app that was stopped that way
+    sh('cmd statusbar collapse')
+    if recording(): sh(f'am broadcast -a stop -n {REC}/.Stop')
+    home()
 
 def tiles(with_it):
-    sh(f"settings put secure sysui_qs_tiles '{OTHERS + (',' + TILE if with_it else '')}'"); time.sleep(4)
+    """Through the order of Android: since 15 its panel puts back whatever somebody else writes in the setting."""
+    sh('settings put secure user_setup_complete 1'); time.sleep(1)
+    sh(f'cmd statusbar {"add" if with_it else "remove"}-tile {BUTTON}'); time.sleep(4)
+    now = sh('settings get secure sysui_qs_tiles').strip(); note('  panel de Android: ' + now)
+    return (REC in now) == with_it
 
 def shizuku():
     base = os.path.dirname(sh(f'pm path {SHI}').strip().split(':', 1)[-1])
@@ -79,7 +86,16 @@ def press(name, sec=14, until_=None):
 adb('root'); time.sleep(4); adb('wait-for-device')
 sh('settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1; wm disable-blur 1; settings put secure user_setup_complete 0; settings put global fake_recorder_deaf 0')
 note('grabador falso: ' + adb('install', '-r', '-g', FAKE_APK).strip().split('\n')[-1]); note('Shizuku: ' + adb('install', '-r', SHIZUKU).strip().split('\n')[-1])
-tiles(True); time.sleep(4)
+sh(f'am start -W -n {REC}/.Home'); time.sleep(2); home()  # an app that was never opened does not count for Android
+ok(tiles(True), 'el botón del grabador está en el panel de Android', 'Android no puso el botón del grabador')
+
+# what Android itself does with the order, with nothing of LR in between
+def order(name):
+    sh('logcat -c'); said = sh(f'cmd statusbar click-tile {BUTTON}; echo salida $?').strip(); time.sleep(4); shot(name); note(f'  {name}: Android contesta «{said}», el grabador oyó {heard()}'); return 'touched' in heard()
+closed = order('android_panel_cerrado')
+sh('logcat -c; cmd statusbar expand-settings'); time.sleep(2.5); late = heard(); note(f'  al abrir el panel después, el grabador oyó {late}'); stop()
+sh('cmd statusbar expand-settings'); time.sleep(1.5); opened_ = order('android_panel_abierto'); stop()
+ok(not closed and opened_, 'Android entrega el toque solo con su panel abierto', f'Android no se comporta como se creía: cerrado {closed}, abierto {opened_}')
 
 if len(sys.argv) > 5:
     if ready(sys.argv[5]):
