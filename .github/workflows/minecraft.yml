@@ -158,3 +158,40 @@ jobs:
           { echo "# Emulador · corrida ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA}"; echo "compilación: ${{ steps.build.outcome }} / juego: ${{ steps.play.outcome }}"; echo; cat mesa.log boot.log play.log 2>/dev/null; echo; grep -E "^e: |What went wrong|error:" build.log | head -40; } > out/emulador.md || true
           cp emulator.log out/ 2>/dev/null || true
           tools/ci/publish.sh out/*
+
+  # The file people download, installed. The emulator is x86 but this Android translates ARM, so it accepts or refuses the APK
+  # with the same rules as a phone: signature, alignment, libraries. It says nothing about speed.
+  arm64:
+    needs: apk
+    if: contains(github.event.head_commit.message, '[emulador]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with: { path: dl, merge-multiple: true }
+      - name: Boot Android
+        timeout-minutes: 12
+        shell: bash
+        run: tools/emulator/boot.sh 34 2>&1 | tee boot.log
+      - name: Install what was downloaded
+        shell: bash
+        run: |
+          ADB="$ANDROID_HOME/platform-tools/adb"; mkdir -p out
+          APK=$(find dl -name '*.apk' | head -1)
+          {
+            echo "# ARM64 · corrida ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA}"
+            ls -la "$APK"; sha256sum "$APK"; head -c 4 "$APK" | xxd
+            echo "arquitecturas que acepta: $("$ADB" shell getprop ro.product.cpu.abilist)"
+            "$ADB" install "$APK"
+            "$ADB" shell dumpsys package dev.absolutelr.mc | grep -E "versionName|primaryCpuAbi|nativeLibraryDir" | head -4
+            "$ADB" shell am start -W -n dev.absolutelr.mc/.ui.MainActivity; sleep 12
+            "$ADB" shell pidof dev.absolutelr.mc && echo "abierta" || echo "NO QUEDÓ ABIERTA"
+            "$ADB" logcat -d -b crash | tail -30
+          } 2>&1 | tee out/arm64.md
+          "$ADB" exec-out screencap -p > out/arm64.png
+      - name: Publish what happened
+        if: always()
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: tools/ci/publish.sh out/*

@@ -12,7 +12,8 @@
    "enter": true,
    "limit": 240,
    "seconds": 5,
-   "world_wait": 30
+   "world_wait": 30,
+   "controls": true
   }
  ],
  "bench": []

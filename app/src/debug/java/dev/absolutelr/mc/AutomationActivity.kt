@@ -21,7 +21,7 @@ import kotlin.concurrent.thread
 /**
  * Installs and opens a version from adb, through the same code the interface uses. Without an account, so always the demo.
  *
- *     am start -n dev.absolutelr.mc/.AutomationActivity --es do install|play|vulkan --es version 1.21.11 --es renderer ZINK …
+ *     am start -n dev.absolutelr.mc/.AutomationActivity --es do install|play|vulkan|controls --es version 1.21.11 --es renderer ZINK …
  */
 class AutomationActivity : Activity() {
     override fun onCreate(state: Bundle?) {
@@ -30,6 +30,11 @@ class AutomationActivity : Activity() {
         fun text(k: String) = intent.getStringExtra(k)
         thread {
             try {
+                if (text("do") == "controls") { // with a game open, going back to it makes it read the new profile
+                    say("CONTROLES " + app.controls.update { it.use(text("profile")!!) }.current.id)
+                    runOnUiThread { finish() }
+                    return@thread
+                }
                 val version = text("version") ?: "1.21.11"
                 val fabric = text("loader") == "fabric"
                 val loaderVersion = if (fabric) text("loaderVersion") ?: Fabric(app.http).loaders(version).first() else null

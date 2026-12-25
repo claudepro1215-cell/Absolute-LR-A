@@ -1,11 +1,8 @@
 {
  "interface": {
   "version": "1.21.11",
-  "quit": [
-   790,
-   532
-  ],
-  "fabric": true
+  "screen": "1220x2712",
+  "density": 440
  },
  "install": [],
  "play": []
