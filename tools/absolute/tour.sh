@@ -15,6 +15,7 @@ while read -r what a b c d; do
     tap) "$ADB" shell input tap "$a" "$b" < /dev/null; sleep 2 ;;
     text) "$ADB" shell input text "$a" < /dev/null; sleep 1 ;;
     swipe) "$ADB" shell input swipe "$a" "$b" "$c" "$d" 400 < /dev/null; sleep 2 ;;
+    key) "$ADB" shell input keyevent "$a" < /dev/null; sleep 1 ;;
     wait) sleep "$a" ;;
     shot) shot "$a" ;;
     shots) for i in $(seq 1 "$c"); do sleep "$b"; shot "$a-$i"; done ;;

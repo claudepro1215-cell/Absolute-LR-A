@@ -6,4 +6,12 @@ tap 639 484
 wait 12
 tap 796 503
 wait 3
-shot 1-sin-cuenta
+tap 761 477
+wait 3
+shot 1-nombre
+text PruebaLR
+wait 2
+shot 2-escrito
+key 66
+wait 5
+shots 3-preparando 60 14
