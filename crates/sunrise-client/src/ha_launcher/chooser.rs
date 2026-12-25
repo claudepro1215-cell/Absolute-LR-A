@@ -49,12 +49,14 @@ impl Launcher {
                     option.name(),
                     "Saved for the selected game instance.",
                     (0..=option.max())
-                        .map(|value| (
-                            option.choice_name(value).into(),
-                            String::new(),
-                            Action::ChooseDisplay(option, value),
-                            current == value,
-                        ))
+                        .map(|value| {
+                            (
+                                option.choice_name(value).into(),
+                                String::new(),
+                                Action::ChooseDisplay(option, value),
+                                current == value,
+                            )
+                        })
                         .collect(),
                 )
             }
@@ -90,7 +92,9 @@ impl Launcher {
                             } else {
                                 "Lower 3D rendering resolution".into()
                             },
-                            Action::ChooseRenderScale(crate::ha_launcher::display::RenderScale::new(percent)),
+                            Action::ChooseRenderScale(
+                                crate::ha_launcher::display::RenderScale::new(percent),
+                            ),
                             current == percent,
                         )
                     })
@@ -133,17 +137,10 @@ impl Launcher {
                         c.renderer == RendererMode::OpenGl,
                     ),
                     (
-                        "Vulkan / GPU batching".into(),
-                        "Optimized Vulkan pipeline with per-page draw batching and high-throughput chunk streaming.".into(),
+                        "Vulkan".into(),
+                        "Recommended. Shader packs need it for their compute programs.".into(),
                         Action::ChooseRenderer(RendererMode::Vulkan),
-                        c.renderer == RendererMode::Vulkan,
-                    ),
-                    (
-                        "Vulkan / compatibility".into(),
-                        "Standard Vulkan rendering path with direct per-section draws."
-                            .into(),
-                        Action::ChooseRenderer(RendererMode::VulkanCompatibility),
-                        c.renderer == RendererMode::VulkanCompatibility,
+                        c.renderer != RendererMode::OpenGl,
                     ),
                 ],
             ),
@@ -236,7 +233,8 @@ impl Launcher {
                     &game_home.join("sunrise-touch.json"),
                 );
                 let style = touch.control_style;
-                let presets = crate::ha_launcher::client::touch::Settings::list_presets(&game_home, style);
+                let presets =
+                    crate::ha_launcher::client::touch::Settings::list_presets(&game_home, style);
                 let choices = presets
                     .into_iter()
                     .enumerate()
@@ -257,7 +255,9 @@ impl Launcher {
                     .collect();
                 (
                     match style {
-                        crate::ha_launcher::client::touch::ControlStyle::Mcpe => "MCPE Control Presets",
+                        crate::ha_launcher::client::touch::ControlStyle::Mcpe => {
+                            "MCPE Control Presets"
+                        }
                         crate::ha_launcher::client::touch::ControlStyle::GoyControl => {
                             "GoyControl Control Presets"
                         }

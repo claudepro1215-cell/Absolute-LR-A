@@ -2,7 +2,7 @@ name: absolute
 
 on:
   push:
-    branches: [starling-1]
+    branches: [starling-1, starling-recorrido]
 
 permissions:
   actions: read # the APK of an earlier run
@@ -47,9 +47,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `release` (thin LTO, one codegen unit) made the translator 10 % faster than `fast` on ARM64; Starling left it for
-        # want of memory on the runner. Tried beside it once: the one that builds and measures better stays.
-        profile: ${{ fromJSON(contains(github.event.head_commit.message, '[lto]') && '["fast", "release"]' || '["fast"]') }}
+        # `release` (thin LTO, one codegen unit): the translator runs 10 % faster than with `fast` on ARM64 and the
+        # library is 17 % smaller. Starling left it for want of memory on the runner; it fits. `[fast]` skips it.
+        profile: ${{ fromJSON(contains(github.event.head_commit.message, '[fast]') && '["fast"]' || '["release"]') }}
     env: { PROFILE: "${{ matrix.profile }}" }
     steps:
       - uses: actions/checkout@v4
@@ -122,7 +122,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist; name=$(basename target/android/Absolute-LR-*-arm64-v8a.apk -v8a.apk)
-          [ "$PROFILE" = fast ] || name="$name-$PROFILE"
+          [ "$PROFILE" = release ] || name="$name-$PROFILE"
           mv target/android/Absolute-LR-*-arm64-v8a.apk "dist/$name.apk"
           tools/absolute/check_apk.sh "dist/$name.apk" 2>&1 | tee apk.txt
       # The APK as it is, not inside a ZIP: Java's unpackers cannot read the uncompressed ZIPs this action makes.

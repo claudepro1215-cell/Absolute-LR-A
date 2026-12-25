@@ -66,9 +66,10 @@ pub enum RendererMode {
 impl RendererMode {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Vulkan => "Vulkan / GPU batching",
+            // One mode: the game draws the same way with either (`renderer_api`), and picks how
+            // it batches the world by the GPU (Settings > Sunrise in the game).
+            Self::Vulkan | Self::VulkanCompatibility => "Vulkan",
             Self::OpenGl => "OpenGL ES / experimental",
-            Self::VulkanCompatibility => "Vulkan / compatibility",
         }
     }
 }
@@ -257,6 +258,10 @@ impl Config {
         let mut config: Self = serde_json::from_value(value.clone()).unwrap_or_default();
         if cfg!(target_pointer_width = "32") && value.get("renderer").is_none() {
             config.renderer = RendererMode::VulkanCompatibility;
+        }
+        // Absolute LR: the packs players know are on Modrinth; Sunrise's own are a tap away.
+        if value.get("shader_source").is_none() {
+            config.shader_source = crate::ha_launcher::shader_catalog::Origin::Modrinth;
         }
         // The build's own registration, never a saved one; empty where it has none, and then
         // sign-in says so. Another product's is not a fallback.

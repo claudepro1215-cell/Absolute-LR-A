@@ -7,6 +7,7 @@ echo "arquitecturas que acepta: $("$ADB" shell getprop ro.product.cpu.abilist)"
 "$ADB" install -g "$1" || exit 1
 "$ADB" shell appops set $ID MANAGE_EXTERNAL_STORAGE allow
 "$ADB" shell dumpsys package $ID | grep -E "versionName|primaryCpuAbi" | head -3
+"$ADB" shell cmd locale set-app-locales $ID --locales es-AR
 "$ADB" logcat -c
 "$ADB" shell monkey -p $ID -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 for t in 10 20 40 60; do sleep $([ $t = 10 ] && echo 10 || echo 15); shot "abierta-$t"; done

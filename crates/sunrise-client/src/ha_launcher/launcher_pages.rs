@@ -6108,6 +6108,10 @@ impl Launcher {
                 if page == Page::Settings && self.catalog.page == Page::Settings {
                     self.catalog.settings_category = SettingsCategory::Overview;
                 }
+                // What a page said about itself stays with it.
+                if self.catalog.page != page && self.catalog.downloading.is_none() {
+                    self.catalog.status.clear();
+                }
                 self.catalog.page = page;
                 self.catalog.scroll = 0.0;
                 self.error = None;

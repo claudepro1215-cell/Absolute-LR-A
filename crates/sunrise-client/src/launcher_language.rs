@@ -434,8 +434,6 @@ const TEXTS: &[(&str, &str)] = &[
     ("Absolute LR closed in the graphics driver last time. Using OpenGL ES; you can change Rendering mode in Settings.", "La última vez Absolute LR se cerró dentro del controlador gráfico. Ahora usa OpenGL ES; se puede cambiar en Ajustes > Gráficos."),
     ("Sign in with a Microsoft account that owns Minecraft: Java Edition to play.", "Para jugar hace falta una cuenta de Microsoft con Minecraft: Java Edition."),
     ("Minecraft download interrupted: DNS could not resolve the download host. Check your connection, VPN or Private DNS, then retry Download. Completed files are kept.", "Descarga interrumpida: no se encontró el servidor. Revisar la conexión, la VPN o el DNS privado y reintentar; lo ya descargado se conserva."),
-    ("Vulkan / GPU batching", "Vulkan / en lotes"),
-    ("Vulkan / compatibility", "Vulkan / compatibilidad"),
     ("HUD Safe Zone", "Margen de la pantalla de juego"),
     ("Button Safe Zone", "Margen de los botones"),
     ("Interface Safe Zone", "Margen de la interfaz"),
@@ -458,8 +456,6 @@ const TEXTS: &[(&str, &str)] = &[
     ("Rendering mode", "Modo de renderizado"),
     ("Uses the system GPU driver. Applies on the next game launch.", "Con el controlador del sistema. Se aplica al volver a jugar."),
     ("For older GPUs. Requires ES 3.0+ and sufficient driver limits.", "Para GPU antiguas, con OpenGL ES 3.0 o más."),
-    ("Optimized Vulkan pipeline with per-page draw batching and high-throughput chunk streaming.", "Dibuja el mundo en lotes. El indicado para Adreno 7xx."),
-    ("Standard Vulkan rendering path with direct per-section draws.", "Dibuja sección por sección. Para probar si el otro modo falla."),
     ("Default profile", "Perfil original"),
     ("Separate saves, mods and packs", "Mundos, mods y paquetes separados"),
     ("Create profile", "Crear perfil"),
@@ -598,6 +594,17 @@ const TEXTS: &[(&str, &str)] = &[
     ("Copy code", "Copiar código"),
     ("Open link", "Abrir enlace"),
     ("Control Hub", "Menú de controles"),
+    ("Sort: Name", "Orden: nombre"),
+    ("Sort: Type", "Orden: tipo"),
+    ("Sort: Size", "Orden: tamaño"),
+    ("Sort: Status", "Orden: estado"),
+    ("Recommended. Shader packs need it for their compute programs.", "El recomendado. Los shaders lo necesitan para sus programas de cómputo."),
+    ("Downloading shader pack ZIP...", "Descargando el shader..."),
+    ("Landscape (sensor)", "Horizontal (sensor)"),
+    ("Portrait (sensor)", "Vertical (sensor)"),
+    ("Landscape (reversed)", "Horizontal (invertido)"),
+    ("Portrait (reversed)", "Vertical (invertido)"),
+    ("Automatic rotation", "Rotación automática"),
 ];
 
 /// From the longest shape to the shortest that would take the same text.
@@ -608,6 +615,7 @@ const SHAPES: &[(&str, &str)] = &[
     ("Installing {}", "Instalando {}"),
     ("Minecraft 26.3 • {} • Profile {} • {}", "Minecraft 26.3 • {} • Perfil {} • {}"),
     ("Minecraft 26.3 • {} • Profile {}", "Minecraft 26.3 • {} • Perfil {}"),
+    ("Minecraft 26.3 • Profile {} • {}", "Minecraft 26.3 • Perfil {} • {}"),
     ("Minecraft 26.3 • Profile {}", "Minecraft 26.3 • Perfil {}"),
     ("Profile {} v", "Perfil {} v"),
     ("{} • {} downloads • Tap for versions & screenshots", "{} • {} descargas • Tocar para ver versiones y capturas"),
@@ -663,6 +671,8 @@ const SHAPES: &[(&str, &str)] = &[
     ("{} elapsed", "{} transcurridos"),
     ("Turn off {} and play", "Apagar {} y jugar"),
     ("The prepared game files did not load: {}", "Los archivos preparados no cargaron: {}"),
+    ("All ({})", "Todo ({})"),
+    ("Resource Packs ({})", "Paquetes ({})"),
 ];
 
 #[cfg(test)]
@@ -677,8 +687,8 @@ mod tests {
         assert_eq!(tr("Settings"), "Ajustes");
         assert_eq!(tr("My world"), "My world");
         assert_eq!(
-            tr("Minecraft 26.3 • Vulkan / GPU batching • Profile 2"),
-            "Minecraft 26.3 • Vulkan / en lotes • Perfil 2"
+            tr("Minecraft 26.3 • Profile 2 • OpenGL ES / experimental"),
+            "Minecraft 26.3 • Perfil 2 • OpenGL ES / experimental"
         );
         assert_eq!(tr("12.4K downloads"), "12.4K descargas");
         assert_eq!(tr(" downloads"), " downloads");

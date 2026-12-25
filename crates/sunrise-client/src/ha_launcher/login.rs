@@ -493,9 +493,10 @@ impl Login {
             ]
             .into_iter()
             // The online build (starling_account::OFFLINE off) has no Ely.by or offline choice.
+            // Absolute LR: no service of others stands in for Microsoft's check of the game.
             .filter(|(_, _, action, _)| {
-                starling_account::OFFLINE
-                    || !matches!(action, Action::ElySignIn | Action::OfflineAccount)
+                !matches!(action, Action::ElySignIn)
+                    && (starling_account::OFFLINE || !matches!(action, Action::OfflineAccount))
             })
             .enumerate()
             {

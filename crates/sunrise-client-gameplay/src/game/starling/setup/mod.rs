@@ -570,12 +570,18 @@ fn buttons(step: &Step) -> Vec<(String, Action)> {
             (tr("setup.microsoft"), Action::SignIn),
             (tr("setup.import"), Action::Pick),
         ],
-        Step::Start => vec![
-            (tr("setup.microsoft"), Action::SignIn),
-            (tr("setup.ely_title"), Action::Ely),
-            (tr("setup.offline_title"), Action::Offline),
-            (tr("setup.import"), Action::Pick),
-        ],
+        // Absolute LR: Microsoft where the build has its own registration, which is what checks that
+        // the game was bought; no other service stands in for that check.
+        Step::Start => [
+            accounts::client_id()
+                .is_some()
+                .then(|| (tr("setup.microsoft"), Action::SignIn)),
+            Some((tr("setup.offline_title"), Action::Offline)),
+            Some((tr("setup.import"), Action::Pick)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
         Step::Offline => vec![
             (tr("setup.offline_title"), Action::PlayOffline),
             (tr("back"), Action::NotOffline),
@@ -1266,13 +1272,15 @@ impl Loading {
 mod account_tests {
     use super::*;
     #[test]
-    fn first_start_offers_both_providers_offline_and_import_without_losing_diagnostics_slot() {
+    fn first_start_offers_what_this_build_can_do() {
         let actions: Vec<_> = buttons(&Step::Start).into_iter().map(|(_, a)| a).collect();
-        assert!(actions.contains(&Action::SignIn));
-        assert!(actions.contains(&Action::Ely));
+        assert_eq!(
+            actions.contains(&Action::SignIn),
+            accounts::client_id().is_some()
+        );
+        assert!(!actions.contains(&Action::Ely));
         assert!(actions.contains(&Action::Offline));
         assert!(actions.contains(&Action::Pick));
-        assert_eq!(actions.len(), 4);
     }
     #[test]
     fn cancelled_setup_does_not_trap_a_saved_profile_in_talking() {
