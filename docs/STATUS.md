@@ -8,7 +8,9 @@ tan rápido va. **Nada de esto se probó todavía en un teléfono.** Registros y
 | Qué | Prueba |
 |---|---|
 | APK arm64 firmado, con el commit adentro y sin archivos de Minecraft | Job `apk`, verificación automática en cada cambio |
-| Se instala, abre y guarda la configuración | Emulador, corridas 5 a 10 |
+| Se instala, abre y guarda la configuración | Emulador, corridas 5 a 13 |
+| El camino entero con el dedo: crear, instalar, jugar, salir del juego y ver la medición | Emulador, corrida 13: 1.21.11 con Fabric, Java cerró con código 0 |
+| Mientras se juega solo queda el proceso del juego; la interfaz vuelve al salir | Emulador, corrida 13 |
 | Baja y verifica versiones desde Mojang | Emulador: 1.8.9 a 26.4.1 |
 | Entra a un mundo y se camina y se mira con los controles táctiles | Emulador: 1.8.9, 1.12.2, 1.16.5, 1.21.1 y 26.1.2 |
 | Entra a un mundo (controles sin probar en esa versión) | Emulador: 1.20.1 |

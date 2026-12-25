@@ -114,6 +114,7 @@ class Launcher private constructor(context: Context) {
         val instance = Instance(app.instances.newId(name), name, version, if (fabric) Loader.FABRIC else Loader.VANILLA, loaderVersion)
         app.instances.put(instance)
         app.settings.save(app.settings.load().copy(selectedInstance = instance.id))
+        refresh() // so the screen shows it while it downloads
         withContext(Dispatchers.Main) { done() }
         if (performancePack) addPerformancePack(instance)
         install(instance, false, this)
