@@ -398,7 +398,7 @@ fn render(
         .collect()
 }
 
-fn frame(hud: &HudBatch) -> Frame<'_> {
+pub(super) fn frame(hud: &HudBatch) -> Frame<'_> {
     Frame {
         eye: glam::DVec3::ZERO,
         eye_rotation: [0.0; 2],

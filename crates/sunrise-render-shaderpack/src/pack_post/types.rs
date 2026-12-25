@@ -459,6 +459,9 @@ pub struct Pass {
     pub copies: u16,
     /// The same for shadowcolor buffers, and those whose copy a dispatch's loads read.
     pub shadow_copies: u16,
+    /// Of those, the color and shadowcolor buffers a dispatch both samples and loads as they were
+    /// before it: its loads read a second copy, as wgpu binds a texture one way per pass.
+    pub loaded_copies: [u16; 2],
     /// Compute programs dispatched before this pass.
     pub compute: Vec<Pass>,
     /// Writes no buffer, only images: draws into `Targets::sink`.
@@ -574,6 +577,8 @@ pub struct Targets {
     pub mips: [Option<[Mips; 2]>; BUFFERS],
     /// Where a pass that both samples and stores a buffer samples it from.
     pub scratch: [Option<wgpu::TextureView>; BUFFERS],
+    /// Where a dispatch that also samples that copy loads the buffer from (`Pass::loaded_copies`).
+    pub loaded: [Option<wgpu::TextureView>; BUFFERS],
     /// Each buffer's size: the render size, or its `size.buffer`.
     pub sizes: [[u32; 2]; BUFFERS],
     /// The attachment of passes that write only images.

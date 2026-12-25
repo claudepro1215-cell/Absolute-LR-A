@@ -2,8 +2,8 @@
 //! binds in place of its qualifier's, and the format a module's storage images then declare.
 
 /// Makes each storage image of `module` in group 0 declare the format its layout entry binds,
-/// where `rebinds` takes the texture's format for the image's qualifier: a `layout(rgba16)` image
-/// whose texture is `RGBA16F` (`bindings`). A new type for each such image, so another image
+/// where `rebinds` takes the texture's format for the image's qualifier (a `layout(rgba16)` image
+/// whose texture is `RGBA16F`) or the image has none (`takes_any`). A new type for each such image, so another image
 /// sharing the declared type keeps it.
 pub fn storage_formats_of(module: &mut naga::Module, entries: &[wgpu::BindGroupLayoutEntry]) {
     let globals: Vec<_> = module.global_variables.iter().map(|(h, _)| h).collect();
@@ -26,12 +26,11 @@ pub fn storage_formats_of(module: &mut naga::Module, entries: &[wgpu::BindGroupL
             }
             _ => None,
         });
-        let Some((bound, declared)) = bound.zip(texture_format_of(format)) else {
-            continue;
-        };
-        let Some(format) = rebinds(declared, bound)
-            .then(|| storage_format_of(bound))
-            .flatten()
+        // The images whose format differs from their texture's here are those `rebinds` takes and
+        // those declared without one (`takes_any`): `bindings` refused the program of any other.
+        let Some(format) = bound
+            .and_then(storage_format_of)
+            .filter(|&bound| bound != format)
         else {
             continue;
         };
@@ -116,30 +115,66 @@ pub fn rebinds(declared: wgpu::TextureFormat, texture: wgpu::TextureFormat) -> b
     )
 }
 
-/// The wgpu format of a naga storage format `rebinds` may replace.
-fn texture_format_of(format: naga::StorageFormat) -> Option<wgpu::TextureFormat> {
-    use naga::StorageFormat as S;
-    use wgpu::TextureFormat as T;
-    Some(match format {
-        S::Rgba16Unorm => T::Rgba16Unorm,
-        S::Rgba16Snorm => T::Rgba16Snorm,
-        S::Rg16Unorm => T::Rg16Unorm,
-        S::Rg16Snorm => T::Rg16Snorm,
-        S::R16Unorm => T::R16Unorm,
-        S::R16Snorm => T::R16Snorm,
-        S::Rg11b10Ufloat => T::Rg11b10Ufloat,
-        _ => return None,
-    })
+/// Whether an image declared without a format (`Image::free`), which `declared` stands in for,
+/// stores into a texture of format `texture`: one of its class (GLSL has a float image store into
+/// any float or normalized format, an integer one into any of its signedness).
+pub fn takes_any(declared: wgpu::TextureFormat, texture: wgpu::TextureFormat) -> bool {
+    let class = |f: wgpu::TextureFormat| {
+        let class = f.sample_type(None, None)?;
+        Some(match class {
+            wgpu::TextureSampleType::Float { .. } => 0,
+            wgpu::TextureSampleType::Sint => 1,
+            wgpu::TextureSampleType::Uint => 2,
+            wgpu::TextureSampleType::Depth => return None,
+        })
+    };
+    storage_format_of(texture).is_some() && class(declared) == class(texture)
 }
 
-/// The naga storage format of a texture format `rebinds` binds.
+/// The naga storage format of a texture format.
 fn storage_format_of(format: wgpu::TextureFormat) -> Option<naga::StorageFormat> {
     use naga::StorageFormat as S;
     use wgpu::TextureFormat as T;
     Some(match format {
+        T::Rgba32Float => S::Rgba32Float,
         T::Rgba16Float => S::Rgba16Float,
+        T::Rg32Float => S::Rg32Float,
         T::Rg16Float => S::Rg16Float,
+        T::Rg11b10Ufloat => S::Rg11b10Ufloat,
+        T::R32Float => S::R32Float,
         T::R16Float => S::R16Float,
+        T::Rgba16Unorm => S::Rgba16Unorm,
+        T::Rgb10a2Unorm => S::Rgb10a2Unorm,
+        T::Rgba8Unorm => S::Rgba8Unorm,
+        T::Rg16Unorm => S::Rg16Unorm,
+        T::Rg8Unorm => S::Rg8Unorm,
+        T::R16Unorm => S::R16Unorm,
+        T::R8Unorm => S::R8Unorm,
+        T::Rgba16Snorm => S::Rgba16Snorm,
+        T::Rgba8Snorm => S::Rgba8Snorm,
+        T::Rg16Snorm => S::Rg16Snorm,
+        T::Rg8Snorm => S::Rg8Snorm,
+        T::R16Snorm => S::R16Snorm,
+        T::R8Snorm => S::R8Snorm,
+        T::Rgba32Sint => S::Rgba32Sint,
+        T::Rgba16Sint => S::Rgba16Sint,
+        T::Rgba8Sint => S::Rgba8Sint,
+        T::Rg32Sint => S::Rg32Sint,
+        T::Rg16Sint => S::Rg16Sint,
+        T::Rg8Sint => S::Rg8Sint,
+        T::R32Sint => S::R32Sint,
+        T::R16Sint => S::R16Sint,
+        T::R8Sint => S::R8Sint,
+        T::Rgba32Uint => S::Rgba32Uint,
+        T::Rgba16Uint => S::Rgba16Uint,
+        T::Rgb10a2Uint => S::Rgb10a2Uint,
+        T::Rgba8Uint => S::Rgba8Uint,
+        T::Rg32Uint => S::Rg32Uint,
+        T::Rg16Uint => S::Rg16Uint,
+        T::Rg8Uint => S::Rg8Uint,
+        T::R32Uint => S::R32Uint,
+        T::R16Uint => S::R16Uint,
+        T::R8Uint => S::R8Uint,
         _ => return None,
     })
 }

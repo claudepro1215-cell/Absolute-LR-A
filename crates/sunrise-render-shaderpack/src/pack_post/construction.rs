@@ -13,7 +13,7 @@ use super::mod_pack::{
     mod_depth_source,
 };
 use super::{coverage, packed};
-use super::{image_binding, image_format, sampled_image, storage_formats_of};
+use super::{image_binding, image_format, sampled_image, storage_formats_of, takes_any};
 use crate::pack_draw::DrawUniforms;
 use crate::pack_entities::PackEntities;
 use crate::pack_images;
@@ -1149,6 +1149,7 @@ pub fn bindings(
         // nor drops NaN), which Iris 1.11.7 stored into and read back with a probe pack of ours
         // (#10490). Any other pair that differs refuses the program.
         match image_binding(name, &i.name, &i.format, format, actual) {
+            _ if i.free && takes_any(format, actual) => {}
             Ok(None) => {}
             Ok(Some(note)) => notes.push(note),
             Err(note) => {
@@ -1773,6 +1774,7 @@ pub fn build_pass(
         depth_linear: depth_linear(interface, pack.shadow_linear),
         shadow_reads: shadow_reads | shadow_own | shadow_before,
         shadow_copies: shadow_copies(p.group, reads, shadow_reads, &images),
+        loaded_copies: [0; 2],
         written,
         mipmaps: p.mipmaps,
         draw,
@@ -1836,6 +1838,7 @@ fn no_draw(device: &wgpu::Device, name: String, group: Group, flip: u16, storage
         depth_linear: [0.0; 4],
         shadow_reads: 0,
         shadow_copies: 0,
+        loaded_copies: [0; 2],
         written: 0,
         rewrites: 0,
         mipmaps: 0,
@@ -2002,6 +2005,10 @@ pub fn build_compute(
         depth_linear: depth_linear(interface, pack.shadow_linear),
         copies: written & reads | before_colors,
         shadow_copies: shadow_copies(group, reads, shadow_reads, &images),
+        loaded_copies: [
+            before_colors & reads,
+            shadow_before & (shadow_reads | if group.shadow() { reads } else { 0 }),
+        ],
         reads: reads | written,
         shadow_reads: shadow_reads | shadow_own | shadow_before,
         written,
@@ -2169,6 +2176,8 @@ pub struct PackPost {
     /// Buffers bound as images, and those also copied for a pass that samples them.
     pub storage: u16,
     pub copied: u16,
+    /// Of those, the ones copied twice for a dispatch that samples and loads them.
+    pub loaded: u16,
     /// Bit n set: B is buffer n's "main".
     pub main: u16,
     /// Buffers a frame starts on the side the last one ended on, instead of copying it back to
@@ -2432,6 +2441,7 @@ impl PackPost {
         let mut shadow_doubled = 0u16;
         // shadowcolor buffers bound as images, and those copied before a pass.
         let (mut shadow_storage, mut shadow_copied) = (0u16, 0u16);
+        let mut loaded = [0u16; 2];
         let (mut shadow_images_outside, mut shadow_pass_images) = (0u16, 0u16);
         let mut shadow_writes = 0u16;
         let mut shadow_buffers = false;
@@ -2707,6 +2717,9 @@ impl PackPost {
                 image_copied |= p.image_copies;
                 snapshotted |= p.snapshots;
                 copied |= p.copies;
+                for (all, own) in loaded.iter_mut().zip(p.loaded_copies) {
+                    *all |= own;
+                }
             }
             Some(pass)
         };
@@ -3345,6 +3358,7 @@ impl PackPost {
                     doubled: shadow_doubled & colors,
                     storage: shadow_storage & colors,
                     copied: shadow_copied & colors,
+                    loaded: loaded[1] & colors,
                     sink: shadow_comp.iter().any(|p| p.sink),
                 },
                 depth1,
@@ -3704,6 +3718,7 @@ impl PackPost {
             doubled: doubled & used,
             storage,
             copied,
+            loaded: loaded[0],
             sizes,
             draws_depth,
             blit_depth,

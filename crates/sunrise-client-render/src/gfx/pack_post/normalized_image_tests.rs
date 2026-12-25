@@ -186,3 +186,84 @@ fn an_rgba16_snorm_image_of_a_float_buffer_keeps_the_floats_a_quad_program_store
         pixels[0]
     );
 }
+
+/// Absolute LR: an image declared without a format, as Revelation and Spectrum declare those they
+/// only store into, stores by its texture's: 0.5 and 2.0 into an `RGBA8` buffer show as 0.5 and
+/// 1.0, and into an `RG16F` one, less 1.75, 2.0 shows as 0.25.
+#[test]
+fn an_image_without_a_format_stores_by_its_textures() {
+    let files = vec![
+        (
+            "composite.csh".into(),
+            "#version 430\nlayout(local_size_x = 8, local_size_y = 8) in;\n\
+             const vec2 workGroupsRender = vec2(1.0);\n\
+             writeonly restrict uniform image2D colorimg8;\n\
+             uniform writeonly image2D colorimg9;\nvoid main() {\n\
+             ivec2 p = ivec2(gl_GlobalInvocationID.xy);\n\
+             imageStore(colorimg8, p, vec4(0.5, 2.0, 0.0, 1.0));\n\
+             imageStore(colorimg9, p, vec4(2.0));\n}\n"
+                .into(),
+        ),
+        ("final.vsh".into(), VERTEX.into()),
+        (
+            "final.fsh".into(),
+            "#version 130\n/*\nconst int colortex8Format = RGBA8;\nconst int colortex9Format = RG16F;\n*/\n\
+             uniform sampler2D colortex8;\nuniform sampler2D colortex9;\nvarying vec2 uv;\n\
+             void main() {\n    vec4 c = texelFetch(colortex8, ivec2(gl_FragCoord.xy), 0);\n\
+             gl_FragColor = vec4(c.r, c.g, texelFetch(colortex9, ivec2(gl_FragCoord.xy), 0).g - 1.75, 1.0);\n}\n"
+                .into(),
+        ),
+    ];
+    let Some((pixels, notes)) = run(files) else {
+        return;
+    };
+    assert!(
+        pixels.iter().all(|&p| p == [128, 255, 64, 255]),
+        "{:?}, notes {notes:?}",
+        pixels[0]
+    );
+}
+
+/// Absolute LR: a compute program that samples a buffer, loads it and stores into it, as
+/// Revelation's filter does: its samples and its loads read the buffer as it was before the
+/// dispatch, from two copies. From one, the device refused the frame (a texture bound as a sampled
+/// one and as a storage one in a dispatch), which ended the game.
+#[test]
+fn a_dispatch_may_sample_load_and_store_one_buffer() {
+    let files = vec![
+        (
+            "deferred.csh".into(),
+            "#version 430\nlayout(local_size_x = 8, local_size_y = 8) in;\n\
+             const vec2 workGroupsRender = vec2(1.0);\n\
+             layout(rgba16f) uniform image2D colorimg8;\nvoid main() {\n\
+             imageStore(colorimg8, ivec2(gl_GlobalInvocationID.xy), vec4(0.25, 0.5, 0.0, 1.0));\n}\n"
+                .into(),
+        ),
+        (
+            "composite.csh".into(),
+            "#version 430\nlayout(local_size_x = 8, local_size_y = 8) in;\n\
+             const vec2 workGroupsRender = vec2(1.0);\nuniform sampler2D colortex8;\n\
+             layout(rgba16f) uniform image2D colorimg8;\nvoid main() {\n\
+             ivec2 p = ivec2(gl_GlobalInvocationID.xy);\n\
+             vec4 seen = texelFetch(colortex8, p, 0), held = imageLoad(colorimg8, p);\n\
+             imageStore(colorimg8, p, vec4(seen.r + held.r, seen.g, held.g, 1.0));\n}\n"
+                .into(),
+        ),
+        ("final.vsh".into(), VERTEX.into()),
+        (
+            "final.fsh".into(),
+            "#version 130\n/*\nconst int colortex8Format = RGBA16F;\n*/\n\
+             uniform sampler2D colortex8;\nvarying vec2 uv;\nvoid main() {\n\
+             gl_FragColor = texelFetch(colortex8, ivec2(gl_FragCoord.xy), 0);\n}\n"
+                .into(),
+        ),
+    ];
+    let Some((pixels, notes)) = run(files) else {
+        return;
+    };
+    assert!(
+        pixels.iter().all(|&p| p == [128, 128, 128, 255]),
+        "{:?}, notes {notes:?}",
+        pixels[0]
+    );
+}

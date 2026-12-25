@@ -782,6 +782,7 @@ fn a_buffer_image_or_its_copy_of_another_dimension_is_refused() {
         name: name.into(),
         ty: ty.into(),
         format: "rgba8".into(),
+        free: false,
         access: String::new(),
         binding: 1,
         before: before.map(Into::into),

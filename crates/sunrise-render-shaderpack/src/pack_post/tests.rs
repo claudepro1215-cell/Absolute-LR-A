@@ -617,6 +617,7 @@ fn an_image_without_an_entry_reads_zero() {
         name: name.into(),
         ty: ty.into(),
         format: format.into(),
+        free: false,
         access: String::new(),
         binding,
         before: None,

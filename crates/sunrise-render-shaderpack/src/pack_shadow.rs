@@ -58,6 +58,9 @@ pub struct ShadowTargets {
     /// The copy of each buffer a pass samples while binding it as `shadowcolorimgN`, or whose
     /// copy a dispatch's loads read: taken from "main" just before that pass.
     pub scratch: [Option<wgpu::TextureView>; SHADOW_COLORS],
+    /// A second copy, for a dispatch that samples the first and loads the buffer as it was
+    /// (`Pass::loaded_copies`).
+    pub loaded: [Option<wgpu::TextureView>; SHADOW_COLORS],
     /// What a `shadowcomp` program that writes only images draws into: the shadow map's size,
     /// so its fragments cover the buffers' texels.
     pub sink: Option<wgpu::TextureView>,
@@ -85,6 +88,8 @@ pub struct ShadowUse {
     pub storage: u16,
     /// Has a `scratch` copy.
     pub copied: u16,
+    /// Has a `loaded` copy.
+    pub loaded: u16,
     /// A `shadowcomp` program writes only images: the pass has a `sink`.
     pub sink: bool,
 }
@@ -151,6 +156,9 @@ impl ShadowTargets {
                 if self.scratch[n].is_some() {
                     uses.copied |= 1 << n;
                 }
+                if self.loaded[n].is_some() {
+                    uses.loaded |= 1 << n;
+                }
                 a.texture().format()
             }
             None => wgpu::TextureFormat::Rgba8Unorm,
@@ -173,6 +181,7 @@ impl ShadowTargets {
             doubled,
             storage,
             copied,
+            loaded,
             sink,
         } = uses;
         let size = shadow.resolution.clamp(
@@ -217,19 +226,22 @@ impl ShadowTargets {
                 [a, b]
             })
         });
-        let scratch = std::array::from_fn(|n| {
-            (colors & copied & 1 << n != 0).then(|| {
+        let copies = |of: u16, n: usize| {
+            (colors & of & 1 << n != 0).then(|| {
                 let label = format!("Shader pack shadowcolor{n} copy");
                 let usage = image(n) | wgpu::TextureUsages::COPY_DST;
                 target(device, &label, size, formats[n], usage).1
             })
-        });
+        };
+        let scratch = std::array::from_fn(|n| copies(copied, n));
+        let loaded = std::array::from_fn(|n| copies(loaded, n));
         Self {
             size,
             depth: target(device, "Shader pack shadowtex0", size, depth, copy),
             depth1: depth1.then(|| target(device, "Shader pack shadowtex1", size, depth, copy)),
             color,
             scratch,
+            loaded,
             sink: sink.then(|| {
                 let usage = wgpu::TextureUsages::empty();
                 target(device, "Shader pack shadow sink", size, SINK, usage).1

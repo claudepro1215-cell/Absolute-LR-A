@@ -26,7 +26,9 @@ pub mod mod_pack;
 mod packed;
 pub mod types;
 
-pub use image_formats::{image_binding, image_format, rebinds, sampled_image, storage_formats_of};
+pub use image_formats::{
+    image_binding, image_format, rebinds, sampled_image, storage_formats_of, takes_any,
+};
 
 pub use construction::*;
 pub use execution::*;

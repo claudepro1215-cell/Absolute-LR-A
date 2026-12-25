@@ -888,7 +888,7 @@ const INSTANCE_ATTRIBUTES: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array!
 /// The vertex buffers a pack's per-section terrain programs read: the arena's vertices, the
 /// sections' origins and the normal stream (`pack_atlas::NORMAL_ATTRIBUTES`), of which a
 /// pipeline takes `terrain_buffer_count`.
-fn pack_terrain_buffers() -> [Option<wgpu::VertexBufferLayout<'static>>; 3] {
+pub(super) fn pack_terrain_buffers() -> [Option<wgpu::VertexBufferLayout<'static>>; 3] {
     [
         Some(wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<TerrainVertex>() as u64,
@@ -910,7 +910,7 @@ fn pack_terrain_buffers() -> [Option<wgpu::VertexBufferLayout<'static>>; 3] {
 
 /// How many of `pack_terrain_buffers` a terrain program drawn as `draws` reads: the normal
 /// stream only with `TerrainDraws::Normals`.
-fn terrain_buffer_count(draws: pack_atlas::TerrainDraws) -> usize {
+pub(super) fn terrain_buffer_count(draws: pack_atlas::TerrainDraws) -> usize {
     if draws == pack_atlas::TerrainDraws::Normals {
         3
     } else {

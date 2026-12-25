@@ -1150,22 +1150,32 @@ impl PackPost {
             for i in (0..BUFFERS).filter(|i| pass.copies & 1 << i != 0) {
                 if let (Some(t), Some(copy)) = (&targets.color[i], &targets.scratch[i]) {
                     let side = usize::from(self.main & 1 << i != 0);
-                    encoder.copy_texture_to_texture(
-                        t[side].texture().as_image_copy(),
-                        copy.texture().as_image_copy(),
-                        t[side].texture().size(),
-                    );
+                    let loaded = targets.loaded[i]
+                        .as_ref()
+                        .filter(|_| pass.loaded_copies[0] & 1 << i != 0);
+                    for copy in std::iter::once(copy).chain(loaded) {
+                        encoder.copy_texture_to_texture(
+                            t[side].texture().as_image_copy(),
+                            copy.texture().as_image_copy(),
+                            t[side].texture().size(),
+                        );
+                    }
                 }
             }
         }
         if let Some(shadow) = &self.shadow_targets {
             for n in (0..SHADOW_COLORS).filter(|n| pass.shadow_copies & 1 << n != 0) {
                 if let (Some(main), Some(copy)) = (shadow.color(n, false), &shadow.scratch[n]) {
-                    encoder.copy_texture_to_texture(
-                        main.texture().as_image_copy(),
-                        copy.texture().as_image_copy(),
-                        main.texture().size(),
-                    );
+                    let loaded = shadow.loaded[n]
+                        .as_ref()
+                        .filter(|_| pass.loaded_copies[1] & 1 << n != 0);
+                    for copy in std::iter::once(copy).chain(loaded) {
+                        encoder.copy_texture_to_texture(
+                            main.texture().as_image_copy(),
+                            copy.texture().as_image_copy(),
+                            main.texture().size(),
+                        );
+                    }
                 }
             }
         }
@@ -1414,7 +1424,13 @@ impl PackPost {
                     Image::ShadowColor(i) => shadow
                         .and_then(|t| t.color[i].as_ref())
                         .map_or(&self.dummy, |c| &c[usize::from(key & 1 << (32 + i) != 0)]),
+                    Image::ColorBefore(i) if pass.loaded_copies[0] & 1 << i != 0 => {
+                        targets.loaded[i].as_ref().unwrap_or(&self.dummy)
+                    }
                     Image::ColorBefore(i) => targets.scratch[i].as_ref().unwrap_or(&self.dummy),
+                    Image::ShadowColorBefore(i) if pass.loaded_copies[1] & 1 << i != 0 => shadow
+                        .and_then(|t| t.loaded[i].as_ref())
+                        .unwrap_or(&self.dummy),
                     Image::ShadowColorBefore(i) => shadow_scratch(i).unwrap_or(&self.dummy),
                     Image::CustomBefore(k) => self.images[k].before.as_ref().unwrap_or(&self.dummy),
                     Image::StandIn(format, dimension) => {
@@ -2864,8 +2880,8 @@ impl PackPost {
             })
             .collect();
         self.water_mask_dirty = true;
-        let scratch = std::array::from_fn(|i| {
-            (self.copied & 1 << i != 0).then(|| {
+        let copies = |of: u16, i: usize| {
+            (of & 1 << i != 0).then(|| {
                 // A copy also read as an image before a dispatch.
                 let image = if self.storage & 1 << i != 0 {
                     wgpu::TextureUsages::STORAGE_BINDING
@@ -2881,7 +2897,9 @@ impl PackPost {
                 )
                 .create_view(&Default::default())
             })
-        });
+        };
+        let scratch = std::array::from_fn(|i| copies(self.copied, i));
+        let loaded = std::array::from_fn(|i| copies(self.loaded, i));
         let sink = texture(
             "Shader pack sink",
             SINK,
@@ -2893,6 +2911,7 @@ impl PackPost {
             sink,
             sizes,
             scratch,
+            loaded,
             color,
             depth: depth_texture.create_view(&Default::default()),
             depth_texture,

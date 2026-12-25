@@ -297,6 +297,9 @@ mod history_reset_tests;
 mod world_target_tests;
 
 #[cfg(test)]
+mod real_packs_tests;
+
+#[cfg(test)]
 mod celestial_blend_tests;
 
 #[cfg(test)]
