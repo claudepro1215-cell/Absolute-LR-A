@@ -1,13 +1,13 @@
-# APK · corrida 2 (51787898367) · 824dd09a873db46ba5066f4bb72789cbb73c1551
+# APK · corrida 3 (51788752126) · e1fa7759b8fa670dcad0eb9541761b97d3673f09
 resultado: success / verificación: success
 firma: clave de prueba (caché del repositorio)
 V2 Signer: certificate SHA-256 digest: 5dee5f497ffea0d0750e1796fe4750e4857f54a5edcec646a995e727832fe346
-package: name='dev.absolutelr.mc' versionCode='2' versionName='0.1.2' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='dev.absolutelr.mc' versionCode='3' versionName='0.1.3' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 targetSdkVersion:'35'
 native-code: 'arm64-v8a'
-tamaño: 149953279 bytes
-sha256: 035ce1580351e8ee8cf286ac72af6254d4d1553f8f199425e3d31b54b0454e83
-commit dentro del APK: 824dd09a873db46ba5066f4bb72789cbb73c1551
+tamaño: 149953327 bytes
+sha256: 792f04646ab15fdd1102fe79f8a84c67a17286638bb4d3b42a8acc5f40e55256
+commit dentro del APK: e1fa7759b8fa670dcad0eb9541761b97d3673f09
 bibliotecas: 35
 assets/engine/java/jre17/bin.tar.xz 4580344
 assets/engine/java/jre17/universal.tar.xz 17155612
@@ -29,25 +29,25 @@ dev.absolutelr.mc.core.PerformanceTest: 12 pruebas, 0 fallas, 0 errores
 ## Errores
 
 ## Final del registro
-
-> Task :engine:mergeReleaseGeneratedProguardFiles
-> Task :engine:exportReleaseConsumerProguardFiles
+> Task :app:generateReleaseResources
 > Task :app:packageReleaseResources
 > Task :app:createReleaseCompatibleScreenManifests
 > Task :app:parseReleaseLocalResources
 > Task :app:extractDeepLinksRelease
 > Task :engine:extractDeepLinksRelease FROM-CACHE
+> Task :engine:bundleLibCompileToJarRelease
+> Task :app:mergeReleaseResources
 > Task :app:javaPreCompileRelease FROM-CACHE
 > Task :engine:prepareReleaseArtProfile
 > Task :engine:processReleaseManifest
-> Task :engine:bundleLibCompileToJarRelease
 > Task :app:mergeReleaseArtProfile
+> Task :app:extractReleaseNativeSymbolTables
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
-> Task :engine:bundleLibRuntimeToJarRelease
 > Task :app:extractProguardFiles
-> Task :engine:processReleaseJavaRes
 > Task :app:processReleaseManifestForPackage
+> Task :engine:bundleLibRuntimeToJarRelease
+> Task :engine:processReleaseJavaRes
 > Task :app:mergeReleaseStartupProfile
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
@@ -55,8 +55,8 @@ dev.absolutelr.mc.core.PerformanceTest: 12 pruebas, 0 fallas, 0 errores
 > Task :engine:mergeReleaseShaders
 > Task :engine:compileReleaseShaders NO-SOURCE
 > Task :app:processReleaseResources
-> Task :app:mergeReleaseNativeDebugMetadata
 > Task :engine:engineAssets
+> Task :app:mergeReleaseNativeDebugMetadata
 > Task :engine:generateReleaseAssets UP-TO-DATE
 > Task :engine:packageReleaseAssets
 > Task :app:mergeReleaseAssets
@@ -85,7 +85,7 @@ w: file:///home/runner/work/Absolute-LR-A/Absolute-LR-A/app/src/main/java/dev/ab
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798203129239.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798203569198.json
 
-BUILD SUCCESSFUL in 2m 44s
+BUILD SUCCESSFUL in 2m 59s
 77 actionable tasks: 74 executed, 3 from cache
