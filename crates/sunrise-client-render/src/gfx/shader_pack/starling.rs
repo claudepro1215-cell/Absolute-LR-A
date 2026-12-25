@@ -11,6 +11,16 @@ impl Renderer {
         pack_post::set_prepass(on);
     }
 
+    /// Which programs of the packs loaded from now on compute colours at half precision.
+    pub fn set_pack_half(&self, half: crate::graphics::PackHalf) {
+        use crate::graphics::PackHalf;
+        pack_post::set_half(match half {
+            PackHalf::Off => 0,
+            PackHalf::Terrain => 1,
+            PackHalf::All => 2,
+        });
+    }
+
     /// No shader pack, and none loaded or being made for any dimension: the next frame loads
     /// the chosen one.
     pub fn forget_shader_pack(&mut self) {

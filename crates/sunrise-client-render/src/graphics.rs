@@ -910,6 +910,9 @@ pub struct Graphics {
     /// graphics device is lost with it on (`shader_pack_lost_device`). On by default; saved only
     /// when off, for a player who would rather keep the pack and try again.
     pub shader_pack_guard: bool,
+    /// Absolute LR: which programs of a shader pack compute colours at half precision, from the
+    /// next pack loaded on (`gfx::pack_post::set_half`). Off: saved only when it isn't.
+    pub pack_half: PackHalf,
     /// The native `sunrise:<manifest-id>` or classic filename picked in `shaderpacks/`; empty: none. Its key is
     /// not `shaderPack`, which versions before the clean-room rewrite saved and which stays
     /// ignored.
@@ -1027,6 +1030,7 @@ impl Default for Graphics {
             mali_fast_terrain: false,
             submit_thread: true,
             shader_pack_guard: true,
+            pack_half: PackHalf::Off,
             shader_pack: String::new(),
             shader_profile: String::new(),
             iris_compat: std::collections::BTreeMap::new(),
@@ -1125,6 +1129,7 @@ impl Graphics {
                  graphics API is OpenGL ES now (Video Settings, or graphicsApi in {FILE})"
             );
         }
+        g.settle_pack_trial(dir);
         // Ray Tracing (experimental, #470): the renderers this start makes read it.
         RAY_TRACING_WANTED.store(g.ray_tracing, std::sync::atomic::Ordering::Relaxed);
         MALI_FAST_TERRAIN_WANTED.store(g.mali_fast_terrain, std::sync::atomic::Ordering::Relaxed);
@@ -1284,6 +1289,7 @@ impl Graphics {
                 "maliFastTerrain" => g.mali_fast_terrain = flag(g.mali_fast_terrain),
                 "submitThread" => g.submit_thread = flag(g.submit_thread),
                 "shaderPackGuard" => g.shader_pack_guard = flag(g.shader_pack_guard),
+                "shaderPackHalf" => g.pack_half = PackHalf::parse(value),
                 "graphicsApi" => g.api = GraphicsApi::from_name(value).unwrap_or_default(),
                 "pickedShaderPack" => g.shader_pack = value.to_owned(),
                 // Starling's pick before it took this page's key (`off`: none).
@@ -1406,6 +1412,9 @@ impl Graphics {
         }
         if !self.shader_pack_guard {
             text += "shaderPackGuard:false\n";
+        }
+        if self.pack_half != PackHalf::Off {
+            text += &format!("shaderPackHalf:{}\n", self.pack_half.key());
         }
         for (name, mode) in &self.iris_compat {
             text += &format!("shaderPackIrisCompat:{}:{name}\n", mode.key());
@@ -1798,6 +1807,7 @@ mod tests {
             mali_fast_terrain: true,
             submit_thread: false,
             shader_pack_guard: false,
+            pack_half: PackHalf::All,
             shader_pack: "Golden Hour".into(),
             shader_profile: "LOW".into(),
             iris_compat: [

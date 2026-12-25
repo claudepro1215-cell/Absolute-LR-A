@@ -1234,6 +1234,7 @@ impl crate::game::ClientGame<'_> {
         partial: f32,
         sky: &sunrise_level::environment::Sky,
     ) -> PackInputs {
+        self.shader_pack_trial_frame();
         // A `shaders/` pack lights the faces itself unless `oldLighting=true`: sections mesh
         // without the game's face shading (the pack loaded or dropped below shows next frame).
         let pack_lighting = self
@@ -1335,6 +1336,7 @@ impl crate::game::ClientGame<'_> {
             .as_mut()
             .and_then(|r| r.poll_shader_pack_unless(stale))
         {
+            self.shader_pack_tried(report.is_ok());
             match report {
                 Ok(Some((programs, notes))) => {
                     remember(&path, fingerprint(&path), mode, true);
@@ -1463,6 +1465,7 @@ impl crate::game::ClientGame<'_> {
                         note_light_shader_pack(name, properties.get("starling.light"));
                         // Starling: on a phone whatever the profile: it pays for itself even on a
                         // pack's highest settings, and the player picks a profile for how it looks.
+                        renderer.set_pack_half(self.client.settings.sunrise.pack_half);
                         renderer.set_pack_prepass(
                             (cfg!(target_os = "android") || profile == AUTO_PROFILE)
                                 && !light_shader_pack(name),
@@ -1598,6 +1601,10 @@ impl crate::game::ClientGame<'_> {
                             table,
                             name.to_owned(),
                             started,
+                        );
+                        sunrise_client::graphics::pack_trial::begin(
+                            Self::options_path().parent().unwrap_or(Path::new("")),
+                            name,
                         );
                         self.client.pack_making = Some(Making { ids: pack_ids });
                     }

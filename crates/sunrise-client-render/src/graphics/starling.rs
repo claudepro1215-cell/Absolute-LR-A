@@ -5,6 +5,78 @@
 #[allow(unused_imports)]
 use super::*;
 
+#[path = "pack_trial.rs"]
+pub mod pack_trial;
+
+/// Which programs of a shader pack compute colours at half precision ([`Graphics::pack_half`]).
+/// A phone's GPU runs that math on twice the units; a pack that keeps light past 65504 or a
+/// position in a colour shows it, so it is the player's to try.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PackHalf {
+    #[default]
+    Off,
+    Terrain,
+    All,
+}
+
+impl PackHalf {
+    pub const ALL: [Self; 3] = [Self::Off, Self::Terrain, Self::All];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Terrain => "Terrain",
+            Self::All => "All",
+        }
+    }
+
+    pub(super) fn key(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Terrain => "terrain",
+            Self::All => "all",
+        }
+    }
+
+    pub(super) fn parse(text: &str) -> Self {
+        (Self::ALL.into_iter())
+            .find(|half| half.key() == text)
+            .unwrap_or_default()
+    }
+}
+
+impl Graphics {
+    /// The shader pack an earlier process had on trial (`pack_trial`): after a crash it is tried
+    /// once more without the pipelines the driver kept, and after a second one it is turned off,
+    /// unless the player turned the safeguard off (Turn Off Heavy Packs).
+    pub(super) fn settle_pack_trial(&mut self, dir: &Path) {
+        use pack_trial::After;
+        let after = pack_trial::settle(dir, pack_trial::ended_badly);
+        if after == After::Nothing {
+            return;
+        }
+        #[cfg(target_os = "android")]
+        let _ = fs::remove_file(crate::gfx::vulkan_pipeline_cache(
+            &crate::logging::private_home(),
+        ));
+        match after {
+            After::Off(name) if self.shader_pack_guard && self.shader_pack == name => {
+                log::error!(
+                    "shader pack {name}: the game ended while loading it, twice; it is off now"
+                );
+                self.shader_pack.clear();
+                self.save(dir);
+                pack_trial::note_turned_off(name);
+            }
+            After::Off(name) | After::Again(name) => log::warn!(
+                "shader pack {name}: the last session ended while loading it; trying again \
+                 without the pipelines the driver kept"
+            ),
+            After::Nothing => {}
+        }
+    }
+}
+
 /// Written beside it on Android before the renderer opens its device, and removed once it has
 /// presented a frame (`gfx::Renderer::forget_start_marker`). Found at the next start, the
 /// graphics driver took the game down while starting (a native crash the game can't catch,
@@ -43,6 +115,7 @@ pub fn note_start_marker(marker: &Path) {
 /// hook just caught, not the driver's. A start that panicked before its first frame (a mod's hook
 /// asking for what had not loaded yet, 2026-11-16) sent every start after it to OpenGL ES.
 pub fn forget_start_markers_after_panic() {
+    pack_trial::end();
     let markers = std::mem::take(
         &mut *START_MARKERS
             .lock()

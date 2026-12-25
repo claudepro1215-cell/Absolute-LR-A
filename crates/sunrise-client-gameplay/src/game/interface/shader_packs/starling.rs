@@ -194,6 +194,42 @@ impl crate::game::ClientGame<'_> {
         }
     }
 
+    /// The pack on trial (`graphics::pack_trial`) was built, or refused: built, the pipelines the
+    /// driver compiled are kept now, as the game may end without going to the background first
+    /// (a crash, a battery, the system wanting the memory), and an Adreno up to the 730 compiles a
+    /// pack one program at a time, which nobody wants to wait for twice.
+    pub(super) fn shader_pack_tried(&mut self, built: bool) {
+        use sunrise_client::graphics::pack_trial;
+        if !built {
+            pack_trial::end();
+            return;
+        }
+        pack_trial::built();
+        if let Some(renderer) = &self.client.renderer.0 {
+            renderer.save_pipeline_cache();
+        }
+    }
+
+    /// Once a frame in a world: says which pack the start turned off for ending the game, and
+    /// counts the frames the pack on trial has drawn.
+    pub(super) fn shader_pack_trial_frame(&mut self) {
+        use sunrise_client::graphics::pack_trial;
+        if let Some(name) = pack_trial::take_turned_off() {
+            self.client_system_message(Text::colored(
+                format!(
+                    "The game closed twice while loading shader pack {name}, so it is off now. \
+                     Pick it again in Settings > Shaders to try it once more."
+                ),
+                0xFF5555,
+            ));
+        }
+        if self.client.pack_ids.is_some() {
+            pack_trial::drew();
+        } else if self.client.settings.sunrise.shader_pack.is_empty() {
+            pack_trial::end();
+        }
+    }
+
     /// The device was lost with a pack picked: most likely its frames were too long for the
     /// driver, so the rebuilt renderer starts without it and it stays off at the next start,
     /// unless the player turned the safeguard off (Turn Off Heavy Packs, the Shaders page):
@@ -205,6 +241,8 @@ impl crate::game::ClientGame<'_> {
         }
         self.client.pack_ids = None;
         self.client.pack_making = None;
+        // The game outlived it: said below, not at the next start.
+        sunrise_client::graphics::pack_trial::end();
         if !self.client.settings.sunrise.shader_pack_guard {
             let name = self.client.settings.sunrise.shader_pack.clone();
             log::warn!(

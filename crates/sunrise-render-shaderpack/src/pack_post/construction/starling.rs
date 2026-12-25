@@ -24,6 +24,30 @@ pub fn set_prepass(on: bool) {
     PREPASS.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+static HALF: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// Absolute LR: which of a pack's programs compute their colours at half precision, for the packs
+/// loaded from now on: none (0), terrain's (1) or all (2).
+pub fn set_half(programs: u8) {
+    HALF.store(programs, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The label of program `name`'s fragment module: `#half` at its end is what wgpu-hal's Vulkan
+/// reads to relax its colour math (`vulkan/relaxed.rs`). Starling had this behind a variable while
+/// it was measured and lost it in its merge with Sunrise's renderer, the relaxing still there.
+pub(super) fn fragment_label(name: &str) -> std::borrow::Cow<'_, str> {
+    let half = match HALF.load(std::sync::atomic::Ordering::Relaxed) {
+        0 => false,
+        1 => name.starts_with("gbuffers_terrain"),
+        _ => true,
+    };
+    if half {
+        format!("{name}#half").into()
+    } else {
+        name.into()
+    }
+}
+
 /// The Auto profile, or `SUNRISE_SHADER_PACK_PREPASS=1`: solid terrain draws its depth first with
 /// the program's own vertex stage and only the atlas' alpha test, then the program shades over it
 /// (writing depth too, for the cutout edges the prepass left out), so a phone's GPU can drop what is hidden before running the pack's fragment

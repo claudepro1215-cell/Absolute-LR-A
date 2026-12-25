@@ -98,6 +98,11 @@ pub unsafe fn on_create(
 /// crash (Java 4, native 5) or an ANR (6). Later exits are the processes after it, like the
 /// launcher's own restart into the game. `None` before Android 11 or with no exit kept after it.
 pub fn exit_after(written: std::time::SystemTime) -> Option<bool> {
+    exit_reason_after(written).map(|reason| matches!(reason, 4..=6))
+}
+
+/// [`exit_after`]'s exit, as `ApplicationExitInfo` gives its reason.
+pub fn exit_reason_after(written: std::time::SystemTime) -> Option<i32> {
     use jni::objects::{JObject, JValue};
     let since = written
         .duration_since(std::time::UNIX_EPOCH)
@@ -143,7 +148,7 @@ pub fn exit_after(written: std::time::SystemTime) -> Option<bool> {
             first = Some(env.call_method(&item, "getReason", "()I", &[])?.i()?);
             env.delete_local_ref(item)?;
         }
-        Ok(first.map(|reason| matches!(reason, 4..=6)))
+        Ok(first)
     })
     .flatten()
 }
@@ -1768,6 +1773,7 @@ pub fn main(app: AndroidApp, hooks: Start) {
     let _ = APP.set(app);
     // Starling: before the settings or the launcher read their start markers.
     let _ = sunrise_client::graphics::EXIT_AFTER.set(exit_after);
+    let _ = sunrise_client::graphics::pack_trial::EXIT_REASON_AFTER.set(exit_reason_after);
     if !in_game {
         // The launcher's log is its own, so the game's last one stays for the diagnostics.
         logging::init(&private.join("launcher"), "Launcher");

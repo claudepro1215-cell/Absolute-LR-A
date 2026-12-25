@@ -9,8 +9,8 @@ use crate::{
     gfx::EffectiveOutput,
     graphics::{
         EntityCullingMode, FarDetail, FrameGeneration, GpuCullingMode, GraphicsApi, HdrMode,
-        HdrSetup as Setup, LeafCullingMode, Pacing, ParallelTickMode, ParticleCullingMode,
-        PresentMode, Preset, Upscaling,
+        HdrSetup as Setup, LeafCullingMode, Pacing, PackHalf, ParallelTickMode,
+        ParticleCullingMode, PresentMode, Preset, Upscaling,
     },
     graphics_style::Cost,
     lang,
@@ -134,6 +134,8 @@ pub enum H {
     /// graphics device is lost with it on; the Shaders page shows it first, so a player whose pack
     /// keeps turning itself off finds why and can keep it on.
     ShaderPackGuard,
+    /// Absolute LR: Half Precision, a shader pack's colour math at 16 bits.
+    PackHalf,
     /// Starling: the performance overlay (`sunrise_perf_overlay`), on the Advanced page as
     /// Starling 0.9.0 had it.
     PerfOverlay,
@@ -558,11 +560,18 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                 ),
                 (
                     crate::shader_ui::BUILT_IN,
-                    vec![h(
-                        H::ShadowCache,
-                        Saves,
-                        "Reuses the pack shadow map when sun, view and world match. Off by default.",
-                    )],
+                    vec![
+                        h(
+                            H::ShadowCache,
+                            Saves,
+                            "Reuses the pack shadow map when sun, view and world match. Off by default.",
+                        ),
+                        h(
+                            H::PackHalf,
+                            None,
+                            "Experimental: a pack's colours in 16 bits, for phone GPUs. When the pack loads again.",
+                        ),
+                    ],
                 ),
             ],
         ),
@@ -1075,6 +1084,7 @@ impl H {
             ),
             H::SubmitThread => labelled("Submit Thread", on_off(g.submit_thread)),
             H::ShaderPackGuard => labelled("Turn Off Heavy Packs", on_off(g.shader_pack_guard)),
+            H::PackHalf => labelled("Half Precision", g.pack_half.name()),
             H::HdrSmoothGradients => labelled(
                 "Smooth Gradients",
                 on_off(g.hdr_smooth_gradients && out.wide_frame_supported),
@@ -1207,6 +1217,7 @@ impl H {
             H::MaliFastTerrain => g.mali_fast_terrain = !g.mali_fast_terrain,
             H::SubmitThread => g.submit_thread = !g.submit_thread,
             H::ShaderPackGuard => g.shader_pack_guard = !g.shader_pack_guard,
+            H::PackHalf => g.pack_half = step(&PackHalf::ALL, g.pack_half, back),
             H::PerfOverlay => sunrise_perf_overlay::step(back),
             H::HdrSmoothGradients => g.hdr_smooth_gradients = !g.hdr_smooth_gradients,
             H::Pacing => {
@@ -1451,6 +1462,7 @@ impl Item {
                         | H::MaliFastTerrain
                         | H::SubmitThread
                         | H::ShaderPackGuard
+                        | H::PackHalf
                         | H::GpuCulling
                         | H::HdrSmoothGradients
                 )

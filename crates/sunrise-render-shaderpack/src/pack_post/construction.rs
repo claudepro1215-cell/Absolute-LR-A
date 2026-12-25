@@ -1523,11 +1523,11 @@ pub fn build_pass(
             bind_group_layouts: used_groups(&sets),
             ..Default::default()
         });
-        let module = |mut m: naga::Module| {
+        let module = |mut m: naga::Module, label: &str| {
             share_samplers(&mut m, &slots);
             storage_formats_of(&mut m, &entries);
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some(&p.name),
+                label: Some(label),
                 source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(m)),
             })
         };
@@ -1537,7 +1537,10 @@ pub fn build_pass(
         let mut fragment = program.fragment;
         packed::quantise_outputs(&mut fragment, &packed_outputs);
         packed::bitcast_outputs(&mut fragment, &int_outputs);
-        let (vs, fs) = (module(program.vertex), module(fragment));
+        let (vs, fs) = (
+            module(program.vertex, &p.name),
+            module(fragment, &starling::fragment_label(&p.name)),
+        );
         // The depth pass: the atlas' alpha test at the texture's own binding and sampler. A
         // program with a geometry stage or storage writes of its own is drawn once.
         let atlas = samplers.iter().find(|b| b.source == Source::Atlas);
