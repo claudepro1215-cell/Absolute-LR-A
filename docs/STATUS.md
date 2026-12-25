@@ -3,8 +3,8 @@
 Cada fila dice qué la respalda. "Emulador" es Android 14 x86_64 sin GPU, en GitHub Actions: prueba que funciona, no qué
 tan rápido va. **Nada de esto se probó todavía en un teléfono.** Registros y capturas en la rama `ci-minecraft`.
 
-La 0.1.7 no se pudo instalar en el Xiaomi: "el paquete no es válido". El APK estaba bien; lo dañaba descomprimir el ZIP en que lo
-entregaba GitHub, guardado sin comprimir y con los tamaños al final. Desde la 0.2.17 se baja el `.apk` directo.
+La 0.1.7 no se pudo instalar en el Xiaomi: "el paquete no es válido". El APK en sí se instala (job `arm64`). La causa más
+probable es el ZIP en que lo entregaba GitHub, sin comprimir y con los tamaños al final: el descompresor de Java lo rechaza. Desde la 0.2.17 se baja el `.apk` directo.
 
 ## Funciona, comprobado
 
@@ -15,7 +15,7 @@ entregaba GitHub, guardado sin comprimir y con los tamaños al final. Desde la 0
 | Interfaz completa con el dedo, en la compilación final: crear, instalar, mods, shaders, ajustes, controles, jugar, salir, medición y diagnósticos | Emulador, corrida 20, con la pantalla del 12T Pro (1220 × 2712, 440 dpi) |
 | La misma interfaz en 720 × 1280, 720 × 1600, 1536 × 2048 y horizontal 1280 × 720 | Emulador, corrida 20 |
 | Adelante, saltar y atacar a la vez mientras se mira, con cuatro dedos, en dos perfiles; el bloque se rompe y se junta | Emulador, corrida 20: 1.21.1 dentro del mundo |
-| Nada queda apretado al levantar los dedos ni al salir de la app con ellos apoyados | Emulador, corrida 20; además, 40.000 toques al azar en las pruebas del núcleo |
+| Nada queda apretado al levantar los dedos ni al salir de la app con ellos apoyados | Emulador, corrida 20; además, 40.000 eventos al azar en las pruebas del núcleo |
 | Editor: arrastrar, probar, guardar; el perfil de fábrica no cambia | Emulador, corrida 20 |
 | Los controles siguen después de cerrar la app y de reiniciar Android | Emulador, corrida 20 |
 | Importar el `options.txt` de Bedrock con el selector de archivos | Emulador, corrida 20, con un archivo armado para la prueba |
