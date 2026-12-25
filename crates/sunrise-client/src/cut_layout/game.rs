@@ -604,25 +604,7 @@ pub(crate) fn run_with(
     // Starling: what Android's setup screen prepares is the full client's.
     #[cfg(target_os = "android")]
     let preparation = sunrise_core::prepared_profile::Profile::Full;
-    // Bedrock's touch buttons, fetched from Mojang once (bedrock_touch.rs) where the resources
-    // came without them (prepared on a computer, or no network then): drawn from the next start,
-    // or this one's if they come before its GUI atlas.
-    #[cfg(target_os = "android")]
-    if options.execution_role.is_client()
-        && vanilla_root.join("sunrise-resources.json").is_file()
-        && let Err(e) = sunrise_client_lib::android_control_assets::fetch(&vanilla_root, |_, _| {})
-    {
-        log::warn!("Original Android control textures: {e}");
-    }
-    #[cfg(feature = "client")]
-    if options.execution_role.is_client()
-        && !sunrise_client_lib::bedrock_touch::present(&vanilla_root)
-    {
-        let root = vanilla_root.clone();
-        let _ = std::thread::Builder::new()
-            .name("bedrock touch".into())
-            .spawn(move || sunrise_client_lib::bedrock_touch::fetch_logged(&root));
-    }
+    // Absolute LR: no texture of Bedrock's is fetched for the touch controls (preparer.rs).
     let options_txt = sunrise_gameplay_common::game::options_path();
     #[cfg(target_os = "android")]
     let first_start = !options_txt.exists();

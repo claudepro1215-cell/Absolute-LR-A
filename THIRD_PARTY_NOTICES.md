@@ -392,15 +392,11 @@ respective publisher's repository. Only the published runtimes are executed;
 no JDK source is copied into Starling. Starling's launcher for it
 (`packaging/android/native/java_launcher.c`) is MIT.
 
-## Bedrock's touch buttons (fetched on the phone, not shipped)
+## Touch buttons
 
-The touch controls wear Minecraft: Bedrock Edition's own buttons, which Starling downloads on the
-phone from Mojang's [bedrock-samples](https://github.com/Mojang/bedrock-samples) repository (the
-revision and each file's git blob SHA-1 in `crates/sunrise-client/assets/bedrock-touch.json`, which
-`tools/bedrock_touch_manifest.py` writes) into the player's resources, Mojang's `LICENSE.md` beside
-them. They are © Mojang AB, under the Minecraft End User License Agreement the download is subject
-to; Starling carries none of them. Where they are missing, Starling's own buttons
-(`crates/sunrise-client/assets/touch`, drawn by `packaging/touch/make.py`) are MIT.
+The touch controls are the project's own drawings (`crates/sunrise-client/assets/touch`, drawn by
+`packaging/touch/make.py`), under the MIT License. Starling downloaded Minecraft: Bedrock Edition's
+buttons from Mojang on the phone and drew them over its own; Absolute LR does not.
 
 ## Sunrise Android legacy GLES compatibility
 

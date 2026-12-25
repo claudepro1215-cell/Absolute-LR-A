@@ -54,6 +54,9 @@ No hay medición de FPS, temperatura ni consumo: hace falta el teléfono.
 - **Identidad:** nombre, símbolo, icono, tema negro con acento azul y launcher en español si el teléfono está en español. La tabla está en `crates/sunrise-client/src/launcher_language.rs`; un texto que no esté ahí sale en inglés.
 - **Servicios de Starling y Sunrise:** no se usan su inicio de sesión, sus actualizaciones ni su telemetría, como pide la licencia. El inicio de sesión de Microsoft necesita un registro propio (`ABSOLUTE_MSA_CLIENT_ID`). Tampoco funcionan los mods nativos de la tienda, que se compilan en su servidor.
 
+- **Launcher:** "Vulkan / GPU batching" y "Vulkan / compatibility" eran la misma configuración con dos nombres; queda una sola opción Vulkan. Shaders abre en Modrinth. El mensaje de una página ya no se arrastra a las demás.
+- **Quitado a propósito:** el inicio con Ely.by (un servicio de cuentas que no comprueba la compra del juego) y la descarga de los botones táctiles de Bedrock. Los controles usan los dibujos propios que Starling ya traía.
+
 ## Causas por probar
 
 - **Tirones al entrar a zonas nuevas con shaders:** Starling 0.9.3 arma los pipelines de a uno en Adreno 600 a 730 porque el compilador de Qualcomm se cae al hacerlo en paralelo (#1399, #1413, #1428). No se tocó: es estabilidad.
