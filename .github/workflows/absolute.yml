@@ -1,0 +1,181 @@
+name: absolute
+
+on:
+  push:
+    branches: [starling-1]
+
+permissions:
+  contents: write # only to publish the plain-text summary to the ci-starling branch
+
+concurrency:
+  group: absolute-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Only whether the Android code compiles, in a fraction of what the APK takes: [revisar] in the commit's message.
+  revisar:
+    if: contains(github.event.head_commit.message, '[revisar]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: SDK, NDK and Rust the build pins
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "build-tools;35.0.0" "platforms;android-36" "ndk;28.2.13676358" > /dev/null
+          bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
+          cargo install cargo-ndk --version 3.5.4 --locked
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: absolute-revisar, cache-on-failure: true }
+      - name: Check
+        shell: bash
+        env: { SUNRISE_GAME_BUILD_ID: '' }
+        run: python3 packaging/android/build_apk.py --abi arm64-v8a --profile quick --check 2>&1 | tee check.log
+      - name: Publish
+        if: always()
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          { echo "# Revisión · corrida ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA}"; grep -nE "^error|error\[|^warning: unused" -A16 check.log | head -300; tail -15 check.log; } > revisar.md
+          tools/absolute/publish.sh revisar.md
+
+  apk:
+    if: "!contains(github.event.head_commit.message, '[solo medir]') && !contains(github.event.head_commit.message, '[revisar]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env: { PROFILE: fast }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      # JDK 25 compiles and link-checks the exporters that prepare the game's files on the phone.
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - name: SDK, NDK and Rust the build pins
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "build-tools;35.0.0" "platforms;android-36" "ndk;28.2.13676358" > /dev/null
+          bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
+          cargo install cargo-ndk --version 3.5.4 --locked
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: absolute-arm64, cache-on-failure: true }
+
+      # Signing: the project's key from Secrets if it is there; otherwise one made once and kept in this repository's
+      # private cache. The summary always says which one was used.
+      - uses: actions/cache/restore@v4
+        with: { path: ~/.lr-star-key, key: lr-star-key-v1 }
+      - name: Select signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.LR_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LR_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LR_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LR_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lr.keystore"
+            { echo "SUNRISE_ANDROID_KEYSTORE=$RUNNER_TEMP/lr.keystore"; echo "SUNRISE_ANDROID_STORE_PASSWORD=$KEYSTORE_PASSWORD"; echo "SUNRISE_ANDROID_KEY_ALIAS=$KEY_ALIAS"; echo "SUNRISE_ANDROID_KEY_PASSWORD=$KEY_PASSWORD"; echo "LR_SIGNING=clave del proyecto (Secrets)"; } >> "$GITHUB_ENV"
+            exit 0
+          fi
+          dir="$HOME/.lr-star-key"
+          if [ ! -f "$dir/key.p12" ]; then
+            mkdir -p "$dir"; openssl rand -hex 32 > "$dir/pass"
+            keytool -genkeypair -noprompt -keystore "$dir/key.p12" -storetype PKCS12 -storepass "$(cat "$dir/pass")" -alias lr -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Absolute LR"
+            echo "LR_KEY_NEW=true" >> "$GITHUB_ENV"
+          fi
+          pass="$(cat "$dir/pass")"; echo "::add-mask::$pass"
+          { echo "SUNRISE_ANDROID_KEYSTORE=$dir/key.p12"; echo "SUNRISE_ANDROID_STORE_PASSWORD=$pass"; echo "SUNRISE_ANDROID_KEY_ALIAS=lr"; echo "SUNRISE_ANDROID_KEY_PASSWORD=$pass"; echo "LR_SIGNING=clave de prueba (caché del repositorio)"; } >> "$GITHUB_ENV"
+
+      # The game's crates take more than the runner's 16 GB with optimization on.
+      - name: Swap
+        run: |
+          sudo swapoff -a || true
+          where=/mnt size=20G
+          avail=$(df --output=avail -BG "$where" 2>/dev/null | tail -1 | tr -dc 0-9)
+          if [ "${avail:-0}" -lt 30 ]; then where=$RUNNER_TEMP size=10G; fi
+          sudo fallocate -l "$size" "$where/build.swap"; sudo chmod 600 "$where/build.swap"
+          sudo mkswap "$where/build.swap" > /dev/null; sudo swapon "$where/build.swap"
+          echo "CARGO_BUILD_JOBS=3" >> "$GITHUB_ENV"
+
+      - name: Build
+        id: build
+        shell: bash
+        env:
+          ABSOLUTE_BUILD: ${{ github.run_number }}
+          ABSOLUTE_MSA_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
+          # No service makes native mods for this game build: it names none.
+          SUNRISE_GAME_BUILD_ID: ''
+        run: python packaging/android/build_apk.py --abi arm64-v8a --profile "$PROFILE" 2>&1 | tee build.log
+      - uses: actions/cache/save@v4
+        if: steps.build.outcome == 'success' && env.LR_KEY_NEW == 'true'
+        with: { path: ~/.lr-star-key, key: lr-star-key-v1 }
+
+      - name: Check the APK against this commit
+        id: check
+        if: steps.build.outcome == 'success'
+        shell: bash
+        run: tools/absolute/check_apk.sh target/android/Absolute-LR-*-arm64-v8a.apk 2>&1 | tee apk.txt
+      # The APK as it is, not inside a ZIP: Java's unpackers cannot read the uncompressed ZIPs this action makes.
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outcome == 'success'
+        with: { path: target/android/Absolute-LR-*-arm64-v8a.apk, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outcome == 'success'
+        with: { name: simbolos, path: target/android/lib*-symbols.so, retention-days: 30 }
+      - name: Publish the summary
+        if: always()
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          {
+            echo "# APK · corrida ${GITHUB_RUN_NUMBER} (${GITHUB_RUN_ID}) · ${GITHUB_SHA} · perfil $PROFILE"
+            echo "resultado: ${{ steps.build.outcome }} / verificación: ${{ steps.check.outcome }}"
+            cat apk.txt 2>/dev/null || true
+            echo; echo "## Errores"; grep -nE "^error|error\[|^build_apk:|signal: 9|FAILED" -A14 build.log | head -160 || true
+            echo; echo "## Final del registro"; tail -40 build.log || true
+          } > apk.md
+          tools/absolute/publish.sh apk.md
+
+  # The APK a phone gets, on an Android that translates ARM: that it installs, opens and what it shows. It draws with the
+  # processor and has no Adreno: its frame rate says nothing about a phone.
+  arm64:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with: { path: dl, merge-multiple: true, pattern: '*.apk' }
+      - name: Boot Android
+        timeout-minutes: 12
+        shell: bash
+        run: tools/absolute/boot.sh 34 2>&1 | tee boot.log
+      - name: Install and open
+        shell: bash
+        run: tools/absolute/open.sh "$(find dl -name '*.apk' | head -1)" 2>&1 | tee out.md
+      - name: Publish what happened
+        if: always()
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: mkdir -p out; cp out.md out/arm64.md 2>/dev/null || true; tools/absolute/publish.sh out/*
+
+  # What the changes and the compiler's settings are worth on real ARM64 cores (not a phone's, but the same instruction
+  # set and family), on the translator with real packs: before and after on the same machine.
+  medir:
+    if: contains(github.event.head_commit.message, 'medir]')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Rust
+        run: bash tools/ci/rustup_install.sh --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: absolute-medir }
+      - name: Measure
+        shell: bash
+        run: tools/absolute/medir.sh 2>&1 | tee medir.log
+      - name: Publish
+        if: always()
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: tools/absolute/publish.sh medir.md medir.log
