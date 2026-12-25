@@ -45,6 +45,8 @@ fn terrain_shader() -> String {
 pub(super) use border::border_shader;
 
 pub mod border;
+#[path = "gfx/refused_frame.rs"]
+pub mod refused_frame;
 #[path = "gfx/starling.rs"]
 mod starling;
 #[allow(unused_imports)]

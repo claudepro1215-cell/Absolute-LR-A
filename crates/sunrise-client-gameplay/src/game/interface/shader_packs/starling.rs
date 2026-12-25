@@ -223,6 +223,24 @@ impl crate::game::ClientGame<'_> {
                 0xFF5555,
             ));
         }
+        // A frame of the pack the device refused (`refused_frame`): it would refuse the next too.
+        if let Some(error) = sunrise_client_render::gfx::refused_frame::take()
+            && let Some(name) = self
+                .client
+                .shader_choice
+                .as_ref()
+                .map(|(name, _)| name.clone())
+        {
+            pack_trial::end();
+            let dimension = self.client.renderer.0.as_ref();
+            let dimension = dimension.and_then(|r| r.shader_pack_loaded_for());
+            self.shader_pack_failed(&name, dimension.map_or(0, |d| d.0), &error);
+        }
+        // From before it is built: the frame that installs a pack draws with it.
+        let picked = self.client.shader_choice.as_ref();
+        sunrise_client_render::gfx::refused_frame::pack_draws(
+            picked.is_some_and(|(name, _)| !name.is_empty()),
+        );
         if self.client.pack_ids.is_some() {
             pack_trial::drew();
         } else if self.client.settings.sunrise.shader_pack.is_empty() {
