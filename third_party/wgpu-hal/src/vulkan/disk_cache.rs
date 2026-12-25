@@ -114,8 +114,23 @@ fn write(data: &[u8]) -> std::io::Result<()> {
     let Some(path) = FILE.get() else {
         return Ok(());
     };
-    if data.is_empty() || data.len() > MAX_BYTES {
+    if data.is_empty() {
         return Ok(());
+    }
+    if data.len() > MAX_BYTES {
+        // Absolute LR: every shader pack tried adds its pipelines, and the data never shrinks.
+        // Left as it was, the file kept none of what came later, at every run after. The next run
+        // starts over with what it draws.
+        log::warn!(
+            "Vulkan pipeline cache {}: {} MiB, over the {} kept; it starts over next time",
+            path.display(),
+            data.len() >> 20,
+            MAX_BYTES >> 20
+        );
+        return match fs::remove_file(path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        };
     }
     let _writing = WRITING
         .lock()
