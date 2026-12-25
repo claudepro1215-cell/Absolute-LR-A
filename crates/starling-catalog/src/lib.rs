@@ -25,7 +25,7 @@ use std::collections::HashSet;
 use std::{fs, path::Path};
 
 const MODRINTH_API: &str = "https://api.modrinth.com/v2/search";
-const USER_AGENT: &str = "starling-client/starling (github.com/starling-client/starling)";
+const USER_AGENT: &str = "claudepro1215-cell/Absolute-LR-A (github.com/claudepro1215-cell/Absolute-LR-A)";
 /// The build service makes ARM64 libraries only, so a native mod would stay unbuilt elsewhere.
 const NATIVE_MODS_BUILD: bool = cfg!(any(target_arch = "aarch64", not(target_os = "android")));
 /// The largest shader pack the catalog downloads.

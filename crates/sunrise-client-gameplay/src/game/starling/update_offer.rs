@@ -93,7 +93,7 @@ fn check(current: &str) -> Result<Option<Release>, String> {
             Err(e) => errors.push(format!("{repository}: {e}")),
         }
     }
-    if errors.len() == releases::REPOSITORIES.len() {
+    if !errors.is_empty() && errors.len() == releases::REPOSITORIES.len() {
         return Err(errors.join("; "));
     }
     Ok(releases::newest(found))

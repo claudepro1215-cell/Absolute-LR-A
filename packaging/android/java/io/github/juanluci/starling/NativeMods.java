@@ -68,7 +68,7 @@ final class NativeMods {
         }
         if (count >= TRIES) {
             setAside(dir, "The build with native mods closed twice before it showed, so "
-                    + "Starling started without it.");
+                    + "Absolute LR started without it.");
             return null;
         }
         write(starts, Integer.toString(count + 1));

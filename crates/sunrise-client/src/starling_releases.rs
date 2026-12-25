@@ -19,8 +19,10 @@ pub const APK_PREFIX: &str = if starling_account::OFFLINE {
     "starling-online"
 };
 
-/// The repositories, as GitHub's API names them, the organisation's first.
-pub const REPOSITORIES: [&str; 2] = ["starling-client/starling", "JuanLuci/starling"];
+/// The repositories, as GitHub's API names them, the organisation's first. None in Absolute LR:
+/// Starling's releases are another app's (its key, its package, its update service), so nothing is
+/// asked and nothing is offered.
+pub const REPOSITORIES: [&str; 0] = [];
 
 /// A repository's latest release, as GitHub's API serves it.
 pub fn latest_url(repository: &str) -> String {

@@ -293,7 +293,7 @@ pub(super) enum Action {
     CancelLogin,
     ReviewApp,
     Repository,
-    Discord,
+    Sunrise,
     SignOut,
     LoginLink,
     CloseLogin,
@@ -1181,7 +1181,7 @@ impl Launcher {
         self.targets.push((eq_btn_rect, Action::OpenControlEditor));
 
         let brand_w = (eq_btn_rect[0] - 66.0).max(70.0);
-        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Starling");
+        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Absolute LR");
         let fitted_version = ui.fit_text(Face::Regular, 11.0, &self.app_version, brand_w);
         ui.text(
             Face::Regular,
@@ -1939,13 +1939,13 @@ impl Launcher {
         let in_progress_dialog = (page == Page::Play && self.worker.is_some())
             || (self.catalog.downloading.is_some() && self.catalog.busy());
         if !in_progress_dialog {
-            // The project's links (Discord, GitHub) at the bottom right of Play and Settings.
+            // What it is based on and its source, at the bottom right of Play and Settings.
             let links = page == Page::Play
                 || (page == Page::Settings
                     && self.catalog.settings_category == SettingsCategory::Overview);
             let status = self.error.as_deref().unwrap_or(&self.catalog.status);
             if !status.is_empty() && !page.is_catalog() {
-                let reserved = if links { 216.0 } else { 116.0 };
+                let reserved = if links { 306.0 } else { 116.0 };
                 let fitted = ui.fit_text(
                     Face::Regular,
                     12.5,
@@ -1965,16 +1965,16 @@ impl Launcher {
                 button(
                     &mut ui,
                     &mut self.targets,
-                    [w - 218.0, h - 38.0, 92.0, 28.0],
-                    "Discord",
-                    Action::Discord,
+                    [w - 308.0, h - 38.0, 182.0, 28.0],
+                    "Based on Sunrise",
+                    Action::Sunrise,
                     false,
                 );
                 button(
                     &mut ui,
                     &mut self.targets,
                     [w - 118.0, h - 38.0, 92.0, 28.0],
-                    "GitHub",
+                    "Source",
                     Action::Repository,
                     false,
                 );
@@ -5904,7 +5904,7 @@ impl Launcher {
                 );
                 self.catalog.status = if crate::ha_launcher::platform::open_documents(&id) {
                     "In Android Files, select a complete world folder, then Copy to a folder you choose."
-                } else { "Open system Files > Starling > Worlds. Copy complete world folders while the game is closed." }.into();
+                } else { "Open system Files > Absolute LR > Worlds. Copy complete world folders while the game is closed." }.into();
             }
             Some(Action::WorkerLimit) => self.open_chooser(chooser::Kind::WorkerLimit),
             Some(Action::ChooseWorkerLimit(limit)) => {
@@ -5978,11 +5978,11 @@ impl Launcher {
                 }
                 .into();
             }
-            Some(Action::Discord) => {
-                self.catalog.status = if crate::ha_launcher::platform::open_discord() {
-                    "Starling's Discord opened."
+            Some(Action::Sunrise) => {
+                self.catalog.status = if crate::ha_launcher::platform::open_sunrise() {
+                    "Absolute LR is based on Starling and Sunrise: opened in the browser."
                 } else {
-                    "No app available to open Starling's Discord."
+                    "Absolute LR is based on github.com/sunrise-org/sunrise."
                 }
                 .into();
             }
@@ -6313,11 +6313,11 @@ impl Launcher {
                 self.catalog.config.save(&self.home)?;
                 self.catalog.status = if self.catalog.config.open_directly {
                     format!(
-                        "Starling now opens directly in profile {}. Press Launcher in the H menu or the pause menu to come back.",
+                        "Absolute LR now opens directly in profile {}. Press Launcher in the H menu or the pause menu to come back.",
                         self.catalog.config.profile + 1
                     )
                 } else {
-                    "Starling opens in the launcher.".into()
+                    "Absolute LR opens in the launcher.".into()
                 };
             }
             Some(Action::ToggleLauncherAnimations) => {
@@ -6397,7 +6397,7 @@ impl Launcher {
                     && appearance == crate::ha_launcher::client::ui_theme::ThemeAppearance::Dark
                 {
                     self.catalog.config.theme.preset =
-                        crate::ha_launcher::client::ui_theme::ThemePreset::ObsidianViolet;
+                        crate::ha_launcher::client::ui_theme::ThemePreset::Absolute;
                 }
                 crate::ha_launcher::client::ui_theme::set_active_theme(
                     self.catalog.config.theme.resolve(),

@@ -286,11 +286,11 @@ pub fn cache_dir() -> Option<std::path::PathBuf> {
 }
 
 pub fn open_repository() -> bool {
-    open_url("https://github.com/starling-client/starling")
+    open_url("https://github.com/claudepro1215-cell/Absolute-LR-A/tree/starling-1")
 }
-/// Starling's Discord server, through its invite (the Discord app takes it when installed).
-pub fn open_discord() -> bool {
-    open_url("https://discord.gg/ztB2D7357R")
+/// The project Absolute LR is based on, which its licence asks a fork to name and link.
+pub fn open_sunrise() -> bool {
+    open_url("https://github.com/sunrise-org/sunrise")
 }
 /// Browse one of the launcher's folders in the system's file manager: Starling's provider
 /// (GameFolderProvider) shows the game folder (`document_store::ROOT`, or a profile's folder),

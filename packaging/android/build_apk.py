@@ -35,16 +35,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
-APPLICATION_ID = "io.github.juanluci.starling"
-LABEL = "Starling"
+# Absolute LR, a fork: an app of its own beside Starling, with its own folder, key and icon. The Java
+# classes keep Starling's package, which the game library's entry points are named after.
+APPLICATION_ID = "dev.absolutelr.game"
+LABEL = "Absolute LR"
 # --dev and --preview: an app of its own, installed beside the release (which a build signed with
 # another key cannot install over), with its own folder (StarlingActivity.sharedFolder: StarlingDev,
 # StarlingPreview) and its own sign-in and game files. Preview is what starling-client/starling's
 # CI builds, signed with that repository's test key: the release key stays out of it.
 DEV_SUFFIX = ".dev"
 VARIANTS = {"dev": (DEV_SUFFIX, " Dev"), "preview": (".preview", " Preview")}
-VERSION_NAME = "0.9.3"
-VERSION_CODE = 17
+# Starling's version it is made from, and Absolute LR's build of it (ABSOLUTE_BUILD, the CI run).
+BUILD = int(os.environ.get("ABSOLUTE_BUILD") or 0)
+VERSION_NAME = f"0.9.3-lr.{BUILD}"
+VERSION_CODE = 1000 + BUILD
 MIN_SDK = 26  # AAudio (cpal)
 TARGET_SDK = 35
 PLATFORM = 36
@@ -73,11 +77,6 @@ BUILD_ID_FLAGS = "-C link-arg=-Wl,--build-id=sha1"
 # pinned stable Rust take both flags.
 TLS_FLAGS = "-Z has-thread-local=yes"
 BUILD_STD = "-Zbuild-std=std,panic_unwind"
-ICONS = {
-    "mipmap-mdpi": "48x48",
-    "mipmap-xxhdpi": "128x128",
-    "mipmap-xxxhdpi": "256x256",
-}
 # What sunrise-prepare reads from its version folder on the phone (assets/prepare-kit.zip):
 # the pins, original sources and verified original exporter classes. The phone
 # runs these against the player's jars; ARM32's runtime has no javac module.
@@ -389,19 +388,8 @@ def link_resources(aapt2, android_jar, out, assets, variant, abi=ABI):
     (out / "AndroidManifest.xml").write_text(manifest, encoding="utf-8")
     res = out / "res"
     shutil.rmtree(res, ignore_errors=True)
-    for folder, size in ICONS.items():
-        target = res / folder
-        target.mkdir(parents=True)
-        shutil.copyfile(
-            ROOT / "packaging" / "icons" / "hicolor" / size / "apps" / "sunrise.png",
-            target / "ic_launcher.png",
-        )
-    # The window themes (res/: the starting window's icon and background).
+    # The icon (brand/) and the window themes (the starting window's icon and background).
     shutil.copytree(HERE / "res", res, dirs_exist_ok=True)
-    # The Preview's own icon (res-preview/: tools/android_adaptive_icon.py over
-    # packaging/icons/starling-murmuration-preview.svg), so it reads apart from Starling beside it.
-    if variant == "preview":
-        shutil.copytree(HERE / "res-preview", res, dirs_exist_ok=True)
     shortcuts = res / "xml" / "shortcuts.xml"
     shortcuts.write_text(shortcuts.read_text(encoding="utf-8").replace("@APPLICATION_ID@", application_id), encoding="utf-8")
     # Match the setup dialogs without loading Rust or the game's renderer.
@@ -614,7 +602,7 @@ def main():
     aligned = out / "aligned.apk"
     run(tool(build_tools, "zipalign"), "-P", "16", "-f", "4", out / "unsigned.apk", aligned)
     kind = ("-" + variant if variant else "") + ("-online" if args.online else "")
-    apk = out / f"starling{kind}-{VERSION_NAME}-{args.abi}.apk"
+    apk = out / f"Absolute-LR{kind}-{VERSION_NAME}-{args.abi}.apk"
     sign(build_tools, aligned, apk, out)
     print(apk)
     if args.zip:

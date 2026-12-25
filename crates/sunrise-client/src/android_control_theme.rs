@@ -103,7 +103,10 @@ pub fn set_ui_scale_percent(percent: u32) {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Icon {
+    /// Absolute LR's mark in one colour; its two letters apart, for two.
     SunriseLogo,
+    MarkL,
+    MarkR,
     ChevronDown,
     Play,
     Mods,
@@ -134,6 +137,54 @@ pub enum Icon {
     FileText,
     Trash,
     Share,
+}
+
+/// Whether a point is inside the polygon `corners` (even-odd).
+fn inside(corners: &[[f32; 2]], x: f32, y: f32) -> bool {
+    let mut inside = false;
+    let mut last = corners[corners.len() - 1];
+    for &corner in corners {
+        let ([x0, y0], [x1, y1]) = (last, corner);
+        if (y0 > y) != (y1 > y) && x < (x1 - x0) * (y - y0) / (y1 - y0) + x0 {
+            inside = !inside;
+        }
+        last = corner;
+    }
+    inside
+}
+
+/// The mark's L (`brand/`, on its 96-unit square), `u` and `v` from 0 to 1: a corner whose foot is
+/// cut at 45 degrees.
+fn mark_l(u: f32, v: f32) -> bool {
+    const L: [[f32; 2]; 6] = [
+        [8.0, 8.0],
+        [26.0, 8.0],
+        [26.0, 70.0],
+        [88.0, 70.0],
+        [70.0, 88.0],
+        [8.0, 88.0],
+    ];
+    inside(&L, u * 96.0, v * 96.0)
+}
+
+/// The mark's R, inside the L: its leg goes down at the same 45 degrees.
+fn mark_r(u: f32, v: f32) -> bool {
+    const R: [[f32; 2]; 11] = [
+        [34.0, 8.0],
+        [88.0, 8.0],
+        [88.0, 46.0],
+        [74.0, 46.0],
+        [88.0, 60.0],
+        [88.0, 62.0],
+        [70.0, 62.0],
+        [54.0, 46.0],
+        [50.0, 46.0],
+        [50.0, 62.0],
+        [34.0, 62.0],
+    ];
+    const COUNTER: [[f32; 2]; 4] = [[50.0, 22.0], [72.0, 22.0], [72.0, 32.0], [50.0, 32.0]];
+    let (x, y) = (u * 96.0, v * 96.0);
+    inside(&R, x, y) && !inside(&COUNTER, x, y)
 }
 
 struct Fonts {
@@ -236,12 +287,9 @@ fn seg_dist(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
 
 fn icon_hit(icon: Icon, u: f32, v: f32) -> bool {
     match icon {
-        Icon::SunriseLogo => {
-            let left_bar = seg_dist(u, v, 0.22, 0.16, 0.22, 0.84) <= 0.095;
-            let right_bar = seg_dist(u, v, 0.78, 0.16, 0.78, 0.84) <= 0.095;
-            let bridge = seg_dist(u, v, 0.22, 0.56, 0.78, 0.42) <= 0.088;
-            left_bar || right_bar || bridge
-        }
+        Icon::SunriseLogo => mark_l(u, v) || mark_r(u, v),
+        Icon::MarkL => mark_l(u, v),
+        Icon::MarkR => mark_r(u, v),
         Icon::ChevronDown => {
             seg_dist(u, v, 0.24, 0.38, 0.50, 0.64) <= 0.075
                 || seg_dist(u, v, 0.50, 0.64, 0.76, 0.38) <= 0.075
@@ -1068,13 +1116,12 @@ impl<'a> Ui<'a> {
         }
     }
 
-    /// Draw the stylized two-tone Sunrise `H` mark at `(x, y)` in `size x size` dp.
+    /// Absolute LR's mark at `(x, y)` in `size x size` dp: the L in the text's colour, holding the
+    /// R in the accent.
     pub fn sunrise_logo(&mut self, x: f32, y: f32, size: f32) {
         let theme = active_theme();
-        let primary = theme.accent;
-        let shadow = color::with_alpha(theme.surface_selected, 0.92);
-        self.icon(Icon::SunriseLogo, x, y + 0.5, size, shadow);
-        self.icon(Icon::SunriseLogo, x, y, size, primary);
+        self.icon(Icon::MarkL, x, y, size, theme.text_primary);
+        self.icon(Icon::MarkR, x, y, size, theme.accent);
     }
 
     pub fn m3_switch(&mut self, x: f32, y: f32, on: bool) {
@@ -1745,99 +1792,24 @@ impl<'a> Ui<'a> {
             return;
         }
         let theme = active_theme();
-        let ring_t = motion::ease_out_cubic((elapsed / 0.55).clamp(0.0, 1.0));
-        let ring_r = size * (0.56 + 0.08 * ring_t);
-        self.rounded(
-            cx - ring_r,
-            cy - ring_r,
-            ring_r * 2.0,
-            ring_r * 2.0,
-            ring_r * 0.36,
-            color::with_alpha(theme.accent, 0.14 * ring_t * a),
+        // The L slides in from the left, the R comes down into it: each once, then still.
+        let l = motion::ease_out_quint((elapsed / 0.42).clamp(0.0, 1.0));
+        let r = motion::ease_out_quint(((elapsed - 0.14).max(0.0) / 0.42).clamp(0.0, 1.0));
+        let (x, y) = (cx - size * 0.5, cy - size * 0.5);
+        self.icon(
+            Icon::MarkL,
+            x - (1.0 - l) * size * 0.2,
+            y,
+            size,
+            color::with_alpha(theme.text_primary, l * a),
         );
-        self.stroke_rounded(
-            cx - ring_r,
-            cy - ring_r,
-            ring_r * 2.0,
-            ring_r * 2.0,
-            ring_r * 0.36,
-            1.5,
-            color::with_alpha(theme.accent, 0.38 * ring_t * a),
+        self.icon(
+            Icon::MarkR,
+            x,
+            y - (1.0 - r) * size * 0.2,
+            size,
+            color::with_alpha(theme.accent, r * a),
         );
-
-        let plate_r = size * 0.46;
-        self.rounded(
-            cx - plate_r,
-            cy - plate_r,
-            plate_r * 2.0,
-            plate_r * 2.0,
-            plate_r * 0.32,
-            color::with_alpha(theme.surface, 0.94 * a),
-        );
-        self.stroke_rounded(
-            cx - plate_r,
-            cy - plate_r,
-            plate_r * 2.0,
-            plate_r * 2.0,
-            plate_r * 0.32,
-            1.4,
-            color::with_alpha(theme.border_strong, 0.85 * a),
-        );
-
-        let t_left = motion::ease_out_quint((elapsed / 0.42).clamp(0.0, 1.0));
-        let t_right = motion::ease_out_quint(((elapsed - 0.08).max(0.0) / 0.42).clamp(0.0, 1.0));
-        let t_bridge = motion::spring_spatial(((elapsed - 0.16).max(0.0) / 0.48).clamp(0.0, 1.0));
-
-        let bar_w = (size * 0.135).max(3.0);
-        let bar_h = (size * 0.56).max(10.0);
-        let bar_r = bar_w * 0.5;
-        let offset_x = size * 0.185;
-
-        // Left pillar sliding up into place
-        let left_slide = (1.0 - t_left) * (size * 0.24);
-        self.rounded(
-            cx - offset_x - bar_w * 0.5,
-            cy - bar_h * 0.5 + left_slide,
-            bar_w,
-            bar_h,
-            bar_r,
-            color::with_alpha(theme.text_primary, t_left * a),
-        );
-
-        // Right pillar sliding down into place
-        let right_slide = -(1.0 - t_right) * (size * 0.24);
-        self.rounded(
-            cx + offset_x - bar_w * 0.5,
-            cy - bar_h * 0.5 + right_slide,
-            bar_w,
-            bar_h,
-            bar_r,
-            color::with_alpha(theme.accent, t_right * a),
-        );
-
-        // Tilted sunrise bridge sweeping across from left pillar to right pillar
-        if t_bridge > 0.02 {
-            let x0 = cx - offset_x;
-            let y0 = cy + size * 0.065;
-            let x1 = cx + offset_x;
-            let y1 = cy - size * 0.065;
-            let steps = 15usize;
-            let active_steps = ((steps as f32 * t_bridge).ceil() as usize).clamp(1, steps);
-            let dot_d = (bar_w * 0.92).max(2.5);
-            for i in 0..active_steps {
-                let f = i as f32 / (steps.saturating_sub(1).max(1) as f32);
-                let px = x0 + (x1 - x0) * f;
-                let py = y0 + (y1 - y0) * f;
-                self.rounded(
-                    px - dot_d * 0.5,
-                    py - dot_d * 0.5,
-                    dot_d,
-                    dot_d,
-                    dot_d * 0.5,
-                    color::with_alpha(theme.accent, t_bridge * a),
-                );
-            }
-        }
     }
 
     /// Renders a clean, modern, minimal animated Sunrise intro screen centered on the
@@ -1878,7 +1850,7 @@ impl<'a> Ui<'a> {
                 cx,
                 title_y,
                 color::with_alpha(theme.text_primary, title_t),
-                "STARLING",
+                "ABSOLUTE LR",
             );
             let sub_y = title_y + 32.0;
             self.text_centered(
@@ -1887,7 +1859,7 @@ impl<'a> Ui<'a> {
                 cx,
                 sub_y,
                 color::with_alpha(theme.text_muted, title_t * 0.9),
-                "RUST EDITION  •  ANDROID LAUNCHER",
+                "Based on Starling and Sunrise",
             );
 
             // Real initialization progress indicator
@@ -1969,39 +1941,15 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
     let top = (ui.h - block) / 2.0;
     let cx = ui.w / 2.0;
 
-    // Crisp vector H mark centered symmetrically above the wordmark
+    // The mark above the wordmark.
     let mark_s = (size * 0.62).clamp(28.0, 52.0);
     let mark_cy = (top - mark_s * 0.72).max(mark_s * 0.6);
-    let bar_w = (mark_s * 0.14).max(3.0);
-    let bar_h = (mark_s * 0.56).max(10.0);
-    let off_x = mark_s * 0.18;
     let accent = active_theme().accent;
-    ui.rounded(
-        cx - off_x - bar_w * 0.5,
-        mark_cy - bar_h * 0.5,
-        bar_w,
-        bar_h,
-        bar_w * 0.5,
-        BOOT_TEXT,
-    );
-    ui.rounded(
-        cx + off_x - bar_w * 0.5,
-        mark_cy - bar_h * 0.5,
-        bar_w,
-        bar_h,
-        bar_w * 0.5,
-        accent,
-    );
-    ui.rounded(
-        cx - off_x,
-        mark_cy - bar_w * 0.45,
-        off_x * 2.0,
-        bar_w * 0.9,
-        bar_w * 0.45,
-        accent,
-    );
+    let (mark_x, mark_y) = (cx - mark_s * 0.5, mark_cy - mark_s * 0.5);
+    ui.icon(Icon::MarkL, mark_x, mark_y, mark_s, BOOT_TEXT);
+    ui.icon(Icon::MarkR, mark_x, mark_y, mark_s, accent);
 
-    ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, "Starling");
+    ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, "Absolute LR");
     let sub_y = top + size * 1.45 + small * 0.6;
     ui.text_centered(
         Face::Mono,
@@ -2098,7 +2046,9 @@ fn wrapping_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Vec
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ThemePreset {
+    /// Absolute LR's own: true black, which an AMOLED panel turns off, and one ultramarine accent.
     #[default]
+    Absolute,
     ObsidianViolet,
     CyberCyan,
     EmeraldForest,
@@ -2110,7 +2060,8 @@ pub enum ThemePreset {
 }
 
 impl ThemePreset {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
+        Self::Absolute,
         Self::ObsidianViolet,
         Self::CyberCyan,
         Self::EmeraldForest,
@@ -2123,6 +2074,7 @@ impl ThemePreset {
 
     pub fn label(self) -> &'static str {
         match self {
+            Self::Absolute => "Absolute",
             Self::ObsidianViolet => "Obsidian Violet",
             Self::CyberCyan => "Cyber Cyan",
             Self::EmeraldForest => "Emerald Forest",
@@ -2136,6 +2088,7 @@ impl ThemePreset {
 
     pub fn subtitle(self) -> &'static str {
         match self {
+            Self::Absolute => "True black with ultramarine",
             Self::ObsidianViolet => "Signature Sunrise dark violet",
             Self::CyberCyan => "Deep slate with electric cyan",
             Self::EmeraldForest => "Woodland moss with emerald mint",
@@ -2150,6 +2103,9 @@ impl ThemePreset {
     /// Returns `(bg_rgb, surface_rgb, accent_rgb, grad_start_rgb, grad_mid_rgb, grad_end_rgb, is_light)`
     pub fn palette_rgb(self) -> (u32, u32, u32, u32, u32, u32, bool) {
         match self {
+            Self::Absolute => (
+                0x000000, 0x0F1524, 0x4A63FF, 0x0B0F1A, 0x0F1730, 0x000000, false,
+            ),
             Self::ObsidianViolet | Self::Custom => (
                 0x13111C, 0x1D192B, 0x9A7BFF, 0x161129, 0x1E1638, 0x0E0C16, false,
             ),
@@ -2248,6 +2204,7 @@ impl GradientDirection {
 
 /// Curated palette swatches for quick one-tap selection in Launcher Settings -> Theme.
 pub const THEME_ACCENT_SWATCHES: [(u32, &str, &str); 8] = [
+    (0x4A63FF, "#4A63FF", "Ultramarine"),
     (0x9A7BFF, "#9A7BFF", "Violet"),
     (0x38BDF8, "#38BDF8", "Cyan"),
     (0x34D399, "#34D399", "Emerald"),
@@ -2255,7 +2212,6 @@ pub const THEME_ACCENT_SWATCHES: [(u32, &str, &str); 8] = [
     (0xFBBF24, "#FBBF24", "Amber"),
     (0xF472B6, "#F472B6", "Sakura"),
     (0x60A5FA, "#60A5FA", "Cobalt"),
-    (0xA78BFA, "#A78BFA", "Iris"),
 ];
 
 pub const THEME_BG_SWATCHES_DARK: [(u32, &str, &str); 6] = [
@@ -2264,7 +2220,7 @@ pub const THEME_BG_SWATCHES_DARK: [(u32, &str, &str); 6] = [
     (0x0D1714, "#0D1714", "Deep Pine"),
     (0x191013, "#191013", "Dark Ruby"),
     (0x141418, "#141418", "Carbon"),
-    (0x0A0A0E, "#0A0A0E", "OLED Pitch"),
+    (0x000000, "#000000", "OLED Black"),
 ];
 
 pub const THEME_BG_SWATCHES_LIGHT: [(u32, &str, &str); 6] = [
@@ -2296,16 +2252,16 @@ pub struct LauncherThemeConfig {
 impl Default for LauncherThemeConfig {
     fn default() -> Self {
         Self {
-            preset: ThemePreset::ObsidianViolet,
+            preset: ThemePreset::Absolute,
             appearance: ThemeAppearance::Dark,
             background_mode: BackgroundMode::Solid,
-            custom_bg_hex: "#13111C".into(),
-            custom_surface_hex: "#1D192B".into(),
-            custom_accent_hex: "#9A7BFF".into(),
+            custom_bg_hex: "#000000".into(),
+            custom_surface_hex: "#0F1524".into(),
+            custom_accent_hex: "#4A63FF".into(),
             gradient_direction: GradientDirection::DiagonalDown,
-            gradient_start_hex: "#1A1333".into(),
-            gradient_mid_hex: "#131A2E".into(),
-            gradient_end_hex: "#0D0B14".into(),
+            gradient_start_hex: "#0B0F1A".into(),
+            gradient_mid_hex: "#0F1730".into(),
+            gradient_end_hex: "#000000".into(),
             gradient_mid_pos: 0.50,
             use_three_stops: true,
         }
@@ -2560,8 +2516,21 @@ impl LauncherThemeConfig {
         } else {
             0xFFFFFF
         };
-        let text_primary_rgb = if is_light { 0x1A1626 } else { 0xF5F2FC };
-        let text_muted_rgb = if is_light { 0x5E5675 } else { 0xA39BBF };
+        let own = self.preset == ThemePreset::Absolute && !is_light;
+        let text_primary_rgb = if own {
+            0xF2F4FA
+        } else if is_light {
+            0x1A1626
+        } else {
+            0xF5F2FC
+        };
+        let text_muted_rgb = if own {
+            0xA9B2C8
+        } else if is_light {
+            0x5E5675
+        } else {
+            0xA39BBF
+        };
 
         // Solid fallback even if gradient mode is active
         let solid_fallback_rgb = if self.background_mode == BackgroundMode::Gradient {

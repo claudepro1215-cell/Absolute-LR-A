@@ -131,6 +131,13 @@ impl Login {
         self.choosing = false;
         self.visible = true;
         let id = id.trim();
+        if id.is_empty() {
+            // `starling_account::CLIENT_ID`: Starling's and Sunrise's apps are not a fork's to use.
+            self.message = "Microsoft sign-in isn't available in this build yet: Absolute LR needs \
+                            its own app, approved by Mojang. Offline profiles work."
+                .into();
+            return;
+        }
         if !account::legacy_client(id)
             && (id.len() != 36
                 || !id.chars().enumerate().all(|(i, c)| {

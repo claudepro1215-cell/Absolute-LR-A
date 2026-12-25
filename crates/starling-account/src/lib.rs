@@ -3,8 +3,9 @@
 //! and the profile. It follows Sunrise's launcher (`launcher/src/account.rs`), which signs in
 //! for the desktop game and hands it a session file; here the game keeps the session itself.
 //!
-//! The Azure app is Starling's, approved by Mojang for these scopes only: `XboxLive.signin` and
-//! `offline_access`, personal accounts (the `consumers` endpoint). Secrets (the Microsoft refresh
+//! Absolute LR has no Azure app yet: Starling's own, and Mojang's approval of it, are for
+//! Starling's builds only (docs/forking.md). The scopes are the two such an app is approved for,
+//! `XboxLive.signin` and `offline_access`, personal accounts (the `consumers` endpoint). Secrets (the Microsoft refresh
 //! token, the Minecraft access token) go to a [`SecretStore`] the game provides: on Android, one
 //! sealed by the Android Keystore. `accounts.json` keeps only names and UUIDs. Tokens never reach
 //! logs, errors or output, and no server of ours is in between.
@@ -57,20 +58,23 @@ fn account_lock() -> std::sync::MutexGuard<'static, ()> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// Starling's Azure app (a public client: its ID is no secret).
-pub const CLIENT_ID: &str = "f2719b6f-5617-4631-b2d7-a21defa191fc";
+/// This build's Azure app (a public client: its ID is no secret), given as it is built
+/// (`ABSOLUTE_MSA_CLIENT_ID`). None: Microsoft sign-in says it is not configured.
+pub const CLIENT_ID: Option<&str> = option_env!("ABSOLUTE_MSA_CLIENT_ID");
 /// The only scopes the app was approved for.
 const SCOPE: &str = "XboxLive.signin offline_access";
 const SIGN_IN_AGAIN: &str = "Your Microsoft sign-in expired. Sign in again.";
 /// The Minecraft token is renewed when it has less than this left.
 const RENEW_BEFORE: u64 = 3600;
 
-/// The Azure app: `STARLING_MSA_CLIENT_ID` overrides Starling's own (a test app); empty means
+/// The Azure app: `STARLING_MSA_CLIENT_ID` overrides the build's own (a test app); empty means
 /// none.
 pub fn client_id() -> Option<String> {
     match std::env::var("STARLING_MSA_CLIENT_ID") {
         Ok(id) => Some(id.trim().to_owned()).filter(|id| !id.is_empty()),
-        Err(_) => Some(CLIENT_ID.to_owned()),
+        Err(_) => (CLIENT_ID.map(str::trim))
+            .filter(|id| !id.is_empty())
+            .map(str::to_owned),
     }
 }
 
@@ -99,7 +103,7 @@ impl Endpoints {
 fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(20))
-        .user_agent(&format!("starling/{}", env!("CARGO_PKG_VERSION")))
+        .user_agent(&format!("absolute-lr/{}", env!("CARGO_PKG_VERSION")))
         .build()
 }
 
