@@ -1,0 +1,29 @@
+Threads: 56 total,   1 running,  55 sleeping,   0 stopped,   0 zombie
+  Mem:  8136432K total,  7834524K used,   301908K free,   481752K buffers
+ Swap:  6102320K total,   530648K used,  5571672K free,  4939684K cached
+400%cpu   0%user   0%nice 120%sys 280%idle   0%iow   0%irq   0%sirq   0%host
+  TID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ THREAD          PROCESS
+ 5417 u0_a216      12  -8  20G 1.0G 153M R  104  13.0   2:31.89 Thread-3        dev.absolutelr.mc:game
+ 5503 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.00 Signaling       dev.absolutelr.mc:game
+ 5502 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.02 HttpClient-1-Se dev.absolutelr.mc:game
+ 5498 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.00 JNA Cleaner     dev.absolutelr.mc:game
+ 5472 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.00 Sound engine    dev.absolutelr.mc:game
+ 5463 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.45 Minecraft Servi dev.absolutelr.mc:game
+ 5462 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.00 Timer hack thre dev.absolutelr.mc:game
+ 5439 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.32 GC Thread#3     dev.absolutelr.mc:game
+ 5438 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.40 GC Thread#2     dev.absolutelr.mc:game
+ 5437 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.38 GC Thread#1     dev.absolutelr.mc:game
+ 5436 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.00 Notification Th dev.absolutelr.mc:game
+ 5435 u0_a216      12  -8  20G 1.0G 153M S  0.0  13.0   0:00.00 Java2D Disposer dev.absolutelr.mc:game
+libdebuggerd_client: failed to read status response from tombstoned: timeout reached?
+debuggerd: failed to dump process 5377
+
+=======
+Threads: 0 total,   0 running,   0 sleeping,   0 stopped,   0 zombie
+  Mem:  8136432K total,  6975764K used,  1160668K free,   481772K buffers
+ Swap:  6102320K total,   508108K used,  5594212K free,  4934024K cached
+400%cpu 100%user   0%nice 100%sys 200%idle   0%iow   0%irq   0%sirq   0%host
+  TID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ THREAD          PROCESS
+debuggerd: failed to fetch info for process 5377: No such file or directory
+
+=======
