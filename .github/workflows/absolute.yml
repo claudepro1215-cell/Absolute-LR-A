@@ -29,7 +29,7 @@ jobs:
         with: { shared-key: absolute-revisar, cache-on-failure: true }
       - name: Check
         shell: bash
-        env: { SUNRISE_GAME_BUILD_ID: '' }
+        env: { SUNRISE_GAME_BUILD_ID: local }
         run: python3 packaging/android/build_apk.py --abi arm64-v8a --profile quick --check 2>&1 | tee check.log
       - name: Publish
         if: always()
@@ -103,7 +103,7 @@ jobs:
           ABSOLUTE_BUILD: ${{ github.run_number }}
           ABSOLUTE_MSA_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
           # No service makes native mods for this game build: it names none.
-          SUNRISE_GAME_BUILD_ID: ''
+          SUNRISE_GAME_BUILD_ID: local
         run: python packaging/android/build_apk.py --abi arm64-v8a --profile "$PROFILE" 2>&1 | tee build.log
       - uses: actions/cache/save@v4
         if: steps.build.outcome == 'success' && env.LR_KEY_NEW == 'true'
