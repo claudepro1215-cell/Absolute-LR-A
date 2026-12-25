@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.idea/
+.DS_Store
+# Fetched by upstream/sync.sh at a pinned commit; never committed here.
+upstream/checkout/
+engine/upstream/
+__pycache__/
