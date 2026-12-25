@@ -15,7 +15,7 @@ INFO         |      Ok: Hardware GPU requirements to run avd: `lr` are passed
 INFO         |   Checking: hasSufficientSystem
 INFO         |      Ok: System requirements to run avd: `lr` are met
 WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
-INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 4331
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 4200
 INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
@@ -151,7 +151,7 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Sending adb public key [QAAAAH8cn4CBXOunTyiGjZatxVWqxq7HZ//WbDqvMZpPBDh1/kAA9HoWzPQG06mkzovPD03myyL5q3/TLojabmStYPuRDX4l5c1IKlqy7xeMindK1oDFBEGZojs2wXBHeIAQscvBWj7k1lC2bwThWrfs09v9+T1dQTnID1/fXp67Dni+q5rSsmDgcAY4NzND/g1GC10PZXnsj03LH/xVir6iIdB2mptm3zXZ4avBml0N0FRpdM9Yzn9fei9Ghc01npj6uQvQeIk1TPtlTD/hwm615LEeNy8vccPpQycp8XCfaKGacOV2g0L685BuzMQx8uKlqk78rJLJ5xdDZs5lFlDCPA+A8hDjTEiT47LSvDE0G1LprwVoRWyceDuSWFwsGIB+2BqKBn+ApyJMiD+xMXQv0vFfyCx/1Bh63gY9tvCwl44DovuJXKVTCyzdm5f21ZZsL+ptUT8TAk3WJBNAtpdpEXEcDoYM121XI4SBk6+Zu6ek1k4y8ZzbFEHBjcZ24broNY01u1+RqBtgmAHfXmk4TpI+LGkG2eJVptFT9D8LQtn3+JYQoiNYj8ajQ9cpRaF5Q7/3wGoKdh/2MV0jtfwNXJcikI5/Ms4dhA91u4UeBPtzR9AV6e8rdm5TZn3HUkr1r1wd0glWH9sgmlejHH5BCkZkLbTjQdX4myJtsV2NWvqeCShknAEAAQA= runner@unknown]
+INFO         | Sending adb public key [QAAAAJHXkS2PNhDfHJWu+ub6Gsqr7sdX1k9g2fvWka4HdulGcA/SSvKKNGhuxbvJGkz1hHfeW1gS/oc3nmACLDWqAvKagwdDO6cyzUyIbQe2b38PoSlSIh33HV8awWb8ZfjnTHTK0SzfExhNhUywRQsP+Fe7JkJjTN3C19jMn3eKebtSJMmEm4kpXw2Ha8wxRO46GPNLynWGH1IEBJumPHtrsJbSze4cAupR7DFD+sWpnm5Lr66NyZGgDyHZbBcyN+VzikKwDUJnMtWVa7k8u4GnNqKrPHz+kvbC8eF46OJOcFwbGAAliSAaPogqE5Lj0UxxymMjGIimMXejU5myKvaZXwGqLtXND5ys8xPYJ/DNQIB0NX1W46hTrmqmrGzAJa74S/BTVTKYOs3MwNZf+FMbftZI9fP/A/f29KdLb+ogNO1ddlbhmA86XAN5QNUc67UuCZcwWl2kqDerMlBVbhu57xvPU4VW71db5iECx7rUYakve5yxADW77M/UPL1ckp/NObx1QO3yIAFpEBkLre9MF9zpx5GdyJvnxzLU3Wd2/ScXIQNEpZfrsBokKTQFH9RADjt6Yxs2rcz55TlSOebxh1bJy6MpizXju6nGd1AfaG+HUl35P1V4GUsfkJMrw0Bvujrh608nMHeWNVDvjpwGzDQLRZTEvc7ul2yg17RkL1JfSIk7qQEAAQA= runner@unknown]
 INFO         | Userspace boot properties:
 INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
 INFO         |   androidboot.dalvik.vm.heapsize=576m
@@ -163,7 +163,7 @@ INFO         |   androidboot.hardware.vulkan=ranchu
 INFO         |   androidboot.logcat=*:V
 INFO         |   androidboot.opengles.version=196609
 INFO         |   androidboot.qemu=1
-INFO         |   androidboot.qemu.adb.pubkey=QAAAAH8cn4CBXOunTyiGjZatxVWqxq7HZ//WbDqvMZpPBDh1/kAA9HoWzPQG06mkzovPD03myyL5q3/TLojabmStYPuRDX4l5c1IKlqy7xeMindK1oDFBEGZojs2wXBHeIAQscvBWj7k1lC2bwThWrfs09v9+T1dQTnID1/fXp67Dni+q5rSsmDgcAY4NzND/g1GC10PZXnsj03LH/xVir6iIdB2mptm3zXZ4avBml0N0FRpdM9Yzn9fei9Ghc01npj6uQvQeIk1TPtlTD/hwm615LEeNy8vccPpQycp8XCfaKGacOV2g0L685BuzMQx8uKlqk78rJLJ5xdDZs5lFlDCPA+A8hDjTEiT47LSvDE0G1LprwVoRWyceDuSWFwsGIB+2BqKBn+ApyJMiD+xMXQv0vFfyCx/1Bh63gY9tvCwl44DovuJXKVTCyzdm5f21ZZsL+ptUT8TAk3WJBNAtpdpEXEcDoYM121XI4SBk6+Zu6ek1k4y8ZzbFEHBjcZ24broNY01u1+RqBtgmAHfXmk4TpI+LGkG2eJVptFT9D8LQtn3+JYQoiNYj8ajQ9cpRaF5Q7/3wGoKdh/2MV0jtfwNXJcikI5/Ms4dhA91u4UeBPtzR9AV6e8rdm5TZn3HUkr1r1wd0glWH9sgmlejHH5BCkZkLbTjQdX4myJtsV2NWvqeCShknAEAAQA= runner@unknown
+INFO         |   androidboot.qemu.adb.pubkey=QAAAAJHXkS2PNhDfHJWu+ub6Gsqr7sdX1k9g2fvWka4HdulGcA/SSvKKNGhuxbvJGkz1hHfeW1gS/oc3nmACLDWqAvKagwdDO6cyzUyIbQe2b38PoSlSIh33HV8awWb8ZfjnTHTK0SzfExhNhUywRQsP+Fe7JkJjTN3C19jMn3eKebtSJMmEm4kpXw2Ha8wxRO46GPNLynWGH1IEBJumPHtrsJbSze4cAupR7DFD+sWpnm5Lr66NyZGgDyHZbBcyN+VzikKwDUJnMtWVa7k8u4GnNqKrPHz+kvbC8eF46OJOcFwbGAAliSAaPogqE5Lj0UxxymMjGIimMXejU5myKvaZXwGqLtXND5ys8xPYJ/DNQIB0NX1W46hTrmqmrGzAJa74S/BTVTKYOs3MwNZf+FMbftZI9fP/A/f29KdLb+ogNO1ddlbhmA86XAN5QNUc67UuCZcwWl2kqDerMlBVbhu57xvPU4VW71db5iECx7rUYakve5yxADW77M/UPL1ckp/NObx1QO3yIAFpEBkLre9MF9zpx5GdyJvnxzLU3Wd2/ScXIQNEpZfrsBokKTQFH9RADjt6Yxs2rcz55TlSOebxh1bJy6MpizXju6nGd1AfaG+HUl35P1V4GUsfkJMrw0Bvujrh608nMHeWNVDvjpwGzDQLRZTEvc7ul2yg17RkL1JfSIk7qQEAAQA= runner@unknown
 INFO         |   androidboot.qemu.avd_name=lr
 INFO         |   androidboot.qemu.camera_hq_edge_processing=0
 INFO         |   androidboot.qemu.camera_protocol_ver=1
@@ -182,17 +182,17 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f1475001000 as it is in the protected range from 0x7f1275000000 to 0x7f1475200000
+WARNING: cannnot unmap ptr 0x7f6266a01000 as it is in the protected range from 0x7f6066a00000 to 0x7f6266c00000
 pc_memory_init: above 4g size: 140000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/4331/jwks/3039e423-9371-4648-ae97-409d26f7d8e6/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/4331/jwks/3039e423-9371-4648-ae97-409d26f7d8e6 for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/4200/jwks/41cadffa-d696-4c91-aeae-e7f704489311/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/4200/jwks/41cadffa-d696-4c91-aeae-e7f704489311 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_4331.ini
-INFO         | Successfully initialized netsim WiFi
+INFO         | Advertising in: /run/user/1001/avd/running/pid_4200.ini
 INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Successfully initialized netsim WiFi
 INFO         | Setting display: 0 configuration to: 1280x720, dpi: 240x240 
 INFO         | setDisplayActiveConfig: id:0, 1280x720
 INFO         | emulatorSetupEnvironment: Environment scene is not required
@@ -524,10 +524,7 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Boot completed in 35185 ms
+INFO         | Boot completed in 40263 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
@@ -877,8 +874,6 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Created VkInstance:0x55c8c03dd000 for application:'FoldCraftLauncher' engine:''.
-INFO         | Destroyed VkInstance:0x55c8c03dd000 for application:'FoldCraftLauncher' engine:''.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
@@ -1074,8 +1069,6 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
-INFO         | Created VkInstance:0x55c8ea4be800 for application:'Vulkan Check' engine:'MobileGlues'.
-INFO         | Destroyed VkInstance:0x55c8ea4be800 for application:'Vulkan Check' engine:'MobileGlues'.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
@@ -1085,6 +1078,65 @@ libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
+INFO         | Created VkInstance:0x55c777611000 for application:'Vulkan Check' engine:'MobileGlues'.
+INFO         | Destroyed VkInstance:0x55c777611000 for application:'Vulkan Check' engine:'MobileGlues'.
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
 libunwind: __unw_add_dynamic_fde: bad fde: FDE is really a CIE
