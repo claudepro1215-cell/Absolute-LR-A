@@ -1,452 +1,452 @@
-ityManager: freezing 2363 com.android.providers.calendar
-12-25 16:49:11.015   551   645 D ActivityManager: freezing 4530 com.android.emergency
-12-25 16:49:11.015   551   645 D ActivityManager: freezing 3651 com.android.traceur
-12-25 16:49:11.015   551   645 D ActivityManager: freezing 1366 com.google.android.cellbroadcastreceiver
-12-25 16:49:11.016   551   645 D ActivityManager: freezing 4570 com.google.android.healthconnect.controller
-12-25 16:49:11.016   551   645 D ActivityManager: freezing 5134 com.google.android.webview
-12-25 16:49:11.016   551   645 D ActivityManager: freezing 1150 com.android.settings
-12-25 16:49:11.017   551   645 D ActivityManager: freezing 2564 com.google.android.partnersetup
-12-25 16:49:11.017   551   645 D ActivityManager: freezing 3210 com.google.android.apps.wallpaper
-12-25 16:49:11.017   551   645 D ActivityManager: freezing 3928 com.google.android.configupdater
-12-25 16:49:11.018   551   645 D ActivityManager: freezing 2499 com.google.android.as.oss
-12-25 16:49:11.019   551   645 D ActivityManager: freezing 4592 com.google.android.marvin.talkback
-12-25 16:49:11.019   551   645 D ActivityManager: freezing 4056 com.google.android.projection.gearhead:shared
-12-25 16:49:11.019   551   645 D ActivityManager: freezing 3011 com.google.android.tts
-12-25 16:49:11.020   551   645 D ActivityManager: freezing 1905 com.google.android.apps.youtube.music
-12-25 16:49:11.021   551   645 D ActivityManager: freezing 1705 com.google.android.apps.wellbeing
-12-25 16:49:11.021   551   645 D ActivityManager: freezing 5256 com.google.android.googlequicksearchbox
-12-25 16:49:11.022   551   645 D ActivityManager: freezing 2052 com.google.process.gapps
-12-25 16:49:11.022   551   645 D ActivityManager: freezing 1937 com.google.android.youtube
-12-25 16:49:11.023   551   645 D ActivityManager: freezing 4103 com.google.android.gm
-12-25 16:49:11.024   551   645 D ActivityManager: freezing 2253 com.google.android.contacts
-12-25 16:49:11.024   551   645 D ActivityManager: freezing 1762 com.google.process.gservices
-12-25 16:49:11.025   551   645 D ActivityManager: freezing 2148 android.process.media
-12-25 16:49:11.025   551   645 D ActivityManager: freezing 924 com.google.android.permissioncontroller
-12-25 16:49:11.027   551   645 D ActivityManager: freezing 1615 android.process.acore
-12-25 16:49:11.027   551   645 D ActivityManager: freezing 2869 com.android.chrome
-12-25 16:49:11.027   551   645 D ActivityManager: freezing 5813 com.google.android.gms.ui
-12-25 16:49:11.028   551   645 D ActivityManager: freezing 3300 com.google.android.documentsui
-12-25 16:49:11.029   551   645 D ActivityManager: freezing 3871 com.google.android.rkpdapp
-12-25 16:49:11.203  6666  6698 I LR-game : [16:49:11] [Render thread/INFO]: Loaded 1399 advancements
-12-25 16:49:11.972  6666  6712 D EGL_emulation: app_time_stats: avg=2876.52ms min=2876.52ms max=2876.52ms count=1
-12-25 16:49:11.995  6666  6692 D EGL_emulation: app_time_stats: avg=2859.79ms min=2859.79ms max=2859.79ms count=1
-12-25 16:49:12.049  6666  6698 I LR-game : [16:49:12] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1
-12-25 16:49:12.049  6666  6698 I LR-game : [16:49:12] [Server thread/INFO]: Generating keypair
-12-25 16:49:12.560   922   922 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 16:49:13.041  6666  6712 D EGL_emulation: app_time_stats: avg=534.16ms min=432.11ms max=636.22ms count=2
-12-25 16:49:13.065  6666  6692 D EGL_emulation: app_time_stats: avg=534.92ms min=428.94ms max=640.90ms count=2
-12-25 16:49:14.147  6666  6712 D EGL_emulation: app_time_stats: avg=553.22ms min=504.49ms max=601.96ms count=2
-12-25 16:49:14.171  6666  6692 D EGL_emulation: app_time_stats: avg=552.94ms min=515.76ms max=590.12ms count=2
-12-25 16:49:15.248   551  1907 D ConnectivityService: requestNetwork for uid/pid:10130/2434 activeRequest: null callbackRequest: 144 [NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
-12-25 16:49:15.252   551   847 D ConnectivityService: NetReassign [145 : null → 100] [c 0] [a 0] [i 1]
-12-25 16:49:15.253   551   840 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
-12-25 16:49:15.253   551   840 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
-12-25 16:49:15.253   551   840 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
-12-25 16:49:15.253   551   840 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
-12-25 16:49:15.259  2434  2434 I DialerConstellationSyncWorker: com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker.startWork:66 starting work
-12-25 16:49:15.260  2434  2643 I DialerCountryCodeProvider: com.android.dialer.businessvoice.verifiedcall.impl.i18n.CountryCodeProvider.getSimCountryCodeInternal:85 returning Redacted-2-chars
-12-25 16:49:15.260  2434  2643 I DialerCachedVerifiedNumberProvider: com.android.dialer.businessvoice.verifiedcall.impl.constellation.CachedVerifiedNumberProvider.refreshConstellationInfo:190 Retrieving constellation info and refreshing the cache.
-12-25 16:49:15.269   551  1907 D ActivityManager: sync unfroze 5654 com.google.android.gms for 6
-12-25 16:49:15.269   551  1907 D OomAdjuster: Not killing cached processes
-12-25 16:49:15.283  5654  5654 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
-12-25 16:49:15.283  5654  5654 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
-12-25 16:49:15.361  5654  5654 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
-12-25 16:49:15.361  5654  5654 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
-12-25 16:49:15.366  5654  5654 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
-12-25 16:49:15.366  5654  5757 E constellation: [api_verify_phone_operation] Failed to generate Client Signature
-12-25 16:49:15.366  5654  5757 E constellation: acwp: Stored private key deleted
-12-25 16:49:15.366  5654  5757 E constellation: 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
-12-25 16:49:15.366  5654  5757 E constellation: 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
-12-25 16:49:15.366  5654  5757 E constellation: 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
-12-25 16:49:15.366  5654  5757 E constellation: 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
-12-25 16:49:15.366  5654  5757 E constellation: 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
-12-25 16:49:15.366  5654  5757 E constellation: 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
-12-25 16:49:15.366  5654  5757 E constellation: 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
-12-25 16:49:15.366  5654  5757 E constellation: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
-12-25 16:49:15.366  5654  5757 E constellation: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
-12-25 16:49:15.366  5654  5757 E constellation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-12-25 16:49:15.366  5654  5757 E constellation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-12-25 16:49:15.366  5654  5757 E constellation: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-12-25 16:49:15.366  5654  5757 E constellation: 	at java.lang.Thread.run(Thread.java:1012)
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: com.android.dialer.businessvoice.verifiedcall.impl.constellation.VerifiedNumberProvider.lambda$getConstellationResponse$1:155 Failed to get constellation token.
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: nkq: 5004: 
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: 	at nov.au(PG:1)
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: 	at nnf.g(PG:2)
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: 	at npo.a(Unknown Source:2)
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: 	at npy.dm(PG:9)
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: 	at ncz.onTransact(PG:4)
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
-12-25 16:49:15.369  2434  2706 W DialerVerifiedNumberProvider: 	at android.os.Binder.execTransact(Binder.java:1275)
-12-25 16:49:15.395  2434  2643 W DialerConstellationSyncWorker: com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker.lambda$syncConstellation$2:110 Constellation api request failed, status code: 5004
-12-25 16:49:15.396  2434  2623 I WM-WorkerWrapper: Worker result RETRY for Work [ id=37b2d452-ddb0-46a1-96bb-42cdcbe90e04, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker } ]
-12-25 16:49:15.548  6666  6712 D EGL_emulation: app_time_stats: avg=466.74ms min=409.98ms max=521.86ms count=3
-12-25 16:49:15.588  6666  6692 D EGL_emulation: app_time_stats: avg=472.27ms min=408.98ms max=531.12ms count=3
-12-25 16:49:15.644   425   524 D AudioFlinger: mixer(0x70b9ff99f930) throttle end: throttle time(7)
-12-25 16:49:16.586  6666  6712 D EGL_emulation: app_time_stats: avg=518.89ms min=467.20ms max=570.58ms count=2
-12-25 16:49:16.611  6666  6692 D EGL_emulation: app_time_stats: avg=511.22ms min=466.43ms max=556.01ms count=2
-12-25 16:49:18.024  6666  6712 D EGL_emulation: app_time_stats: avg=479.46ms min=405.63ms max=571.92ms count=3
-12-25 16:49:18.051  6666  6692 D EGL_emulation: app_time_stats: avg=478.84ms min=398.57ms max=576.32ms count=3
-12-25 16:49:19.395  6666  6712 D EGL_emulation: app_time_stats: avg=456.95ms min=389.97ms max=545.07ms count=3
-12-25 16:49:19.426  6666  6692 D EGL_emulation: app_time_stats: avg=458.49ms min=399.02ms max=547.15ms count=3
-12-25 16:49:20.707  6666  6712 D EGL_emulation: app_time_stats: avg=437.25ms min=404.21ms max=465.86ms count=3
-12-25 16:49:20.734  6666  6692 D EGL_emulation: app_time_stats: avg=435.79ms min=395.67ms max=476.00ms count=3
-12-25 16:49:20.981   922   922 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 16:49:21.009  6666  6681 I olutelr.mc:game: Background concurrent copying GC freed 11258(1375KB) AllocSpace objects, 102(2040KB) LOS objects, 49% free, 2863KB/5726KB, paused 30us,9us total 286.858ms
-12-25 16:49:22.044  6666  6712 D EGL_emulation: app_time_stats: avg=445.54ms min=399.86ms max=512.55ms count=3
-12-25 16:49:22.089  6666  6692 D EGL_emulation: app_time_stats: avg=451.65ms min=407.07ms max=506.11ms count=3
-12-25 16:49:22.406  6666  6681 I olutelr.mc:game: Background young concurrent copying GC freed 6845(973KB) AllocSpace objects, 75(1500KB) LOS objects, 51% free, 2769KB/5726KB, paused 17us,8us total 100.632ms
-12-25 16:49:23.180  6666  6712 D EGL_emulation: app_time_stats: avg=378.60ms min=354.91ms max=422.23ms count=3
-12-25 16:49:23.209  6666  6692 D EGL_emulation: app_time_stats: avg=373.31ms min=340.46ms max=410.56ms count=3
-12-25 16:49:24.169  6857  6857 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
-12-25 16:49:24.170  6857  6857 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
-12-25 16:49:24.180   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
-12-25 16:49:24.180  6857  6858 I Gralloc4: mapper 4.x is not supported
-12-25 16:49:24.387     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
-12-25 16:49:24.637  6666  6712 D EGL_emulation: app_time_stats: avg=485.46ms min=455.37ms max=538.12ms count=3
-12-25 16:49:24.679  6666  6692 D EGL_emulation: app_time_stats: avg=489.90ms min=449.41ms max=551.86ms count=3
-12-25 16:49:25.641  6666  6712 D EGL_emulation: app_time_stats: avg=501.50ms min=470.57ms max=532.44ms count=2
-12-25 16:49:25.983  6666  6681 I olutelr.mc:game: Background concurrent copying GC freed 10230(1191KB) AllocSpace objects, 86(1720KB) LOS objects, 49% free, 3309KB/6619KB, paused 16us,11us total 788.590ms
-12-25 16:49:26.055  6666  6692 D EGL_emulation: app_time_stats: avg=458.54ms min=395.41ms max=531.49ms count=3
-12-25 16:49:26.932  6666  6712 D EGL_emulation: app_time_stats: avg=430.47ms min=390.93ms max=501.00ms count=3
-12-25 16:49:27.395  6666  6692 D EGL_emulation: app_time_stats: avg=445.75ms min=397.78ms max=503.73ms count=3
-12-25 16:49:28.054  6666  6698 I LR-game : [16:49:28] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
-12-25 16:49:28.145  6666  6712 D EGL_emulation: app_time_stats: avg=404.17ms min=385.61ms max=430.37ms count=3
-12-25 16:49:28.594  6666  6698 I LR-game : [16:49:28] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:28.606  6666  6692 D EGL_emulation: app_time_stats: avg=403.65ms min=379.15ms max=442.17ms count=3
-12-25 16:49:28.762  6666  6681 I olutelr.mc:game: Background concurrent copying GC freed 12515(1536KB) AllocSpace objects, 112(2240KB) LOS objects, 49% free, 3138KB/6277KB, paused 19us,7us total 108.801ms
-12-25 16:49:29.424  6666  6712 D EGL_emulation: app_time_stats: avg=426.21ms min=422.69ms max=431.80ms count=3
-12-25 16:49:29.952  6666  6698 I LR-game : [16:49:29] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:29.953  6666  6698 I LR-game : [16:49:29] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:29.953  6666  6698 I LR-game : [16:49:29] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:29.983  6666  6692 D EGL_emulation: app_time_stats: avg=458.85ms min=416.06ms max=534.75ms count=3
-12-25 16:49:30.360   551  2309 D OomAdjuster: Not killing cached processes
-12-25 16:49:30.360  5654  5654 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
-12-25 16:49:30.439  6666  6712 D EGL_emulation: app_time_stats: avg=507.29ms min=505.38ms max=509.21ms count=2
-12-25 16:49:30.478  6666  6698 I LR-game : [16:49:30] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:30.589   922   922 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 16:49:30.980   922   922 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 16:49:31.056  6666  6692 D EGL_emulation: app_time_stats: avg=536.46ms min=476.60ms max=596.32ms count=2
-12-25 16:49:31.057  6666  6698 I LR-game : [16:49:31] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:31.412  6666  6698 I LR-game : [16:49:31] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:31.883  6666  6712 D EGL_emulation: app_time_stats: avg=481.29ms min=362.81ms max=593.40ms count=3
-12-25 16:49:31.911  6666  6698 I LR-game : [16:49:31] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:32.305  6666  6698 I LR-game : [16:49:32] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:32.309  6666  6692 D EGL_emulation: app_time_stats: avg=417.12ms min=354.92ms max=499.05ms count=3
-12-25 16:49:32.735  6666  6698 I LR-game : [16:49:32] [Render thread/INFO]: Preparing spawn area: 2%
-12-25 16:49:33.184  6666  6712 D EGL_emulation: app_time_stats: avg=433.47ms min=402.32ms max=466.59ms count=3
-12-25 16:49:33.201  6666  6698 I LR-game : [16:49:33] [Render thread/INFO]: Preparing spawn area: 6%
-12-25 16:49:33.597   922   922 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 16:49:33.676  6666  6692 D EGL_emulation: app_time_stats: avg=455.70ms min=439.11ms max=471.10ms count=3
-12-25 16:49:34.029  6666  6698 I LR-game : [16:49:34] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 16:49:34.234  6666  6681 I olutelr.mc:game: Background concurrent copying GC freed 12623(1493KB) AllocSpace objects, 107(2140KB) LOS objects, 49% free, 2852KB/5705KB, paused 118.978ms,11us total 507.682ms
-12-25 16:49:34.536  6666  6712 D EGL_emulation: app_time_stats: avg=450.80ms min=366.81ms max=524.83ms count=3
-12-25 16:49:34.560  6666  6698 I LR-game : [16:49:34] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 16:49:35.041  6666  6692 D EGL_emulation: app_time_stats: avg=455.07ms min=352.56ms max=525.82ms count=3
-12-25 16:49:35.043  6666  6698 I LR-game : [16:49:35] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 16:49:35.508  6666  6698 I LR-game : [16:49:35] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 16:49:35.864  6666  6712 D EGL_emulation: app_time_stats: avg=442.56ms min=374.90ms max=484.22ms count=3
-12-25 16:49:35.882  6666  6698 I LR-game : [16:49:35] [Render thread/INFO]: Preparing spawn area: 18%
-12-25 16:49:36.462  6666  6692 D EGL_emulation: app_time_stats: avg=473.63ms min=378.57ms max=571.65ms count=3
-12-25 16:49:36.468  6666  6698 I LR-game : [16:49:36] [Render thread/INFO]: Preparing spawn area: 24%
-12-25 16:49:36.861  6666  6698 I LR-game : [16:49:36] [Render thread/INFO]: Preparing spawn area: 51%
-12-25 16:49:37.258  6666  6712 D EGL_emulation: app_time_stats: avg=464.36ms min=403.05ms max=574.55ms count=3
-12-25 16:49:37.284  6666  6698 I LR-game : [16:49:37] [Render thread/INFO]: Preparing spawn area: 51%
-12-25 16:49:37.669  6666  6698 I LR-game : [16:49:37] [Render thread/INFO]: Preparing spawn area: 51%
-12-25 16:49:37.671  6666  6692 D EGL_emulation: app_time_stats: avg=402.89ms min=394.83ms max=416.78ms count=3
-12-25 16:49:38.208  6666  6698 I LR-game : [16:49:38] [Render thread/INFO]: Preparing spawn area: 51%
-12-25 16:49:38.626  6666  6712 D EGL_emulation: app_time_stats: avg=454.96ms min=390.28ms max=538.11ms count=3
-12-25 16:49:39.059  6666  6692 D EGL_emulation: app_time_stats: avg=462.72ms min=413.21ms max=536.04ms count=3
-12-25 16:49:39.062  6666  6698 I LR-game : [16:49:39] [Render thread/INFO]: Preparing spawn area: 51%
-12-25 16:49:39.447  6666  6698 I LR-game : [16:49:39] [Render thread/INFO]: Preparing spawn area: 53%
-12-25 16:49:39.880  6666  6712 D EGL_emulation: app_time_stats: avg=417.97ms min=383.03ms max=457.05ms count=3
-12-25 16:49:39.916  6666  6698 I LR-game : [16:49:39] [Render thread/INFO]: Preparing spawn area: 53%
-12-25 16:49:39.918  6666  6698 I LR-game : [16:49:39] [Render thread/INFO]: Time elapsed: 11753 ms
-12-25 16:49:39.935  6666  6698 I LR-game : [16:49:39] [Server thread/INFO]: Changing view distance to 4, from 10
-12-25 16:49:39.936  6666  6698 I LR-game : [16:49:39] [Server thread/INFO]: Changing simulation distance to 5, from 0
-12-25 16:49:40.413   551   645 D ActivityManager: freezing 5654 com.google.android.gms
-12-25 16:49:40.474  6666  6692 D EGL_emulation: app_time_stats: avg=471.35ms min=386.45ms max=558.35ms count=3
-12-25 16:49:40.550  6666  6698 I LR-game : [MioLibPatcher/INFO]: Patch target class: io/netty/util/internal/PlatformDependent
-12-25 16:49:40.583  6666  6698 I LR-game : [16:49:40] [Render thread/INFO]: Your platform does not provide complete low-level API for accessing direct buffers reliably. Unless explicitly requested, heap buffer will always be preferred to avoid potential system instability.
-12-25 16:49:40.619  6666  6666 W Thread-3: type=1400 audit(0.0:95): avc:  denied  { read } for  name="if_inet6" dev="proc" ino=4026532152 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
-12-25 16:49:40.627  6666  6666 W Thread-3: type=1400 audit(0.0:96): avc:  denied  { getattr } for  path="/proc/sys/net/core/somaxconn" dev="proc" ino=66517 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_net:s0 tclass=file permissive=0 app=dev.absolutelr.mc
-12-25 16:49:40.635  6666  6666 W Thread-3: type=1400 audit(0.0:97): avc:  denied  { ioctl } for  path="socket:[66519]" dev="sockfs" ino=66519 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
-12-25 16:49:40.643  6666  6666 W Thread-3: type=1400 audit(0.0:98): avc:  denied  { ioctl } for  path="socket:[66521]" dev="sockfs" ino=66521 ioctlcmd=0x8927 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tclass=udp_socket permissive=0 app=dev.absolutelr.mc
-12-25 16:49:40.656  6666  6698 I LR-game : [16:49:40] [Render thread/WARN]: Failed to find a usable hardware address from the network interfaces; using random bytes: 3d:e7:0c:a3:39:aa:60:ca
-12-25 16:49:40.980   922   922 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 16:49:41.208  6666  6712 D EGL_emulation: app_time_stats: avg=663.75ms min=574.58ms max=752.91ms count=2
-12-25 16:49:41.811  6666  6692 D EGL_emulation: app_time_stats: avg=668.51ms min=586.29ms max=750.74ms count=2
-12-25 16:49:42.060  6666  6698 I LR-game : [16:49:42] [Server thread/INFO]: Player[local:E:6ae60277] logged in with entity id 50 at (-39.5, 67.0, 61.5)
-12-25 16:49:42.078  6666  6698 I LR-game : [16:49:42] [Server thread/INFO]: Player joined the game
-12-25 16:49:42.608   922   922 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 16:49:42.734  6666  6712 D EGL_emulation: app_time_stats: avg=763.13ms min=575.42ms max=950.85ms count=2
-12-25 16:49:43.332  6666  6692 D EGL_emulation: app_time_stats: avg=760.71ms min=571.24ms max=950.18ms count=2
-12-25 16:49:43.463  6666  6698 I LR-game : [16:49:43] [Render thread/INFO]: Loaded 2 advancements
-12-25 16:49:45.832  6666  6681 I olutelr.mc:game: Background concurrent copying GC freed 10476(1230KB) AllocSpace objects, 91(1820KB) LOS objects, 49% free, 3004KB/6009KB, paused 17us,10us total 256.127ms
-12-25 16:49:47.217  6666  6712 D EGL_emulation: app_time_stats: avg=2241.14ms min=564.86ms max=3917.43ms count=2
-12-25 16:49:47.226  6666  6698 I LR-game : [16:49:47] [Render thread/INFO]: [System] [CHAT] Use the W, A, S, D keys and the mouse to move around
-12-25 16:49:47.239  6666  6698 I LR-game : [16:49:47] [Server thread/INFO]: Saving and pausing game...
-12-25 16:49:47.242  6666  6692 D EGL_emulation: app_time_stats: avg=3909.25ms min=3909.25ms max=3909.25ms count=1
-12-25 16:49:47.313  6666  6698 I LR-game : [16:49:47] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:overworld
-12-25 16:49:47.330  6666  6698 I LR-game : [16:49:47] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_nether
-12-25 16:49:47.338  6666  6698 I LR-game : [16:49:47] [Server thread/INFO]: Saving chunks for level 'ServerLevel[Demo World]'/minecraft:the_end
-12-25 16:49:48.273  6666  6712 D EGL_emulation: app_time_stats: avg=1055.50ms min=1055.50ms max=1055.50ms count=1
-12-25 16:49:48.302  6666  6692 D EGL_emulation: app_time_stats: avg=1060.22ms min=1060.22ms max=1060.22ms count=1
-12-25 16:49:49.936   551   580 D ActivityManager: sync unfroze 5654 com.google.android.gms for 3
-12-25 16:49:49.937   551   580 D OomAdjuster: Not killing cached processes
-12-25 16:49:49.962  1926  1926 I BgTaskExecutorImpl: Starting EXCLUSIVE background task UPLOAD_ASSISTANT_DEVICE_SETTINGS.
-12-25 16:49:49.977  1926  2670 W LocationOracle: getBestLocation(): no location is available
-12-25 16:49:49.978  1926  2607 I A       : Using proto config with mendel
-12-25 16:49:49.978  1926  2607 I A       : Using proto config with mendel
-12-25 16:49:49.979  1926  2975 I NetworkRecognitionRnr: Using pair HTTP connection
-12-25 16:49:49.979  1926  2607 I A       : Using proto config with mendel
-12-25 16:49:49.979  1926  2607 I A       : Merging legacy hotword config map with new proto.
-12-25 16:49:49.979  1926  2607 I A       : Adding from config to map. Locale: cmn-Hant-TW modelPrefix: x_google Location:4e7cae00daee30ec565c34e3aa67a51f isSpeakerIdSupported: true
-12-25 16:49:49.979  1926  2607 I A       : Adding from config to map. Locale: id-ID modelPrefix: x_google Location:cfffcc1a4c1c084c003c8eb27f73d770 isSpeakerIdSupported: true
-12-25 16:49:49.979  1926  2607 I A       : Adding from config to map. Locale: ko-KR modelPrefix: x_google Location:0b132163a2eb2c1194b202067475724b isSpeakerIdSupported: true
-12-25 16:49:49.979  1926  2607 I A       : Skipping. Expected model: 2 Found: 1
-12-25 16:49:49.979  1926  2607 I A       : Adding from config to map. Locale: zh-TW modelPrefix: x_google Location:4e7cae00daee30ec565c34e3aa67a51f isSpeakerIdSupported: true
-12-25 16:49:49.980  1926  2607 I A       : Using proto config with mendel
-12-25 16:49:49.980  1926  2607 I A       : Using proto config with mendel
-12-25 16:49:49.980  1926  4396 I A       : [Upload] Connected
-12-25 16:49:49.980  1926  2607 I A       : Using proto config with mendel
-12-25 16:49:49.988  1926  2607 I MicroDetectionState: Should stop hotword detection immediately - true
-12-25 16:49:50.003  1926  2367 W LocationOracle: No location returned by GMS core getLastLocation()
-12-25 16:49:50.004  1926  4396 I NetworkRecognitionRnr: Using pair HTTP connection
-12-25 16:49:50.005  1926  1926 E A       : onError
-12-25 16:49:50.005  1926  1926 E A       : com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.cd.g.a.f.e(PG:2)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.s3.o.e(PG:14)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.s3.p.run(PG:1)
-12-25 16:49:50.005  1926  1926 E A       : 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-12-25 16:49:50.005  1926  1926 E A       : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
-12-25 16:49:50.005  1926  1926 E A       : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-12-25 16:49:50.005  1926  1926 E A       : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-12-25 16:49:50.005  1926  1926 E A       : 	at java.lang.Thread.run(Thread.java:1012)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
-12-25 16:49:50.005  1926  1926 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
-12-25 16:49:50.005  1926  1926 E A       : 	... 15 more
-12-25 16:49:50.005  1926  1926 E A       : Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
-12-25 16:49:50.005  1926  1926 E A       : 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
-12-25 16:49:50.005  1926  1926 E A       : 	... 12 more
-12-25 16:49:50.006  1926  4395 I A       : [Upload] Connected
-12-25 16:49:50.008  1926  2402 W CronetNetworkRqstWrppr: Upload request without a content type.
-12-25 16:49:50.008  1926  1926 W A       : Failed to sync device settings.
-12-25 16:49:50.008  1926  1926 I A       : Retrying to sync device settings.
-12-25 16:49:50.028   551  1005 W JobScheduler: Job didn't exist in JobStore: ab24ae6 #u0a132/-353 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
-12-25 16:49:50.072  5654  6869 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
-12-25 16:49:50.086  5654  6869 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
-12-25 16:49:50.099  5654  6869 I GmsDebugLogger: [73] 1801
-12-25 16:49:50.103  5654  6869 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
-12-25 16:49:50.104  5654  6869 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
-12-25 16:49:50.116  5654  6869 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
-12-25 16:49:50.116  5654  6869 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-25 16:49:50.117  5654  6868 W Vision  : Request for optional module download of ocr failed. Request again.
-12-25 16:49:50.117  5654  6868 W Vision  : Would have logged:
-12-25 16:49:50.117  5654  6868 W Vision  : # dsae@37884fe7
-12-25 16:49:50.117  5654  6868 I Vision  : Schedule retrying download ocr at 297511 with backoff 80 seconds
-12-25 16:49:50.832  6666  6712 D EGL_emulation: app_time_stats: avg=2559.13ms min=2559.13ms max=2559.13ms count=1
-12-25 16:49:50.866  6666  6692 D EGL_emulation: app_time_stats: avg=2563.57ms min=2563.57ms max=2563.57ms count=1
-12-25 16:49:50.977   922   922 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 16:49:51.421   425   524 D AudioFlinger: mixer(0x70b9ff99f930) throttle end: throttle time(2)
-12-25 16:49:51.523  6666  6681 I olutelr.mc:game: Background young concurrent copying GC freed 8457(1192KB) AllocSpace objects, 92(1840KB) LOS objects, 50% free, 3001KB/6009KB, paused 20us,34us total 121.187ms
-12-25 16:49:51.821  5612  5874 I NearbyDiscovery: FastPair: isDestroyable: Scanner is alive. [CONTEXT service_id=265 ]
-12-25 16:49:51.821  5612  5874 I NearbyDiscovery: DiscoveryService: Skip stopSelf(), fast pair controller is not destroyable. [CONTEXT service_id=265 ]
-12-25 16:49:51.827  5654  5885 I FastPair: ServiceBindHelper: auto unpin triggered, uri = content://com.google.android.gms.nearby.fastpair/method_bind_service_for_discovery_item?is_bind=false
-12-25 16:49:51.827  5654  5885 I FastPair: ServiceBindHelper.onSliceUnpinned, unpin slice, uri = content://com.google.android.gms.nearby.fastpair/method_bind_service_for_discovery_item?is_bind=false
-12-25 16:49:52.011   551  1908 D ConnectivityService: requestNetwork for uid/pid:10132/1926 activeRequest: null callbackRequest: 146 [NetworkRequest [ REQUEST id=146, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
-12-25 16:49:52.013   360   398 I netd    : networkSetPermissionForNetwork(101, 0) <1.34ms>
-12-25 16:49:52.019   551   847 D ConnectivityService: NetReassign [146 : null → 101] [c 0] [a 6] [i 2]
-12-25 16:49:52.022   551   847 D ConnectivityService: reportNetworkConnectivity(100, false) by 10132
-12-25 16:49:52.022  1093  3053 D NetworkMonitor/100: Forcing reevaluation for UID 10132. Dns signal count: 0
-12-25 16:49:52.023  1093  6878 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
-12-25 16:49:52.024  1093  6878 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
-12-25 16:49:52.026   360  6880 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
-12-25 16:49:52.026   360  6880 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x77b4040e09d0
-12-25 16:49:52.027  1093  6879 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
-12-25 16:49:52.027  1093  6879 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
-12-25 16:49:52.028   360  6881 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
-12-25 16:49:52.031   360  6882 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
-12-25 16:49:52.031   360  6882 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x77b5940dc010
-12-25 16:49:52.035   360  6881 I resolv  : res_nsend: used send_dg 160 terrno: 0
-12-25 16:49:52.039  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.047   360  6883 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
-12-25 16:49:52.047  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.047   360  6883 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x77b5940dcb70
-12-25 16:49:52.055  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.067  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.071  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.071  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.072  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.072  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.076  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.077  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.078  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.079  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.080  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.080  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.081  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.082  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.083  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.083  1093  1093 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
-12-25 16:49:52.084  1093  6878 D NetworkMonitor/100: PROBE_DNS www.google.com 60ms OK 142.251.153.119,142.251.150.119,142.251.157.119,142.251.156.119,142.251.154.119,142.251.152.119,142.251.151.119,142.251.155.119,2001:4860:4826:7700::,2001:4860:482a:7700::,2001:4860:482b:7700::,2001:4860:482d:7700::,2001:4860:4827:7700::,2001:4860:482c:7700::,2001:4860:4829:7700::,2001:4860:4828:7700::
-12-25 16:49:52.084  1093  6879 D NetworkMonitor/100: PROBE_DNS connectivitycheck.gstatic.com 57ms OK 142.251.150.120,2001:4860:4826:7800::
-12-25 16:49:52.087   360  6884 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
-12-25 16:49:52.095   360  6885 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
-12-25 16:49:52.095   360  6888 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-25 16:49:52.095   360  6888 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x77b5940dc010
-12-25 16:49:52.095   360  6888 I resolv  : doQuery: rcode=0, ancount=1, return value=75
-12-25 16:49:52.099   360  6887 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-25 16:49:52.100   360  6887 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x77b4440d6d50
-12-25 16:49:52.100   360  6887 I resolv  : doQuery: rcode=0, ancount=8, return value=160
-12-25 16:49:52.100   360  6889 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-25 16:49:52.101   360  6889 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x77b5940dcb70
-12-25 16:49:52.101   360  6889 I resolv  : doQuery: rcode=0, ancount=1, return value=63
-12-25 16:49:52.102  1093  6879 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
-12-25 16:49:52.103   360  6886 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-25 16:49:52.103   360  6886 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x77b4040e09d0
-12-25 16:49:52.104   360  6886 I resolv  : doQuery: rcode=0, ancount=8, return value=256
-12-25 16:49:52.105  1093  6878 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
-12-25 16:49:52.170  1093  6879 D NetworkMonitor/100: PROBE_HTTP http://connectivitycheck.gstatic.com/generate_204 time=81ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 25 Dec 2026 16:49:52 GMT], X-Android-Received-Millis=[1798217392170], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798217392113]}
-12-25 16:49:52.183  1093  6878 D NetworkMonitor/100: PROBE_HTTPS https://www.google.com/generate_204 time=99ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Alt-Svc=[h3=":443"; ma=2592000,h3-29=":443"; ma=2592000], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 25 Dec 2026 16:49:52 GMT], X-Android-Received-Millis=[1798217392183], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798217392171]}
-12-25 16:49:52.184  1093  6877 D NetworkMonitor/100: isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=160ms
-12-25 16:49:52.189   551   847 D ConnectivityService: [100 WIFI] validation passed
-12-25 16:49:52.379  6666  6712 D EGL_emulation: app_time_stats: avg=773.28ms min=737.47ms max=809.08ms count=2
-12-25 16:49:52.403  6666  6692 D EGL_emulation: app_time_stats: avg=768.31ms min=732.60ms max=804.02ms count=2
-12-25 16:49:53.519  1926  2670 W A       : [Download] response code: 400
-12-25 16:49:53.525  6666  6712 D EGL_emulation: app_time_stats: avg=1145.54ms min=1145.54ms max=1145.54ms count=1
-12-25 16:49:53.542  6666  6692 D EGL_emulation: app_time_stats: avg=1139.78ms min=1139.78ms max=1139.78ms count=1
-12-25 16:49:53.604  6666  6681 I olutelr.mc:game: Background concurrent copying GC freed 13010(1337KB) AllocSpace objects, 92(1840KB) LOS objects, 49% free, 2876KB/5752KB, paused 22us,12us total 342.461ms
-12-25 16:49:53.654  1926  2501 I BistoDBWrapper: Close DB
-12-25 16:49:54.673  6666  6712 D EGL_emulation: app_time_stats: avg=1147.74ms min=1147.74ms max=1147.74ms count=1
-12-25 16:49:54.701  6666  6692 D EGL_emulation: app_time_stats: avg=1158.38ms min=1158.38ms max=1158.38ms count=1
-12-25 16:49:54.824  1195  1195 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=817.0, y[0]=528.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=302216, downTime=302216, deviceId=-1, source=0x1002, displayId=0, eventId=-548083303 }
-12-25 16:49:54.824  1195  1195 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=817.0, y[0]=528.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=302216, downTime=302216, deviceId=-1, source=0x1002, displayId=0, eventId=-665044734 }
-12-25 16:49:55.841  6666  6712 D EGL_emulation: app_time_stats: avg=1168.55ms min=1168.55ms max=1168.55ms count=1
-12-25 16:49:55.869  6666  6692 D EGL_emulation: app_time_stats: avg=1168.12ms min=1168.12ms max=1168.12ms count=1
-12-25 16:49:55.873  6666  6698 I LR-game : cursor visibility: false
-12-25 16:49:56.988  6666  6712 D EGL_emulation: app_time_stats: avg=1147.17ms min=1147.17ms max=1147.17ms count=1
-12-25 16:49:57.009  6666  6692 D EGL_emulation: app_time_stats: avg=569.71ms min=100.98ms max=1038.43ms count=2
-12-25 16:49:57.135   551  2309 D OomAdjuster: Not killing cached processes
-12-25 16:49:58.007  6897  6897 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
-12-25 16:49:58.008  6897  6897 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
-12-25 16:49:58.022   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
-12-25 16:49:58.022  6897  6898 I Gralloc4: mapper 4.x is not supported
-12-25 16:49:58.228     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
-12-25 16:49:58.396  1195  1195 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=220.0, y[0]=600.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=305784, downTime=305784, deviceId=-1, source=0x1002, displayId=0, eventId=-755019629 }
-12-25 16:49:58.469  6666  6692 D EGL_emulation: app_time_stats: avg=730.27ms min=674.90ms max=785.65ms count=2
-12-25 16:49:59.072  6666  6681 I olutelr.mc:game: NativeAlloc concurrent copying GC freed 10033(1189KB) AllocSpace objects, 87(1740KB) LOS objects, 49% free, 2947KB/5895KB, paused 26us,16us total 300.487ms
-12-25 16:49:59.475  6666  6692 D EGL_emulation: app_time_stats: avg=21.36ms min=9.46ms max=52.85ms count=29
-12-25 16:49:59.603   551   580 D ActivityManager: sync unfroze 1150 com.android.settings for 10
-12-25 16:49:59.603   551   580 D ActivityManager: sync unfroze 3822 com.android.dynsystem:dynsystem for 10
-12-25 16:49:59.603   551   580 D ActivityManager: sync unfroze 3774 com.android.dynsystem for 10
-12-25 16:49:59.603   551   580 D ActivityManager: sync unfroze 2614 com.android.localtransport for 10
-12-25 16:49:59.603   551   580 D ActivityManager: sync unfroze 2138 com.android.keychain for 10
-12-25 16:49:59.658  6666  6795 D olutelr.mc:game: PlayerBase::stop() from IPlayer
-12-25 16:49:59.659  6666  6795 D AudioTrack: stop(17): called with 2888192 frames delivered
-12-25 16:50:00.051   922   992 D EGL_emulation: app_time_stats: avg=30011.06ms min=956.20ms max=59065.93ms count=2
-12-25 16:50:00.054  1808  2205 I AiAiEcho: Predicting[0]: 
-12-25 16:50:00.054  1808  2205 I AiAiEcho: EchoTargets: 
-12-25 16:50:00.054  1808  2205 I AiAiEcho: Filtered by AiAi flag check: 
-12-25 16:50:00.054  1808  2205 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-12-25 16:50:00.056  1808  2205 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-12-25 16:50:00.059   922   922 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-12-25 16:50:00.499  6666  6692 D EGL_emulation: app_time_stats: avg=20.72ms min=10.12ms max=102.44ms count=38
-12-25 16:50:00.642   922   922 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 16:50:00.785  6666  6712 D EGL_emulation: app_time_stats: avg=1897.90ms min=788.00ms max=3007.79ms count=2
-12-25 16:50:00.793  6666  6698 I LR-game : [16:50:00] [Render thread/INFO]: [System] [CHAT] Jump by pressing the SPACE key
-12-25 16:50:00.983   922   922 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 16:50:01.501  6666  6692 D EGL_emulation: app_time_stats: avg=20.90ms min=8.77ms max=69.04ms count=37
-12-25 16:50:02.510  6666  6692 D EGL_emulation: app_time_stats: avg=20.24ms min=9.96ms max=40.67ms count=39
-12-25 16:50:02.952  6666  6795 D olutelr.mc:game: PlayerBase::stop() from IPlayer
-12-25 16:50:02.952  6666  6795 D AudioTrack: stop(17): called with 158208 frames delivered
-12-25 16:50:03.002  6666  6698 I LR-game : [16:50:03] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 2011ms or 40 ticks behind
-12-25 16:50:03.401  1195  1195 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=220.0, y[0]=470.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=310794, downTime=305784, deviceId=-1, source=0x1002, displayId=0, eventId=-155977303 }
-12-25 16:50:03.536  6906  6906 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
-12-25 16:50:03.536  6906  6906 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
-12-25 16:50:03.546   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
-12-25 16:50:03.546  6906  6907 I Gralloc4: mapper 4.x is not supported
-12-25 16:50:03.752     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
-12-25 16:50:03.588  6666  6712 D EGL_emulation: app_time_stats: avg=2803.56ms min=2803.56ms max=2803.56ms count=1
-12-25 16:50:03.607  6666  6692 D EGL_emulation: app_time_stats: avg=24.67ms min=9.75ms max=153.00ms count=34
-12-25 16:50:03.646   922   922 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 16:50:03.887  1195  1195 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=850.0, y[0]=420.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=311278, downTime=311278, deviceId=-1, source=0x1002, displayId=0, eventId=-287619469 }
-12-25 16:50:04.339  6666  6698 I LR-game : [16:50:04] [Render thread/INFO]: [System] [CHAT] Use the E key to open your inventory
-12-25 16:50:04.548     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
-12-25 16:50:04.741  2434  4175 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.742  2434  2434 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:118 discarding deferred status [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.744   551   580 D OomAdjuster: Not killing cached processes
-12-25 16:50:04.744  2434  2434 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.prepareStop:371 no more tasks, stopping service if no task are added in 5000 millis [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.745  2434  2434 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_AUTO_RETRY_ACTIVATION
-12-25 16:50:04.745  2434  2434 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:68 task received [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.746  2434  2434 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:73 TaskExecutor already running [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.746  2434  2434 I DialerTasks: com.android.voicemail.impl.scheduling.Tasks.createTask:59 Task.createTask create task:com.android.voicemail.impl.ActivationTask [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.746  2434  2434 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCreate:81 retry #4 for com.android.voicemail.impl.ActivationTask@2dbbbcc queued, executing in 5000 [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.750  2434  2434 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.addTask:299 com.android.voicemail.impl.ActivationTask@2dbbbcc added [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.751  2434  2434 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.runNextTask:345 minimal wait time:4996 [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.751  2434  2434 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.sleep:355 sleep for 4996 millis [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:04.784  1195  1195 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=1050.0, y[0]=380.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=312178, downTime=311278, deviceId=-1, source=0x1002, displayId=0, eventId=-341782070 }
-12-25 16:50:05.032  6666  6712 D EGL_emulation: app_time_stats: avg=721.83ms min=698.90ms max=744.75ms count=2
-12-25 16:50:05.062  6666  6692 D EGL_emulation: app_time_stats: avg=727.62ms min=701.22ms max=754.01ms count=2
-12-25 16:50:06.157  6666  6712 D EGL_emulation: app_time_stats: avg=562.18ms min=551.55ms max=572.81ms count=2
-12-25 16:50:06.175  6666  6692 D EGL_emulation: app_time_stats: avg=556.53ms min=548.77ms max=564.28ms count=2
-12-25 16:50:06.512   551   551 I ResourceTimer: GetResourceValue count=9597 pvalues=1000,6000,8000,39000
-12-25 16:50:06.512   551   551 I ResourceTimer: RetrieveAttributes count=19636 pvalues=1000,2000,4000,16000
-12-25 16:50:06.906  6916  6916 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
-12-25 16:50:06.906  6916  6916 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
-12-25 16:50:06.921   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
-12-25 16:50:06.921  6916  6917 I Gralloc4: mapper 4.x is not supported
-12-25 16:50:07.124     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
-12-25 16:50:07.175   551   645 D ActivityManager: freezing 5654 com.google.android.gms
-12-25 16:50:07.386  6666  6712 D EGL_emulation: app_time_stats: avg=614.25ms min=557.83ms max=670.66ms count=2
-12-25 16:50:07.412  6666  6692 D EGL_emulation: app_time_stats: avg=618.13ms min=565.79ms max=670.48ms count=2
-12-25 16:50:08.828  6666  6712 D EGL_emulation: app_time_stats: avg=720.99ms min=671.84ms max=770.15ms count=2
-12-25 16:50:08.855  6666  6692 D EGL_emulation: app_time_stats: avg=721.40ms min=684.90ms max=757.89ms count=2
-12-25 16:50:09.603   551   645 D ActivityManager: freezing 4178 dev.absolutelr.mc
-12-25 16:50:09.670   922   922 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 16:50:09.756  2434  4175 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor$WorkerThreadHandler.handleMessage:221 executing task com.android.voicemail.impl.ActivationTask@2dbbbcc [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:09.757  2434  2434 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_ACTIVATION_STARTED
-12-25 16:50:09.763  2434  4175 I DialerPreOMigrationHandler: com.android.voicemail.impl.PreOMigrationHandler.migrate:76 ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} already migrated [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:09.769  2434  4175 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.isCarrierAppInstalled:637 carrier app not installed in this device [CONTEXT ratelimit_period="1 MINUTES [skipped: 4]" ]
-12-25 16:50:09.769  2434  4175 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
-12-25 16:50:09.770  2434  4175 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
-12-25 16:50:09.781  2434  6918 I DialerRestVoicemailEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVoicemailEnabledFn.isEnabled:51 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 23]" ]
-12-25 16:50:09.781  2434  6918 I DialerCvvmEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.omtp.protocol.cvvm.CvvmEnabledFn.isEnabled:37 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 11]" ]
-12-25 16:50:09.815  2434  6918 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
-12-25 16:50:09.816  2434  6918 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@6600c263
-12-25 16:50:09.816  2434  4175 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.onExecuteInBackgroundThread:292 VVM content provider configured - vvm_type_cvvm PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:09.818  2434  4175 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.updateVoicemailsWithIccId:477 conversion disabled [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:09.819  2434  4175 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_ACTIVATING PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:09.819  2434  4175 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
-12-25 16:50:09.819  2434  4175 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
-12-25 16:50:09.849  2434  6919 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
-12-25 16:50:09.850  2434  6919 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@6600c263
-12-25 16:50:09.854  2434  4175 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.onExecuteInBackgroundThread:339 sending an activation request [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:09.861  1149  1546 D SmsNumberUtils: enter filterDestAddr. destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
-12-25 16:50:09.865  1149  1546 D SmsNumberUtils: destAddr is not formatted.
-12-25 16:50:09.865  1149  1546 D SmsNumberUtils: leave filterDestAddr, new destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
-12-25 16:50:09.885  2434  4175 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:46 Impression: CVVM_SEND_VVM_SMS
-12-25 16:50:10.348  6666  6712 D EGL_emulation: app_time_stats: avg=760.12ms min=731.23ms max=789.00ms count=2
-12-25 16:50:10.373  6666  6692 D EGL_emulation: app_time_stats: avg=758.96ms min=696.74ms max=821.17ms count=2
-12-25 16:50:10.396  2434  2434 I DialerStatusSmsFetcher: com.android.voicemail.impl.sms.StatusSmsFetcher.onReceive:106 Request SMS successfully sent [CONTEXT enable_persistent_logger=true ]
-12-25 16:50:10.986   922   922 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-25 16:50:11.485  6666  6712 D EGL_emulation: app_time_stats: avg=568.22ms min=540.13ms max=596.31ms count=2
-12-25 16:50:11.511  6666  6692 D EGL_emulation: app_time_stats: avg=567.73ms min=550.79ms max=584.67ms count=2
-12-25 16:50:12.365  6922  6922 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
-12-25 16:50:12.366  6922  6922 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
-12-25 16:50:12.582     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
-12-25 16:50:12.378   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
-12-25 16:50:12.380  6922  6923 I Gralloc4: mapper 4.x is not supported
-12-25 16:50:12.671   922   922 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-25 16:50:12.726  6666  6712 D EGL_emulation: app_time_stats: avg=620.11ms min=561.08ms max=679.14ms count=2
-12-25 16:50:12.751  6666  6692 D EGL_emulation: app_time_stats: avg=619.74ms min=562.99ms max=676.50ms count=2
-12-25 16:50:13.142     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6938 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
-12-25 16:50:13.174     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6941 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+null targetID: SESSION_INFO:0::zero_state_flags
+12-25 17:05:22.841   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:22.841   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-25 17:05:22.841   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:22.841   552   580 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-25 17:05:22.841   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:22.843  5818  6844 I bwir    : updateFromConfigurations using legacy put method [CONTEXT service_id=204 ]
+12-25 17:05:22.845   552  2245 W ProcessStats: Tracking association SourceState{b82448a com.google.android.apps.nexuslauncher/10169 BFgs #12825} whose proc state 4 is better than process ProcessState{14227e5 com.google.android.googlequicksearchbox:search/10132 pkg=com.google.android.googlequicksearchbox} proc state 6 (5 skipped)
+12-25 17:05:22.848   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:22.848   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:22.848   552  2245 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10192; state: ENABLED
+12-25 17:05:22.849   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:22.849  1188  1188 I ContentCaptureHelper: Setting logging level to DEBUG
+12-25 17:05:22.849  1188  1188 D ContentCaptureManager: setFlushViewTreeAppearingEventDisabled(): setting to false
+12-25 17:05:22.849  1188  1188 D ContentCaptureManager: updateWindowAttributes(): window flags=-2137980672
+12-25 17:05:22.852   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:22.852   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:22.853   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:22.853   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:22.854   552   985 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:22.854   552   985 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:22.854   552   985 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:22.855  1188  1188 D MainContentCaptureSession: Destroying session (ctx=com.google.android.apps.nexuslauncher.NexusLauncherActivity@8e552c5, id=-2019505611) with 0 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false]
+12-25 17:05:22.856   552   985 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:22.856   552   985 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:22.860  1188  1188 D AutofillManager: view is not autofillable - activity denied for autofill
+12-25 17:05:22.867   552  2245 D CoreBackPreview: Window{db6acc4 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1f3c32e, mPriority=0, mIsAnimationCallback=false}
+12-25 17:05:22.870  1188  1188 D TISBindHelper: TIS service connected
+12-25 17:05:22.870  1188  1188 D b/254119092: Set mActivity=com.google.android.apps.nexuslauncher.NexusLauncherActivity@8f9d3a3
+12-25 17:05:22.870  1188  1188 D b/254119092: mActivity and mContext agree taskbarIsPresent=false
+12-25 17:05:22.870  1188  1188 D MainContentCaptureSession: handleScheduleFlush(act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=1 (WAITING_FOR_SERVER), disabled=false], reason=FORCE_FLUSH): not a timeout reason because mDirectServiceInterface is not ready yet
+12-25 17:05:22.871   552  1285 I ActivityTaskManager: Activity reported stop, but no longer stopping: ActivityRecord{d4b622a u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7} STOPPED
+12-25 17:05:22.874  1188  1230 I ImeTracker: com.google.android.apps.nexuslauncher:835fa191: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-25 17:05:22.874  1188  1230 I ImeTracker: com.google.android.apps.nexuslauncher:835fa191: onFailed at PHASE_CLIENT_VIEW_SERVED
+12-25 17:05:22.876   552   652 I RescueParty: Starting to observe: [android], updated namespace: alarm_manager
+12-25 17:05:22.882   552   985 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:22.903  6622  6668 D EGL_emulation: app_time_stats: avg=936.76ms min=821.88ms max=1051.65ms count=2
+12-25 17:05:22.906  1965  1965 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@b03b9d8
+12-25 17:05:22.906   552  1285 D CoreBackPreview: Window{c282ab0 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback null
+12-25 17:05:22.906   552   985 W InputManager-JNI: Input channel object 'c282ab0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity (client)' was disposed without first being removed with the input manager!
+12-25 17:05:22.913   552  1285 D CoreBackPreview: Window{d9308eb u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5450a06, mPriority=0, mIsAnimationCallback=false}
+12-25 17:05:22.950   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:22.951   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:22.951   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:22.954   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:22.954   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:22.955   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:22.955   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:22.955   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:22.956  6622  6643 D EGL_emulation: app_time_stats: avg=633.10ms min=67.34ms max=1015.85ms count=3
+12-25 17:05:22.957   552   552 D AppHibernationService: App hibernation changed to enabled=true
+12-25 17:05:22.957   552   652 I RescueParty: Starting to observe: [android, com.android.settings], updated namespace: app_hibernation
+12-25 17:05:22.958   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:22.958   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:22.958   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:22.958   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:22.958   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:22.968   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:22.978   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-25 17:05:22.978   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:22.978   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:22.982   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:22.982   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:22.985   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:22.986   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:22.987   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:22.987   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:22.987   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:22.988   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:22.988   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:22.988   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:22.988   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:22.989   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:22.989   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:22.993   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:22.994   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:22.994   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:22.997   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:22.998   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:22.998   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:22.998   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:22.999   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:22.999   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:22.999   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:22.999   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.000   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.000   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.001   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.001   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android, com.android.settings]
+12-25 17:05:23.002   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.002   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.002   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.004   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.005   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.005   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.006   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.006   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.006   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.007   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.007   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.007   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.007   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.008   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.009   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.018   552   652 I RescueParty: Starting to observe: [android, com.android.systemui], updated namespace: window_manager
+12-25 17:05:23.020   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.020   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android, com.android.systemui]
+12-25 17:05:23.020   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.020   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.023   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.023   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.023   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.024   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.024   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.024   552  2302 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.024   552  2302 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.025   552  2302 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.025   552  2302 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.025   552  2302 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.026   552  2302 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.026   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.027   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.027   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.027   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.029   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.030   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.030   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.030   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.030   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.030   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.040   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.040   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.040   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.041   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.042   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.074   552   652 I RescueParty: Starting to observe: [android, com.google.android.bluetooth], updated namespace: bluetooth
+12-25 17:05:23.075   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.076   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android, com.google.android.bluetooth]
+12-25 17:05:23.077   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.077   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.078   552   552 D BluetoothDeviceConfigChangeTracker: shouldRestartWhenPropertiesUpdated: INIT_gd_hal_snoop_logger_filtering='true',scan_timeout_millis='300000',location_denylist_name='',audio_policy_hf_enabled='true',INIT_gd_hal_snoop_logger_socket='true',location_denylist_advertising_data='⊈0016AAFE40/00FFFFFFF0,⊆0016AAFE/00FFFFFF,⊆00FF4C0002/00FFFFFFFF',le_audio_enabled_by_default='false',location_denylist_mac='',audio_policy_ag_enabled='true'
+12-25 17:05:23.078   552   552 D BluetoothDeviceConfigListener: All properties unchanged, skipping restart
+12-25 17:05:23.083   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.083   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.086   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.086   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.087   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.087   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.087   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.088   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.088   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.088   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.088   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.089   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.089   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.093   552   652 I RescueParty: Starting to observe: [android, com.google.android.apps.nexuslauncher, com.android.systemui], updated namespace: latency_tracker
+12-25 17:05:23.094   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.096   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.096   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.098   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.099   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.099   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.099   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.100   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.100   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.100   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.100   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.101   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.101   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.102   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.102   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android, com.google.android.apps.nexuslauncher, com.android.systemui]
+12-25 17:05:23.102   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.102   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.102   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.105   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.105   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.105   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.105   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.105   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.106   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.106   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.106   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.106   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.106   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.107   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.107   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.112   552   652 I RescueParty: Starting to observe: [android], updated namespace: battery_saver
+12-25 17:05:23.113   552   552 E DeviceConfig: Parsing int failed for location_mode
+12-25 17:05:23.113   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.114   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-25 17:05:23.114   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.114   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.116   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.116   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.117   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.117   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.117   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.117   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.118   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.118   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.118   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.118   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.119   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.119   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.119   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.119   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.121   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.121   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.121   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.121   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.121   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.122   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.122   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.122   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.122   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.122   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.123   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.123   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.126   552   652 I RescueParty: Starting to observe: [android], updated namespace: constrain_display_apis
+12-25 17:05:23.129   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.129   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.129   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.132   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.132   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.133   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.133   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.133   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.134   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.134   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.134   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.134   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.134   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.135   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.135   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-25 17:05:23.135   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.135   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.135   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.137   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.137   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.137   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.137   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.137   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.137   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.137   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.137   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.138   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.138   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.138   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.138   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.148   552   652 I RescueParty: Starting to observe: [android], updated namespace: backup_and_restore
+12-25 17:05:23.150   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.150   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-25 17:05:23.150   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.150   552   580 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-25 17:05:23.150   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.157   552   652 I RescueParty: Starting to observe: [android], updated namespace: nnapi_native
+12-25 17:05:23.157   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.158   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-25 17:05:23.158   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.158   552   580 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-25 17:05:23.158   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.160   552   652 I RescueParty: Starting to observe: [android, com.google.android.networkstack], updated namespace: tethering
+12-25 17:05:23.168   552   652 I RescueParty: Starting to observe: [android], updated namespace: location
+12-25 17:05:23.171   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.171   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android, com.google.android.networkstack]
+12-25 17:05:23.171   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.171   552   580 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-25 17:05:23.171   552   580 I PackageWatchdog: Syncing state, reason: observing new packages
+12-25 17:05:23.171   552   580 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-25 17:05:23.171   552   580 D PackageWatchdog: rescue-party-observer added the following packages to monitor [android]
+12-25 17:05:23.171   552   580 I PackageWatchdog: Syncing state, reason: updated observers
+12-25 17:05:23.171   552   580 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+12-25 17:05:23.171   552   580 I PackageWatchdog: Saving observer state to file
+12-25 17:05:23.174   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.174   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.177   552   552 I ExplicitHealthCheckController: Explicit health check service is bound
+12-25 17:05:23.178   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.178   552   552 I ExplicitHealthCheckController: Service not ready to get health check supported packages. Binding...
+12-25 17:05:23.178   552   552 I ExplicitHealthCheckController: Not binding to service, service already connecting
+12-25 17:05:23.178   552   552 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-25 17:05:23.178   552   552 I ExplicitHealthCheckController: Service initialized, syncing requests
+12-25 17:05:23.179   552   552 I PackageWatchdog: Syncing health check requests for packages: {}
+12-25 17:05:23.179   552   552 D ExplicitHealthCheckController: Getting health check supported packages
+12-25 17:05:23.179   552  1285 I ExplicitHealthCheckController: Explicit health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.179   552  1285 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-25 17:05:23.179   552  1285 D ExplicitHealthCheckController: Getting health check requested packages
+12-25 17:05:23.179   552  1285 I ExplicitHealthCheckController: Explicit health check requested packages []
+12-25 17:05:23.179   552  1285 I ExplicitHealthCheckController: No more health check requests, unbinding...
+12-25 17:05:23.180   552  1285 I ExplicitHealthCheckController: Explicit health check service is unbound
+12-25 17:05:23.836   552  1285 D ConnectivityService: requestNetwork for uid/pid:10132/1965 activeRequest: null callbackRequest: 153 [NetworkRequest [ REQUEST id=153, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-25 17:05:23.839   362   403 I netd    : networkSetPermissionForNetwork(101, 0) <1.36ms>
+12-25 17:05:23.852   552   847 D ConnectivityService: NetReassign [153 : null → 101] [c 0] [a 14] [i 2]
+12-25 17:05:23.852   552   847 D ConnectivityService: reportNetworkConnectivity(100, false) by 10132
+12-25 17:05:23.852  1089  2370 D NetworkMonitor/100: Forcing reevaluation for UID 10132. Dns signal count: 0
+12-25 17:05:23.854  1089  6867 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 17:05:23.856  1089  6866 D TrafficStats: tagSocket(108) with statsTag=0xffffff81, statsUid=-1
+12-25 17:05:23.857  1089  6866 D TrafficStats: tagSocket(108) with statsTag=0xffffff81, statsUid=-1
+12-25 17:05:23.860   362  6868 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-25 17:05:23.860  1089  6867 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 17:05:23.861   362  6869 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-25 17:05:23.861   362  6869 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79f8ed241910
+12-25 17:05:23.862   362  6870 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-25 17:05:23.862   362  6870 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79f94d239b70
+12-25 17:05:23.864   362  6871 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-25 17:05:23.866   362  6868 I resolv  : res_nsend: used send_dg 256 terrno: 0
+12-25 17:05:23.867   362  6871 I resolv  : res_nsend: used send_dg 63 terrno: 0
+12-25 17:05:23.870  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.871  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.872  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.872  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.873  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.873  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.874  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.875  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.875  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.876  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.876  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.877  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.877  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.877  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.878  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.878  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.879  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.879  1089  1089 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-25 17:05:23.882  1089  6866 D NetworkMonitor/100: PROBE_DNS www.google.com 25ms OK 142.251.151.119,142.251.153.119,142.251.154.119,142.251.150.119,142.251.156.119,142.251.152.119,142.251.157.119,142.251.155.119,2001:4860:482a:7700::,2001:4860:4829:7700::,2001:4860:482c:7700::,2001:4860:4826:7700::,2001:4860:482d:7700::,2001:4860:4828:7700::,2001:4860:4827:7700::,2001:4860:482b:7700::
+12-25 17:05:23.882  1089  6867 D NetworkMonitor/100: PROBE_DNS connectivitycheck.gstatic.com 27ms OK 142.251.150.120,2001:4860:4826:7800::
+12-25 17:05:23.883   362  6872 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
+12-25 17:05:23.884   362  6873 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
+12-25 17:05:23.884   362  6874 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 17:05:23.884   362  6874 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79f95d23ce10
+12-25 17:05:23.884   362  6874 I resolv  : doQuery: rcode=0, ancount=8, return value=256
+12-25 17:05:23.884   362  6875 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 17:05:23.884   362  6875 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79f8ed241910
+12-25 17:05:23.884   362  6875 I resolv  : doQuery: rcode=0, ancount=8, return value=160
+12-25 17:05:23.884   362  6876 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-25 17:05:23.884   362  6876 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79f94d239b70
+12-25 17:05:23.884   362  6876 I resolv  : doQuery: rcode=0, ancount=1, return value=75
+12-25 17:05:23.890  1089  6866 D TrafficStats: tagSocket(6) with statsTag=0xffffff81, statsUid=-1
+12-25 17:05:23.890   362  6877 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-25 17:05:23.890   362  6877 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79f94d23b5b0
+12-25 17:05:23.890   362  6877 I resolv  : doQuery: rcode=0, ancount=1, return value=63
+12-25 17:05:23.891  1089  6867 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
+12-25 17:05:23.949  6622  6668 D EGL_emulation: app_time_stats: avg=1045.49ms min=1045.49ms max=1045.49ms count=1
+12-25 17:05:23.976  6622  6643 D EGL_emulation: app_time_stats: avg=1020.61ms min=1020.61ms max=1020.61ms count=1
+12-25 17:05:24.012  1089  6867 D NetworkMonitor/100: PROBE_HTTP http://connectivitycheck.gstatic.com/generate_204 time=129ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 25 Dec 2026 17:05:24 GMT], X-Android-Received-Millis=[1798218324011], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798218323895]}
+12-25 17:05:24.026  1089  6866 D NetworkMonitor/100: PROBE_HTTPS https://www.google.com/generate_204 time=143ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Alt-Svc=[h3=":443"; ma=2592000,h3-29=":443"; ma=2592000], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 25 Dec 2026 17:05:24 GMT], X-Android-Received-Millis=[1798218324024], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798218324015]}
+12-25 17:05:24.028  1089  6865 D NetworkMonitor/100: isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=174ms
+12-25 17:05:24.030   552   847 D ConnectivityService: [100 WIFI] validation passed
+12-25 17:05:24.607  6880  6880 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 17:05:24.608  6880  6880 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 17:05:24.792     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 17:05:24.619   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 17:05:24.619  6880  6881 I Gralloc4: mapper 4.x is not supported
+12-25 17:05:24.726  6622  6649 I LR-game : [17:05:24] [Render thread/INFO]: [System] [CHAT] Jump by pressing the SPACE key
+12-25 17:05:25.018   915   915 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 17:05:25.053  1188  1188 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=220.0, y[0]=600.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=308452, downTime=308452, deviceId=-1, source=0x1002, displayId=0, eventId=-966318038 }
+12-25 17:05:25.080  6622  6643 D EGL_emulation: app_time_stats: avg=551.87ms min=321.60ms max=782.14ms count=2
+12-25 17:05:25.426  1965  4498 W A       : [Download] response code: 400
+12-25 17:05:25.876   422   522 D AudioFlinger: mixer(0x78801bc97930) throttle end: throttle time(2)
+12-25 17:05:25.906   422   522 D AudioFlinger: mixer(0x78801bc97930) throttle end: throttle time(3)
+12-25 17:05:26.082  6622  6643 D EGL_emulation: app_time_stats: avg=24.99ms min=11.42ms max=48.08ms count=33
+12-25 17:05:26.107  6622  6633 I olutelr.mc:game: Background concurrent copying GC freed 8952(1064KB) AllocSpace objects, 74(1480KB) LOS objects, 49% free, 2784KB/5568KB, paused 80us,104us total 478.878ms
+12-25 17:05:27.087  6622  6643 D EGL_emulation: app_time_stats: avg=21.25ms min=11.42ms max=61.58ms count=38
+12-25 17:05:27.406  6622  6668 D EGL_emulation: app_time_stats: avg=1728.17ms min=773.66ms max=2682.68ms count=2
+12-25 17:05:28.104  6622  6643 D EGL_emulation: app_time_stats: avg=22.57ms min=7.51ms max=38.10ms count=38
+12-25 17:05:28.544     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-25 17:05:29.117  6622  6643 D EGL_emulation: app_time_stats: avg=23.72ms min=10.80ms max=99.27ms count=33
+12-25 17:05:29.193   422   522 D AudioFlinger: mixer(0x78801bc97930) throttle end: throttle time(18)
+12-25 17:05:29.669   422   522 D AudioFlinger: mixer(0x78801bc97930) throttle end: throttle time(6)
+12-25 17:05:29.765   422   522 D AudioFlinger: mixer(0x78801bc97930) throttle end: throttle time(11)
+12-25 17:05:29.928  6622  6668 D EGL_emulation: app_time_stats: avg=2522.18ms min=2522.18ms max=2522.18ms count=1
+12-25 17:05:29.939  6622  6649 I LR-game : [17:05:29] [Render thread/INFO]: [System] [CHAT] Use the E key to open your inventory
+12-25 17:05:30.068  1188  1188 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=220.0, y[0]=470.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=313460, downTime=308452, deviceId=-1, source=0x1002, displayId=0, eventId=-185734140 }
+12-25 17:05:30.137  6622  6643 D EGL_emulation: app_time_stats: avg=23.32ms min=9.57ms max=52.87ms count=37
+12-25 17:05:30.207   552  2302 D OomAdjuster: Not killing cached processes
+12-25 17:05:30.250  6889  6889 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 17:05:30.251  6889  6889 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 17:05:30.265   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 17:05:30.266  6889  6890 I Gralloc4: mapper 4.x is not supported
+12-25 17:05:30.439     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 17:05:30.485   491   912 W BufferPoolAccessor2.0: invalidator thread spinning
+12-25 17:05:30.601   552   552 I ResourceTimer: GetResourceValue count=9476 pvalues=2000,7000,10000,33000
+12-25 17:05:30.602   552   552 I ResourceTimer: RetrieveAttributes count=21576 pvalues=1000,2000,4000,16000
+12-25 17:05:30.660  1188  1188 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=850.0, y[0]=420.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=314055, downTime=314055, deviceId=-1, source=0x1002, displayId=0, eventId=-780238009 }
+12-25 17:05:30.881  3116  4172 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.882  3116  3116 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCompleted:118 discarding deferred status [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.884  3116  3116 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.prepareStop:371 no more tasks, stopping service if no task are added in 5000 millis [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.885  3116  3116 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_AUTO_RETRY_ACTIVATION
+12-25 17:05:30.885  3116  3116 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:68 task received [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.885  3116  3116 I DialerTaskReceiver: com.android.voicemail.impl.scheduling.TaskReceiver.onReceive:73 TaskExecutor already running [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.886  3116  3116 I DialerTasks: com.android.voicemail.impl.scheduling.Tasks.createTask:59 Task.createTask create task:com.android.voicemail.impl.ActivationTask [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.886  3116  3116 I DialerRetryPolicy: com.android.voicemail.impl.scheduling.RetryPolicy.onCreate:81 retry #4 for com.android.voicemail.impl.ActivationTask@9b51112 queued, executing in 5000 [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.890  3116  3116 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.addTask:299 com.android.voicemail.impl.ActivationTask@9b51112 added [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.891  3116  3116 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.runNextTask:345 minimal wait time:4995 [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:30.891  3116  3116 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor.sleep:355 sleep for 4995 millis [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:31.069  6622  6668 D EGL_emulation: app_time_stats: avg=1140.55ms min=1140.55ms max=1140.55ms count=1
+12-25 17:05:31.559  1188  1188 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=1050.0, y[0]=380.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=314959, downTime=314055, deviceId=-1, source=0x1002, displayId=0, eventId=-441344652 }
+12-25 17:05:31.649  6622  6643 D EGL_emulation: app_time_stats: avg=746.31ms min=553.57ms max=939.06ms count=2
+12-25 17:05:32.188  6622  6668 D EGL_emulation: app_time_stats: avg=559.16ms min=558.42ms max=559.91ms count=2
+12-25 17:05:32.777  6622  6643 D EGL_emulation: app_time_stats: avg=563.50ms min=560.78ms max=566.21ms count=2
+12-25 17:05:32.922   552   644 D ActivityManager: freezing 4221 dev.absolutelr.mc
+12-25 17:05:33.316  6622  6668 D EGL_emulation: app_time_stats: avg=564.15ms min=562.88ms max=565.43ms count=2
+12-25 17:05:33.718  6898  6898 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 17:05:33.718  6898  6898 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 17:05:33.753   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 17:05:33.754  6898  6899 I Gralloc4: mapper 4.x is not supported
+12-25 17:05:33.928     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 17:05:34.099  6622  6643 D EGL_emulation: app_time_stats: avg=660.92ms min=565.50ms max=756.34ms count=2
+12-25 17:05:34.240   915   915 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 17:05:34.570  6622  6668 D EGL_emulation: app_time_stats: avg=626.69ms min=513.83ms max=739.56ms count=2
+12-25 17:05:35.010   915   915 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-25 17:05:35.220  6622  6643 D EGL_emulation: app_time_stats: avg=560.34ms min=486.06ms max=634.62ms count=2
+12-25 17:05:35.771  6622  6668 D EGL_emulation: app_time_stats: avg=600.91ms min=577.75ms max=624.07ms count=2
+12-25 17:05:35.893  3116  4172 I DialerTaskExecutor: com.android.voicemail.impl.scheduling.TaskExecutor$WorkerThreadHandler.handleMessage:221 executing task com.android.voicemail.impl.ActivationTask@9b51112 [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:35.894  3116  3116 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:41 Impression: VVM_ACTIVATION_STARTED
+12-25 17:05:35.900  3116  4172 I DialerPreOMigrationHandler: com.android.voicemail.impl.PreOMigrationHandler.migrate:76 ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} already migrated [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:35.905  3116  4172 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.isCarrierAppInstalled:637 carrier app not installed in this device [CONTEXT ratelimit_period="1 MINUTES [skipped: 4]" ]
+12-25 17:05:35.905  3116  4172 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
+12-25 17:05:35.906  3116  4172 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
+12-25 17:05:35.912  3116  6900 I DialerRestVoicemailEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVoicemailEnabledFn.isEnabled:51 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 23]" ]
+12-25 17:05:35.912  3116  6900 I DialerCvvmEnabledFn: com.android.dialer.voicemail.service.impl.vvmclients.omtp.protocol.cvvm.CvvmEnabledFn.isEnabled:37 disabled by flag [CONTEXT ratelimit_period="1 MINUTES [skipped: 11]" ]
+12-25 17:05:35.922  3116  6900 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-25 17:05:35.923  3116  6900 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@6600c263
+12-25 17:05:35.925  3116  4172 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.onExecuteInBackgroundThread:292 VVM content provider configured - vvm_type_cvvm PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:35.925  3116  4172 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.updateVoicemailsWithIccId:477 conversion disabled [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:35.926  3116  4172 I DialerOmtpVvmCarrierConfigHelper: com.android.voicemail.impl.OmtpVvmCarrierConfigHelper.handleEvent:527 OmtpEvent:CONFIG_ACTIVATING PhoneAccountHandle: [ComponentName: com.android.phone/com.android.services.telephony.TelephonyConnectionService subId: 1] [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:35.926  3116  4172 I DialerVoicemailStatus: com.android.voicemail.impl.VoicemailStatus$Editor.apply:112 enter
+12-25 17:05:35.927  3116  4172 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.insertOrUpdateVoicemailStatus:196 enter
+12-25 17:05:35.958  3116  6900 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-25 17:05:35.958  3116  6900 I DialerVoicemailStatusDataServiceImpl: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataServiceImpl.lambda$insertOrUpdateVoicemailStatus$5:213 merged status: # kee@6600c263
+12-25 17:05:35.961  3116  4172 I DialerActivationTask: com.android.voicemail.impl.ActivationTask.onExecuteInBackgroundThread:339 sending an activation request [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:35.964  1148  1490 D SmsNumberUtils: enter filterDestAddr. destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
+12-25 17:05:35.965  1148  1490 D SmsNumberUtils: destAddr is not formatted.
+12-25 17:05:35.965  1148  1490 D SmsNumberUtils: leave filterDestAddr, new destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
+12-25 17:05:35.971  3116  4172 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:46 Impression: CVVM_SEND_VVM_SMS
+12-25 17:05:36.443  6622  6643 D EGL_emulation: app_time_stats: avg=611.63ms min=567.75ms max=655.50ms count=2
+12-25 17:05:36.477  3116  3116 I DialerStatusSmsFetcher: com.android.voicemail.impl.sms.StatusSmsFetcher.onReceive:106 Request SMS successfully sent [CONTEXT enable_persistent_logger=true ]
+12-25 17:05:36.840   552   985 D OomAdjuster: Not killing cached processes
+12-25 17:05:36.994  6622  6668 D EGL_emulation: app_time_stats: avg=611.04ms min=580.90ms max=641.18ms count=2
+12-25 17:05:37.250   915   915 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-25 17:05:37.572  6622  6643 D EGL_emulation: app_time_stats: avg=564.22ms min=550.18ms max=578.25ms count=2
+12-25 17:05:38.103  6622  6668 D EGL_emulation: app_time_stats: avg=554.45ms min=549.96ms max=558.95ms count=2
+12-25 17:05:38.210  5818  5818 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.phenotype.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-25 17:05:38.679  6622  6643 D EGL_emulation: app_time_stats: avg=553.26ms min=547.92ms max=558.59ms count=2
+12-25 17:05:39.144  6903  6903 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-25 17:05:39.145  6903  6903 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-25 17:05:39.153   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-25 17:05:39.153  6903  6904 I Gralloc4: mapper 4.x is not supported
+12-25 17:05:39.328     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-25 17:05:39.265  6622  6668 D EGL_emulation: app_time_stats: avg=581.01ms min=553.03ms max=609.00ms count=2
+12-25 17:05:39.813     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6917 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+12-25 17:05:39.847     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6920 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

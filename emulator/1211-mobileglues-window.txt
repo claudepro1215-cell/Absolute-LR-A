@@ -1,14 +1,14 @@
-  Window #9 Window{eca49f1 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}:
-    mDisplayId=0 rootTaskId=8 mSession=Session{d16970a 6666:u0a10192} mClient=android.os.BinderProxy@1500d98
+  Window #9 Window{cc42dd5 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}:
+    mDisplayId=0 rootTaskId=8 mSession=Session{28a7dde 6622:u0a10192} mClient=android.os.BinderProxy@dd428c
     mOwnerUid=10192 showForAllUsers=false package=dev.absolutelr.mc appop=NONE
     mAttrs={(0,0)(fillxfill) sim={adjust=pan forwardNavigation} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION wanim=0x10302fe preferredDisplayMode=1
       fl=KEEP_SCREEN_ON LAYOUT_IN_SCREEN FULLSCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
       pfl=NO_MOVE_ANIMATION FORCE_DRAW_STATUS_BAR_BACKGROUND USE_BLAST BEHAVIOR_CONTROLLED FIT_INSETS_CONTROLLED
       bhv=SHOW_TRANSIENT_BARS_BY_SWIPE
       fitSides=}
-    Requested w=1280 h=720 mLayoutSeq=173
-    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{1379ffa u0 dev.absolutelr.mc/.game.GameActivity t8}
-    mActivityRecord=ActivityRecord{1379ffa u0 dev.absolutelr.mc/.game.GameActivity t8}
+    Requested w=1280 h=720 mLayoutSeq=165
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{cb710f5 u0 dev.absolutelr.mc/.game.GameActivity t8}
+    mActivityRecord=ActivityRecord{cb710f5 u0 dev.absolutelr.mc/.game.GameActivity t8}
     drawnStateEvaluated=true    mightAffectAllDrawn=true
     mViewVisibility=0x0 mHaveFrame=true mObscured=false
     mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
@@ -17,8 +17,8 @@
     mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
     Frames: parent=[0,0][1280,720] display=[0,0][1280,720] frame=[0,0][1280,720] last=[0,0][1280,720] insetsChanged=false
      surface=[0,0][0,0]
-    WindowStateAnimator{5b9892a dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}:
-      mSurface=Surface(name=dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity)/@0x846631b
+    WindowStateAnimator{e961bdc dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}:
+      mSurface=Surface(name=dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity)/@0xa8f14e5
       Surface: shown=true layer=0 alpha=1.0 rect=(0.0,0.0)  transform=(1.0, 0.0, 0.0, 1.0)
       mDrawState=HAS_DRAWN       mLastHidden=false
       mEnterAnimationPending=false      mSystemDecorRect=[0,0][0,0]
@@ -27,17 +27,17 @@
     keepClearAreas: restricted=[], unrestricted=[]
     Requested non-default-visibility types: statusBars navigationBars captionBar systemOverlays
     mPrepareSyncSeqId=0
-  Window #10 Window{6c33f62 u0 dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity}:
-    mDisplayId=0 rootTaskId=8 mSession=Session{a82cd67 4178:u0a10192} mClient=android.os.BinderProxy@c809e2d
+  Window #10 Window{85b6b2c u0 dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity}:
+    mDisplayId=0 rootTaskId=8 mSession=Session{3d5fd94 4221:u0a10192} mClient=android.os.BinderProxy@eb652df
     mOwnerUid=10192 showForAllUsers=false package=dev.absolutelr.mc appop=NONE
     mAttrs={(0,0)(fillxfill) sim={adjust=resize forwardNavigation} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION wanim=0x10302fe
       fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
       pfl=NO_MOVE_ANIMATION FORCE_DRAW_STATUS_BAR_BACKGROUND USE_BLAST APPEARANCE_CONTROLLED FIT_INSETS_CONTROLLED
       bhv=DEFAULT
       fitSides=}
-    Requested w=1280 h=720 mLayoutSeq=157
-    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{c3b82c5 u0 dev.absolutelr.mc/.ui.MainActivity t8}
-    mActivityRecord=ActivityRecord{c3b82c5 u0 dev.absolutelr.mc/.ui.MainActivity t8}
+    Requested w=1280 h=720 mLayoutSeq=147
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{8c4c4e9 u0 dev.absolutelr.mc/.ui.MainActivity t8}
+    mActivityRecord=ActivityRecord{8c4c4e9 u0 dev.absolutelr.mc/.ui.MainActivity t8}
     drawnStateEvaluated=true    mightAffectAllDrawn=true
     mViewVisibility=0x8 mHaveFrame=true mObscured=true
     mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
@@ -46,15 +46,15 @@
     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
     Frames: parent=[0,0][1280,720] display=[0,0][1280,720] frame=[0,0][1280,720] last=[0,0][1280,720] insetsChanged=false
      surface=[0,0][0,0]
-    WindowStateAnimator{a0c9cb8 dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity}:
+    WindowStateAnimator{567dbba dev.absolutelr.mc/dev.absolutelr.mc.ui.MainActivity}:
       mDrawState=NO_SURFACE       mLastHidden=true
       mEnterAnimationPending=false      mSystemDecorRect=[0,0][0,0]
     mForceSeamlesslyRotate=false seamlesslyRotate: pending=null    isOnScreen=false
     isVisible=false
     keepClearAreas: restricted=[], unrestricted=[]
     mPrepareSyncSeqId=0
-  Window #11 Window{7b804b u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
-    mDisplayId=0 rootTaskId=1 mSession=Session{ea2a142 1926:u0a10132} mClient=android.os.BinderProxy@c291d1a
+  Window #11 Window{c282ab0 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+    mDisplayId=0 rootTaskId=1 mSession=Session{c6f3e41 1965:u0a10132} mClient=android.os.BinderProxy@b00df3
     mOwnerUid=10132 showForAllUsers=false package=com.google.android.apps.nexuslauncher appop=NONE
     mAttrs={(0,0)(fillxfill) gr=LEFT CENTER_HORIZONTAL sim={adjust=pan} layoutInDisplayCutoutMode=always ty=DRAWN_APPLICATION fmt=TRANSPARENT wanim=0x10302f2
       fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR WATCH_OUTSIDE_TOUCH SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
@@ -63,9 +63,9 @@
       apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
       bhv=DEFAULT
       fitSides=}
-    Requested w=-1 h=-1 mLayoutSeq=150
-    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{5948dd0 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
-    mActivityRecord=ActivityRecord{5948dd0 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+    Requested w=-1 h=-1 mLayoutSeq=140
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{d4b622a u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+    mActivityRecord=ActivityRecord{d4b622a u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
     drawnStateEvaluated=false    mightAffectAllDrawn=true
     mViewVisibility=0x8 mHaveFrame=true mObscured=true
     mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
@@ -74,15 +74,15 @@
     mHasSurface=false isReadyForDisplay()=false mWindowRemovalAllowed=false
     Frames: parent=[0,0][1280,720] display=[0,0][1280,720] frame=[0,0][1280,720] last=[0,0][1280,720] insetsChanged=false
      surface=[0,0][0,0]
-    WindowStateAnimator{d6efa91 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+    WindowStateAnimator{e076a6b com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
       mDrawState=NO_SURFACE       mLastHidden=false
       mEnterAnimationPending=false      mSystemDecorRect=[0,0][0,0]
       mShownAlpha=0.0 mAlpha=1.0 mLastAlpha=0.0
     mForceSeamlesslyRotate=false seamlesslyRotate: pending=null    isOnScreen=false
 --
-  imeLayeringTarget in display# 0 Window{eca49f1 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}
-  imeInputTarget in display# 0 Window{eca49f1 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}
-  imeControlTarget in display# 0 Window{eca49f1 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}
+  imeLayeringTarget in display# 0 Window{cc42dd5 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}
+  imeInputTarget in display# 0 Window{cc42dd5 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}
+  imeControlTarget in display# 0 Window{cc42dd5 u0 dev.absolutelr.mc/dev.absolutelr.mc.game.GameActivity}
   Minimum task size of display#0 220  mBlurEnabled=true
   mLastDisplayFreezeDuration=0 due to new-config
  mHighResSnapshotScale=0.8
@@ -91,10 +91,10 @@
  mHighResSnapshotScale=0.6
  mSnapshotEnabled=false
  SnapshotCache Activity
-  mInputMethodWindow=Window{4c6b10a u0 InputMethod}
+  mInputMethodWindow=Window{d555594 u0 InputMethod}
   mTraversalScheduled=false
   mSystemBooted=true mDisplayEnabled=true
-  mTransactionSequence=245
+  mTransactionSequence=244
   mDisplayFrozen=false windows=0 client=false apps=0
   mRotation=0
   mLastOrientation=6
