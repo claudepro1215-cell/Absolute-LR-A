@@ -171,11 +171,11 @@ val screenPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 12.dp, botto
 /** The mark: a block with one lit side, over the glow of its own light. Drawn once; nothing here moves by itself. */
 fun DrawScope.block(center: Offset, r: Float) {
     drawCircle(Brush.radialGradient(listOf(Ink.light.copy(alpha = 0.38f), Color.Transparent), center.copy(y = center.y - r * 0.5f), r * 2.6f), r * 2.6f, center.copy(y = center.y - r * 0.5f))
-    fun face(color: Brush, vararg p: Offset) = drawPath(Path().apply { moveTo(p[0].x, p[0].y); for (i in 1 until p.size) lineTo(p[i].x, p[i].y); close() }, color)
+    fun face(color: Brush, p: List<Offset>) = drawPath(Path().apply { moveTo(p[0].x, p[0].y); for (i in 1 until p.size) lineTo(p[i].x, p[i].y); close() }, color)
     val (cx, cy) = center
     val w = r * 0.866f
     val h = r * 0.5f
-    face(Brush.linearGradient(listOf(Color(0xFFB9C6FF), Color(0xFF5B78F5)), Offset(cx - w, cy - r), Offset(cx + w, cy)), Offset(cx, cy - r), Offset(cx + w, cy - h), Offset(cx, cy), Offset(cx - w, cy - h))
-    face(Brush.verticalGradient(listOf(Color(0xFF2C45BF), Color(0xFF0E1740)), cy - h, cy + r), Offset(cx - w, cy - h), Offset(cx, cy), Offset(cx, cy + r), Offset(cx - w, cy + h))
-    face(Brush.verticalGradient(listOf(Color(0xFF15225C), Color(0xFF080C1E)), cy - h, cy + r), Offset(cx + w, cy - h), Offset(cx, cy), Offset(cx, cy + r), Offset(cx + w, cy + h))
+    face(Brush.linearGradient(listOf(Color(0xFFB9C6FF), Color(0xFF5B78F5)), Offset(cx - w, cy - r), Offset(cx + w, cy)), listOf(Offset(cx, cy - r), Offset(cx + w, cy - h), Offset(cx, cy), Offset(cx - w, cy - h)))
+    face(Brush.verticalGradient(listOf(Color(0xFF2C45BF), Color(0xFF0E1740)), cy - h, cy + r), listOf(Offset(cx - w, cy - h), Offset(cx, cy), Offset(cx, cy + r), Offset(cx - w, cy + h)))
+    face(Brush.verticalGradient(listOf(Color(0xFF15225C), Color(0xFF080C1E)), cy - h, cy + r), listOf(Offset(cx + w, cy - h), Offset(cx, cy), Offset(cx, cy + r), Offset(cx + w, cy + h)))
 }
