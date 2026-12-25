@@ -54,7 +54,7 @@ object Audit {
                 Fact("Centro de control", version(app, "miui.systemui.plugin") ?: HIDDEN, "miui.systemui.plugin"),
                 Fact("SystemUI", version(app, "com.android.systemui") ?: HIDDEN),
                 Fact("Ajustes", version(app, "com.android.settings") ?: HIDDEN),
-                Fact("Grabador de Xiaomi", version(app, "com.miui.screenrecorder") ?: HIDDEN, app.phone.recorderFound),
+                Fact("Grabador de Xiaomi", version(app, "com.miui.screenrecorder") ?: HIDDEN, app.phone.recorder.report),
                 Fact("App Temas", themes ?: HIDDEN, "De su versión depende que acepte un tema propio (.mtz)"),
             )),
             Facts("Pantalla y movimiento", listOf(

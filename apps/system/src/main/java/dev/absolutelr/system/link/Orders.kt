@@ -39,8 +39,17 @@ object Orders {
     private val RECORDER_BUTTON = Regex("cmd statusbar click-tile com\\.miui\\.screenrecorder/[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
     fun recorder(button: String): String? = "cmd statusbar click-tile $RECORDER/$button".takeIf { RECORDER_BUTTON.matches(it) }
 
-    /** What the process with shell permissions agrees to run. */
-    fun accepts(order: String) = order in ALL || RECORDER_BUTTON.matches(order)
+    /** Its own screen, the one of its icon. Opened from here, HyperOS does not stop it for coming from an app that is not in front. */
+    private val RECORDER_SCREEN = Regex("cmd activity start-activity -a android\\.intent\\.action\\.MAIN -c android\\.intent\\.category\\.LAUNCHER -f 0x10000000 -n com\\.miui\\.screenrecorder/[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+    fun recorderScreen(activity: String): String? =
+        "cmd activity start-activity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10000000 -n $RECORDER/$activity".takeIf { RECORDER_SCREEN.matches(it) }
 
-    val ALL: Set<String> = listOf(WIFI, DATA, BLUETOOTH, NFC, LOCATION, PLANE, SAVER, DARK, MI_SAVER, MI_PERFORMANCE, MI_BALANCED, MI_BUTTON, MI_ROOT_SAVER, MI_ROOT_PERFORMANCE).flatMap { it.on + it.off }.toSet()
+    /** The panel of the system. Android only hands over a touch on somebody's button while it is open. */
+    const val PANEL_OPEN = "cmd statusbar expand-settings"
+    const val PANEL_CLOSE = "cmd statusbar collapse"
+
+    /** What the process with shell permissions agrees to run. */
+    fun accepts(order: String) = order in ALL || RECORDER_BUTTON.matches(order) || RECORDER_SCREEN.matches(order)
+
+    val ALL: Set<String> = listOf(WIFI, DATA, BLUETOOTH, NFC, LOCATION, PLANE, SAVER, DARK, MI_SAVER, MI_PERFORMANCE, MI_BALANCED, MI_BUTTON, MI_ROOT_SAVER, MI_ROOT_PERFORMANCE).flatMap { it.on + it.off }.toSet() + PANEL_OPEN + PANEL_CLOSE
 }

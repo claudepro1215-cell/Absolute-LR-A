@@ -33,7 +33,6 @@ import dev.absolutelr.system.data.Curve
 import dev.absolutelr.system.data.Tile
 import dev.absolutelr.system.link.Link
 import dev.absolutelr.system.link.Order
-import dev.absolutelr.system.link.Orders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,7 +68,7 @@ data class Now(
  * Reads the phone and changes it, with the interfaces that Android gives to any app and, for what those do not allow, with the
  * bridge ([Link]). It only watches while the panel is open: closed, nothing of this is registered.
  */
-class Phone(private val c: Context, private val scope: CoroutineScope, val modes: Modes) {
+class Phone(private val c: Context, private val scope: CoroutineScope, val modes: Modes, val recorder: Recorder) {
     private val wifi = c.getSystemService(WifiManager::class.java)
     private val net = c.getSystemService(ConnectivityManager::class.java)
     private val calls = c.getSystemService(TelephonyManager::class.java)
@@ -239,7 +238,7 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
                 put(Tile.HOTSPOT, Face(false, How.OPENS, "Abre sus ajustes"))
                 put(Tile.SHOT, Face(false, How.DIRECT, "Sacar una captura"))
                 put(Tile.LOCK, Face(false, How.DIRECT, "Bloquear la pantalla"))
-                recorder?.let { put(Tile.RECORD, Face(false, if (it.button != null) direct else How.OPENS, "El de Xiaomi")) }
+                if (recorder.here) put(Tile.RECORD, Face(false, if (recorder.answers) direct else How.OPENS, "El de Xiaomi"))
                 if (installed(GAMING)) put(Tile.GAMING, Face(false, How.DIRECT, "Abrir"))
                 if (installed(CENTER)) put(Tile.CENTER, Face(false, How.DIRECT, "Abrir"))
                 if (lamp == null) remove(Tile.TORCH)
@@ -259,35 +258,13 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
         return listOfNotNull(gen, band).joinToString(" · ").ifEmpty { "Conectado" }
     }
 
-    /** The recorder that the phone brings, as the phone itself declares it: [button] is the one of its panel, [screens] what can be opened. */
-    class Recorder(val button: String?, val screens: List<Intent>)
-
-    private val recorder: Recorder? by lazy {
-        val m = c.packageManager
-        val from = Intent("android.service.quicksettings.action.QS_TILE").setPackage(Orders.RECORDER)
-        try {
-            m.getPackageInfo(Orders.RECORDER, 0)
-            val button = m.queryIntentServices(from, 0).firstOrNull()?.serviceInfo?.name
-            // its settings, that any button of the panel may declare, and its own screen if it has one
-            val screens = listOfNotNull(
-                m.queryIntentActivities(Intent("android.service.quicksettings.action.QS_TILE_PREFERENCES").setPackage(Orders.RECORDER), 0).firstOrNull { it.activityInfo.exported }
-                    ?.let { Intent("android.service.quicksettings.action.QS_TILE_PREFERENCES").setClassName(Orders.RECORDER, it.activityInfo.name) },
-                m.getLaunchIntentForPackage(Orders.RECORDER),
-            )
-            Recorder(button, screens)
-        } catch (_: Exception) { null }
-    }
-    val recorderScreens: List<Intent> get() = recorder?.screens.orEmpty()
-    /** For the report of the phone: what was found, without deciding anything. */
-    val recorderFound: String get() = recorder?.let { "botón ${it.button ?: "no declarado"}, ${it.screens.size} pantallas" } ?: "no está"
-
-    /** Touches the button of Xiaomi. Whether it is recording is only known by its own notice: here it is said only if the order was refused. */
+    /** Touches the button of the recorder of Xiaomi, or opens it. [otherwise]: neither could be done from the bridge. */
     fun record(otherwise: () -> Unit) {
-        val order = recorder?.button?.let(Orders::recorder)
-        if (order == null || !Link.usable) { otherwise(); return }
+        if (Tile.RECORD.id in _busy.value) return
+        _busy.update { it + Tile.RECORD.id }
         scope.launch {
-            delay(450) // the panel leaves first: it must not be in the video
-            if (!Link.run(order)) otherwise()
+            val took = try { withContext(Dispatchers.Default) { recorder.touch() } } finally { _busy.update { it - Tile.RECORD.id } }
+            if (took == Took.NOTHING) otherwise()
         }
     }
 

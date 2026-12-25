@@ -40,7 +40,7 @@ class LogicTest {
     }
 
     @Test fun `every order has its opposite, and none can carry another one behind`() {
-        assertEquals(35, Orders.ALL.size)
+        assertEquals(37, Orders.ALL.size)
         // words, one of the keys of Xiaomi, its button or its provider: nothing with which a shell could do something else
         val word = "[a-z0-9-]+|POWER_[A-Z_]+_OPEN|com\\.miui\\.[A-Za-z.]+/com\\.miui\\.[A-Za-z.]+|--[a-z]+|content://com\\.miui\\.powercenter\\.powersaver|change[A-Za-z]+|POWER_[A-Z_]+_OPEN:b:(true|false)"
         for (o in Orders.ALL) assertTrue(o, Regex("(svc|cmd|content) [a-z_]+( ($word))+").matches(o))
@@ -74,7 +74,7 @@ class LogicTest {
         assertEquals("cmd statusbar click-tile com.miui.screenrecorder/com.miui.screenrecorder.service.QuickService", o)
         assertTrue(Orders.accepts(o))
         for (bad in listOf("", "a b.C", "x.Y; reboot", "x.Y\nreboot", "../x.Y", "x.Y extra", "\$(x).Y", "x.")) assertEquals(bad, null, Orders.recorder(bad))
-        for (bad in listOf("reboot", "$o reboot", "cmd statusbar click-tile com.other/com.other.Tile", "cmd statusbar collapse")) assertTrue(bad, !Orders.accepts(bad))
+        for (bad in listOf("reboot", "$o reboot", "cmd statusbar click-tile com.other/com.other.Tile", "cmd statusbar disable-for-setup true")) assertTrue(bad, !Orders.accepts(bad))
     }
 
     @Test fun `how long ago`() {

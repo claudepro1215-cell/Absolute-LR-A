@@ -86,9 +86,12 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.LOCK -> act(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
             Tile.GAMING -> launch(Phone.GAMING)
             Tile.CENTER -> launch(Phone.CENTER)
-            Tile.RECORD -> if (Link.usable) { host.close(); phone.record { tileHold(t) } } else tileHold(t)
+            Tile.RECORD -> if (Link.usable) { host.close(); phone.record(::recorder) } else recorder()
         }
     }
+
+    /** Its screen, where the red button is; without one, the panel of Xiaomi. */
+    private fun recorder() = phone.recorder.screens.let { if (it.isEmpty()) original() else open(*it.toTypedArray()) }
 
     private fun act(action: Int) { if (!host.global(action)) phone.say("Funciona cuando el panel está activado como servicio de accesibilidad.") }
 
@@ -107,7 +110,7 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.TORCH, Tile.SHOT, Tile.LOCK -> customize()
             Tile.GAMING, Tile.CENTER -> tile(t)
             // without a screen of its own, the panel of Xiaomi, where its button is
-            Tile.RECORD -> phone.recorderScreens.let { if (it.isEmpty()) original() else open(*it.toTypedArray()) }
+            Tile.RECORD -> phone.recorder.settings.let { if (it.isEmpty()) original() else open(*it.toTypedArray()) }
         }
     }
 

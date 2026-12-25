@@ -76,20 +76,26 @@ object Link {
 
     suspend fun run(order: String): Boolean = call(order) == 0
 
-    /** Runs one of [Orders.ALL] and returns how it ended: 0 = well. Starts the process if it is not there, and leaves it a moment in case another one follows. */
-    suspend fun call(order: String): Int = withContext(Dispatchers.Main.immediate) {
-        if (!usable) return@withContext -1
+    /** Runs one of the orders that [Orders.accepts] and returns how it ended: 0 = well. */
+    suspend fun call(order: String): Int = through { it.run(order) } ?: -1
+
+    /** What the recorder of Xiaomi has running. Null if it cannot be known. */
+    suspend fun recorder(): Awake? = Awake.read(through { it.recorder() })
+
+    /** Starts the process if it is not there, and leaves it a moment in case another order follows. Null: it could not be asked. */
+    private suspend fun <T : Any> through(ask: (ILink) -> T?): T? = withContext(Dispatchers.Main.immediate) {
+        if (!usable) return@withContext null
         leaving?.cancel()
         val s = service.value ?: run {
-            try { Shizuku.bindUserService(args, connection) } catch (_: Throwable) { refresh(); return@withContext -1 }
+            try { Shizuku.bindUserService(args, connection) } catch (_: Throwable) { refresh(); return@withContext null }
             withTimeoutOrNull(5_000) { service.filterNotNull().first() }
         }
-        val code = if (s == null) -1 else withContext(Dispatchers.IO) { try { s.run(order) } catch (_: Exception) { -1 } }
+        val said = if (s == null) null else withContext(Dispatchers.IO) { try { ask(s) } catch (_: Exception) { null } }
         leaving = scope.launch {
             delay(KEEP_MS)
             try { Shizuku.unbindUserService(args, connection, true) } catch (_: Throwable) { }
             service.value = null
         }
-        code
+        said
     }
 }

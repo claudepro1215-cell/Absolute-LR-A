@@ -20,7 +20,7 @@ debajo, intacto y siempre accesible.
 | `phone/Phone` | Lee y cambia el teléfono. Escucha solo con el panel abierto |
 | `phone/Modes` | Ahorro y rendimiento de Xiaomi: leer, cambiar y comprobar |
 | `phone/Notices` + `ReplyActivity` | Página de notificaciones (opcional) y la ventana para responder |
-| `link/Orders` + `LinkService` | Las 35 órdenes exactas que acepta el proceso con permisos de ADB (Shizuku). Se va a los 30 s |
+| `link/Orders` + `LinkService` | Las 37 órdenes exactas (y las dos del grabador) que acepta el proceso con permisos de ADB (Shizuku). Se va a los 30 s |
 | `panel/Health` + `Diary` | Estado real del servicio y por qué terminó la última vez |
 | `phone/Audit` | Informe del teléfono |
 
@@ -149,6 +149,21 @@ Desde la segunda apertura, el agujero aparecía a la mitad de tamaño, abajo a l
 volver, rehace su capa y devuelve el lienzo al tamaño de la vista sin avisar; LR seguía dibujando a la escala de su calidad (0,5) y llenaba
 un cuarto. La posición (`Beside`) siempre estuvo bien. Ahora el último paso cubre el lienzo que haya, medido en cada cuadro, y la vista
 vuelve a pedir el suyo. `tools/emulator/place.py` lo comprueba al reabrir, al girar y al cambiar el tamaño de la pantalla.
+
+## El botón de grabar no hacía nada (0.2.5)
+
+`cmd statusbar click-tile` solo le llega al botón de otra app mientras el panel del sistema está abierto. Con el panel cerrado, Android guarda el
+toque y contesta «bien» igual. LR cerraba el suyo, tocaba con el de Xiaomi también cerrado y, como la respuesta era «bien», nunca pasaba a la
+alternativa. Ahora (`phone/Recorder`, `press`):
+
+1. abre el panel del sistema, toca el botón una vez y lo vuelve a cerrar;
+2. mira si el grabador reaccionó: sus servicios en marcha y sus ventanas, antes y después (`link/Awake`, solo lectura);
+3. si no reaccionó, abre la pantalla del grabador, y desde ahí se graba con su botón rojo. Lo recuerda: la próxima vez la abre directo, hasta
+   que el grabador se actualice o su botón entre o salga del panel de Xiaomi.
+
+Sin Shizuku abre la pantalla del grabador, no la de sus ajustes; esa queda para mantener apretado. `tools/emulator/record.py` lo comprueba con un
+grabador falso y el Shizuku real, también contra la 0.2.4 (commit con `[grabador]`). **Si el centro de control de HyperOS 3 entrega ese toque se
+sabe solo en el teléfono**; si no lo hace, queda el paso 3. Teléfono › Copiar informe dice cómo terminó y qué puertas declara el grabador.
 
 ## Lo que no es obvio
 

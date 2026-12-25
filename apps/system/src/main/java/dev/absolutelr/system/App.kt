@@ -9,6 +9,7 @@ import dev.absolutelr.system.phone.Media
 import dev.absolutelr.system.phone.Modes
 import dev.absolutelr.system.phone.Notices
 import dev.absolutelr.system.phone.Phone
+import dev.absolutelr.system.phone.Recorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,7 +33,7 @@ class App : Application() {
         val saved = getSharedPreferences("panel", MODE_PRIVATE)
         prefs = Prefs(saved)
         Link.init(this)
-        phone = Phone(this, scope, Modes(this, saved))
+        phone = Phone(this, scope, Modes(this, saved), Recorder(this, saved))
         media = Media(this)
         notices = Notices(this, scope)
     }

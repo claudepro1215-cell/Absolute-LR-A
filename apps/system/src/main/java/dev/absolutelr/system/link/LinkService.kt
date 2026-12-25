@@ -30,6 +30,21 @@ class LinkService() : ILink.Stub() {
         } catch (_: Exception) { -1 }
     }
 
+    /** Three things that Android tells to ADB, read and cut down to the recorder: nothing about any other app leaves this process. */
+    override fun recorder(): String = try {
+        val mine = "${Orders.RECORDER}/"
+        Awake(
+            read("cmd settings get secure sysui_qs_tiles") { l -> l.any { mine in it } },
+            read("dumpsys -t 3 activity services ${Orders.RECORDER}") { Awake.services(it) } + read("dumpsys -t 3 window windows") { Awake.windows(it) },
+        ).write()
+    } catch (_: Exception) { "" }
+
+    private fun <T> read(order: String, take: (Sequence<String>) -> T): T {
+        val p = ProcessBuilder(order.split(' ')).redirectErrorStream(true).start()
+        p.outputStream.close()
+        return try { p.inputStream.bufferedReader().useLines(take) } finally { p.destroy() }
+    }
+
     companion object {
         /** Android, or HyperOS, does not let this process do it. */
         const val DENIED = 77
