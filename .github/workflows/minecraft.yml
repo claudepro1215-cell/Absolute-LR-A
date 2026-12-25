@@ -122,7 +122,8 @@ jobs:
         run: gradle --no-daemon --console=plain :app:assembleDebug -Pabi=x86_64 2>&1 | tee build.log
       - name: Boot Android
         timeout-minutes: 12
-        run: tools/emulator/boot.sh 34
+        shell: bash
+        run: tools/emulator/boot.sh 34 2>&1 | tee boot.log
       - name: Play
         id: play
         shell: bash
@@ -133,6 +134,6 @@ jobs:
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           mkdir -p out
-          { echo "# Emulador · corrida ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA}"; echo "compilación: ${{ steps.build.outcome }} / juego: ${{ steps.play.outcome }}"; echo; cat play.log 2>/dev/null; echo; grep -E "^e: |What went wrong|error:" build.log | head -40; } > out/emulador.md || true
+          { echo "# Emulador · corrida ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA}"; echo "compilación: ${{ steps.build.outcome }} / juego: ${{ steps.play.outcome }}"; echo; cat boot.log play.log 2>/dev/null; echo; grep -E "^e: |What went wrong|error:" build.log | head -40; } > out/emulador.md || true
           cp emulator.log out/ 2>/dev/null || true
           tools/ci/publish.sh out/*
