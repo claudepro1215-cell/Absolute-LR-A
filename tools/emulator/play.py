@@ -174,18 +174,21 @@ def press(text, exact=True, scroll=0, limit=20):
         time.sleep(1)
     print("  no apareció:", text, flush=True); shot("interfaz-falta"); return False
 
-def interface(version, quit):
+def interface(version, quit, fabric=False):
     """The whole way with the finger: create, install, play, quit from the game and read the measurement."""
     print(f"\n### interfaz: {version} tocando la pantalla", flush=True)
     sh(f"pm clear {PKG}"); sh("am start -W -n " + PKG + "/.ui.MainActivity"); time.sleep(4)
     if not press("Crear instancia"): return
-    time.sleep(6); shot("interfaz-nueva")
+    time.sleep(6)
+    if fabric: press("Fabric"); press("Instalar")
+    shot("interfaz-nueva")
     if not press(version, scroll=300, limit=90): return
-    press("Crear con la " + version, scroll=-400, limit=40)
+    press("Crear con la " + version, limit=20)
     start = time.time()
     for _ in range(40):
         time.sleep(4)
         if find("Jugar la demo"): break
+        if find("Instalar"): press("Instalar")
         if _ == 2: shot("interfaz-instalando")
     print("  instalada en", round(time.time() - start), "s"); shot("interfaz-lista")
     if not press("Jugar la demo"): return

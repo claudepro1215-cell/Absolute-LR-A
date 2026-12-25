@@ -1,10 +1,11 @@
 {
  "interface": {
-  "version": "26.1.2",
+  "version": "1.21.11",
   "quit": [
    790,
    532
-  ]
+  ],
+  "fabric": true
  },
  "install": [],
  "play": []

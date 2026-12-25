@@ -226,29 +226,32 @@ private fun NewScreen(s: State, launcher: Launcher, done: () -> Unit) {
     var pack by rememberSaveable { mutableStateOf(false) }
     val all = s.manifest?.versions.orEmpty()
     val shown = remember(all, s.settings.showSnapshots) { all.filter { it.type == "release" || (s.settings.showSnapshots && it.type == "snapshot") } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Txt("Nueva instancia", Type.title)
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ink.navy).padding(16.dp)) {
-                    if (name.isEmpty()) Txt(version?.let { "Minecraft $it" } ?: "Nombre", color = Ink.faint)
-                    BasicTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), textStyle = Type.body.copy(color = Ink.text), singleLine = true, cursorBrush = SolidColor(Ink.glow))
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Txt("Nueva instancia", Type.title)
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ink.navy).padding(16.dp)) {
+                        if (name.isEmpty()) Txt(version?.let { "Minecraft $it" } ?: "Nombre", color = Ink.faint)
+                        BasicTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), textStyle = Type.body.copy(color = Ink.text), singleLine = true, cursorBrush = SolidColor(Ink.glow))
+                    }
+                    Choice("Mods", listOf(false to "Sin mods", true to "Fabric"), fabric, if (fabric) "Fabric carga mods como Sodium e Iris. Forge y NeoForge todavía no están." else "El juego tal como lo publica Mojang.") { fabric = it; if (!it) pack = false }
+                    if (fabric) Choice("Sodium e Iris", listOf(false to "No", true to "Instalar"), pack, "Se bajan de Modrinth para esta versión. Iris permite usar shaders.") { pack = it }
+                    Choice("Versiones", listOf(false to "Finales", true to "También snapshots"), s.settings.showSnapshots) { launcher.change(s.settings.copy(showSnapshots = it)) }
                 }
-                Choice("Mods", listOf(false to "Sin mods", true to "Fabric"), fabric, if (fabric) "Fabric carga mods como Sodium e Iris. Forge y NeoForge todavía no están." else "El juego tal como lo publica Mojang.") { fabric = it; if (!it) pack = false }
-                if (fabric) Choice("Sodium e Iris", listOf(false to "No", true to "Instalar"), pack, "Se bajan de Modrinth para esta versión. Iris permite usar shaders.") { pack = it }
-                PlayButton(version?.let { "Crear con la $it" } ?: "Elegí una versión", s.work, Modifier.fillMaxWidth()) {
-                    if (s.work != null) launcher.cancel() else version?.let { launcher.create(name.ifBlank { "Minecraft $it" }, it, fabric, pack, done) }
+            }
+            items(shown, key = { it.id }) { v ->
+                Card(onClick = { version = v.id }, selected = v.id == version) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Txt(v.id, Type.strong, modifier = Modifier.weight(1f))
+                        Txt(v.releaseTime.take(10), Type.small, Ink.faint)
+                    }
                 }
-                Choice("Versiones", listOf(false to "Finales", true to "También snapshots"), s.settings.showSnapshots) { launcher.change(s.settings.copy(showSnapshots = it)) }
             }
         }
-        items(shown, key = { it.id }) { v ->
-            Card(onClick = { version = v.id }, selected = v.id == version) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Txt(v.id, Type.strong, modifier = Modifier.weight(1f))
-                    Txt(v.releaseTime.take(10), Type.small, Ink.faint)
-                }
-            }
+        // Always in sight: the list is long and the choice is made far from the top.
+        PlayButton(version?.let { "Crear con la $it" } ?: "Elegí una versión", s.work, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp)) {
+            if (s.work != null) launcher.cancel() else version?.let { launcher.create(name.ifBlank { "Minecraft $it" }, it, fabric, pack, done) }
         }
     }
 }
