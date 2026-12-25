@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Jobs that end the process: one-off runs of Java and questions to the Vulkan driver. -->
+        <service android:name=".ToolService" android:exported="false" android:process=":tools" />
+    </application>
+</manifest>
