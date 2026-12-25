@@ -75,7 +75,7 @@ class GameLauncher(
     /** options.txt and the settings of loaders that cannot be right on a phone. */
     private fun prepareFiles() {
         val options = File(gameDir, "options.txt")
-        writeAtomically(options, mergeOptions(if (options.isFile) options.readText() else FIRST_OPTIONS, plan.options))
+        writeAtomically(options, mergeOptions(if (options.isFile) options.readText() else plan.firstOptions, plan.options))
         // Forge's own loading window takes the screen before the game and Vulkan then cannot have it.
         val fml = File(gameDir, "config/fml.toml")
         val kept = if (fml.isFile) fml.readLines().filterNot { it.trim().startsWith("earlyWindowControl") } else emptyList()
@@ -140,18 +140,5 @@ class GameLauncher(
     override fun onExit(code: Int) {
         synchronized(this) { if (ended) return; ended = true }
         listener.onGameEnded(code)
-    }
-
-    private companion object {
-        /** Only for an instance that has never been opened. Everything here can be changed inside the game. */
-        val FIRST_OPTIONS = """
-            lang:es_ar
-            renderDistance:8
-            simulationDistance:6
-            maxFps:260
-            enableVsync:false
-            pauseOnLostFocus:true
-            guiScale:3
-        """.trimIndent() + "\n"
     }
 }
