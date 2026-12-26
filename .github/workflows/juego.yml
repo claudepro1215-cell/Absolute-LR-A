@@ -1,0 +1,48 @@
+name: juego
+# The real game on Linux, offscreen on Mesa's software Vulkan driver: what its shadows do frame by frame. The APK is absolute.yml's.
+on:
+  push:
+    branches: [starling-juego]
+permissions:
+  contents: write # only to publish the summary to the ci-starling branch
+concurrency:
+  group: juego
+  cancel-in-progress: true
+jobs:
+  sombras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - name: Rust, headers and the software driver
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libasound2-dev libudev-dev mesa-vulkan-drivers > /dev/null
+          bash tools/ci/rustup_install.sh --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: absolute-juego, cache-on-failure: true }
+      - name: Swap
+        run: |
+          sudo swapoff -a || true; sudo fallocate -l 12G /mnt/b.swap; sudo chmod 600 /mnt/b.swap; sudo mkswap /mnt/b.swap > /dev/null; sudo swapon /mnt/b.swap
+      - name: Build
+        shell: bash
+        env: { SUNRISE_GAME_BUILD_ID: local, CARGO_BUILD_JOBS: 3 }
+        run: cargo build --profile fast -p sunrise-game -p sunrise-client-lib -p sunrise-prepare --bins 2>&1 | tee build.log | tail -60
+      - name: The game's files, from Mojang
+        run: |
+          python3 tools/absolute/minecraft_files.py "$RUNNER_TEMP/mc"
+          target/fast/sunrise-prepare --prepare --root . --minecraft-dir "$RUNNER_TEMP/mc" --server-jar "$RUNNER_TEMP/mc/server.jar" --java-home "$JAVA_HOME" 2>&1 | tail -25
+      - name: Shadows
+        shell: bash
+        run: |
+          mkdir packs; for u in $(cat tools/absolute/sombras-packs.txt); do git clone -q --depth 1 "https://github.com/$u" "packs/$(basename "$u")"; done
+          bash tools/absolute/sombras.sh 2>&1 | tee sombras.md
+      - name: Publish
+        if: always()
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          [ -s sombras.md ] || { echo "# Sin resultados"; grep -nE "^error" -A12 build.log | head -80; tail -30 build.log; } > sombras.md
+          for l in sombras/*.log; do echo "== $l"; grep -iE "error|warn|shader pack|adapter|panick" "$l" | head -60; done > registros.txt || true
+          tools/absolute/publish.sh sombras.md registros.txt sombras/*.json sombras/*.png

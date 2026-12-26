@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""The player's own shadow in the real game: how often the map behind it is drawn, and what frames cost looking at it
+and away from it, for each way of drawing the shadows. The game runs offscreen on the software Vulkan driver, so its
+milliseconds compare one way with another here and say nothing about a phone's.
+Usage: sombras.py CLIENT RESOURCES PACKS OUT [MODE=ENV,ENV ...]"""
+import json, os, shutil, socket, statistics, subprocess, sys, tempfile, time
+from pathlib import Path
+
+CLIENT, RESOURCES, PACKS, OUT = (Path(a).resolve() for a in sys.argv[1:5])
+MODES = [(m.partition("=")[0], dict(e.split(":", 1) for e in m.partition("=")[2].split(",") if e)) for m in sys.argv[5:]]
+SIZE = os.environ.get("SOMBRAS_SIZE", "480x270").split("x")
+SECONDS = float(os.environ.get("SOMBRAS_SECONDS", "12"))
+CASES = [tuple(c.split(":")) for c in os.environ.get("SOMBRAS_PACKS", "Super-Duper-Vanilla:auto").split(",")]
+OUT.mkdir(parents=True, exist_ok=True)
+
+
+def control(sock, line, timeout=240):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(timeout); s.connect(str(sock)); s.sendall((line + "\n").encode())
+        data = b""
+        while not data.endswith(b"\n"):
+            part = s.recv(1 << 16)
+            if not part:
+                break
+            data += part
+    reply = json.loads(data or b"{}")
+    if reply.get("error"):
+        raise RuntimeError(f"{line}: {reply['error']}")
+    return reply.get("result", reply) if isinstance(reply.get("result"), dict) else reply
+
+
+def until(sock, test, limit, proc):
+    end = time.time() + limit
+    last = None
+    while time.time() < end:
+        if proc.poll() is not None:
+            raise RuntimeError(f"the game ended: {proc.returncode}")
+        try:
+            last = control(sock, "status", 30)
+            if test(last):
+                return last
+        except (OSError, ValueError, RuntimeError) as e:
+            last = str(e)
+        time.sleep(0.5)
+    raise RuntimeError(f"not in {limit} s: {str(last)[:600]}")
+
+
+def share(values, p):
+    values = sorted(values)
+    return values[min(len(values) - 1, int(len(values) * p))] if values else 0.0
+
+
+def figures(summary):
+    ms = summary.get("frame_ms") or []
+    gpu = summary.get("gpu_ms") or []
+    gpu = gpu if isinstance(gpu, list) else []
+    cpu = summary.get("cpu_ms") if isinstance(summary.get("cpu_ms"), list) else []
+    if not ms:
+        return {"summary": summary}
+    slow = sorted(ms, reverse=True)
+    low = lambda s: 1000 / statistics.fmean(slow[:max(1, int(len(slow) * s))])
+    # A map drawn every other frame leaves every other frame dear: how far neighbours are apart, of the frame.
+    swing = statistics.fmean(abs(a - b) for a, b in zip(ms, ms[1:])) / statistics.fmean(ms) if len(ms) > 1 else 0
+    gswing = statistics.fmean(abs(a - b) for a, b in zip(gpu, gpu[1:])) / statistics.fmean(gpu) if len(gpu) > 1 else 0
+    return {"frames": len(ms), "fps": len(ms) / (sum(ms) / 1000), "low1": low(0.01), "low01": low(0.001),
+            "avg": statistics.fmean(ms), "p50": share(ms, .5), "p90": share(ms, .9), "p99": share(ms, .99), "max": slow[0],
+            "cpu": statistics.fmean(cpu) if cpu else None, "gpu": statistics.fmean(gpu) if gpu else None,
+            "gpu_p50": share(gpu, .5), "gpu_p90": share(gpu, .9), "swing": swing, "gpu_swing": gswing,
+            "passes": summary.get("gpu_passes")}
+
+
+def run(pack, profile, mode, env):
+    home = Path(tempfile.mkdtemp(prefix="sombras-")); (home / "shaderpacks").mkdir()
+    shutil.copytree(PACKS / pack, home / "shaderpacks" / pack, ignore=shutil.ignore_patterns(".git"))
+    (home / "options.txt").write_text("renderDistance:6\nsimulationDistance:5\nmaxFps:260\nenableVsync:false\ntutorialStep:none\n")
+    sock = home / "c.sock"; name = f"{pack}-{profile}-{mode}"; log = (OUT / f"{name}.log").open("w")
+    full = {**os.environ, "SUNRISE_SHADER_PACK": pack, "SUNRISE_SHADER_PROFILE": profile, "RUST_LOG": "info", **env}
+    proc = subprocess.Popen([str(CLIENT), "--resources", str(RESOURCES), "--control-socket", str(sock), "--no-pause", "--offscreen",
+                             "--weather", "clear", "--time", "2200", "--width", SIZE[0], "--height", SIZE[1]],
+                            cwd=home, env=full, stdout=log, stderr=subprocess.STDOUT)
+    rows = {}
+    try:
+        until(sock, lambda s: s.get("screen") == "title" and s.get("renderer"), 300, proc)
+        control(sock, "open sombras 20260 creative")
+        until(sock, lambda s: s.get("screen") == "playing", 300, proc)
+        for line in ("command gamerule minecraft:advance_time false", "command gamerule minecraft:spawn_mobs false",
+                     "command time set 2200", "command weather clear"):
+            try:
+                control(sock, line)
+            except RuntimeError as e:
+                print(name, e)
+        status = control(sock, "status"); (OUT / f"{name}-status.json").write_text(json.dumps(status, indent=1))
+        time.sleep(float(os.environ.get("SOMBRAS_SETTLE", "45")))
+        try:
+            control(sock, "gpu-passes on")
+        except RuntimeError as e:
+            print(name, "gpu-passes", e)
+        # The sun is in the east in the morning: the shadow falls to the west (yaw 90).
+        for scene, yaw, pitch in (("sombra", 90, 55), ("lejos", -90, -35), ("horizonte", 90, 5)):
+            control(sock, f"look {yaw} {pitch}"); time.sleep(4)
+            control(sock, "stats reset"); time.sleep(SECONDS)
+            rows[scene] = figures(control(sock, "stats raw"))
+            control(sock, f"screenshot {OUT / (name + '-' + scene + '.png')}")
+        control(sock, "look 90 55"); time.sleep(2); control(sock, "stats reset")
+        end = time.time() + SECONDS
+        while time.time() < end:
+            control(sock, "turn 4 0"); time.sleep(0.05)
+        rows["giro"] = figures(control(sock, "stats raw"))
+        control(sock, "look 90 55"); control(sock, "key w down"); control(sock, "stats reset"); time.sleep(SECONDS / 2)
+        rows["caminar"] = figures(control(sock, "stats raw")); control(sock, "key w up")
+    except Exception as e:  # what was measured until then still counts
+        rows["error"] = str(e)[:800]
+    finally:
+        try:
+            control(sock, "quit", 30)
+        except (OSError, ValueError, RuntimeError):
+            pass
+        try:
+            proc.wait(60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        log.close()
+    return rows
+
+
+results = {}
+for pack, profile in CASES:
+    for mode, env in MODES:
+        results[f"{pack} {profile} {mode}"] = run(pack, profile, mode, env)
+        (OUT / "sombras.json").write_text(json.dumps(results, indent=1))
+f = lambda v, d=1: "—" if v is None else f"{v:.{d}f}"
+print(f"# Sombras en el juego · corrida {os.environ.get('GITHUB_RUN_NUMBER', 'local')} · {'x'.join(SIZE)} · GPU por software")
+print("\n| Pack y modo | Escena | Cuadros | Medio ms | p50 | p90 | p99 | Máx | 1 % bajo FPS | CPU ms | GPU ms | GPU p50/p90 | Salto entre cuadros |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+for key, rows in results.items():
+    for scene, r in rows.items():
+        if scene == "error":
+            print(f"| {key} | ERROR | {r} |"); continue
+        if "avg" not in r:
+            print(f"| {key} | {scene} | sin cuadros |"); continue
+        print(f"| {key} | {scene} | {r['frames']} | {f(r['avg'])} | {f(r['p50'])} | {f(r['p90'])} | {f(r['p99'])} | {f(r['max'])} | {f(r['low1'])} | {f(r['cpu'])} | {f(r['gpu'])} | {f(r['gpu_p50'])}/{f(r['gpu_p90'])} | {f(100 * r['swing'], 0)} % |")
+for key, rows in results.items():
+    for scene, r in rows.items():
+        if isinstance(r, dict) and r.get("passes"):
+            top = sorted(((k, v) for k, v in r["passes"].items() if isinstance(v, (int, float))), key=lambda kv: -kv[1])[:16]
+            print(f"\n{key} · {scene}: " + ", ".join(f"{k} {v:.2f}" for k, v in top))
