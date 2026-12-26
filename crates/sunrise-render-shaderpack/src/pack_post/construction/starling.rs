@@ -110,7 +110,7 @@ mod tests {
         let mib = |n: u64| n << 20;
         // 30% to 40% of a 2712 by 1220 screen.
         assert!(both_sets_fit(mib(90), [814, 366], [1085, 488]));
-        assert!(!both_sets_fit(mib(200), [2712, 1220], [2441, 1098]));
+        assert!(!both_sets_fit(mib(240), [2712, 1220], [2441, 1098]));
         assert!(!both_sets_fit(mib(90), [814, 366], [2712, 1220]));
     }
 }

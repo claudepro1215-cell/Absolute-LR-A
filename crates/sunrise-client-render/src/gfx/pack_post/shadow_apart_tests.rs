@@ -20,6 +20,14 @@ enum Kind {
     Uncleared,
     /// Its shadow program fills an image that starts every frame empty.
     Images,
+    /// Its shadow map is too large for two maps of terrain.
+    Large,
+}
+
+impl Kind {
+    fn resolution(self) -> u32 {
+        if self == Kind::Large { 2560 } else { 512 }
+    }
 }
 
 fn pack(kind: Kind) -> sunrise_shaders::Post {
@@ -33,12 +41,12 @@ fn pack(kind: Kind) -> sunrise_shaders::Post {
         .unwrap();
         zip.write_all(source.as_bytes()).unwrap();
     };
-    let settings = if kind == Kind::Uncleared {
-        "const int shadowMapResolution=512;const float shadowDistance=64.0;\n\
-         const bool shadowcolor0Clear=false;\n"
-    } else {
-        "const int shadowMapResolution=512;const float shadowDistance=64.0;\n"
-    };
+    let side = kind.resolution();
+    let mut settings =
+        format!("const int shadowMapResolution={side};const float shadowDistance=64.0;\n");
+    if kind == Kind::Uncleared {
+        settings += "const bool shadowcolor0Clear=false;\n";
+    }
     // `gl_Color` is the caster's: red terrain, green what moves.
     add(
         "shadow.vsh",
@@ -70,11 +78,13 @@ fn pack(kind: Kind) -> sunrise_shaders::Post {
     } else {
         // A point of the world (not of the player's space), its shadow map texel, and there the
         // caster's colour; blue where the map holds nothing.
-        "vec3 world=vec3((uv.x-0.5)*40.0,0.0,(uv.y-0.5)*40.0);\
+        &format!(
+            "vec3 world=vec3((uv.x-0.5)*40.0,0.0,(uv.y-0.5)*40.0);\
          vec4 p=shadowProjection*(shadowModelView*vec4(world-cameraPosition,1.0));\
-         ivec2 t=ivec2(floor((p.xy*0.5+0.5)*512.0));\
+         ivec2 t=ivec2(floor((p.xy*0.5+0.5)*{side}.0));\
          bool lit=texelFetch(shadowtex0,t,0).r==1.0;\
          gl_FragColor=lit?vec4(0.0,0.0,1.0,1.0):texelFetch(shadowcolor0,t,0);"
+        )
     };
     let sampler = if images {
         "uniform sampler2D texA;\n"
@@ -287,7 +297,7 @@ fn mover_x(picture: &[[u8; 4]]) -> f64 {
 fn what_moves_shades_where_it_is_in_every_frame() {
     let _gpu = crate::gfx::test_gpu::lock();
     let Some(gpu) = Fixture::new() else { return };
-    for kind in [Kind::Plain, Kind::Uncleared] {
+    for kind in [Kind::Plain, Kind::Uncleared, Kind::Large] {
         moving_shadow(&gpu, kind);
     }
 }
@@ -318,6 +328,11 @@ fn moving_shadow(gpu: &Fixture, kind: Kind) {
     let still = |r: &Run| steps(r).iter().filter(|s| s.abs() < 0.05).count();
     assert_eq!(still(&every), still(&apart));
     assert!(still(&half) >= FRAMES / 2 - 1, "{:?}", steps(&half));
+    if kind == Kind::Large {
+        // One map: drawn whole every second frame, what moves in every one.
+        assert_eq!(apart.sections, half.sections);
+        return;
+    }
     // The first frame draws all of terrain, the others a part.
     assert_eq!(apart.sections[0], 25);
     assert!(
@@ -429,4 +444,38 @@ fn a_change_of_size_does_not_wait_for_the_gpu() {
     let idle = start.elapsed() - resized;
     eprintln!("made again in {resized:.2?}; the GPU was busy {idle:.2?} more");
     assert!(resized < idle, "{resized:?} {idle:?}");
+}
+
+/// Turning the camera, from rest to a flick, keeps to the parts: the wider view a map is drawn
+/// for takes the turn in, and only its sudden start may draw the terrain whole.
+#[test]
+#[ignore = "daily"]
+fn a_turn_does_not_draw_the_terrain_whole_over_and_over() {
+    let _gpu = crate::gfx::test_gpu::lock();
+    let Some(gpu) = Fixture::new() else { return };
+    let hud = HudBatch::scratch(SIZE);
+    for speed in [0.5f32, 2.0, 5.0, 12.0] {
+        set_shadow_mode(ShadowMode::Apart);
+        let mut post = gpu.build_with_terrain(pack(Kind::Plain), None);
+        // Without the game's geometry the pack draws no terrain: the steps alone are asked for.
+        post.shadow_apart = true;
+        let mut whole = 0;
+        for i in 0..240 {
+            let yaw = (speed * (i as f32 - 60.0).max(0.0)).to_radians();
+            let look = Vec3::new(-yaw.sin(), -0.3, yaw.cos()).normalize();
+            let view = Mat4::perspective_rh(1.22, 2.2, 0.05, 512.0)
+                * Mat4::look_to_rh(Vec3::ZERO, look, Vec3::Y);
+            let frame = Frame {
+                camera: DVec3::new(0.5, 80.0, 0.5),
+                ..fixture_frame(&hud)
+            };
+            let step = post.shadow_step(&frame_view(&frame), view).unwrap();
+            whole += u32::from(step.solid == SolidPart::All);
+            // Drawn: the next frame goes on from it.
+            post.shadow_parts.drawn_for_test();
+        }
+        eprintln!("{speed} degrees a frame: {whole} whole maps in 240 frames");
+        assert!(whole <= 3, "{speed}: {whole}");
+    }
+    set_shadow_mode(ShadowMode::Auto);
 }

@@ -975,6 +975,16 @@ public class StarlingActivity extends NativeActivity {
         return true;
     }
 
+    /** The rate the display refreshes at now (Hz), whatever was asked for: a phone's own policy may
+     * hold a game at 60 Hz. 0 where Android does not say. */
+    @SuppressWarnings("deprecation")
+    public float currentRefreshRate() {
+        android.view.Display display = Build.VERSION.SDK_INT >= 30
+                ? getDisplay()
+                : getWindowManager().getDefaultDisplay();
+        return display == null ? 0 : display.getRefreshRate();
+    }
+
     /** The display's fastest refresh rate (Hz), which a game without a frame cap asks for: left
      * to itself, a phone's own policy may hold a game at 60 Hz on a 120 or 144 Hz screen. 0 where
      * Android does not say. */

@@ -262,6 +262,14 @@ pub struct ShadowApart {
     pub redrawn: u64,
 }
 
+impl ShadowApart {
+    /// As if `draw_shadow_pass` had drawn the frame's part, for tests of the steps alone.
+    #[doc(hidden)]
+    pub fn drawn_for_test(&mut self) {
+        self.work = None;
+    }
+}
+
 impl PackPost {
     /// How this frame's shadow map is drawn: the mode asked for, or what the pack allows of it.
     fn shadow_schedule(&self) -> Result<u32, ShadowMode> {

@@ -897,7 +897,9 @@ fn a_rebound_image_declares_its_textures_format_alone() {
     };
     assert_eq!(declared(1), naga::StorageFormat::Rgba16Float);
     assert_eq!(declared(2), naga::StorageFormat::Rgba16Unorm);
-    assert_eq!(declared(3), naga::StorageFormat::Rgba8Unorm);
+    // As an image declared without a format, whose stand-in this is (`takes_any`): `bindings`
+    // refuses a program that declares `rgba8` itself over such a texture.
+    assert_eq!(declared(3), naga::StorageFormat::Rgba16Float);
     assert_eq!(declared(4), naga::StorageFormat::Rg16Float);
     naga::valid::Validator::new(
         naga::valid::ValidationFlags::all(),

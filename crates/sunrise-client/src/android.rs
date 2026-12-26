@@ -1574,6 +1574,16 @@ fn max_refresh_rate() -> f32 {
     })
 }
 
+/// The rate the display refreshes at now, as Android says it: the shadow test's report
+/// (shadow_lab.rs) keeps it beside the frame rate drawn.
+pub fn current_refresh_rate() -> Option<f32> {
+    with_activity(|env, activity| {
+        env.call_method(activity, "currentRefreshRate", "()F", &[])?
+            .f()
+    })
+    .filter(|&hz| hz > 0.0)
+}
+
 /// The render thread's hint session, its target, and the window and rate last voted for.
 #[derive(Default)]
 struct HintState {

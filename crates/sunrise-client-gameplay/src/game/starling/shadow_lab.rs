@@ -364,6 +364,7 @@ impl crate::game::ClientGame<'_> {
             "shadows": self.client.renderer.0.as_ref().and_then(|r| r.shader_pack_shadow_modes()),
             "world_scale_percent": self.client.dynamic_resolution
                 .scale(self.client.settings.sunrise.resolution_scale),
+            "display_hz": display_hz(),
             "memory": sunrise_client::system_stats::memory_note(),
             "before": run.started,
             "after": {"battery_c": system.battery_celsius, "gpu_c": system.gpu_celsius,
@@ -384,6 +385,14 @@ impl crate::game::ClientGame<'_> {
         }
         self.client.perf_lab.shadows.lines = lines;
     }
+}
+
+/// The rate the screen refreshes at while the test ran: frames past it are drawn and not shown.
+fn display_hz() -> Option<f32> {
+    #[cfg(target_os = "android")]
+    return crate::android::current_refresh_rate();
+    #[cfg(not(target_os = "android"))]
+    None
 }
 
 /// The figures as the page and the chat show them: a scene a line, each mode's frame rate, the
