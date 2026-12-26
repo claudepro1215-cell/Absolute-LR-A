@@ -1,70 +1,108 @@
+== sombras/Super-Duper-Vanilla-auto-antes.log
+Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
+Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
+Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
+Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
+shader pack Super-Duper-Vanilla: Auto picks profile `LOW` (cost -7.2) of POTATO -10.7, LOW -7.2, MEDIUM 0.0, HIGH 0.6, ULTRA 2.7
+shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "1", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "false", "RAYTRACER_BISTEPS": "2", "RAYTRACER_STEPS": "8", "ROUGH_REFLECTIONS": "false", "SHADOW_COLOR": "false", "SHADOW_FILTER": "false", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "false", "SSR": "true", "UNDERWATER_CAUSTICS": "0", "VOLUMETRIC_LIGHTING": "false", "shadowDistance": "128.0", "shadowMapResolution": "512"}, caps: {"shadowDistance": 64.0, "shadowMapResolution": 1024.0} }
+shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 35 ms
+shader pack Super-Duper-Vanilla: folder `world0`, building its pipelines
+shader pack: colortex buffers 0b11111, with two textures 0b11101
+shader pack: colortex buffers kept on their side at frame start 0b10100
+shader pack Super-Duper-Vanilla: main/composite8.glsl:43: `colortex0MipmapEnabled` changed by a later file to `true`
+shader pack Super-Duper-Vanilla: `wetnessHalflife` is 600 ticks
+shader pack Super-Duper-Vanilla: `eyeBrightnessHalflife` is 10 ticks
+shader pack Super-Duper-Vanilla: `centerDepthHalflife` is 1 ticks
+shader pack Super-Duper-Vanilla: gbuffers_skybasic: writes no buffer; skipped
+shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain, its depth first (alpha above 0.51)
+shader pack Super-Duper-Vanilla: terrain casts shadows with shadow
+shader pack Super-Duper-Vanilla: translucent terrain casts shadows with shadow_water
+shader pack Super-Duper-Vanilla: translucent terrain draws with gbuffers_water
+shader pack Super-Duper-Vanilla: the sun and moon draw with gbuffers_skytextured
+shader pack Super-Duper-Vanilla: the block outline draws with gbuffers_line
+shader pack Super-Duper-Vanilla: the hand draws with gbuffers_hand
+shader pack Super-Duper-Vanilla: translucent held items draw with gbuffers_hand
+shader pack Super-Duper-Vanilla: rain and snow draw with gbuffers_weather
+shader pack Super-Duper-Vanilla: entities draw with gbuffers_entities
+shader pack Super-Duper-Vanilla: block entities draw with gbuffers_block
+shader pack Super-Duper-Vanilla: translucent entities draw with gbuffers_entities
+shader pack Super-Duper-Vanilla: particles draw with gbuffers_particles
+shader pack Super-Duper-Vanilla: entities cast shadows with shadow_entities
+shader pack Super-Duper-Vanilla: block entities cast shadows with shadow_block
+shader pack Super-Duper-Vanilla: shadow map 512x512 over 64 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0)
+shader pack Super-Duper-Vanilla: 25 programs (deferred deferred1 composite composite1 composite3 composite5 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 2030 ms, dimension 0, build 1
+shader pack Super-Duper-Vanilla: layer.* moves 0 of 35723 block states
 == sombras/Super-Duper-Vanilla-auto-cada_cuadro.log
 Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
-ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
-ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
-ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
-ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
-ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
-ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
-ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
-ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
-ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
-ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
-ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
-ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM pipewire
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM pipewire
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM pulse
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM pulse
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM jack
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM jack
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM oss
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM oss
-Sunrise: os error at third_party/winit/src/platform_impl/linux/mod.rs:765: neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set.
-== sombras/Super-Duper-Vanilla-auto-telefono.log
+Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
+Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
+Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
+shader pack Super-Duper-Vanilla: Auto picks profile `LOW` (cost -7.2) of POTATO -10.7, LOW -7.2, MEDIUM 0.0, HIGH 0.6, ULTRA 2.7
+shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "1", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "false", "RAYTRACER_BISTEPS": "2", "RAYTRACER_STEPS": "8", "ROUGH_REFLECTIONS": "false", "SHADOW_COLOR": "false", "SHADOW_FILTER": "false", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "false", "SSR": "true", "UNDERWATER_CAUSTICS": "0", "VOLUMETRIC_LIGHTING": "false", "shadowDistance": "128.0", "shadowMapResolution": "512"}, caps: {"shadowDistance": 64.0, "shadowMapResolution": 1024.0} }
+shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 16 ms
+shader pack Super-Duper-Vanilla: folder `world0`, building its pipelines
+shader pack: colortex buffers 0b11111, with two textures 0b11101
+shader pack: colortex buffers kept on their side at frame start 0b10100
+shader pack Super-Duper-Vanilla: main/composite8.glsl:43: `colortex0MipmapEnabled` changed by a later file to `true`
+shader pack Super-Duper-Vanilla: `wetnessHalflife` is 600 ticks
+shader pack Super-Duper-Vanilla: `eyeBrightnessHalflife` is 10 ticks
+shader pack Super-Duper-Vanilla: `centerDepthHalflife` is 1 ticks
+shader pack Super-Duper-Vanilla: gbuffers_skybasic: writes no buffer; skipped
+shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain, its depth first (alpha above 0.51)
+shader pack Super-Duper-Vanilla: terrain casts shadows with shadow
+shader pack Super-Duper-Vanilla: translucent terrain casts shadows with shadow_water
+shader pack Super-Duper-Vanilla: translucent terrain draws with gbuffers_water
+shader pack Super-Duper-Vanilla: the sun and moon draw with gbuffers_skytextured
+shader pack Super-Duper-Vanilla: the block outline draws with gbuffers_line
+shader pack Super-Duper-Vanilla: the hand draws with gbuffers_hand
+shader pack Super-Duper-Vanilla: translucent held items draw with gbuffers_hand
+shader pack Super-Duper-Vanilla: rain and snow draw with gbuffers_weather
+shader pack Super-Duper-Vanilla: entities draw with gbuffers_entities
+shader pack Super-Duper-Vanilla: block entities draw with gbuffers_block
+shader pack Super-Duper-Vanilla: translucent entities draw with gbuffers_entities
+shader pack Super-Duper-Vanilla: particles draw with gbuffers_particles
+shader pack Super-Duper-Vanilla: entities cast shadows with shadow_entities
+shader pack Super-Duper-Vanilla: block entities cast shadows with shadow_block
+shader pack Super-Duper-Vanilla: shadow map 512x512 over 64 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0)
+shader pack Super-Duper-Vanilla: 25 programs (deferred deferred1 composite composite1 composite3 composite5 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 1494 ms, dimension 0, build 1
+shader pack Super-Duper-Vanilla: layer.* moves 0 of 35723 block states
+== sombras/Super-Duper-Vanilla-auto-repartida.log
 Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
-ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
-ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
-ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
-ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
-ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
-ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
-ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
-ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
-ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
-ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
-ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
-ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
-ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM pipewire
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM pipewire
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM pulse
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM pulse
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM jack
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM jack
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM oss
-ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM oss
-Sunrise: os error at third_party/winit/src/platform_impl/linux/mod.rs:765: neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set.
+Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
+Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
+Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
+shader pack Super-Duper-Vanilla: Auto picks profile `LOW` (cost -7.2) of POTATO -10.7, LOW -7.2, MEDIUM 0.0, HIGH 0.6, ULTRA 2.7
+shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "1", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "false", "RAYTRACER_BISTEPS": "2", "RAYTRACER_STEPS": "8", "ROUGH_REFLECTIONS": "false", "SHADOW_COLOR": "false", "SHADOW_FILTER": "false", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "false", "SSR": "true", "UNDERWATER_CAUSTICS": "0", "VOLUMETRIC_LIGHTING": "false", "shadowDistance": "128.0", "shadowMapResolution": "512"}, caps: {"shadowDistance": 64.0, "shadowMapResolution": 1024.0} }
+shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 16 ms
+shader pack Super-Duper-Vanilla: folder `world0`, building its pipelines
+shader pack: colortex buffers 0b11111, with two textures 0b11101
+shader pack: colortex buffers kept on their side at frame start 0b10100
+shader pack Super-Duper-Vanilla: main/composite8.glsl:43: `colortex0MipmapEnabled` changed by a later file to `true`
+shader pack Super-Duper-Vanilla: `wetnessHalflife` is 600 ticks
+shader pack Super-Duper-Vanilla: `eyeBrightnessHalflife` is 10 ticks
+shader pack Super-Duper-Vanilla: `centerDepthHalflife` is 1 ticks
+shader pack Super-Duper-Vanilla: gbuffers_skybasic: writes no buffer; skipped
+shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain, its depth first (alpha above 0.51)
+shader pack Super-Duper-Vanilla: terrain casts shadows with shadow
+shader pack Super-Duper-Vanilla: translucent terrain casts shadows with shadow_water
+shader pack Super-Duper-Vanilla: translucent terrain draws with gbuffers_water
+shader pack Super-Duper-Vanilla: the sun and moon draw with gbuffers_skytextured
+shader pack Super-Duper-Vanilla: the block outline draws with gbuffers_line
+shader pack Super-Duper-Vanilla: the hand draws with gbuffers_hand
+shader pack Super-Duper-Vanilla: translucent held items draw with gbuffers_hand
+shader pack Super-Duper-Vanilla: rain and snow draw with gbuffers_weather
+shader pack Super-Duper-Vanilla: entities draw with gbuffers_entities
+shader pack Super-Duper-Vanilla: block entities draw with gbuffers_block
+shader pack Super-Duper-Vanilla: translucent entities draw with gbuffers_entities
+shader pack Super-Duper-Vanilla: particles draw with gbuffers_particles
+shader pack Super-Duper-Vanilla: entities cast shadows with shadow_entities
+shader pack Super-Duper-Vanilla: block entities cast shadows with shadow_block
+shader pack Super-Duper-Vanilla: shadow map 512x512 over 64 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0)
+shader pack Super-Duper-Vanilla: 25 programs (deferred deferred1 composite composite1 composite3 composite5 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 1597 ms, dimension 0, build 1
+shader pack Super-Duper-Vanilla: layer.* moves 0 of 35723 block states
