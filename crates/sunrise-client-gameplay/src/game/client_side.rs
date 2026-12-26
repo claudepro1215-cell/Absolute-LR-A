@@ -1240,6 +1240,9 @@ pub(in crate::game) mod perf_lab;
 #[path = "starling/setup/mod.rs"]
 pub(in crate::game) mod setup;
 #[cfg(feature = "client")]
+#[path = "starling/shadow_lab.rs"]
+pub(in crate::game) mod shadow_lab;
+#[cfg(feature = "client")]
 #[path = "starling/touch/mod.rs"]
 pub(in crate::game) mod touch;
 #[cfg(all(feature = "client", target_os = "android"))]

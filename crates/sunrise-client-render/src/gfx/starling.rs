@@ -5,6 +5,8 @@
 #[allow(unused_imports)]
 use super::*;
 
+pub use super::pack_post::{ShadowMode, set_shadow_mode, shadow_mode};
+
 /// The present mode a new window's swapchain starts with, until the game applies VSync and the
 /// present-mode setting (`Renderer::set_present_mode`): Mailbox where the surface offers it.
 #[cfg(not(target_os = "android"))]

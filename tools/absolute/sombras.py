@@ -66,7 +66,7 @@ def figures(summary):
             "avg": statistics.fmean(ms), "p50": share(ms, .5), "p90": share(ms, .9), "p99": share(ms, .99), "max": slow[0],
             "cpu": statistics.fmean(cpu) if cpu else None, "gpu": statistics.fmean(gpu) if gpu else None,
             "gpu_p50": share(gpu, .5), "gpu_p90": share(gpu, .9), "swing": swing, "gpu_swing": gswing,
-            "passes": summary.get("gpu_passes")}
+            "passes": {**(summary.get("gpu_passes") or {}), **{p["stage"]: p["p50_ms"] for p in summary.get("shader_passes") or []}}}
 
 
 def run(pack, profile, mode, env):
@@ -90,13 +90,20 @@ def run(pack, profile, mode, env):
             except RuntimeError as e:
                 print(name, e)
         status = control(sock, "status"); (OUT / f"{name}-status.json").write_text(json.dumps(status, indent=1))
-        time.sleep(float(os.environ.get("SOMBRAS_SETTLE", "45")))
+        time.sleep(5)
+        # A clearing of plain ground to see one's shadow on, whatever the seed put there.
+        for line in ("command fill ~-14 ~ ~-14 ~14 ~20 ~14 minecraft:air", "command fill ~-14 ~-1 ~-14 ~14 ~-1 ~14 minecraft:smooth_stone"):
+            try:
+                control(sock, line)
+            except RuntimeError as e:
+                print(name, e)
+        time.sleep(float(os.environ.get("SOMBRAS_SETTLE", "40")))
         try:
             control(sock, "gpu-passes on")
         except RuntimeError as e:
             print(name, "gpu-passes", e)
         # The sun is in the east in the morning: the shadow falls to the west (yaw 90).
-        for scene, yaw, pitch in (("sombra", 90, 55), ("lejos", -90, -35), ("horizonte", 90, 5)):
+        for scene, yaw, pitch in (("sombra", 90, 55), ("suelo", -90, 55), ("horizonte", -90, 5)):
             control(sock, f"look {yaw} {pitch}"); time.sleep(4)
             control(sock, "stats reset"); time.sleep(SECONDS)
             rows[scene] = figures(control(sock, "stats raw"))
@@ -108,6 +115,19 @@ def run(pack, profile, mode, env):
         rows["giro"] = figures(control(sock, "stats raw"))
         control(sock, "look 90 55"); control(sock, "key w down"); control(sock, "stats reset"); time.sleep(SECONDS / 2)
         rows["caminar"] = figures(control(sock, "stats raw")); control(sock, "key w up")
+        rss = [l.split()[1] for l in open(f"/proc/{proc.pid}/status") if l.startswith("VmRSS")]
+        memory[name] = int(rss[0]) // 1024
+        if mode == MODES[-1][0]:  # the phone's own shadow test, as the Diagnostics page runs it
+            control(sock, "gpu-passes off"); control(sock, "shadow-lab")
+            for _ in range(80):
+                time.sleep(5)
+                lab = control(sock, "shadow-lab status")
+                if not lab.get("running"):
+                    break
+            print("\n".join([f"\nPrueba de un toque, {pack}:"] + lab.get("lines", [])), file=sys.stderr)
+            labs[pack] = lab.get("lines", [])
+            for f in home.rglob("shadow-lab.json"):
+                shutil.copy(f, OUT / f"{pack}-shadow-lab.json")
     except Exception as e:  # what was measured until then still counts
         rows["error"] = str(e)[:800]
     finally:
@@ -123,7 +143,7 @@ def run(pack, profile, mode, env):
     return rows
 
 
-results = {}
+results, memory, labs = {}, {}, {}
 for pack, profile in CASES:
     for mode, env in MODES:
         results[f"{pack} {profile} {mode}"] = run(pack, profile, mode, env)
@@ -138,6 +158,9 @@ for key, rows in results.items():
         if "avg" not in r:
             print(f"| {key} | {scene} | sin cuadros |"); continue
         print(f"| {key} | {scene} | {r['frames']} | {f(r['avg'])} | {f(r['p50'])} | {f(r['p90'])} | {f(r['p99'])} | {f(r['max'])} | {f(r['low1'])} | {f(r['cpu'])} | {f(r['gpu'])} | {f(r['gpu_p50'])}/{f(r['gpu_p90'])} | {f(100 * r['swing'], 0)} % |")
+print("\nMemoria del proceso (MiB): " + ", ".join(f"{k} {v}" for k, v in memory.items()))
+for pack, lines in labs.items():
+    print(f"\nPrueba de un toque en {pack}:\n\n" + "\n".join(f"- {l}" for l in lines))
 for key, rows in results.items():
     for scene, r in rows.items():
         if isinstance(r, dict) and r.get("passes"):

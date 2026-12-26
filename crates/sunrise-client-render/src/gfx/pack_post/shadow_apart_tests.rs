@@ -12,7 +12,18 @@ const SIZE: [u32; 2] = [64, 64];
 /// The camera's height over the plane `final` looks at.
 const HEIGHT: f64 = 20.0;
 
-fn pack(images: bool) -> sunrise_shaders::Post {
+/// What a pack of the test does besides drawing its shadows.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Plain,
+    /// Its shadowcolor0 isn't cleared (`shadowcolor0Clear`), as Super Duper Vanilla's.
+    Uncleared,
+    /// Its shadow program fills an image that starts every frame empty.
+    Images,
+}
+
+fn pack(kind: Kind) -> sunrise_shaders::Post {
+    let images = kind == Kind::Images;
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let mut add = |name: &str, source: &str| {
         zip.start_file(
@@ -22,7 +33,12 @@ fn pack(images: bool) -> sunrise_shaders::Post {
         .unwrap();
         zip.write_all(source.as_bytes()).unwrap();
     };
-    let settings = "const int shadowMapResolution=512;const float shadowDistance=64.0;\n";
+    let settings = if kind == Kind::Uncleared {
+        "const int shadowMapResolution=512;const float shadowDistance=64.0;\n\
+         const bool shadowcolor0Clear=false;\n"
+    } else {
+        "const int shadowMapResolution=512;const float shadowDistance=64.0;\n"
+    };
     // `gl_Color` is the caster's: red terrain, green what moves.
     add(
         "shadow.vsh",
@@ -135,19 +151,19 @@ struct Run {
 fn run(
     gpu: &Fixture,
     mode: ShadowMode,
-    images: bool,
+    kind: Kind,
     frames: usize,
     camera: impl Fn(usize) -> DVec3,
     mover: impl Fn(usize) -> [f64; 3],
 ) -> Run {
-    run_with(gpu, mode, images, frames, camera, mover, |_| {})
+    run_with(gpu, mode, kind, frames, camera, mover, |_| {})
 }
 
 /// [`run`], the pack built changed by `change` before its first frame.
 fn run_with(
     gpu: &Fixture,
     mode: ShadowMode,
-    images: bool,
+    kind: Kind,
     frames: usize,
     camera: impl Fn(usize) -> DVec3,
     mover: impl Fn(usize) -> [f64; 3],
@@ -161,7 +177,7 @@ fn run_with(
         attributes: &ATTRS,
     })];
     let mut post = gpu.build_with_terrain(
-        pack(images),
+        pack(kind),
         Some(Geometry {
             prepass: false,
             material_maps: false,
@@ -271,10 +287,16 @@ fn mover_x(picture: &[[u8; 4]]) -> f64 {
 fn what_moves_shades_where_it_is_in_every_frame() {
     let _gpu = crate::gfx::test_gpu::lock();
     let Some(gpu) = Fixture::new() else { return };
+    for kind in [Kind::Plain, Kind::Uncleared] {
+        moving_shadow(&gpu, kind);
+    }
+}
+
+fn moving_shadow(gpu: &Fixture, kind: Kind) {
     const FRAMES: usize = 24;
-    let every = run(&gpu, ShadowMode::Every, false, FRAMES, walking, moving);
-    let half = run(&gpu, ShadowMode::Half, false, FRAMES, walking, moving);
-    let apart = run(&gpu, ShadowMode::Apart, false, FRAMES, walking, moving);
+    let every = run(gpu, ShadowMode::Every, kind, FRAMES, walking, moving);
+    let half = run(gpu, ShadowMode::Half, kind, FRAMES, walking, moving);
+    let apart = run(gpu, ShadowMode::Apart, kind, FRAMES, walking, moving);
     let steps = |r: &Run| -> Vec<f64> {
         let at: Vec<f64> = r.pictures.iter().map(|p| mover_x(p)).collect();
         at.windows(2).map(|w| w[1] - w[0]).collect()
@@ -312,8 +334,8 @@ fn a_jump_draws_the_terrain_whole_at_once() {
     let _gpu = crate::gfx::test_gpu::lock();
     let Some(gpu) = Fixture::new() else { return };
     let camera = |i: usize| DVec3::new(if i < 5 { 0.0 } else { 7.0 }, HEIGHT, 0.0);
-    let every = run(&gpu, ShadowMode::Every, false, 9, camera, moving);
-    let apart = run(&gpu, ShadowMode::Apart, false, 9, camera, moving);
+    let every = run(&gpu, ShadowMode::Every, Kind::Plain, 9, camera, moving);
+    let apart = run(&gpu, ShadowMode::Apart, Kind::Plain, 9, camera, moving);
     eprintln!("sections: {:?}", apart.sections);
     assert_eq!(apart.sections[5], 25);
     for i in 0..9 {
@@ -337,7 +359,7 @@ fn a_packs_image_filled_by_the_shadow_pass_is_there_every_frame() {
     let before = red(run_with(
         &gpu,
         ShadowMode::Half,
-        true,
+        Kind::Images,
         6,
         walking,
         moving,
@@ -346,8 +368,65 @@ fn a_packs_image_filled_by_the_shadow_pass_is_there_every_frame() {
     eprintln!("before: {before:?}");
     assert_eq!(before, [255, 0, 255, 0, 255, 0]);
     for mode in [ShadowMode::Every, ShadowMode::Half, ShadowMode::Apart] {
-        let red = red(run(&gpu, mode, true, 6, walking, moving));
+        let red = red(run(&gpu, mode, Kind::Images, 6, walking, moving));
         eprintln!("{mode:?}: {red:?}");
         assert!(red.iter().all(|&v| v == 255), "{mode:?}: {red:?}");
     }
+}
+
+/// Dynamic Resolution's change of size leaves the GPU to finish the frames it has: making the
+/// pack's buffers again takes a fraction of what waiting for it would add.
+#[test]
+#[ignore = "daily"]
+fn a_change_of_size_does_not_wait_for_the_gpu() {
+    let _gpu = crate::gfx::test_gpu::lock();
+    let Some(gpu) = Fixture::new() else { return };
+    let mut post = gpu.build_with_terrain(pack(Kind::Plain), None);
+    gpu.render(&mut post, [64, 64]);
+    let target = gpu.device.create_texture(&wgpu::TextureDescriptor {
+        label: None,
+        size: wgpu::Extent3d {
+            width: 2048,
+            height: 2048,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba16Float,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+    });
+    let view = target.create_view(&Default::default());
+    let mut encoder = gpu.device.create_command_encoder(&Default::default());
+    for _ in 0..200 {
+        encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::RED),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+    }
+    gpu.queue.submit([encoder.finish()]);
+    let start = std::time::Instant::now();
+    post.resize(
+        &gpu.device,
+        [96, 96],
+        &std::sync::atomic::AtomicBool::new(false),
+        super::super::in_flight::poll_live,
+    )
+    .unwrap();
+    let resized = start.elapsed();
+    gpu.device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .unwrap();
+    let idle = start.elapsed() - resized;
+    eprintln!("made again in {resized:.2?}; the GPU was busy {idle:.2?} more");
+    assert!(resized < idle, "{resized:?} {idle:?}");
 }

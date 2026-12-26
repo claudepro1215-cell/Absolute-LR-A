@@ -300,6 +300,7 @@ pub fn export_from(home: &Path, player: &Path) -> Result<PathBuf, String> {
                                 name.as_str(),
                                 "android-exits.json"
                                     | "perf-sessions.json"
+                                    | "shadow-lab.json"
                                     | "current-session.json"
                                     | "previous-session.json"
                                     | "last-rust-panic.txt"
@@ -323,7 +324,8 @@ pub fn export_from(home: &Path, player: &Path) -> Result<PathBuf, String> {
                 "current-session.json"
                 | "previous-session.json"
                 | "android-exits.json"
-                | "perf-sessions.json" => 0,
+                | "perf-sessions.json"
+                | "shadow-lab.json" => 0,
                 "latest.log"
                 | "previous.log"
                 | "previous-run.log"

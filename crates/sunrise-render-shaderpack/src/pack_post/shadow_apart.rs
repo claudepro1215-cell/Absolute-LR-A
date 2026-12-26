@@ -19,8 +19,8 @@
 //! the terrain whole at once instead of showing a gap.
 //!
 //! Packs whose terrain shadow program does more than draw (writes the pack's images, storage
-//! buffers or a buffer that isn't cleared) can't have their terrain drawn apart
-//! (`PackPost::shadow_apart`).
+//! buffers, or a buffer that builds up from frame to frame) can't have it drawn apart
+//! (`PackPost::shadow_apart`): all of their shadow map is drawn every frame, as Iris does.
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -273,10 +273,11 @@ impl PackPost {
             mode => mode,
         };
         match mode {
-            ShadowMode::Every => Ok(1),
             ShadowMode::Apart if self.shadow_apart => Err(ShadowMode::Apart),
-            // The pack's images start each frame empty: a frame without its shadow pass would
+            // A pack whose shadow programs do more than draw needs them every frame, as Iris
+            // runs them. Its images start each frame empty: one without the shadow pass would
             // light with none of what that pass puts in them.
+            ShadowMode::Every | ShadowMode::Apart => Ok(1),
             _ if self.shadow_fills_images => Ok(1),
             _ => Ok(2),
         }
@@ -476,7 +477,7 @@ impl PackPost {
 }
 
 /// Whether the terrain that `pass` draws into the shadow map can be drawn apart: it only draws,
-/// into buffers cleared every frame (`kept`: those that aren't).
+/// into none of the buffers `kept`, whose contents build up from frame to frame.
 pub(super) fn terrain_only_draws(pass: &Pass, kept: u16) -> bool {
     use super::types::Image;
     let stores = |p: &Pass| p.images.iter().any(|i| !matches!(i.1, Image::StandIn(..)));

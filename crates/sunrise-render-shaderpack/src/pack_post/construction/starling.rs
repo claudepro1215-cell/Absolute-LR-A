@@ -56,3 +56,61 @@ pub fn prepass_wanted() -> bool {
     PREPASS.load(std::sync::atomic::Ordering::Relaxed)
         || std::env::var_os("SUNRISE_SHADER_PACK_PREPASS").is_some()
 }
+
+/// How much a pack's buffers of two sizes may take together, in bytes, for a change of size not
+/// to wait for the GPU to be done with the old ones (`PackPost::resize`).
+const TWO_SETS: u64 = 384 << 20;
+
+/// Absolute LR: whether a pack's buffers of `old` bytes at size `from` and those it needs at
+/// `to` fit beside each other for the frames the GPU still has to finish with the old ones.
+pub fn both_sets_fit(old: u64, from: [u32; 2], to: [u32; 2]) -> bool {
+    let pixels = |s: [u32; 2]| u64::from(s[0].max(1)) * u64::from(s[1].max(1));
+    let new = u128::from(old) * u128::from(pixels(to)) / u128::from(pixels(from));
+    u128::from(old) + new <= u128::from(TWO_SETS)
+}
+
+impl Targets {
+    /// What its textures take, in bytes.
+    pub fn bytes(&self) -> u64 {
+        let of = |t: &wgpu::Texture| {
+            let texel = u64::from(t.format().block_copy_size(None).unwrap_or(4));
+            (0..t.mip_level_count())
+                .map(|l| u64::from((t.width() >> l).max(1)) * u64::from((t.height() >> l).max(1)))
+                .sum::<u64>()
+                * texel
+        };
+        let sides = self.color.iter().flatten().map(|[a, b]| {
+            of(a.texture())
+                + if a.texture() == b.texture() {
+                    0
+                } else {
+                    of(b.texture())
+                }
+        });
+        let copies = self.scratch.iter().chain(&self.loaded).flatten();
+        let depths = [&self.depth1, &self.depth2, &self.water_mask]
+            .into_iter()
+            .chain(&self.mod_depth)
+            .chain(&self.mod_opaque_depth)
+            .flatten();
+        sides.sum::<u64>()
+            + copies.map(|v| of(v.texture())).sum::<u64>()
+            + depths.map(|d| of(&d.0)).sum::<u64>()
+            + of(&self.depth_texture)
+            + of(self.sink.texture())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_sets_overlap_while_they_fit() {
+        let mib = |n: u64| n << 20;
+        // 30% to 40% of a 2712 by 1220 screen.
+        assert!(both_sets_fit(mib(90), [814, 366], [1085, 488]));
+        assert!(!both_sets_fit(mib(200), [2712, 1220], [2441, 1098]));
+        assert!(!both_sets_fit(mib(90), [814, 366], [2712, 1220]));
+    }
+}

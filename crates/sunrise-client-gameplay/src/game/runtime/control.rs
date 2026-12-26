@@ -228,6 +228,12 @@ impl crate::game::ClientGame<'_> {
         {
             summary.extend(detail);
         }
+        // Absolute LR: the shader pack's passes beside them, while they are timed.
+        if self.client.gpu_passes
+            && let Some(r) = self.client.renderer.0.as_ref()
+        {
+            summary["shader_passes"] = r.diagnostic_pass_times()["shader"].take();
+        }
         self.add_async_occlusion_stats(&mut summary);
         summary
     }
@@ -648,6 +654,17 @@ impl crate::game::ClientGame<'_> {
                 Ok(Some(json!({ "ok": true, "cull": r.section_cull() })))
             }
             "settled-terrain" => self.settled_terrain_command(&words),
+            // Absolute LR: the Diagnostics page's shadow test, started or stopped; `status`
+            // only says whether it runs and what the last one found.
+            "shadow-lab" => {
+                if words.get(1).copied() != Some("status") {
+                    self.shadow_lab_button();
+                }
+                Ok(Some(json!({
+                    "running": self.client.perf_lab.shadows_tested(),
+                    "lines": self.client.perf_lab.shadow_lines(),
+                })))
+            }
             "gpu-passes" => {
                 (self.client.gpu_passes, self.client.gpu_pass_detail) = gpu_pass_switches(
                     words.get(1).copied(),

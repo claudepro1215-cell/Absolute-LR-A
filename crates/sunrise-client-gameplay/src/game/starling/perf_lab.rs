@@ -104,6 +104,48 @@ struct Choices {
     /// (`Renderer::improved_transparency`). Half the GPU time of a frame on some phones.
     #[serde(default)]
     transparency: Switch,
+    /// Absolute LR: how a shader pack's shadow map is drawn.
+    #[serde(default)]
+    shadows: Shadows,
+}
+
+/// `sunrise_client::gfx::ShadowMode`, as `perf-lab.json` keeps it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Shadows {
+    #[default]
+    Auto,
+    Apart,
+    Every,
+    Half,
+}
+
+impl Shadows {
+    fn next(self) -> Self {
+        match self {
+            Shadows::Auto => Shadows::Apart,
+            Shadows::Apart => Shadows::Every,
+            Shadows::Every => Shadows::Half,
+            Shadows::Half => Shadows::Auto,
+        }
+    }
+    fn mode(self) -> sunrise_client::gfx::ShadowMode {
+        use sunrise_client::gfx::ShadowMode;
+        match self {
+            Shadows::Auto => ShadowMode::Auto,
+            Shadows::Apart => ShadowMode::Apart,
+            Shadows::Every => ShadowMode::Every,
+            Shadows::Half => ShadowMode::Half,
+        }
+    }
+    fn key(self) -> &'static str {
+        match self {
+            Shadows::Auto => "starling.shadow.mode.auto",
+            Shadows::Apart => "starling.shadow.mode.apart",
+            Shadows::Every => "starling.shadow.mode.every",
+            Shadows::Half => "starling.shadow.mode.half",
+        }
+    }
 }
 
 /// `performance/perf-lab.json`: the choices, the test build whose guided test ran, and what the
@@ -300,6 +342,8 @@ pub(super) struct PerfLab {
     calibrated: Option<Calibrated>,
     /// Why the last calibration stopped, until the next one.
     calibrate_stopped: Option<String>,
+    /// Absolute LR: the shadow test (shadow_lab.rs).
+    pub(super) shadows: super::shadow_lab::ShadowLab,
 }
 
 fn unix_now() -> u64 {
@@ -312,7 +356,7 @@ fn round(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
 
-fn folder() -> PathBuf {
+pub(super) fn folder() -> PathBuf {
     sunrise_client::logging::private_home().join("performance")
 }
 
@@ -337,6 +381,16 @@ fn test_build() -> Option<String> {
 }
 
 impl PerfLab {
+    /// Whether the shadow test is under way.
+    pub(in crate::game) fn shadows_tested(&self) -> bool {
+        self.shadows.running()
+    }
+
+    /// What the last shadow test found, a line each.
+    pub(in crate::game) fn shadow_lines(&self) -> &[String] {
+        self.shadows.lines()
+    }
+
     fn load(&mut self) {
         self.loaded = true;
         let dir = folder();
@@ -416,6 +470,10 @@ impl PerfLab {
         // Only ever turned off from what the settings asked for: the game picks the breaking
         // overlay's sprites from the setting, not from here.
         r.improved_transparency = c.transparency.pick(d.transparency) && d.transparency;
+        // The shadow test sets its own while it runs.
+        if !self.shadows.running() {
+            sunrise_client::gfx::set_shadow_mode(c.shadows.mode());
+        }
     }
 
     /// The ways of drawing the guided test tries on this device: its own first, then each
@@ -525,10 +583,11 @@ impl crate::game::ClientGame<'_> {
             && self.client.last_input.elapsed() < IDLE
             // A calibration's frames are its own: the test world, the camera held.
             && self.client.perf_lab.calibration.is_none()
+            && !self.client.perf_lab.shadows.running()
     }
 
     /// What decides the frame rate, as the player set it and the renderer took it.
-    fn perf_lab_setup(&self) -> Value {
+    pub(super) fn perf_lab_setup(&self) -> Value {
         let s = &self.client.settings;
         let h = &s.sunrise;
         let d = |v: &dyn std::fmt::Debug| format!("{v:?}");
@@ -589,7 +648,7 @@ impl crate::game::ClientGame<'_> {
         setup
     }
 
-    fn perf_lab_device(&self) -> Value {
+    pub(super) fn perf_lab_device(&self) -> Value {
         match &self.client.renderer.0 {
             Some(r) => json!({
                 "gpu": r.info.name,
@@ -616,6 +675,7 @@ impl crate::game::ClientGame<'_> {
             self.client.perf_lab.load();
         }
         self.perf_calibrate_frame();
+        self.shadow_lab_frame(sample);
         if let Some(r) = self.client.renderer.0.as_mut() {
             self.client.perf_lab.apply(r);
         }
@@ -840,7 +900,8 @@ impl crate::game::ClientGame<'_> {
     /// What each of the Diagnostics page's buttons does, in order: the guided test, the
     /// fastest way of drawing when there is one, then the four switches.
     fn perf_lab_buttons(&self) -> Vec<u8> {
-        let mut ids = vec![10];
+        // The shadow test's, the shadows' way, then the guided test's.
+        let mut ids = vec![12, 13, 10];
         if self.client.perf_lab.fastest.is_some() && self.client.perf_lab.guided.is_none() {
             ids.push(11);
         }
@@ -864,6 +925,15 @@ impl crate::game::ClientGame<'_> {
                 } else {
                     self.perf_lab_guided_start();
                 }
+                return;
+            }
+            12 => return self.shadow_lab_button(),
+            13 => {
+                let mut c = self.client.perf_lab.choices;
+                c.shadows = c.shadows.next();
+                log::info!("Absolute LR: shader pack shadows drawn {:?}", c.shadows);
+                self.client.perf_lab.choose(c);
+                self.client.perf_lab.save_choices();
                 return;
             }
             11 => {
@@ -936,6 +1006,11 @@ impl crate::game::ClientGame<'_> {
         let mut buttons = Vec::new();
         for id in self.perf_lab_buttons() {
             buttons.push(match id {
+                12 => lab.shadows.button(),
+                13 => lang::tr(
+                    "starling.shadow.mode",
+                    &[&lang::get(lab.choices.shadows.key())],
+                ),
                 10 => match &lab.guided {
                     Some(g) => lang::tr("starling.perf.guided.stop", &[&(g.step + 1), &g.steps()]),
                     None => lang::tr(
@@ -1011,7 +1086,7 @@ impl crate::game::ClientGame<'_> {
                 ],
             )
         };
-        let mut notes = Vec::new();
+        let mut notes = lab.shadows.lines().to_vec();
         match lab.current.and_then(|i| lab.setups.get(i)) {
             Some(s) if s.seconds >= SHOWN_AFTER => {
                 notes.push(lang::tr("starling.perf.now", &[&line(s)]));

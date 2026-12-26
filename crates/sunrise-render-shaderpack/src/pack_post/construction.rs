@@ -3341,9 +3341,19 @@ impl PackPost {
         }
         let every_pass = || every_base_pass().chain(mod_passes.iter().map(|m| &m.pass));
         // Absolute LR: how often the pack's shadow map may be drawn (`shadow_apart`).
-        let shadow_kept = (0..SHADOW_COLORS)
-            .filter(|&n| !shadow_config.colors[n].clear)
-            .fold(0u16, |m, n| m | 1 << n);
+        // A buffer that isn't cleared matters only where a `shadowcomp` program builds on it:
+        // elsewhere the pack reads only the texels the frame drew (Super Duper Vanilla and
+        // MakeUp leave theirs uncleared for that).
+        let shadow_kept = shadow_comp
+            .iter()
+            .flat_map(|p| std::iter::once(p).chain(&p.compute))
+            .fold(0u16, |m, p| {
+                let (own, before) = shadow_images(&p.images);
+                m | p.reads | p.written | p.flip | own | before
+            })
+            & (0..SHADOW_COLORS)
+                .filter(|&n| !shadow_config.colors[n].clear)
+                .fold(0u16, |m, n| m | 1 << n);
         let shadow_apart = super::shadow_apart::may_draw_apart()
             && (shadow_terrain.as_ref())
                 .is_some_and(|p| super::shadow_apart::terrain_only_draws(p, shadow_kept));

@@ -2712,10 +2712,20 @@ impl PackPost {
         // hold both sets at once on a card it otherwise fits (a window resize ran out of video
         // memory). The bind groups hold the old views too, and the GPU may still be using
         // them, so wait for it; a resize is rare.
-        if self.targets.take().is_some() {
+        // Absolute LR: not with Dynamic Resolution, which resizes while the game is played: two
+        // sets that fit together (`both_sets_fit`) are left to overlap, the old one going once
+        // the GPU is done with it, rather than stopping the frame until the GPU is idle.
+        let started = std::time::Instant::now();
+        let mut waited = None;
+        if let Some(old) = self.targets.take() {
             self.forget_groups();
-            // A lost device stops the frame here, before the new targets are made.
-            poll(device, lost, wgpu::PollType::wait_indefinitely())?;
+            let wait = !both_sets_fit(old.bytes(), old.size, size);
+            drop(old);
+            if wait {
+                // A lost device stops the frame here, before the new targets are made.
+                poll(device, lost, wgpu::PollType::wait_indefinitely())?;
+            }
+            waited = Some(wait);
         }
         let sizes: [[u32; 2]; BUFFERS] =
             std::array::from_fn(|i| self.sizes[i].map_or(size, |s| s.resolve(size)));
@@ -2925,6 +2935,16 @@ impl PackPost {
             mips,
         });
         self.forget_groups();
+        if let (Some(waited), Some(targets)) = (waited, &self.targets) {
+            log::info!(
+                "shader pack: buffers made again at {}x{} ({} MiB) in {:.1} ms{}",
+                size[0],
+                size[1],
+                targets.bytes() >> 20,
+                started.elapsed().as_secs_f32() * 1000.0,
+                if waited { ", the GPU waited for" } else { "" }
+            );
+        }
         for pass in self.passes.iter().filter(|p| self.sizes_differ(p)) {
             log::info!(
                 "shader pack: {}: writes buffers of different sizes at {}x{} (size.buffer); skipped",

@@ -2152,7 +2152,9 @@ impl crate::game::ClientGame<'_> {
                                     f64::from(gpu) * 100.0 / f64::from(ms(cpu).max(0.001));
                             }
                             let settled = self.client.screen == Screen::Playing
-                                && !self.client.streaming.terrain_loading();
+                                && !self.client.streaming.terrain_loading()
+                                // Absolute LR: the shadow test compares at one resolution.
+                                && !self.client.perf_lab.shadows_tested();
                             frame_autotune::observe(
                                 &self.client.settings.sunrise,
                                 settled,

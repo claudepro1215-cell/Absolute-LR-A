@@ -49,6 +49,13 @@ impl Pace {
             Pace::Quick => 5,
         }
     }
+    /// Milliseconds a scale that didn't hold isn't tried again, the first time.
+    fn refusal_ms(self) -> f64 {
+        match self {
+            Pace::Gentle => 60_000.0,
+            Pace::Quick => 10_000.0,
+        }
+    }
 }
 
 /// The frame is too slow when its GPU time passes the target's frame time by this share.
@@ -58,6 +65,21 @@ const UP_BELOW: f32 = 0.95;
 /// Timed frames a window needs for a verdict (a GPU without timestamps gives none).
 const MIN_TIMED: usize = 8;
 
+/// A scale is refused when it was given up within this many milliseconds of being tried, and the
+/// refusal grows no longer than this.
+const TRIED_MS: f64 = 60_000.0;
+const LONGEST_REFUSAL_MS: f64 = 600_000.0;
+
+/// Absolute LR: a scale the GPU didn't hold: not tried again before `until`, and for twice as
+/// long the next time it fails. Looking down and up again used to raise and lower the scale over
+/// and over, each change with new buffers and a pack's history lost.
+#[derive(Clone, Copy, Debug)]
+struct Refused {
+    scale: u32,
+    until: f64,
+    ms: f64,
+}
+
 /// The scale in use and what it has measured since the last verdict.
 #[derive(Clone, Debug, Default)]
 pub struct DynamicResolution {
@@ -66,6 +88,10 @@ pub struct DynamicResolution {
     since_change_ms: f64,
     /// The scale in use, in percent; `None` until the first change (the floor).
     scale: Option<u32>,
+    /// Milliseconds of frames observed in all, and at the last step up.
+    clock_ms: f64,
+    raised_ms: Option<f64>,
+    refused: Option<Refused>,
 }
 
 impl DynamicResolution {
@@ -97,6 +123,7 @@ impl DynamicResolution {
     ) -> Option<u32> {
         self.window_ms += f64::from(frame_ms);
         self.since_change_ms += f64::from(frame_ms);
+        self.clock_ms += f64::from(frame_ms);
         if let Some(gpu) = gpu_ms {
             self.gpu.push(gpu);
         }
@@ -121,7 +148,8 @@ impl DynamicResolution {
         } else if now < 100 {
             let up = (now + pace.step()).min(100);
             let grown = (up as f32 / now as f32).powi(2);
-            if gpu * grown < target * UP_BELOW {
+            let refused = (self.refused).is_some_and(|r| up >= r.scale && self.clock_ms < r.until);
+            if gpu * grown < target * UP_BELOW && !refused {
                 up
             } else {
                 now
@@ -131,6 +159,21 @@ impl DynamicResolution {
         };
         if next == now {
             return None;
+        }
+        if next > now {
+            self.raised_ms = Some(self.clock_ms);
+        } else if self
+            .raised_ms
+            .take()
+            .is_some_and(|raised| self.clock_ms - raised <= TRIED_MS)
+        {
+            let again = self.refused.filter(|r| r.scale == now);
+            let ms = again.map_or(pace.refusal_ms(), |r| (r.ms * 2.0).min(LONGEST_REFUSAL_MS));
+            self.refused = Some(Refused {
+                scale: now,
+                until: self.clock_ms + ms,
+                ms,
+            });
         }
         self.scale = Some(next);
         self.since_change_ms = 0.0;
@@ -229,6 +272,42 @@ mod tests {
             assert_eq!(d.observe(None, 8.0, 70, 60, Pace::Quick), None);
         }
         assert_eq!(d.scale(70), 70);
+    }
+
+    /// Looking at the ground and away, ten seconds each: the scale that the ground's frames
+    /// don't hold is tried a few times in ten minutes, not every twenty seconds.
+    #[test]
+    fn a_scale_that_does_not_hold_is_not_tried_over_and_over() {
+        let mut d = DynamicResolution::new();
+        let mut changes = 0;
+        for _ in 0..30 {
+            for (ms, gpu) in [(10_000.0, 8.0), (10_000.0, 20.0)] {
+                let mut t = 0.0;
+                while t < ms {
+                    changes +=
+                        u32::from(d.observe(Some(gpu), 16.0, 70, 60, Pace::Gentle).is_some());
+                    t += 16.0;
+                }
+            }
+        }
+        assert!(
+            (2..=10).contains(&changes),
+            "{changes} changes in 10 minutes"
+        );
+    }
+
+    /// A lighter scene still gets its resolution back once the refusal has passed.
+    #[test]
+    fn a_refused_scale_comes_back() {
+        let mut d = DynamicResolution::new();
+        run(&mut d, 12_000.0, 8.0, 8.0, 70, Pace::Gentle);
+        assert_eq!(d.scale(70), 80);
+        run(&mut d, 12_000.0, 25.0, 25.0, 70, Pace::Gentle);
+        assert_eq!(d.scale(70), 70);
+        run(&mut d, 30_000.0, 8.0, 8.0, 70, Pace::Gentle);
+        assert_eq!(d.scale(70), 70);
+        run(&mut d, 100_000.0, 8.0, 8.0, 70, Pace::Gentle);
+        assert_eq!(d.scale(70), 100);
     }
 
     #[test]

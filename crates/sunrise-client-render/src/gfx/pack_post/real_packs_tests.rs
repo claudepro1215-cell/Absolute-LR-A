@@ -8,6 +8,7 @@
 //!   ABSOLUTE_SET=A=1,B=x  options changed over it
 //!   ABSOLUTE_SIZE=WxH     the picture (default 640x360)
 //!   ABSOLUTE_HALF=1|2     half precision for terrain or for every program
+//!   ABSOLUTE_SHADOWS=apart|every|half  how the shadow map is drawn
 //!   ABSOLUTE_OUT=DIR      keeps each picture as a PNG
 //! ```
 use super::*;
@@ -34,6 +35,8 @@ fn real_packs_draw() {
             Some([w.parse().ok()?, h.parse().ok()?])
         })
         .unwrap_or([640, 360]);
+    let shadows = var("ABSOLUTE_SHADOWS").map(|m| ShadowMode::parse(&m).expect("a shadow mode"));
+    set_shadow_mode(shadows.unwrap_or_default());
     set_half(var("ABSOLUTE_HALF").map_or(0, |v| v.parse().unwrap()));
     // The device a phone gives: 30 varyings where it takes 124 fragment input components, the
     // 16 samplers a stage of Adreno's driver takes, and the features the game asks for.
@@ -211,6 +214,9 @@ fn draw(
     for _ in 0..9 {
         device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
         let start = std::time::Instant::now();
+        let down = glam::Mat4::perspective_rh(1.2, 1.7, 0.05, 256.0)
+            * glam::Mat4::look_to_rh(glam::Vec3::ZERO, glam::Vec3::NEG_Y, glam::Vec3::Z);
+        post.shadow_view(&frame, down);
         let mut encoder = device.create_command_encoder(&Default::default());
         let ran = post.run(
             device,
@@ -258,8 +264,18 @@ fn draw(
                 / pixels
         })
         .collect();
+    let shadows = if post.has_shadow() {
+        format!(
+            "shadow map {} (terrain apart {}, fills images {})",
+            post.shadow_targets.as_ref().map_or(0, |t| t.size),
+            post.shadow_apart,
+            post.shadow_fills_images
+        )
+    } else {
+        "no shadows".into()
+    };
     format!(
-        "{} programs | built {built_ms} ms | frame {median:.1} ms | mean {mean:?} | device refused {refused:?}",
+        "{} programs | {shadows} | built {built_ms} ms | frame {median:.1} ms | mean {mean:?} | device refused {refused:?}",
         programs.len()
     )
 }
