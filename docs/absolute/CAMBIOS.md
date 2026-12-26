@@ -45,6 +45,10 @@ El juego real en Linux con la GPU por software, mismo mundo, mismo lugar, 480x27
 
 Hacia el horizonte el promedio queda igual o un poco peor (70 → 74 ms y 72 → 76 ms) y el ritmo se empareja (p90 97 → 77 y 91 → 79). La memoria del proceso no cambió de forma medible (1670 → 1627 MiB y 1606 → 1589).
 
+Una segunda corrida, con el código de la 0.9.3-lr.16, repitió las proporciones en un servidor más lento (Super Duper Vanilla mirando la sombra: 141 → 105 ms, p99 310 → 126, salto 138 → 8 %). A 90 grados por segundo y menos de 10 FPS el promedio de la forma nueva queda algo por debajo (8,9 → 8,4 FPS en Super Duper Vanilla, 9,5 → 8,3 en MakeUp).
+
+Con la imagen congelada, las tres formas muestran las mismas sombras del terreno y del jugador en cinco vistas y dos packs; lo que difiere son nubes, agua y reflejos, tanto como entre dos capturas del mismo modo.
+
 El 0,1 % más lento necesita más de mil cuadros por escena; acá hubo menos de doscientos, así que no se informa.
 
 ### Límites
