@@ -41,7 +41,7 @@
   "respawn": null
  },
  "fishing": null,
- "fps": 0.2276902049779892,
+ "fps": 0.33936256170272827,
  "frames": 7,
  "generated_chunks": 0,
  "heard": {},
@@ -116,7 +116,7 @@
   "driver": "llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)",
   "dynamic_resolution": false,
   "gpu": "llvmpipe (LLVM 22.1.2, 256 bits)",
-  "gpu_allocated_bytes": 193721100,
+  "gpu_allocated_bytes": 193720560,
   "gpu_culling": false,
   "gpu_culling_auto": "watching",
   "gpu_culling_mode": "off",
@@ -166,7 +166,7 @@
   "joined": false,
   "loaded": false,
   "lying_players": [],
-  "name": "Player14103",
+  "name": "Player81643",
   "own_body": false,
   "player_equipment": [],
   "player_model": false,
@@ -203,9 +203,9 @@
   "queued": 0
  },
  "target": null,
- "ticks": 13,
+ "ticks": 12,
  "tridents": 0,
- "uptime_seconds": 5.948316038,
+ "uptime_seconds": 4.106283357,
  "using": null,
  "yaw": 0.0
 }

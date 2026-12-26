@@ -41,7 +41,7 @@
   "respawn": null
  },
  "fishing": null,
- "fps": 0.2251986861228943,
+ "fps": 0.35268712043762207,
  "frames": 7,
  "generated_chunks": 0,
  "heard": {},
@@ -166,7 +166,7 @@
   "joined": false,
   "loaded": false,
   "lying_players": [],
-  "name": "Player01694",
+  "name": "Player75107",
   "own_body": false,
   "player_equipment": [],
   "player_model": false,
@@ -203,9 +203,9 @@
   "queued": 0
  },
  "target": null,
- "ticks": 13,
+ "ticks": 12,
  "tridents": 0,
- "uptime_seconds": 6.01903194,
+ "uptime_seconds": 3.9703383949999997,
  "using": null,
  "yaw": 0.0
 }
