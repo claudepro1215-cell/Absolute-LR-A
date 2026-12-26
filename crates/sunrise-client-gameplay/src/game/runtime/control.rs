@@ -655,14 +655,23 @@ impl crate::game::ClientGame<'_> {
             }
             "settled-terrain" => self.settled_terrain_command(&words),
             // Absolute LR: the Diagnostics page's shadow test, started or stopped; `status`
-            // only says whether it runs and what the last one found.
+            // only says whether it runs and what the last one found, and a mode draws the
+            // shadows that way.
             "shadow-lab" => {
-                if words.get(1).copied() != Some("status") {
-                    self.shadow_lab_button();
+                match words.get(1).copied() {
+                    Some("status") => {}
+                    Some(mode) => {
+                        if !self.client.perf_lab.draw_shadows(mode) {
+                            return Err("shadow-lab [status|auto|apart|every|half]".into());
+                        }
+                    }
+                    None => self.shadow_lab_button(),
                 }
                 Ok(Some(json!({
                     "running": self.client.perf_lab.shadows_tested(),
                     "lines": self.client.perf_lab.shadow_lines(),
+                    "shadows": self.client.renderer.0.as_ref()
+                        .and_then(|r| r.shader_pack_shadow_modes()),
                 })))
             }
             "gpu-passes" => {

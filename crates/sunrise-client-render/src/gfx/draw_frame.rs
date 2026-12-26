@@ -463,7 +463,7 @@ impl Renderer {
         if let Some(pipeline) = self.external.as_mut().filter(|_| !frame.title) {
             pipeline.begin_frame(&state);
         }
-        let shadow_view = self
+        let mut shadow_view = self
             .pack_post
             .as_mut()
             .and_then(|p| p.1.as_mut())
@@ -672,6 +672,16 @@ impl Renderer {
                 visible_lods.append(&mut far);
             }
             self.translucent_lods = far;
+        }
+        // Absolute LR: what the camera sees bounds what can shade it (`PackPost::shadow_floor`).
+        if let Some(v) = &mut shadow_view
+            && let Some(post) = self.pack_post.as_mut().and_then(|p| p.1.as_mut())
+        {
+            let lowest = (visible.iter().map(|s| s.key.1).min())
+                .map(|y| f64::from(self.sections.min_y() + y * 16));
+            if let Some(step) = post.shadow_floor(lowest, v.step) {
+                v.step = step;
+            }
         }
         let mut shadow_visible = std::mem::take(&mut self.shadow_visible);
         shadow_visible.clear();
@@ -1245,6 +1255,10 @@ impl Renderer {
             }
         }
         let shadow_solid = self.draws.len() as u32 - shadow_first;
+        if let Some(post) = self.pack_post.as_mut().and_then(|p| p.1.as_mut()) {
+            let quads = (self.draws[shadow_first as usize..].iter()).map(|d| d[0] / 6);
+            post.shadow_parts.listed = [shadow_visible.len() as u32, quads.sum()];
+        }
         self.shadow_runs
             .regroup(&mut self.draws, &mut self.draw_pages, shadow_first as usize);
         self.shadow_runs.clear();
@@ -4788,7 +4802,12 @@ pub(super) fn collect_shadow_sections<T>(
             v.casters_view(cull_proj)
                 .map(|view| shadow_casters(view, v.light)),
         )
-        .with_reach(v.distance);
+        .with_reach(v.distance)
+        .with_floor(
+            v.step.floor.map(|y| (y - camera.y) as f32),
+            v.casters_view(cull_proj),
+            v.light,
+        );
     // Within the unculled distance every section, then those in the light's box.
     if let Some(d) = v.unculled {
         let all = ShadowCull::new(Frustum::from_planes([glam::Vec4::W; 6])).with_reach(v.distance);

@@ -17,6 +17,12 @@ pub struct ShadowCull {
     /// whose box, grown by `SHADOW_CASTER_MARGIN` as for the casters, meets that cube (#8464):
     /// out to its corners, and a section 1 block past its side but not one 1.5 blocks past.
     pub(crate) reach: Option<f32>,
+    /// Absolute LR: the camera-relative height under which nothing in view lies, so a section
+    /// under it shades nothing in view (`ShadowStep::floor`).
+    pub(crate) floor: f32,
+    /// The view's faces and the direction toward the light, for a section above the floor: its
+    /// shadow ends there, and must meet the view before it does.
+    pub(crate) seen: Option<([Vec4; 6], Vec3)>,
 }
 impl ShadowCull {
     /// Construct a shadow cull for the shadow camera's box `light`.
@@ -26,6 +32,8 @@ impl ShadowCull {
             light,
             casters: None,
             reach: None,
+            floor: f32::NEG_INFINITY,
+            seen: None,
         }
     }
 
@@ -41,6 +49,32 @@ impl ShadowCull {
     pub fn with_reach(mut self, reach: Option<f32>) -> Self {
         self.reach = reach;
         self
+    }
+
+    /// Nothing the camera sees lies under the camera-relative height `floor`: leave out the
+    /// sections wholly under it, and those whose shadow, cast from `light` (the direction toward
+    /// it), leaves the view of `view_proj` untouched before it gets there.
+    #[inline]
+    pub fn with_floor(mut self, floor: Option<f32>, view_proj: Option<Mat4>, light: Vec3) -> Self {
+        self.floor = floor.unwrap_or(f32::NEG_INFINITY);
+        self.seen = (floor.and(view_proj))
+            .filter(|_| light.y > 0.0)
+            .map(|v| (frustum(v), light));
+        self
+    }
+
+    /// Whether the shadow of the box `min..max` reaches the view above the floor: the box, and
+    /// the box moved along the light down to the floor, aren't both outside one of its faces.
+    fn shades_seen(&self, min: Vec3, max: Vec3) -> bool {
+        self.seen.is_none_or(|(faces, light)| {
+            let down = (max.y - self.floor).max(0.0) / light.y;
+            faces.iter().all(|face| {
+                let n = face.truncate();
+                let far = Vec3::select(n.cmpge(Vec3::ZERO), max, min);
+                let inside = n.dot(far) + face.w;
+                inside.max(inside - n.dot(light) * down) >= 0.0
+            })
+        })
     }
 
     /// The shadow camera's light frustum box.
@@ -84,15 +118,20 @@ const SHADOW_CASTER_MARGIN: f32 = 1.125;
 impl Cull for ShadowCull {
     fn intersects(&self, min: Vec3, max: Vec3) -> bool {
         let (grown_min, grown_max) = (min - SHADOW_CASTER_MARGIN, max + SHADOW_CASTER_MARGIN);
-        self.within_reach(min, max, false)
+        max.y > self.floor
+            && self.within_reach(min, max, false)
             && self.light.intersects(min, max)
             && self
                 .casters
                 .is_none_or(|c| c.iter().all(|f| f.intersects(grown_min, grown_max)))
+            && self.shades_seen(grown_min, grown_max)
     }
     fn contains(&self, min: Vec3, max: Vec3) -> bool {
         let (grown_min, grown_max) = (min - SHADOW_CASTER_MARGIN, max + SHADOW_CASTER_MARGIN);
-        self.within_reach(min, max, true)
+        // Each section by itself where its own shadow decides.
+        self.seen.is_none()
+            && min.y >= self.floor
+            && self.within_reach(min, max, true)
             && self.light.contains(min, max)
             && self
                 .casters

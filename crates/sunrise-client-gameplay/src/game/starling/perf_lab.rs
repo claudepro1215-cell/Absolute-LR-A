@@ -386,6 +386,19 @@ impl PerfLab {
         self.shadows.running()
     }
 
+    /// The shadows drawn `mode`'s way (`ShadowMode::parse`'s names) until the choice changes;
+    /// false for a name that isn't one.
+    pub(in crate::game) fn draw_shadows(&mut self, mode: &str) -> bool {
+        self.choices.shadows = match mode {
+            "auto" => Shadows::Auto,
+            "apart" => Shadows::Apart,
+            "every" => Shadows::Every,
+            "half" => Shadows::Half,
+            _ => return false,
+        };
+        true
+    }
+
     /// What the last shadow test found, a line each.
     pub(in crate::game) fn shadow_lines(&self) -> &[String] {
         self.shadows.lines()

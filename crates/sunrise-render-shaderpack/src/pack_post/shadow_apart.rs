@@ -15,8 +15,12 @@
 //! the terrain's.
 //!
 //! A terrain map holds only the sections whose shadow can fall into a view somewhat wider than
-//! the camera's (`widening`); a frame whose view leaves it, or whose light or place jumped, draws
-//! the terrain whole at once instead of showing a gap.
+//! the camera's (`widening`), and none that lie wholly under the lowest section the camera sees
+//! (`shadow_floor`): light comes from above, so they shade nothing in the picture. The view's
+//! volume runs on under the ground, and stretched toward the light it took in every cave below
+//! and behind the player, most of all looking down away from the sun, at one's own shadow. A
+//! frame whose view leaves its map, or whose light or place jumped, draws the terrain whole at
+//! once instead of showing a gap.
 //!
 //! Packs whose terrain shadow program does more than draw (writes the pack's images, storage
 //! buffers, or a buffer that builds up from frame to frame) can't have it drawn apart
@@ -128,6 +132,9 @@ const TWO_MAPS_SIDE: u32 = 2048;
 /// serving it, in blocks along the corners' rays.
 const CORNER_REACH: f32 = 32.0;
 
+/// How far under the lowest section in view a terrain map still holds sections, in blocks.
+const FLOOR_MARGIN: f64 = 16.0;
+
 /// The solid sections a frame's shadow lists hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SolidPart {
@@ -167,6 +174,8 @@ pub enum Casters {
 pub struct ShadowStep {
     pub solid: SolidPart,
     pub casters: Casters,
+    /// The height under which no section can shade what the camera sees, when it is known.
+    pub floor: Option<f64>,
 }
 
 /// The view a terrain map was drawn for.
@@ -213,9 +222,18 @@ pub struct Drawn {
     view: Mat4,
     projection: Mat4,
     cover: Cover,
+    /// The height under which it holds nothing (`shadow_floor`).
+    floor: Option<f64>,
 }
 
 impl Drawn {
+    fn casters(&self) -> Casters {
+        match self.cover.view {
+            Some((v, k)) => Casters::Of(Mat4::from_scale(Vec3::new(1.0 / k, 1.0 / k, 1.0)) * v),
+            None => Casters::All,
+        }
+    }
+
     /// Whether its terrain can still stand for the terrain `now` would draw, seen with
     /// `view_proj`.
     fn serves(&self, now: &Drawn, view_proj: Mat4) -> bool {
@@ -245,6 +263,15 @@ pub struct Work {
     matrices: Option<(Mat4, Mat4)>,
 }
 
+/// Which map a frame is the first to draw into.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Begins {
+    #[default]
+    None,
+    Front,
+    Back,
+}
+
 /// `PackPost`'s terrain maps between frames.
 #[derive(Debug, Default)]
 pub struct ShadowApart {
@@ -253,6 +280,10 @@ pub struct ShadowApart {
     back: Option<Drawn>,
     /// The part the next frame draws.
     next: u32,
+    /// This frame's whole map as it would be drawn, until `shadow_floor` has seen it, and which
+    /// of the two maps the frame begins.
+    now: Option<Drawn>,
+    begins: Begins,
     /// Which texture holds `front`.
     pub(super) map: usize,
     /// The last frame's view.
@@ -261,6 +292,8 @@ pub struct ShadowApart {
     pub(super) work: Option<Work>,
     /// Frames that drew the whole terrain at once because no map served them.
     pub redrawn: u64,
+    /// The sections and the solid quads of the last frame's shadow lists.
+    pub listed: [u32; 2],
 }
 
 impl ShadowApart {
@@ -314,6 +347,7 @@ impl PackPost {
                 Some(ShadowStep {
                     solid: SolidPart::All,
                     casters: Casters::View,
+                    floor: None,
                 })
             }
         }
@@ -333,7 +367,7 @@ impl PackPost {
             .replace(view_proj)
             .map_or(1.0, |seen| reach(seen, view_proj, Vec3::ZERO));
         let widen = widening(turned);
-        let mut now = Drawn {
+        let now = Drawn {
             camera: frame.camera,
             light: pack_uniforms::shadow_light(frame, shadow),
             view,
@@ -341,15 +375,14 @@ impl PackPost {
             cover: Cover {
                 view: widen.map(|k| (view_proj, k)),
             },
+            floor: None,
         };
+        parts.now = Some(now);
+        parts.begins = Begins::None;
         // The last frame's part was never drawn (the frame was given up): start over.
         if parts.work.take().is_some() {
             (parts.front, parts.back, parts.next) = (None, None, 0);
         }
-        let casters = |d: &Drawn| match d.cover.view {
-            Some((v, k)) => Casters::Of(Mat4::from_scale(Vec3::new(1.0 / k, 1.0 / k, 1.0)) * v),
-            None => Casters::All,
-        };
         let part = parts.next;
         let last = part + 1 == PARTS;
         // The map this frame shows: the one its part finishes, or the finished one.
@@ -373,9 +406,13 @@ impl PackPost {
                 if last {
                     parts.front = Some(drawn);
                 }
+                if part == 0 {
+                    parts.begins = Begins::Back;
+                }
                 ShadowStep {
                     solid: SolidPart::Part(part, PARTS),
-                    casters: casters(&drawn),
+                    casters: drawn.casters(),
+                    floor: drawn.floor,
                 }
             } else if last {
                 // One map: the frames that don't draw it whole only read it.
@@ -388,27 +425,65 @@ impl PackPost {
                 ShadowStep {
                     solid: SolidPart::None,
                     casters: Casters::View,
+                    floor: shown.floor,
                 }
             } else {
-                parts.front = None;
-                self.whole_step(&now, casters(&now), 1)
+                self.whole_step(now, 1)
             }
         } else {
-            // A map drawn at once must hold all the next frames see, however it came to this.
-            if widen.is_some_and(|k| k < 1.25) {
-                now.cover.view = Some((view_proj, 1.25));
-            }
-            parts.redrawn += 1;
-            self.whole_step(&now, casters(&now), u32::from(!two))
+            self.redraw(now, u32::from(!two))
         }
     }
 
+    /// The frame's visible sections are known, the lowest of them from the height `lowest` up:
+    /// the step `shadow_step` gave, with the floor its lists can be cut at. The terrain is drawn
+    /// whole at once when the frame sees lower than its map reaches. `None` outside `Apart`.
+    pub fn shadow_floor(&mut self, lowest: Option<f64>, step: ShadowStep) -> Option<ShadowStep> {
+        let parts = &mut self.shadow_parts;
+        let mut now = parts.now.take()?;
+        // Light from below or along the ground could cast a deeper section's shadow up.
+        let lowest = lowest.filter(|_| now.light.y > 0.01);
+        // A section lower than what is seen now, so walking down a slope keeps its map.
+        let floor = lowest.map(|y| y - FLOOR_MARGIN);
+        now.floor = floor;
+        let begins = std::mem::take(&mut parts.begins);
+        match begins {
+            Begins::Front => parts.front = parts.front.map(|d| Drawn { floor, ..d }),
+            Begins::Back => parts.back = parts.back.map(|d| Drawn { floor, ..d }),
+            Begins::None => {}
+        }
+        let held = parts.front.and_then(|d| d.floor);
+        if held.is_some_and(|held| lowest.is_none_or(|y| y < held)) {
+            let two = (self.shadow_targets.as_ref()).is_some_and(|t| t.size <= TWO_MAPS_SIDE);
+            let step = self.redraw(now, u32::from(!two));
+            self.shadow_parts.now = None;
+            self.shadow_parts.begins = Begins::None;
+            return Some(ShadowStep { floor, ..step });
+        }
+        Some(if begins == Begins::None {
+            step
+        } else {
+            ShadowStep { floor, ..step }
+        })
+    }
+
+    /// The terrain whole at once, because no map serves the frame: a little wider than the view,
+    /// to serve the next ones however it came to this.
+    fn redraw(&mut self, mut now: Drawn, next: u32) -> ShadowStep {
+        if let Some((view, k)) = now.cover.view {
+            now.cover.view = Some((view, k.max(1.25)));
+        }
+        self.shadow_parts.redrawn += 1;
+        self.whole_step(now, next)
+    }
+
     /// All of the terrain in this frame, whose map serves from now on; `next`: the part after.
-    fn whole_step(&mut self, now: &Drawn, casters: Casters, next: u32) -> ShadowStep {
+    fn whole_step(&mut self, now: Drawn, next: u32) -> ShadowStep {
         self.uniforms.keep_shadow = false;
         let parts = &mut self.shadow_parts;
-        parts.front = Some(*now);
+        parts.front = Some(now);
         parts.back = None;
+        parts.begins = Begins::Front;
         parts.next = next;
         parts.work = Some(Work {
             draws: true,
@@ -418,7 +493,8 @@ impl PackPost {
         });
         ShadowStep {
             solid: SolidPart::All,
-            casters,
+            casters: now.casters(),
+            floor: now.floor,
         }
     }
 

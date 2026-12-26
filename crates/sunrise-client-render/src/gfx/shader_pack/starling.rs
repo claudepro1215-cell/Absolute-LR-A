@@ -34,6 +34,8 @@ impl Renderer {
             "terrain_can_be_apart": post.shadow_apart,
             "fills_its_own_images": post.shadow_fills_images,
             "terrain_drawn_whole_at_once": post.shadow_parts.redrawn,
+            "sections": post.shadow_parts.listed[0],
+            "solid_quads": post.shadow_parts.listed[1],
         }))
     }
 

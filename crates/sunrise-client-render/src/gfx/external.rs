@@ -86,6 +86,7 @@ impl ShadowView {
             step: super::pack_post::ShadowStep {
                 solid: super::pack_post::SolidPart::All,
                 casters: super::pack_post::Casters::View,
+                floor: None,
             },
         }
     }

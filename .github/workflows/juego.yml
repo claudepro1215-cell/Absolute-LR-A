@@ -18,7 +18,7 @@ jobs:
         with: { distribution: temurin, java-version: '25' }
       - name: Rust, headers and the software driver
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libasound2-dev libudev-dev mesa-vulkan-drivers xvfb libxkbcommon-x11-0 libxi6 libxcursor1 libxrandr2 > /dev/null
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libasound2-dev libudev-dev mesa-vulkan-drivers xvfb python3-pil libxkbcommon-x11-0 libxi6 libxcursor1 libxrandr2 > /dev/null
           bash tools/ci/rustup_install.sh --profile minimal
       - uses: Swatinem/rust-cache@v2
         with: { shared-key: absolute-juego, cache-on-failure: true }

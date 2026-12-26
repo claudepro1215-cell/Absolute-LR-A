@@ -416,4 +416,88 @@ mod shadow_caster_tests {
             "pack shadow reach still filters the caster five columns away"
         );
     }
+
+    /// Absolute LR: on open ground, looking down at one's own shadow under a low sun picks far
+    /// more sections than the same ground on the other side, most of them caves under and behind
+    /// the player; the floor of what is in view (`ShadowStep::floor`) leaves those out, and none
+    /// that lies between the light and a point in view.
+    #[test]
+    fn the_floor_of_what_is_seen_leaves_out_only_what_shades_nothing_seen() {
+        let min_y = crate::chunk::MIN_Y;
+        let camera = DVec3::new(8.0, 73.62, 8.0);
+        let mut sections = resident::Resident::<()>::default();
+        // The ground at 72 and everything under it, down to the bottom of the world.
+        for x in -5..=5 {
+            for z in -5..=5 {
+                for y in 0..(80 - min_y) / 16 {
+                    sections.insert((x, y, z), ());
+                }
+            }
+        }
+        // The sun of the middle of the morning, in the east.
+        let light = Vec3::new(0.8, 0.5, 0.2).normalize();
+        let box_of_everything = Mat4::orthographic_rh(-1e4, 1e4, -1e4, 1e4, -1e4, 1e4);
+        let picked = |yaw: f32, floor: Option<f64>| {
+            let (yaw, pitch) = (yaw.to_radians(), 55f32.to_radians());
+            let look = Vec3::new(
+                -yaw.sin() * pitch.cos(),
+                -pitch.sin(),
+                yaw.cos() * pitch.cos(),
+            );
+            let seen =
+                world_projection(70.0, 2.2, 192.0) * Mat4::look_to_rh(Vec3::ZERO, look, Vec3::Y);
+            let mut view = external::ShadowView::new(box_of_everything, light)
+                .with_distance(Some(64.0))
+                .with_view_casters(true);
+            view.step.floor = floor;
+            let (mut out, mut boxed, mut found) = (vec![], vec![], Default::default());
+            draw_frame::collect_shadow_sections(
+                &sections, camera, None, 192.0, &view, seen, &mut out, &mut boxed, &mut found,
+            );
+            let keys: std::collections::BTreeSet<_> = out.iter().map(|v| v.key).collect();
+            (keys, seen)
+        };
+        // The lowest section in view is the ground's, from 64 up; the map keeps one more.
+        let floor = Some(48.0);
+        let mut counts = Vec::new();
+        for yaw in [90.0f32, -90.0] {
+            let (all, seen) = picked(yaw, None);
+            let (kept, _) = picked(yaw, floor);
+            assert!(kept.is_subset(&all));
+            // From each point in the picture above the floor, of the ground or of the air (a pack
+            // may light the air too), toward the sun.
+            let mut met = 0;
+            for i in 0..32 * 32 * 24 {
+                let point = Vec3::new(
+                    (i % 32) as f32 * 4.0 - 62.0,
+                    48.5 - camera.y as f32 + (i / 1024) as f32 * 4.0,
+                    (i / 32 % 32) as f32 * 4.0 - 62.0,
+                );
+                let c = seen * point.extend(1.0);
+                if c.w <= 0.0 || c.x.abs() > c.w || c.y.abs() > c.w {
+                    continue;
+                }
+                for step in 0..80 {
+                    let at = (point + light * step as f32).as_dvec3() + camera;
+                    let key = (
+                        (at.x / 16.0).floor() as i32,
+                        ((at.y - f64::from(min_y)) / 16.0).floor() as i32,
+                        (at.z / 16.0).floor() as i32,
+                    );
+                    if all.contains(&key) {
+                        assert!(kept.contains(&key), "{key:?} shades {point}");
+                        met += 1;
+                    }
+                }
+            }
+            assert!(met > 0);
+            counts.push((all.len(), kept.len()));
+        }
+        eprintln!(
+            "sections looking at one's shadow {:?}, away from it {:?}",
+            counts[0], counts[1]
+        );
+        assert!(counts[0].0 > counts[1].0 * 3 / 2, "{counts:?}");
+        assert!(counts[0].1 * 2 < counts[0].0, "{counts:?}");
+    }
 }

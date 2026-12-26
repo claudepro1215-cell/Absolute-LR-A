@@ -69,6 +69,27 @@ def figures(summary):
             "passes": {**(summary.get("gpu_passes") or {}), **{p["stage"]: p["p50_ms"] for p in summary.get("shader_passes") or []}}}
 
 
+def compare(sock, pack):
+    """The same views drawn each way: how far the new way's picture is from the whole map's, beside how far two of the
+    whole map's are from each other (leaves, water and clouds move)."""
+    from PIL import Image, ImageChops
+    control(sock, "command tick freeze")
+    rows = {}
+    for view, yaw, pitch in (("sombra", 90, 55), ("suelo", -90, 55), ("horizonte oeste", 90, 8), ("horizonte este", -90, 8), ("abajo", 45, 80)):
+        control(sock, f"look {yaw} {pitch}")
+        shots = []
+        for k, way in enumerate(("every", "apart", "every")):
+            control(sock, f"shadow-lab {way}"); time.sleep(5)
+            path = OUT / f"{pack}-{view.replace(' ', '-')}-{k}-{way}.png"
+            control(sock, f"screenshot {path}"); shots.append(Image.open(path).convert("RGB"))
+        def far(a, b):
+            worst = [max(p) for p in ImageChops.difference(a, b).getdata()]
+            return 100 * sum(w > 24 for w in worst) / len(worst)
+        rows[view] = (far(shots[0], shots[1]), far(shots[0], shots[2]))
+    control(sock, "command tick unfreeze"); control(sock, "shadow-lab auto")
+    return rows
+
+
 def run(pack, profile, mode, env):
     home = Path(tempfile.mkdtemp(prefix="sombras-")); (home / "shaderpacks").mkdir()
     shutil.copytree(PACKS / pack, home / "shaderpacks" / pack, ignore=shutil.ignore_patterns(".git"))
@@ -91,6 +112,13 @@ def run(pack, profile, mode, env):
                 print(name, e)
         status = control(sock, "status"); (OUT / f"{name}-status.json").write_text(json.dumps(status, indent=1))
         time.sleep(5)
+        # The same place in every run: the ground at a fixed column.
+        for line in ("command spreadplayers 100 100 0 1 false @s", "command tp @s 100.5 ~ 100.5"):
+            try:
+                control(sock, line)
+            except RuntimeError as e:
+                print(name, e)
+            time.sleep(2)
         # A clearing of plain ground to see one's shadow on, whatever the seed put there.
         for line in ("command fill ~-14 ~ ~-14 ~14 ~20 ~14 minecraft:air", "command fill ~-14 ~-1 ~-14 ~14 ~-1 ~14 minecraft:smooth_stone"):
             try:
@@ -107,6 +135,7 @@ def run(pack, profile, mode, env):
             control(sock, f"look {yaw} {pitch}"); time.sleep(4)
             control(sock, "stats reset"); time.sleep(SECONDS)
             rows[scene] = figures(control(sock, "stats raw"))
+            rows[scene]["shadows"] = control(sock, "shadow-lab status").get("shadows")
             control(sock, f"screenshot {OUT / (name + '-' + scene + '.png')}")
         control(sock, "look 90 55"); time.sleep(2); control(sock, "stats reset")
         end = time.time() + SECONDS
@@ -118,7 +147,9 @@ def run(pack, profile, mode, env):
         rss = [l.split()[1] for l in open(f"/proc/{proc.pid}/status") if l.startswith("VmRSS")]
         memory[name] = int(rss[0]) // 1024
         if mode == MODES[-1][0]:  # the phone's own shadow test, as the Diagnostics page runs it
-            control(sock, "gpu-passes off"); control(sock, "shadow-lab")
+            control(sock, "gpu-passes off")
+            pictures[pack] = compare(sock, pack)
+            control(sock, "shadow-lab")
             for _ in range(80):
                 time.sleep(5)
                 lab = control(sock, "shadow-lab status")
@@ -126,7 +157,8 @@ def run(pack, profile, mode, env):
                     break
             print("\n".join([f"\nPrueba de un toque, {pack}:"] + lab.get("lines", [])), file=sys.stderr)
             labs[pack] = lab.get("lines", [])
-            for f in home.rglob("shadow-lab.json"):
+            found = subprocess.run(["find", str(home), str(Path.home()), "-name", "shadow-lab.json", "-mmin", "-5"], capture_output=True, text=True).stdout.split()
+            for f in found[:1]:
                 shutil.copy(f, OUT / f"{pack}-shadow-lab.json")
     except Exception as e:  # what was measured until then still counts
         rows["error"] = str(e)[:800]
@@ -143,7 +175,7 @@ def run(pack, profile, mode, env):
     return rows
 
 
-results, memory, labs = {}, {}, {}
+results, memory, labs, pictures = {}, {}, {}, {}
 for pack, profile in CASES:
     for mode, env in MODES:
         results[f"{pack} {profile} {mode}"] = run(pack, profile, mode, env)
@@ -159,6 +191,10 @@ for key, rows in results.items():
             print(f"| {key} | {scene} | sin cuadros |"); continue
         print(f"| {key} | {scene} | {r['frames']} | {f(r['avg'])} | {f(r['p50'])} | {f(r['p90'])} | {f(r['p99'])} | {f(r['max'])} | {f(r['low1'])} | {f(r['cpu'])} | {f(r['gpu'])} | {f(r['gpu_p50'])}/{f(r['gpu_p90'])} | {f(100 * r['swing'], 0)} % |")
 print("\nMemoria del proceso (MiB): " + ", ".join(f"{k} {v}" for k, v in memory.items()))
+for pack, rows in pictures.items():
+    print(f"\nPíxeles distintos en {pack} (más de 24/255), forma nueva contra mapa entero / mapa entero contra sí mismo: " + ", ".join(f"{v} {a:.2f} % / {b:.2f} %" for v, (a, b) in rows.items()))
+for key, rows in results.items():
+    print(f"\nListas de sombra de {key}: " + ", ".join(f"{s} {r['shadows']['sections']} secciones, {r['shadows']['solid_quads']} caras" for s, r in rows.items() if isinstance(r, dict) and r.get("shadows")))
 for pack, lines in labs.items():
     print(f"\nPrueba de un toque en {pack}:\n\n" + "\n".join(f"- {l}" for l in lines))
 for key, rows in results.items():
