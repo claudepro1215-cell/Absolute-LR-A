@@ -348,7 +348,7 @@ fn moving_shadow(gpu: &Fixture, kind: Kind) {
 fn a_jump_draws_the_terrain_whole_at_once() {
     let _gpu = crate::gfx::test_gpu::lock();
     let Some(gpu) = Fixture::new() else { return };
-    let camera = |i: usize| DVec3::new(if i < 5 { 0.0 } else { 7.0 }, HEIGHT, 0.0);
+    let camera = |i: usize| DVec3::new(if i < 5 { 0.0 } else { 12.0 }, HEIGHT, 0.0);
     let every = run(&gpu, ShadowMode::Every, Kind::Plain, 9, camera, moving);
     let apart = run(&gpu, ShadowMode::Apart, Kind::Plain, 9, camera, moving);
     eprintln!("sections: {:?}", apart.sections);

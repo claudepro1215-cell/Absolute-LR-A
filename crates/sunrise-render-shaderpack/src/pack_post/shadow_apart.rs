@@ -220,7 +220,8 @@ impl Drawn {
     /// `view_proj`.
     fn serves(&self, now: &Drawn, view_proj: Mat4) -> bool {
         let moved = (now.camera - self.camera).as_vec3();
-        moved.length_squared() < 16.0
+        // Eight blocks in the two or three frames a map serves is an elytra at 30 frames a second.
+        moved.length_squared() < 64.0
             // The light turns a third of a degree a second: half a degree at once is `/time set`,
             // or the moon taking over from the sun.
             && self.light.dot(now.light) > 0.99996
