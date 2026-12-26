@@ -1,22 +1,119 @@
-== sombras/Super-Duper-Vanilla-auto-antes.log
+== sombras/MakeUpUltraFast-medium-antes.log
 Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
 Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
 Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
 Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
 Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
 Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
-shader pack Super-Duper-Vanilla: Auto picks profile `LOW` (cost -7.2) of POTATO -10.7, LOW -7.2, MEDIUM 0.0, HIGH 0.6, ULTRA 2.7
-shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "1", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "false", "RAYTRACER_BISTEPS": "2", "RAYTRACER_STEPS": "8", "ROUGH_REFLECTIONS": "false", "SHADOW_COLOR": "false", "SHADOW_FILTER": "false", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "false", "SSR": "true", "UNDERWATER_CAUSTICS": "0", "VOLUMETRIC_LIGHTING": "false", "shadowDistance": "128.0", "shadowMapResolution": "512"}, caps: {"shadowDistance": 64.0, "shadowMapResolution": 1024.0} }
-shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 35 ms
+shader pack MakeUpUltraFast: runs with Iris compatibility (IS_IRIS, IRIS_VERSION 11103): its programs test them (common/solid_blocks_vertex.glsl:66)
+shader pack MakeUpUltraFast: option values Values { values: {"AA_TYPE": "2", "AO": "1", "AOSTEPS": "5", "AO_STRENGTH": "0.70", "BLOOM": "true", "BLOOM_SAMPLES": "3.0", "CHROMA_ABER": "0", "CLOUD_REFLECTION": "true", "CLOUD_STEPS_AVG": "10", "CLOUD_VOL_STYLE": "0", "COLORED_SHADOW": "true", "COLOR_SCHEME": "1", "DOF": "false", "DOF_STRENGTH": "0.09", "MATERIAL_GLOSS": "true", "MOTION_BLUR": "false", "MOTION_BLUR_SAMPLES": "4", "REFLECTION_SLIDER": "2", "REFRACTION": "1", "SHADOW_CASTING": "true", "SHADOW_DISTANCE_SLIDER": "1", "SHADOW_QTY_SLIDER": "2", "SUN_REFLECTION": "1", "VANILLA_WATER": "false", "VOL_LIGHT": "1", "V_CLOUDS": "1", "WATER_ABSORPTION": "0.10", "WATER_COLOR_SOURCE": "0", "WAVING": "1"}, caps: {} }
+shader pack MakeUpUltraFast: mc_Entity for 3179 of 35723 block states in 13 ms
+shader pack MakeUpUltraFast: folder `world0`, building its pipelines
+shader pack: colortex buffers 0b11111111, with two textures 0b11111011
+shader pack: colortex buffers kept on their side at frame start 0b11111010
+shader pack MakeUpUltraFast: `eyeBrightnessHalflife` is 3 ticks
+shader pack MakeUpUltraFast: `centerDepthHalflife` is 0.66 ticks
+shader pack MakeUpUltraFast: terrain draws with gbuffers_terrain
+shader pack MakeUpUltraFast: terrain casts shadows with shadow
+shader pack MakeUpUltraFast: translucent terrain casts shadows with shadow
+shader pack MakeUpUltraFast: translucent terrain draws with gbuffers_water
+shader pack MakeUpUltraFast: the sky draw with gbuffers_skybasic
+shader pack MakeUpUltraFast: the sun and moon draw with gbuffers_skytextured
+shader pack MakeUpUltraFast: the block outline draws with gbuffers_line
+shader pack MakeUpUltraFast: the hand draws with gbuffers_hand
+shader pack MakeUpUltraFast: translucent held items draw with gbuffers_hand_water
+shader pack MakeUpUltraFast: rain and snow draw with gbuffers_weather
+shader pack MakeUpUltraFast: entities draw with gbuffers_entities
+shader pack MakeUpUltraFast: block entities draw with gbuffers_block
+shader pack MakeUpUltraFast: translucent entities draw with gbuffers_entities
+shader pack MakeUpUltraFast: particles draw with gbuffers_textured
+shader pack MakeUpUltraFast: entities cast shadows with shadow
+shader pack MakeUpUltraFast: block entities cast shadows with shadow
+shader pack MakeUpUltraFast: shadow map 840x840 over 105 blocks, sunPathRotation -25, shadowcolor buffers 0b1 (two textures: 0b0), shadowtex1
+shader pack MakeUpUltraFast: 19 programs (prepare deferred composite composite1 composite2 final gbuffers_terrain gbuffers_water gbuffers_skybasic gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_textured gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 1882 ms, dimension 0, build 1
+== sombras/MakeUpUltraFast-medium-cada_cuadro.log
+Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
+Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
+Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
+Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
+shader pack MakeUpUltraFast: runs with Iris compatibility (IS_IRIS, IRIS_VERSION 11103): its programs test them (common/solid_blocks_vertex.glsl:66)
+shader pack MakeUpUltraFast: option values Values { values: {"AA_TYPE": "2", "AO": "1", "AOSTEPS": "5", "AO_STRENGTH": "0.70", "BLOOM": "true", "BLOOM_SAMPLES": "3.0", "CHROMA_ABER": "0", "CLOUD_REFLECTION": "true", "CLOUD_STEPS_AVG": "10", "CLOUD_VOL_STYLE": "0", "COLORED_SHADOW": "true", "COLOR_SCHEME": "1", "DOF": "false", "DOF_STRENGTH": "0.09", "MATERIAL_GLOSS": "true", "MOTION_BLUR": "false", "MOTION_BLUR_SAMPLES": "4", "REFLECTION_SLIDER": "2", "REFRACTION": "1", "SHADOW_CASTING": "true", "SHADOW_DISTANCE_SLIDER": "1", "SHADOW_QTY_SLIDER": "2", "SUN_REFLECTION": "1", "VANILLA_WATER": "false", "VOL_LIGHT": "1", "V_CLOUDS": "1", "WATER_ABSORPTION": "0.10", "WATER_COLOR_SOURCE": "0", "WAVING": "1"}, caps: {} }
+shader pack MakeUpUltraFast: mc_Entity for 3179 of 35723 block states in 15 ms
+shader pack MakeUpUltraFast: folder `world0`, building its pipelines
+shader pack: colortex buffers 0b11111111, with two textures 0b11111011
+shader pack: colortex buffers kept on their side at frame start 0b11111010
+shader pack MakeUpUltraFast: `eyeBrightnessHalflife` is 3 ticks
+shader pack MakeUpUltraFast: `centerDepthHalflife` is 0.66 ticks
+shader pack MakeUpUltraFast: terrain draws with gbuffers_terrain
+shader pack MakeUpUltraFast: terrain casts shadows with shadow
+shader pack MakeUpUltraFast: translucent terrain casts shadows with shadow
+shader pack MakeUpUltraFast: translucent terrain draws with gbuffers_water
+shader pack MakeUpUltraFast: the sky draw with gbuffers_skybasic
+shader pack MakeUpUltraFast: the sun and moon draw with gbuffers_skytextured
+shader pack MakeUpUltraFast: the block outline draws with gbuffers_line
+shader pack MakeUpUltraFast: the hand draws with gbuffers_hand
+shader pack MakeUpUltraFast: translucent held items draw with gbuffers_hand_water
+shader pack MakeUpUltraFast: rain and snow draw with gbuffers_weather
+shader pack MakeUpUltraFast: entities draw with gbuffers_entities
+shader pack MakeUpUltraFast: block entities draw with gbuffers_block
+shader pack MakeUpUltraFast: translucent entities draw with gbuffers_entities
+shader pack MakeUpUltraFast: particles draw with gbuffers_textured
+shader pack MakeUpUltraFast: entities cast shadows with shadow
+shader pack MakeUpUltraFast: block entities cast shadows with shadow
+shader pack MakeUpUltraFast: shadow map 840x840 over 105 blocks, sunPathRotation -25, shadowcolor buffers 0b1 (two textures: 0b0), shadowtex1
+shader pack MakeUpUltraFast: 19 programs (prepare deferred composite composite1 composite2 final gbuffers_terrain gbuffers_water gbuffers_skybasic gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_textured gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 2303 ms, dimension 0, build 1
+== sombras/MakeUpUltraFast-medium-repartida.log
+Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
+Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
+Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
+Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
+shader pack MakeUpUltraFast: runs with Iris compatibility (IS_IRIS, IRIS_VERSION 11103): its programs test them (common/solid_blocks_vertex.glsl:66)
+shader pack MakeUpUltraFast: option values Values { values: {"AA_TYPE": "2", "AO": "1", "AOSTEPS": "5", "AO_STRENGTH": "0.70", "BLOOM": "true", "BLOOM_SAMPLES": "3.0", "CHROMA_ABER": "0", "CLOUD_REFLECTION": "true", "CLOUD_STEPS_AVG": "10", "CLOUD_VOL_STYLE": "0", "COLORED_SHADOW": "true", "COLOR_SCHEME": "1", "DOF": "false", "DOF_STRENGTH": "0.09", "MATERIAL_GLOSS": "true", "MOTION_BLUR": "false", "MOTION_BLUR_SAMPLES": "4", "REFLECTION_SLIDER": "2", "REFRACTION": "1", "SHADOW_CASTING": "true", "SHADOW_DISTANCE_SLIDER": "1", "SHADOW_QTY_SLIDER": "2", "SUN_REFLECTION": "1", "VANILLA_WATER": "false", "VOL_LIGHT": "1", "V_CLOUDS": "1", "WATER_ABSORPTION": "0.10", "WATER_COLOR_SOURCE": "0", "WAVING": "1"}, caps: {} }
+shader pack MakeUpUltraFast: mc_Entity for 3179 of 35723 block states in 12 ms
+shader pack MakeUpUltraFast: folder `world0`, building its pipelines
+shader pack: colortex buffers 0b11111111, with two textures 0b11111011
+shader pack: colortex buffers kept on their side at frame start 0b11111010
+shader pack MakeUpUltraFast: `eyeBrightnessHalflife` is 3 ticks
+shader pack MakeUpUltraFast: `centerDepthHalflife` is 0.66 ticks
+shader pack MakeUpUltraFast: terrain draws with gbuffers_terrain
+shader pack MakeUpUltraFast: terrain casts shadows with shadow
+shader pack MakeUpUltraFast: translucent terrain casts shadows with shadow
+shader pack MakeUpUltraFast: translucent terrain draws with gbuffers_water
+shader pack MakeUpUltraFast: the sky draw with gbuffers_skybasic
+shader pack MakeUpUltraFast: the sun and moon draw with gbuffers_skytextured
+shader pack MakeUpUltraFast: the block outline draws with gbuffers_line
+shader pack MakeUpUltraFast: the hand draws with gbuffers_hand
+shader pack MakeUpUltraFast: translucent held items draw with gbuffers_hand_water
+shader pack MakeUpUltraFast: rain and snow draw with gbuffers_weather
+shader pack MakeUpUltraFast: entities draw with gbuffers_entities
+shader pack MakeUpUltraFast: block entities draw with gbuffers_block
+shader pack MakeUpUltraFast: translucent entities draw with gbuffers_entities
+shader pack MakeUpUltraFast: particles draw with gbuffers_textured
+shader pack MakeUpUltraFast: entities cast shadows with shadow
+shader pack MakeUpUltraFast: block entities cast shadows with shadow
+shader pack MakeUpUltraFast: shadow map 840x840 over 105 blocks, sunPathRotation -25, shadowcolor buffers 0b1 (two textures: 0b0), shadowtex1
+shader pack MakeUpUltraFast: 19 programs (prepare deferred composite composite1 composite2 final gbuffers_terrain gbuffers_water gbuffers_skybasic gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_textured gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 2176 ms, dimension 0, build 1
+== sombras/Super-Duper-Vanilla-MEDIUM-antes.log
+Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
+Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
+Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
+Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
+Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
+shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "2", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "true", "RAYTRACER_BISTEPS": "4", "RAYTRACER_STEPS": "16", "ROUGH_REFLECTIONS": "true", "SHADOW_COLOR": "true", "SHADOW_FILTER": "true", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "true", "SSR": "true", "UNDERWATER_CAUSTICS": "1", "VOLUMETRIC_LIGHTING": "true", "shadowDistance": "128.0", "shadowMapResolution": "1024"}, caps: {} }
+shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 20 ms
 shader pack Super-Duper-Vanilla: folder `world0`, building its pipelines
-shader pack: colortex buffers 0b11111, with two textures 0b11101
-shader pack: colortex buffers kept on their side at frame start 0b10100
-shader pack Super-Duper-Vanilla: main/composite8.glsl:43: `colortex0MipmapEnabled` changed by a later file to `true`
+shader pack: colortex buffers 0b1111111, with two textures 0b1111101
+shader pack: colortex buffers kept on their side at frame start 0b1110100
 shader pack Super-Duper-Vanilla: `wetnessHalflife` is 600 ticks
 shader pack Super-Duper-Vanilla: `eyeBrightnessHalflife` is 10 ticks
 shader pack Super-Duper-Vanilla: `centerDepthHalflife` is 1 ticks
 shader pack Super-Duper-Vanilla: gbuffers_skybasic: writes no buffer; skipped
-shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain, its depth first (alpha above 0.51)
+shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain
 shader pack Super-Duper-Vanilla: terrain casts shadows with shadow
 shader pack Super-Duper-Vanilla: translucent terrain casts shadows with shadow_water
 shader pack Super-Duper-Vanilla: translucent terrain draws with gbuffers_water
@@ -31,28 +128,26 @@ shader pack Super-Duper-Vanilla: translucent entities draw with gbuffers_entitie
 shader pack Super-Duper-Vanilla: particles draw with gbuffers_particles
 shader pack Super-Duper-Vanilla: entities cast shadows with shadow_entities
 shader pack Super-Duper-Vanilla: block entities cast shadows with shadow_block
-shader pack Super-Duper-Vanilla: shadow map 512x512 over 64 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0)
-shader pack Super-Duper-Vanilla: 25 programs (deferred deferred1 composite composite1 composite3 composite5 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 2030 ms, dimension 0, build 1
+shader pack Super-Duper-Vanilla: shadow map 1024x1024 over 128 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0), shadowtex1
+shader pack Super-Duper-Vanilla: 26 programs (deferred deferred1 composite composite1 composite2 composite3 composite4 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 1957 ms, dimension 0, build 1
 shader pack Super-Duper-Vanilla: layer.* moves 0 of 35723 block states
-== sombras/Super-Duper-Vanilla-auto-cada_cuadro.log
+== sombras/Super-Duper-Vanilla-MEDIUM-cada_cuadro.log
 Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
 Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
 Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
 Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
 Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
 Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
-shader pack Super-Duper-Vanilla: Auto picks profile `LOW` (cost -7.2) of POTATO -10.7, LOW -7.2, MEDIUM 0.0, HIGH 0.6, ULTRA 2.7
-shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "1", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "false", "RAYTRACER_BISTEPS": "2", "RAYTRACER_STEPS": "8", "ROUGH_REFLECTIONS": "false", "SHADOW_COLOR": "false", "SHADOW_FILTER": "false", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "false", "SSR": "true", "UNDERWATER_CAUSTICS": "0", "VOLUMETRIC_LIGHTING": "false", "shadowDistance": "128.0", "shadowMapResolution": "512"}, caps: {"shadowDistance": 64.0, "shadowMapResolution": 1024.0} }
-shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 16 ms
+shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "2", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "true", "RAYTRACER_BISTEPS": "4", "RAYTRACER_STEPS": "16", "ROUGH_REFLECTIONS": "true", "SHADOW_COLOR": "true", "SHADOW_FILTER": "true", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "true", "SSR": "true", "UNDERWATER_CAUSTICS": "1", "VOLUMETRIC_LIGHTING": "true", "shadowDistance": "128.0", "shadowMapResolution": "1024"}, caps: {} }
+shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 19 ms
 shader pack Super-Duper-Vanilla: folder `world0`, building its pipelines
-shader pack: colortex buffers 0b11111, with two textures 0b11101
-shader pack: colortex buffers kept on their side at frame start 0b10100
-shader pack Super-Duper-Vanilla: main/composite8.glsl:43: `colortex0MipmapEnabled` changed by a later file to `true`
+shader pack: colortex buffers 0b1111111, with two textures 0b1111101
+shader pack: colortex buffers kept on their side at frame start 0b1110100
 shader pack Super-Duper-Vanilla: `wetnessHalflife` is 600 ticks
 shader pack Super-Duper-Vanilla: `eyeBrightnessHalflife` is 10 ticks
 shader pack Super-Duper-Vanilla: `centerDepthHalflife` is 1 ticks
 shader pack Super-Duper-Vanilla: gbuffers_skybasic: writes no buffer; skipped
-shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain, its depth first (alpha above 0.51)
+shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain
 shader pack Super-Duper-Vanilla: terrain casts shadows with shadow
 shader pack Super-Duper-Vanilla: translucent terrain casts shadows with shadow_water
 shader pack Super-Duper-Vanilla: translucent terrain draws with gbuffers_water
@@ -67,28 +162,26 @@ shader pack Super-Duper-Vanilla: translucent entities draw with gbuffers_entitie
 shader pack Super-Duper-Vanilla: particles draw with gbuffers_particles
 shader pack Super-Duper-Vanilla: entities cast shadows with shadow_entities
 shader pack Super-Duper-Vanilla: block entities cast shadows with shadow_block
-shader pack Super-Duper-Vanilla: shadow map 512x512 over 64 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0)
-shader pack Super-Duper-Vanilla: 25 programs (deferred deferred1 composite composite1 composite3 composite5 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 1494 ms, dimension 0, build 1
+shader pack Super-Duper-Vanilla: shadow map 1024x1024 over 128 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0), shadowtex1
+shader pack Super-Duper-Vanilla: 26 programs (deferred deferred1 composite composite1 composite2 composite3 composite4 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 1698 ms, dimension 0, build 1
 shader pack Super-Duper-Vanilla: layer.* moves 0 of 35723 block states
-== sombras/Super-Duper-Vanilla-auto-repartida.log
+== sombras/Super-Duper-Vanilla-MEDIUM-repartida.log
 Error while loading the narrator: Failed to load library flite: libflite.so.1: cannot open shared object file: No such file or directory
 Sunrise renderer: Vulkan has no conformant adapter (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits))); asking again for the ones wgpu hides as non-conformant
 Sunrise renderer: trying OpenGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)))
 Sunrise renderer: OpenGL has no conformant adapter (OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested); asking again for the ones wgpu hides as non-conformant
 Sunrise renderer: requesting the device (driver llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)) with features [TEXTURE_FORMAT_16BIT_NORM | TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES | PIPELINE_STATISTICS_QUERY | TIMESTAMP_QUERY_INSIDE_ENCODERS | TIMESTAMP_QUERY_INSIDE_PASSES | MAPPABLE_PRIMARY_BUFFERS | MULTI_DRAW_INDIRECT_COUNT | VERTEX_WRITABLE_STORAGE | CLEAR_TEXTURE | TEXTURE_ATOMIC | SHADER_EARLY_DEPTH_TEST | SUBGROUP | SUBGROUP_BARRIER | DEPTH_CLIP_CONTROL | TIMESTAMP_QUERY | INDIRECT_FIRST_INSTANCE | RG11B10UFLOAT_RENDERABLE | FLOAT32_FILTERABLE | FLOAT32_BLENDABLE] and the adapter's limits (buffers up to 2147483647 bytes, storage bindings up to 134217728 bytes, 2048 texture layers)
 Sunrise renderer: the chosen graphics API gave no GPU (No Vulkan or OpenGL graphics driver found: Sunrise needs the Vulkan loader (libvulkan.so.1) and a Vulkan driver for your GPU (Mesa's, or NVIDIA's), or OpenGL through EGL (Vulkan: only a software adapter (llvmpipe (LLVM 22.1.2, 256 bits)); OpenGL: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl drivers/libraries could not be loaded, webgpu not requested)); rendering on the CPU, which is slow
-shader pack Super-Duper-Vanilla: Auto picks profile `LOW` (cost -7.2) of POTATO -10.7, LOW -7.2, MEDIUM 0.0, HIGH 0.6, ULTRA 2.7
-shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "1", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "false", "RAYTRACER_BISTEPS": "2", "RAYTRACER_STEPS": "8", "ROUGH_REFLECTIONS": "false", "SHADOW_COLOR": "false", "SHADOW_FILTER": "false", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "false", "SSR": "true", "UNDERWATER_CAUSTICS": "0", "VOLUMETRIC_LIGHTING": "false", "shadowDistance": "128.0", "shadowMapResolution": "512"}, caps: {"shadowDistance": 64.0, "shadowMapResolution": 1024.0} }
-shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 16 ms
+shader pack Super-Duper-Vanilla: option values Values { values: {"ANTI_ALIASING": "2", "BLOOM": "true", "CLOUD_TYPE": "1", "PBR_MODE": "1", "PREVIOUS_FRAME": "true", "RAYTRACER_BISTEPS": "4", "RAYTRACER_STEPS": "16", "ROUGH_REFLECTIONS": "true", "SHADOW_COLOR": "true", "SHADOW_FILTER": "true", "SHADOW_MAPPING": "true", "SHARPEN_FILTER": "false", "SSAO": "true", "SSR": "true", "UNDERWATER_CAUSTICS": "1", "VOLUMETRIC_LIGHTING": "true", "shadowDistance": "128.0", "shadowMapResolution": "1024"}, caps: {} }
+shader pack Super-Duper-Vanilla: mc_Entity for 25435 of 35723 block states in 19 ms
 shader pack Super-Duper-Vanilla: folder `world0`, building its pipelines
-shader pack: colortex buffers 0b11111, with two textures 0b11101
-shader pack: colortex buffers kept on their side at frame start 0b10100
-shader pack Super-Duper-Vanilla: main/composite8.glsl:43: `colortex0MipmapEnabled` changed by a later file to `true`
+shader pack: colortex buffers 0b1111111, with two textures 0b1111101
+shader pack: colortex buffers kept on their side at frame start 0b1110100
 shader pack Super-Duper-Vanilla: `wetnessHalflife` is 600 ticks
 shader pack Super-Duper-Vanilla: `eyeBrightnessHalflife` is 10 ticks
 shader pack Super-Duper-Vanilla: `centerDepthHalflife` is 1 ticks
 shader pack Super-Duper-Vanilla: gbuffers_skybasic: writes no buffer; skipped
-shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain, its depth first (alpha above 0.51)
+shader pack Super-Duper-Vanilla: terrain draws with gbuffers_terrain
 shader pack Super-Duper-Vanilla: terrain casts shadows with shadow
 shader pack Super-Duper-Vanilla: translucent terrain casts shadows with shadow_water
 shader pack Super-Duper-Vanilla: translucent terrain draws with gbuffers_water
@@ -103,6 +196,6 @@ shader pack Super-Duper-Vanilla: translucent entities draw with gbuffers_entitie
 shader pack Super-Duper-Vanilla: particles draw with gbuffers_particles
 shader pack Super-Duper-Vanilla: entities cast shadows with shadow_entities
 shader pack Super-Duper-Vanilla: block entities cast shadows with shadow_block
-shader pack Super-Duper-Vanilla: shadow map 512x512 over 64 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0)
-shader pack Super-Duper-Vanilla: 25 programs (deferred deferred1 composite composite1 composite3 composite5 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 1597 ms, dimension 0, build 1
+shader pack Super-Duper-Vanilla: shadow map 1024x1024 over 128 blocks, sunPathRotation 30, shadowcolor buffers 0b1 (two textures: 0b0), shadowtex1
+shader pack Super-Duper-Vanilla: 26 programs (deferred deferred1 composite composite1 composite2 composite3 composite4 composite8 composite9 composite10 composite11 composite12 composite14 final gbuffers_terrain gbuffers_water gbuffers_skytextured gbuffers_entities gbuffers_block gbuffers_entities gbuffers_particles gbuffers_damagedblock gbuffers_beaconbeam gbuffers_weather gbuffers_weather (snow) gbuffers_hand) in 1694 ms, dimension 0, build 1
 shader pack Super-Duper-Vanilla: layer.* moves 0 of 35723 block states
