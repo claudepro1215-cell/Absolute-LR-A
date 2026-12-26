@@ -18,58 +18,58 @@ starling.shadow.line
 starling.shadow.line
 starling.shadow.line
 starling.shadow.share
-# Sombras en el juego · corrida 4 · 480x270 · GPU por software
+# Sombras en el juego · corrida 5 · 480x270 · GPU por software
 
 | Pack y modo | Escena | Cuadros | Medio ms | p50 | p90 | p99 | Máx | 1 % bajo FPS | CPU ms | GPU ms | GPU p50/p90 | Salto entre cuadros |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Super-Duper-Vanilla MEDIUM antes | sombra | 98 | 124.2 | 203.3 | 214.4 | 225.0 | 225.0 | 4.4 | 62.4 | 119.1 | 197.8/207.5 | 138 % |
-| Super-Duper-Vanilla MEDIUM antes | suelo | 156 | 76.9 | 113.0 | 119.9 | 130.3 | 133.4 | 7.5 | 49.9 | 72.4 | 110.1/115.1 | 105 % |
-| Super-Duper-Vanilla MEDIUM antes | horizonte | 170 | 70.5 | 89.5 | 97.0 | 116.7 | 118.0 | 8.5 | 37.5 | 66.7 | 85.8/92.1 | 70 % |
-| Super-Duper-Vanilla MEDIUM antes | giro | 130 | 95.2 | 112.8 | 203.3 | 213.2 | 231.1 | 4.3 | 51.7 | 89.6 | 53.5/197.3 | 118 % |
-| Super-Duper-Vanilla MEDIUM antes | caminar | 49 | 122.1 | 45.0 | 211.4 | 223.7 | 223.7 | 4.5 | 94.0 | 120.1 | 196.0/206.1 | 133 % |
-| Super-Duper-Vanilla MEDIUM cada_cuadro | sombra | 58 | 209.2 | 208.4 | 217.6 | 222.7 | 222.7 | 4.5 | 124.2 | 202.0 | 200.7/209.1 | 3 % |
-| Super-Duper-Vanilla MEDIUM cada_cuadro | suelo | 100 | 120.3 | 119.5 | 125.9 | 155.6 | 155.6 | 6.4 | 67.7 | 115.1 | 114.0/119.8 | 4 % |
-| Super-Duper-Vanilla MEDIUM cada_cuadro | horizonte | 126 | 95.9 | 94.8 | 101.0 | 113.3 | 114.3 | 8.7 | 49.9 | 91.5 | 90.2/97.1 | 5 % |
-| Super-Duper-Vanilla MEDIUM cada_cuadro | giro | 77 | 158.2 | 133.1 | 208.0 | 225.0 | 225.0 | 4.4 | 88.3 | 151.9 | 127.0/200.8 | 5 % |
-| Super-Duper-Vanilla MEDIUM cada_cuadro | caminar | 29 | 212.8 | 211.2 | 224.8 | 230.1 | 230.1 | 4.3 | 134.4 | 205.5 | 204.8/218.7 | 3 % |
-| Super-Duper-Vanilla MEDIUM repartida | sombra | 125 | 96.3 | 95.4 | 100.7 | 115.1 | 115.4 | 8.7 | 54.2 | 91.5 | 90.7/95.3 | 5 % |
-| Super-Duper-Vanilla MEDIUM repartida | suelo | 180 | 67.1 | 66.6 | 69.8 | 80.9 | 83.6 | 12.0 | 37.7 | 63.4 | 62.8/65.8 | 6 % |
-| Super-Duper-Vanilla MEDIUM repartida | horizonte | 164 | 73.6 | 72.9 | 77.1 | 90.8 | 92.4 | 10.8 | 38.2 | 69.7 | 69.1/72.4 | 5 % |
-| Super-Duper-Vanilla MEDIUM repartida | giro | 137 | 88.1 | 89.0 | 99.0 | 122.0 | 129.1 | 7.7 | 50.3 | 83.5 | 84.3/93.9 | 8 % |
-| Super-Duper-Vanilla MEDIUM repartida | caminar | 64 | 96.4 | 95.0 | 101.7 | 181.8 | 181.8 | 5.5 | 51.8 | 91.5 | 90.0/96.7 | 7 % |
-| MakeUpUltraFast medium antes | sombra | 121 | 99.0 | 55.3 | 173.4 | 177.3 | 179.8 | 5.6 | 51.9 | 95.2 | 144.7/168.5 | 122 % |
-| MakeUpUltraFast medium antes | suelo | 182 | 66.2 | 88.3 | 98.3 | 110.0 | 111.7 | 9.0 | 39.8 | 62.7 | 84.9/94.2 | 89 % |
-| MakeUpUltraFast medium antes | horizonte | 167 | 72.1 | 70.3 | 90.8 | 97.2 | 104.8 | 9.5 | 46.4 | 68.8 | 83.0/87.3 | 48 % |
-| MakeUpUltraFast medium antes | giro | 138 | 88.1 | 91.7 | 165.9 | 189.7 | 190.1 | 5.3 | 42.5 | 84.1 | 87.9/160.3 | 110 % |
-| MakeUpUltraFast medium antes | caminar | 59 | 100.5 | 54.5 | 167.0 | 174.7 | 174.7 | 5.7 | 69.3 | 97.6 | 149.3/159.8 | 120 % |
-| MakeUpUltraFast medium cada_cuadro | sombra | 77 | 156.2 | 154.4 | 171.1 | 176.9 | 176.9 | 5.7 | 87.7 | 149.9 | 148.1/165.3 | 4 % |
-| MakeUpUltraFast medium cada_cuadro | suelo | 128 | 94.4 | 92.7 | 102.4 | 147.9 | 160.9 | 6.2 | 49.8 | 89.7 | 88.3/96.4 | 10 % |
-| MakeUpUltraFast medium cada_cuadro | horizonte | 132 | 91.4 | 91.0 | 94.2 | 103.0 | 103.4 | 9.7 | 48.1 | 87.2 | 86.8/89.2 | 4 % |
-| MakeUpUltraFast medium cada_cuadro | giro | 93 | 130.2 | 140.8 | 163.4 | 190.9 | 190.9 | 5.2 | 70.0 | 124.5 | 134.8/156.9 | 6 % |
-| MakeUpUltraFast medium cada_cuadro | caminar | 37 | 162.5 | 160.1 | 179.3 | 193.3 | 193.3 | 5.2 | 93.2 | 156.1 | 153.8/170.6 | 6 % |
-| MakeUpUltraFast medium repartida | sombra | 150 | 80.1 | 80.0 | 82.9 | 91.0 | 91.6 | 10.9 | 43.1 | 76.0 | 76.1/78.4 | 3 % |
-| MakeUpUltraFast medium repartida | suelo | 205 | 58.8 | 58.4 | 61.8 | 72.7 | 89.1 | 11.4 | 33.2 | 55.2 | 55.0/57.3 | 6 % |
-| MakeUpUltraFast medium repartida | horizonte | 159 | 75.5 | 74.8 | 78.6 | 90.0 | 98.6 | 10.1 | 39.0 | 71.7 | 71.3/73.9 | 5 % |
-| MakeUpUltraFast medium repartida | giro | 154 | 78.4 | 77.4 | 94.4 | 104.3 | 111.6 | 9.0 | 45.6 | 73.9 | 72.2/89.2 | 4 % |
-| MakeUpUltraFast medium repartida | caminar | 73 | 83.5 | 82.4 | 88.2 | 143.5 | 143.5 | 7.0 | 46.8 | 78.9 | 77.9/82.3 | 8 % |
+| Super-Duper-Vanilla MEDIUM antes | sombra | 86 | 141.1 | 223.4 | 246.5 | 309.7 | 309.7 | 3.2 | 70.9 | 134.8 | 216.1/239.5 | 138 % |
+| Super-Duper-Vanilla MEDIUM antes | suelo | 138 | 87.7 | 126.6 | 142.7 | 160.8 | 185.0 | 5.4 | 42.9 | 83.2 | 121.2/139.2 | 110 % |
+| Super-Duper-Vanilla MEDIUM antes | horizonte | 151 | 79.7 | 85.2 | 103.5 | 130.6 | 134.3 | 7.4 | 53.1 | 74.6 | 94.2/98.6 | 62 % |
+| Super-Duper-Vanilla MEDIUM antes | giro | 115 | 106.5 | 76.2 | 226.1 | 279.9 | 306.3 | 3.3 | 32.9 | 102.1 | 122.2/217.8 | 120 % |
+| Super-Duper-Vanilla MEDIUM antes | caminar | 41 | 143.6 | 68.1 | 270.3 | 294.0 | 294.0 | 3.4 | 79.7 | 136.4 | 43.5/263.3 | 141 % |
+| Super-Duper-Vanilla MEDIUM cada_cuadro | sombra | 50 | 240.6 | 233.1 | 282.0 | 297.0 | 297.0 | 3.4 | 146.0 | 231.2 | 223.1/272.9 | 8 % |
+| Super-Duper-Vanilla MEDIUM cada_cuadro | suelo | 88 | 136.4 | 132.9 | 152.8 | 179.1 | 179.1 | 5.6 | 73.4 | 129.0 | 126.2/145.6 | 8 % |
+| Super-Duper-Vanilla MEDIUM cada_cuadro | horizonte | 114 | 105.6 | 104.4 | 111.9 | 124.7 | 137.9 | 7.2 | 55.0 | 99.8 | 98.5/103.6 | 6 % |
+| Super-Duper-Vanilla MEDIUM cada_cuadro | giro | 70 | 174.1 | 150.8 | 234.8 | 283.6 | 283.6 | 3.5 | 102.1 | 165.7 | 141.2/226.2 | 7 % |
+| Super-Duper-Vanilla MEDIUM cada_cuadro | caminar | 25 | 246.8 | 236.5 | 290.6 | 312.2 | 312.2 | 3.2 | 147.2 | 236.2 | 227.2/281.4 | 10 % |
+| Super-Duper-Vanilla MEDIUM repartida | sombra | 115 | 105.1 | 103.3 | 117.1 | 125.8 | 181.6 | 5.5 | 58.7 | 99.3 | 97.8/111.0 | 8 % |
+| Super-Duper-Vanilla MEDIUM repartida | suelo | 165 | 73.0 | 71.5 | 78.1 | 102.8 | 104.3 | 9.6 | 40.1 | 67.9 | 66.9/70.2 | 8 % |
+| Super-Duper-Vanilla MEDIUM repartida | horizonte | 150 | 80.0 | 78.3 | 89.8 | 108.7 | 112.8 | 8.9 | 40.9 | 74.9 | 73.6/78.3 | 9 % |
+| Super-Duper-Vanilla MEDIUM repartida | giro | 126 | 96.3 | 96.8 | 107.6 | 137.0 | 138.4 | 7.2 | 52.1 | 89.9 | 91.1/101.1 | 11 % |
+| Super-Duper-Vanilla MEDIUM repartida | caminar | 59 | 102.4 | 101.4 | 115.6 | 121.0 | 121.0 | 8.3 | 58.3 | 96.3 | 95.5/105.2 | 6 % |
+| MakeUpUltraFast medium antes | sombra | 105 | 116.0 | 175.7 | 186.2 | 228.5 | 231.3 | 4.3 | 65.1 | 108.7 | 169.8/178.0 | 121 % |
+| MakeUpUltraFast medium antes | suelo | 161 | 75.0 | 102.8 | 117.7 | 131.5 | 132.0 | 7.6 | 35.3 | 70.2 | 98.5/110.9 | 96 % |
+| MakeUpUltraFast medium antes | horizonte | 143 | 83.7 | 93.6 | 106.7 | 136.2 | 157.8 | 6.3 | 45.1 | 78.6 | 95.0/100.6 | 51 % |
+| MakeUpUltraFast medium antes | giro | 130 | 94.9 | 103.5 | 189.2 | 213.9 | 215.5 | 4.6 | 46.4 | 88.4 | 54.2/179.7 | 109 % |
+| MakeUpUltraFast medium antes | caminar | 51 | 115.9 | 51.2 | 198.3 | 213.9 | 213.9 | 4.7 | 65.9 | 111.4 | 170.2/188.6 | 126 % |
+| MakeUpUltraFast medium cada_cuadro | sombra | 62 | 195.9 | 193.2 | 207.7 | 220.6 | 220.6 | 4.5 | 111.7 | 187.0 | 184.4/193.6 | 5 % |
+| MakeUpUltraFast medium cada_cuadro | suelo | 106 | 114.0 | 111.1 | 130.5 | 138.9 | 146.7 | 6.8 | 58.6 | 107.7 | 105.0/122.6 | 7 % |
+| MakeUpUltraFast medium cada_cuadro | horizonte | 112 | 107.7 | 106.1 | 111.6 | 136.7 | 139.0 | 7.2 | 56.0 | 101.6 | 100.8/104.9 | 5 % |
+| MakeUpUltraFast medium cada_cuadro | giro | 74 | 164.2 | 191.6 | 224.0 | 257.2 | 257.2 | 3.9 | 87.7 | 155.1 | 183.4/211.7 | 9 % |
+| MakeUpUltraFast medium cada_cuadro | caminar | 30 | 200.0 | 198.0 | 208.5 | 249.4 | 249.4 | 4.0 | 134.4 | 190.4 | 190.0/197.2 | 4 % |
+| MakeUpUltraFast medium repartida | sombra | 126 | 95.7 | 94.5 | 102.3 | 117.3 | 120.2 | 8.3 | 54.5 | 89.8 | 88.8/95.4 | 5 % |
+| MakeUpUltraFast medium repartida | suelo | 179 | 67.2 | 65.9 | 70.0 | 100.7 | 101.7 | 9.8 | 36.5 | 62.4 | 62.0/64.9 | 7 % |
+| MakeUpUltraFast medium repartida | horizonte | 141 | 85.6 | 83.9 | 89.5 | 117.5 | 117.7 | 8.5 | 43.4 | 79.7 | 79.1/83.0 | 8 % |
+| MakeUpUltraFast medium repartida | giro | 130 | 93.3 | 98.9 | 112.4 | 128.4 | 128.9 | 7.8 | 52.2 | 86.9 | 92.5/104.1 | 8 % |
+| MakeUpUltraFast medium repartida | caminar | 64 | 94.0 | 92.4 | 106.1 | 119.0 | 119.0 | 8.4 | 55.7 | 87.9 | 86.8/93.7 | 7 % |
 
-Memoria del proceso (MiB): Super-Duper-Vanilla-MEDIUM-antes 1670, Super-Duper-Vanilla-MEDIUM-cada_cuadro 1671, Super-Duper-Vanilla-MEDIUM-repartida 1627, MakeUpUltraFast-medium-antes 1606, MakeUpUltraFast-medium-cada_cuadro 1593, MakeUpUltraFast-medium-repartida 1589
+Memoria del proceso (MiB): Super-Duper-Vanilla-MEDIUM-antes 1646, Super-Duper-Vanilla-MEDIUM-cada_cuadro 1616, Super-Duper-Vanilla-MEDIUM-repartida 1646, MakeUpUltraFast-medium-antes 1621, MakeUpUltraFast-medium-cada_cuadro 1572, MakeUpUltraFast-medium-repartida 1610
 
-Píxeles distintos en Super-Duper-Vanilla (más de 24/255), forma nueva contra mapa entero / mapa entero contra sí mismo: sombra 10.20 % / 10.15 %, suelo 13.29 % / 13.05 %, horizonte oeste 10.20 % / 12.63 %, horizonte este 7.05 % / 8.90 %, abajo 6.05 % / 9.02 %
+Píxeles distintos en Super-Duper-Vanilla (más de 24/255), forma nueva contra mapa entero / mapa entero contra sí mismo: sombra 11.37 % / 11.90 %, suelo 10.70 % / 8.60 %, horizonte oeste 7.27 % / 10.11 %, horizonte este 6.28 % / 8.44 %, abajo 6.46 % / 7.14 %
 
-Píxeles distintos en MakeUpUltraFast (más de 24/255), forma nueva contra mapa entero / mapa entero contra sí mismo: sombra 7.31 % / 6.95 %, suelo 6.78 % / 5.62 %, horizonte oeste 7.03 % / 9.49 %, horizonte este 6.88 % / 8.86 %, abajo 4.73 % / 2.88 %
+Píxeles distintos en MakeUpUltraFast (más de 24/255), forma nueva contra mapa entero / mapa entero contra sí mismo: sombra 7.09 % / 6.15 %, suelo 6.79 % / 5.83 %, horizonte oeste 6.56 % / 9.50 %, horizonte este 6.29 % / 9.12 %, abajo 3.29 % / 5.94 %
 
-Listas de sombra de Super-Duper-Vanilla MEDIUM antes: sombra 1143 secciones, 467073 caras, suelo 606 secciones, 242875 caras, horizonte 284 secciones, 119240 caras
+Listas de sombra de Super-Duper-Vanilla MEDIUM antes: sombra 1144 secciones, 467676 caras, suelo 609 secciones, 243334 caras, horizonte 284 secciones, 119268 caras
 
-Listas de sombra de Super-Duper-Vanilla MEDIUM cada_cuadro: sombra 1142 secciones, 466849 caras, suelo 605 secciones, 242825 caras, horizonte 284 secciones, 119262 caras
+Listas de sombra de Super-Duper-Vanilla MEDIUM cada_cuadro: sombra 1142 secciones, 466816 caras, suelo 605 secciones, 242802 caras, horizonte 284 secciones, 119253 caras
 
-Listas de sombra de Super-Duper-Vanilla MEDIUM repartida: sombra 278 secciones, 91275 caras, suelo 164 secciones, 47507 caras, horizonte 129 secciones, 42468 caras
+Listas de sombra de Super-Duper-Vanilla MEDIUM repartida: sombra 273 secciones, 85257 caras, suelo 161 secciones, 48897 caras, horizonte 135 secciones, 42679 caras
 
-Listas de sombra de MakeUpUltraFast medium antes: sombra 938 secciones, 392276 caras, suelo 507 secciones, 202442 caras, horizonte 275 secciones, 115465 caras
+Listas de sombra de MakeUpUltraFast medium antes: sombra 0 secciones, 0 caras, suelo 0 secciones, 0 caras, horizonte 275 secciones, 115493 caras
 
-Listas de sombra de MakeUpUltraFast medium cada_cuadro: sombra 938 secciones, 392263 caras, suelo 507 secciones, 202432 caras, horizonte 275 secciones, 115480 caras
+Listas de sombra de MakeUpUltraFast medium cada_cuadro: sombra 938 secciones, 392316 caras, suelo 507 secciones, 202468 caras, horizonte 275 secciones, 115496 caras
 
-Listas de sombra de MakeUpUltraFast medium repartida: sombra 269 secciones, 86249 caras, suelo 169 secciones, 50772 caras, horizonte 129 secciones, 42477 caras
+Listas de sombra de MakeUpUltraFast medium repartida: sombra 278 secciones, 93644 caras, suelo 169 secciones, 50785 caras, horizonte 129 secciones, 42471 caras
 
 Prueba de un toque en Super-Duper-Vanilla:
 
@@ -89,62 +89,62 @@ Prueba de un toque en MakeUpUltraFast:
 - starling.shadow.line
 - starling.shadow.share
 
-Super-Duper-Vanilla MEDIUM antes · sombra: shadow 144.33, shadow_water (translucent) 22.45, composite 6.64, gbuffers_terrain 5.88, gbuffers_water 5.04, deferred1 2.43, composite11 1.94, composite4 1.56, deferred 1.43, composite3 1.04, composite1 1.00, world 0.95, composite12 0.65, composite14 0.51, composite2 0.49, Animated sprites 0.46
+Super-Duper-Vanilla MEDIUM antes · sombra: shadow 157.21, shadow_water (translucent) 24.50, gbuffers_terrain 6.78, gbuffers_water 6.45, composite 6.44, Flatten 3.90, deferred1 2.98, composite11 2.15, composite4 2.02, deferred 1.80, composite3 1.26, composite1 1.16, world 0.87, composite12 0.76, Animated sprites 0.67, composite14 0.59
 
-Super-Duper-Vanilla MEDIUM antes · suelo: shadow 70.75, shadow_water (translucent) 10.17, composite 5.99, gbuffers_water 4.41, gbuffers_terrain 3.94, deferred1 2.37, composite11 1.95, composite4 1.60, deferred 1.38, composite1 1.09, composite3 1.08, world 0.84, composite12 0.65, composite2 0.52, composite14 0.51, Animated sprites 0.37
+Super-Duper-Vanilla MEDIUM antes · suelo: shadow 76.73, shadow_water (translucent) 10.59, composite 6.19, gbuffers_water 5.42, gbuffers_terrain 4.83, deferred1 3.15, composite11 2.45, Flatten 2.27, composite4 2.02, deferred 1.82, composite3 1.25, composite1 1.12, world 0.84, composite12 0.73, composite14 0.61, composite2 0.57
 
-Super-Duper-Vanilla MEDIUM antes · horizonte: shadow 39.16, gbuffers_terrain 15.74, shadow_water (translucent) 7.28, composite 5.42, gbuffers_water 4.29, deferred1 2.19, composite11 2.19, composite4 1.60, deferred 1.25, composite1 1.22, composite3 1.06, Flatten 1.04, world 0.80, composite12 0.67, composite2 0.54, composite14 0.50
+Super-Duper-Vanilla MEDIUM antes · horizonte: shadow 42.42, gbuffers_terrain 18.14, shadow_water (translucent) 7.07, composite 5.66, gbuffers_water 5.21, deferred1 2.66, composite11 2.11, composite4 2.03, deferred 1.43, composite1 1.38, composite3 1.27, world 0.82, composite12 0.70, composite2 0.67, composite14 0.60, Flatten 0.54
 
-Super-Duper-Vanilla MEDIUM antes · giro: shadow 142.32, shadow_water (translucent) 22.52, composite 6.11, gbuffers_water 3.99, gbuffers_terrain 3.15, Flatten 2.97, deferred1 2.57, composite11 1.97, composite4 1.52, deferred 1.47, composite3 1.05, composite1 0.95, world 0.79, composite12 0.65, composite14 0.51, composite2 0.49
+Super-Duper-Vanilla MEDIUM antes · giro: shadow 122.52, shadow_water (translucent) 10.97, composite 6.75, gbuffers_water 5.01, gbuffers_terrain 4.48, deferred1 2.99, Flatten 2.78, composite11 2.07, deferred 1.95, composite4 1.85, composite3 1.26, composite1 1.16, world 0.83, composite12 0.77, Animated sprites 0.62, composite14 0.61
 
-Super-Duper-Vanilla MEDIUM antes · caminar: shadow 144.88, shadow_water (translucent) 22.60, composite 6.72, gbuffers_terrain 5.78, gbuffers_water 5.07, deferred1 2.45, composite11 1.96, composite4 1.64, deferred 1.42, composite1 1.10, composite3 1.08, world 0.97, composite12 0.65, composite2 0.54, composite14 0.50, gbuffers_entities 0.44
+Super-Duper-Vanilla MEDIUM antes · caminar: shadow 162.75, shadow_water (translucent) 24.41, gbuffers_terrain 6.68, composite 6.36, gbuffers_water 6.31, deferred1 2.88, Flatten 2.26, composite11 2.03, composite4 2.02, deferred 1.87, composite3 1.25, composite1 1.09, world 0.90, composite12 0.74, composite2 0.63, Animated sprites 0.61
 
-Super-Duper-Vanilla MEDIUM cada_cuadro · sombra: shadow 148.61, shadow_water (translucent) 22.64, composite 6.13, gbuffers_terrain 5.80, gbuffers_water 4.96, Flatten 2.97, deferred1 2.51, composite11 1.94, composite4 1.56, deferred 1.44, composite3 1.02, composite1 1.01, world 0.79, composite12 0.67, Animated sprites 0.53, composite14 0.51
+Super-Duper-Vanilla MEDIUM cada_cuadro · sombra: shadow 159.97, shadow_water (translucent) 23.71, gbuffers_terrain 6.76, composite 6.38, gbuffers_water 6.17, Flatten 4.81, deferred1 2.88, composite4 2.19, composite11 2.10, deferred 1.73, composite3 1.29, composite1 1.11, world 0.84, composite12 0.75, Animated sprites 0.64, composite2 0.63
 
-Super-Duper-Vanilla MEDIUM cada_cuadro · suelo: shadow 71.25, shadow_water (translucent) 10.28, composite 6.02, gbuffers_water 4.58, gbuffers_terrain 4.19, deferred1 2.56, composite11 2.11, Flatten 1.61, composite4 1.55, deferred 1.54, composite3 1.03, composite1 1.02, world 0.80, composite12 0.65, composite14 0.52, composite2 0.52
+Super-Duper-Vanilla MEDIUM cada_cuadro · suelo: shadow 78.12, shadow_water (translucent) 10.44, composite 6.16, gbuffers_water 5.59, gbuffers_terrain 4.78, deferred1 2.94, Flatten 2.52, composite4 2.19, composite11 2.19, deferred 1.88, composite3 1.27, composite1 1.10, world 0.81, composite12 0.77, composite2 0.66, composite14 0.59
 
-Super-Duper-Vanilla MEDIUM cada_cuadro · horizonte: shadow 38.49, gbuffers_terrain 15.76, shadow_water (translucent) 7.23, composite 5.70, gbuffers_water 4.32, deferred1 2.21, composite11 2.03, composite4 1.57, composite1 1.24, deferred 1.19, composite3 1.04, Flatten 1.01, world 0.79, composite12 0.62, composite14 0.52, composite2 0.49
+Super-Duper-Vanilla MEDIUM cada_cuadro · horizonte: shadow 42.65, gbuffers_terrain 17.83, shadow_water (translucent) 7.42, composite 5.85, gbuffers_water 5.29, deferred1 2.59, composite4 2.24, composite11 2.16, Flatten 1.70, deferred 1.46, composite1 1.38, composite3 1.20, world 0.83, composite12 0.77, composite2 0.66, composite14 0.60
 
-Super-Duper-Vanilla MEDIUM cada_cuadro · giro: shadow 138.91, shadow_water (translucent) 22.20, composite 6.03, gbuffers_water 4.00, gbuffers_terrain 3.58, Flatten 2.94, deferred1 2.42, composite11 1.95, composite4 1.48, deferred 1.42, composite3 1.04, composite1 0.91, world 0.80, composite12 0.66, Animated sprites 0.54, composite14 0.51
+Super-Duper-Vanilla MEDIUM cada_cuadro · giro: shadow 91.80, shadow_water (translucent) 15.20, composite 6.35, gbuffers_water 5.18, gbuffers_terrain 4.52, Flatten 3.48, deferred1 2.98, composite11 2.16, composite4 1.89, deferred 1.78, composite3 1.15, composite1 1.07, world 0.84, composite12 0.76, Animated sprites 0.66, composite14 0.59
 
-Super-Duper-Vanilla MEDIUM cada_cuadro · caminar: shadow 145.87, shadow_water (translucent) 23.61, composite 6.45, gbuffers_terrain 5.86, gbuffers_water 4.92, Flatten 3.08, deferred1 2.54, composite11 1.98, deferred 1.51, composite4 1.47, composite3 1.02, composite1 1.01, world 0.82, composite12 0.64, Animated sprites 0.60, composite14 0.52
+Super-Duper-Vanilla MEDIUM cada_cuadro · caminar: shadow 162.60, shadow_water (translucent) 24.50, gbuffers_terrain 6.61, composite 6.35, gbuffers_water 5.86, Flatten 4.96, deferred1 3.12, composite11 2.03, deferred 1.99, composite4 1.87, composite3 1.23, composite1 1.06, world 0.85, composite12 0.76, Animated sprites 0.64, composite14 0.59
 
-Super-Duper-Vanilla MEDIUM repartida · sombra: shadow 35.42, shadow_water (translucent) 20.37, composite 6.10, gbuffers_terrain 5.94, gbuffers_water 4.99, deferred1 2.45, composite11 2.11, composite4 1.65, deferred 1.52, composite3 1.05, composite1 0.92, Flatten 0.89, world 0.79, composite12 0.66, Animated sprites 0.53, composite2 0.52
+Super-Duper-Vanilla MEDIUM repartida · sombra: shadow 35.77, shadow_water (translucent) 22.08, gbuffers_terrain 6.95, composite 6.17, gbuffers_water 6.09, deferred1 3.04, composite4 2.12, composite11 2.07, deferred 1.90, Flatten 1.72, composite3 1.24, composite1 1.08, world 0.81, composite12 0.71, Animated sprites 0.63, composite2 0.62
 
-Super-Duper-Vanilla MEDIUM repartida · suelo: shadow 20.08, shadow_water (translucent) 9.66, composite 6.01, gbuffers_water 4.93, gbuffers_terrain 4.10, deferred1 2.54, composite11 1.93, composite4 1.56, deferred 1.40, composite3 1.06, composite1 0.94, world 0.78, composite12 0.65, composite14 0.53, composite2 0.52, Flatten 0.48
+Super-Duper-Vanilla MEDIUM repartida · suelo: shadow 20.70, shadow_water (translucent) 9.48, composite 6.35, gbuffers_water 5.44, gbuffers_terrain 5.17, deferred1 3.20, composite11 2.07, composite4 1.94, deferred 1.88, composite3 1.17, composite1 1.08, Flatten 0.92, world 0.80, composite12 0.69, composite2 0.63, composite14 0.58
 
-Super-Duper-Vanilla MEDIUM repartida · horizonte: shadow 18.17, gbuffers_terrain 15.80, shadow_water (translucent) 6.63, composite 5.65, gbuffers_water 4.14, deferred1 2.21, composite11 2.19, composite4 1.54, deferred 1.23, composite1 1.15, composite3 1.10, world 0.80, composite12 0.65, Flatten 0.60, composite2 0.52, composite14 0.52
+Super-Duper-Vanilla MEDIUM repartida · horizonte: shadow 18.61, gbuffers_terrain 17.25, shadow_water (translucent) 6.76, composite 5.57, gbuffers_water 4.82, deferred1 2.75, composite11 2.21, composite4 2.16, deferred 1.54, composite1 1.37, composite3 1.25, Flatten 0.95, world 0.80, composite12 0.76, composite2 0.65, composite14 0.60
 
-Super-Duper-Vanilla MEDIUM repartida · giro: shadow 25.95, shadow_water (translucent) 19.16, gbuffers_terrain 7.85, composite 5.94, gbuffers_water 5.61, deferred1 2.57, composite11 1.94, composite4 1.53, deferred 1.47, composite1 1.05, composite3 1.04, Flatten 0.82, world 0.79, composite12 0.65, Animated sprites 0.53, composite14 0.52
+Super-Duper-Vanilla MEDIUM repartida · giro: shadow 28.85, shadow_water (translucent) 21.64, gbuffers_terrain 9.26, gbuffers_water 7.25, composite 6.28, deferred1 2.98, composite11 2.11, composite4 1.96, deferred 1.79, Flatten 1.65, composite3 1.28, composite1 1.08, world 0.83, composite12 0.77, Animated sprites 0.61, composite14 0.60
 
-Super-Duper-Vanilla MEDIUM repartida · caminar: shadow 35.01, shadow_water (translucent) 20.52, composite 6.27, gbuffers_terrain 5.77, gbuffers_water 5.17, deferred1 2.42, composite11 1.97, composite4 1.59, deferred 1.43, composite3 1.09, composite1 1.04, Flatten 0.93, world 0.77, composite12 0.64, Animated sprites 0.55, composite2 0.53
+Super-Duper-Vanilla MEDIUM repartida · caminar: shadow 37.50, shadow_water (translucent) 21.19, gbuffers_terrain 6.92, composite 6.32, gbuffers_water 5.80, deferred1 2.87, composite11 2.03, composite4 1.89, deferred 1.88, Flatten 1.70, composite3 1.25, composite1 1.13, world 0.81, composite12 0.77, Animated sprites 0.62, composite14 0.60
 
-MakeUpUltraFast medium antes · sombra: shadow 101.16, shadow (translucent) 14.39, composite1 8.05, gbuffers_water 7.75, gbuffers_terrain 5.85, composite2 2.98, deferred 1.86, composite 1.56, prepare 0.95, world 0.86, final 0.83, gbuffers_skybasic 0.65, gbuffers_textured 0.47, gbuffers_hand 0.45, mipmaps colortex1 0.33, shadow (entities) 0.32
+MakeUpUltraFast medium antes · sombra: shadow 114.88, shadow (translucent) 18.09, gbuffers_water 9.34, gbuffers_terrain 7.37, composite1 6.74, composite2 3.58, deferred 2.33, composite 1.74, prepare 0.98, final 0.85, world 0.76, gbuffers_skybasic 0.72, gbuffers_hand 0.68, Animated sprites 0.59, Flatten 0.45, gbuffers_textured 0.39
 
-MakeUpUltraFast medium antes · suelo: shadow 53.44, composite1 8.06, gbuffers_water 6.92, shadow (translucent) 4.80, gbuffers_terrain 3.87, composite2 2.95, deferred 1.85, composite 1.50, prepare 0.95, final 0.82, world 0.81, gbuffers_skybasic 0.60, gbuffers_hand 0.50, Animated sprites 0.37, mipmaps colortex1 0.32, mipmaps colortex0 0.31
+MakeUpUltraFast medium antes · suelo: shadow 58.61, gbuffers_water 8.21, composite1 6.72, shadow (translucent) 5.60, gbuffers_terrain 4.52, composite2 3.46, deferred 2.18, composite 1.75, prepare 0.99, world 0.87, final 0.85, gbuffers_skybasic 0.61, gbuffers_hand 0.58, Animated sprites 0.47, mipmaps colortex1 0.36, mipmaps colortex0 0.35
 
-MakeUpUltraFast medium antes · horizonte: shadow 32.11, gbuffers_terrain 20.52, composite1 8.17, gbuffers_water 6.63, shadow (translucent) 3.67, composite2 3.29, deferred 2.53, composite 1.51, prepare 0.96, world 0.82, final 0.82, gbuffers_skybasic 0.77, gbuffers_entities 0.61, gbuffers_hand 0.47, Animated sprites 0.35, mipmaps colortex1 0.32
+MakeUpUltraFast medium antes · horizonte: shadow 36.87, gbuffers_terrain 23.56, gbuffers_water 8.23, composite1 6.81, shadow (translucent) 4.80, composite2 4.16, deferred 3.29, composite 1.71, Flatten 1.41, prepare 1.05, gbuffers_skybasic 0.91, final 0.85, world 0.76, Animated sprites 0.61, gbuffers_hand 0.61, gbuffers_entities 0.51
 
-MakeUpUltraFast medium antes · giro: shadow 63.28, composite1 8.23, gbuffers_water 6.20, shadow (translucent) 3.13, composite2 2.94, gbuffers_terrain 2.62, deferred 1.78, composite 1.53, prepare 0.96, Flatten 0.95, final 0.85, world 0.77, gbuffers_skybasic 0.62, gbuffers_hand 0.51, Animated sprites 0.41, mipmaps colortex1 0.33
+MakeUpUltraFast medium antes · giro: shadow 65.01, gbuffers_water 7.42, composite1 6.75, shadow (translucent) 4.22, gbuffers_terrain 3.54, composite2 3.53, deferred 2.28, composite 1.70, prepare 1.04, final 0.86, Flatten 0.84, world 0.80, gbuffers_hand 0.75, gbuffers_skybasic 0.72, Animated sprites 0.48, mipmaps colortex1 0.37
 
-MakeUpUltraFast medium antes · caminar: shadow 71.14, composite1 8.47, gbuffers_water 7.83, gbuffers_terrain 5.78, shadow (translucent) 3.20, composite2 2.97, Flatten 1.85, deferred 1.84, composite 1.63, prepare 0.95, final 0.84, world 0.84, gbuffers_skybasic 0.67, gbuffers_hand 0.52, Animated sprites 0.47, gbuffers_textured 0.42
+MakeUpUltraFast medium antes · caminar: shadow 122.80, shadow (translucent) 18.49, gbuffers_water 9.23, composite1 7.11, gbuffers_terrain 7.02, composite2 3.58, deferred 2.30, composite 1.78, prepare 1.06, world 0.90, final 0.84, gbuffers_skybasic 0.76, gbuffers_hand 0.74, Animated sprites 0.56, Flatten 0.53, gbuffers_textured 0.39
 
-MakeUpUltraFast medium cada_cuadro · sombra: shadow 96.71, shadow (translucent) 15.22, composite1 8.48, gbuffers_water 8.04, gbuffers_terrain 6.05, composite2 3.01, Flatten 2.44, deferred 1.86, composite 1.60, prepare 1.00, world 0.83, final 0.81, gbuffers_skybasic 0.69, Animated sprites 0.58, gbuffers_hand 0.55, gbuffers_textured 0.42
+MakeUpUltraFast medium cada_cuadro · sombra: shadow 124.63, shadow (translucent) 18.15, gbuffers_water 9.94, gbuffers_terrain 6.98, composite1 6.85, Flatten 4.22, composite2 3.58, deferred 2.33, composite 1.77, prepare 1.03, final 0.84, world 0.79, gbuffers_skybasic 0.77, shadow (entities) 0.77, Animated sprites 0.66, gbuffers_hand 0.61
 
-MakeUpUltraFast medium cada_cuadro · suelo: shadow 49.85, composite1 8.08, gbuffers_water 6.87, shadow (translucent) 4.72, gbuffers_terrain 3.68, composite2 2.96, deferred 1.83, composite 1.53, Flatten 1.26, prepare 0.96, final 0.82, world 0.80, gbuffers_skybasic 0.63, gbuffers_hand 0.52, Animated sprites 0.43, mipmaps colortex1 0.34
+MakeUpUltraFast medium cada_cuadro · suelo: shadow 62.17, gbuffers_water 9.13, composite1 6.73, shadow (translucent) 5.91, gbuffers_terrain 4.44, composite2 3.63, deferred 2.33, Flatten 2.11, composite 1.72, prepare 1.02, final 0.85, world 0.78, gbuffers_skybasic 0.71, gbuffers_hand 0.62, Animated sprites 0.57, mipmaps colortex1 0.36
 
-MakeUpUltraFast medium cada_cuadro · horizonte: shadow 31.03, gbuffers_terrain 20.50, composite1 8.17, gbuffers_water 7.19, shadow (translucent) 3.71, composite2 3.08, deferred 2.76, composite 1.56, Flatten 0.97, prepare 0.95, final 0.83, gbuffers_skybasic 0.81, world 0.81, gbuffers_hand 0.52, gbuffers_entities 0.49, Animated sprites 0.46
+MakeUpUltraFast medium cada_cuadro · horizonte: shadow 38.00, gbuffers_terrain 23.68, gbuffers_water 8.49, composite1 6.73, shadow (translucent) 4.79, composite2 3.57, deferred 3.33, composite 1.78, Flatten 1.67, prepare 1.02, gbuffers_skybasic 0.92, final 0.85, world 0.80, gbuffers_hand 0.58, Animated sprites 0.54, gbuffers_entities 0.49
 
-MakeUpUltraFast medium cada_cuadro · giro: shadow 61.99, composite1 8.15, gbuffers_water 7.14, shadow (translucent) 4.91, gbuffers_terrain 3.37, composite2 2.99, Flatten 1.84, deferred 1.84, composite 1.54, prepare 0.95, final 0.85, world 0.80, gbuffers_skybasic 0.66, gbuffers_hand 0.51, Animated sprites 0.46, mipmaps colortex1 0.34
+MakeUpUltraFast medium cada_cuadro · giro: shadow 66.81, gbuffers_water 7.95, composite1 6.77, shadow (translucent) 4.27, gbuffers_terrain 3.69, composite2 3.54, deferred 2.32, Flatten 2.22, composite 1.73, prepare 1.02, final 0.85, world 0.78, gbuffers_skybasic 0.73, gbuffers_hand 0.59, Animated sprites 0.55, mipmaps colortex1 0.40
 
-MakeUpUltraFast medium cada_cuadro · caminar: shadow 102.07, shadow (translucent) 15.26, composite1 8.12, gbuffers_water 8.08, gbuffers_terrain 5.84, composite2 3.00, Flatten 2.60, deferred 1.87, composite 1.60, prepare 0.95, final 0.81, world 0.81, gbuffers_skybasic 0.68, Animated sprites 0.56, gbuffers_hand 0.51, gbuffers_textured 0.38
+MakeUpUltraFast medium cada_cuadro · caminar: shadow 127.54, shadow (translucent) 18.40, gbuffers_water 9.61, composite1 7.20, gbuffers_terrain 7.12, Flatten 4.06, composite2 3.96, deferred 2.34, composite 1.74, prepare 1.04, final 0.86, world 0.78, gbuffers_skybasic 0.78, gbuffers_hand 0.67, Animated sprites 0.62, gbuffers_textured 0.44
 
-MakeUpUltraFast medium repartida · sombra: shadow 26.62, shadow (translucent) 12.86, composite1 8.64, gbuffers_water 7.72, gbuffers_terrain 5.84, composite2 3.35, deferred 1.82, composite 1.65, prepare 0.97, Flatten 0.83, final 0.81, world 0.79, gbuffers_skybasic 0.68, Animated sprites 0.53, gbuffers_hand 0.45, gbuffers_textured 0.38
+MakeUpUltraFast medium repartida · sombra: shadow 30.89, shadow (translucent) 15.67, gbuffers_water 9.86, gbuffers_terrain 7.00, composite1 6.77, composite2 3.58, deferred 2.32, composite 1.69, Flatten 1.59, prepare 1.03, final 0.85, world 0.79, gbuffers_skybasic 0.78, Animated sprites 0.71, gbuffers_hand 0.67, gbuffers_textured 0.47
 
-MakeUpUltraFast medium repartida · suelo: shadow 16.99, composite1 8.15, gbuffers_water 7.16, shadow (translucent) 4.32, gbuffers_terrain 3.76, composite2 3.01, deferred 1.85, composite 1.52, prepare 0.96, final 0.84, world 0.79, gbuffers_skybasic 0.64, Flatten 0.49, gbuffers_hand 0.40, Animated sprites 0.40, mipmaps colortex1 0.33
+MakeUpUltraFast medium repartida · suelo: shadow 19.50, gbuffers_water 8.18, composite1 6.72, shadow (translucent) 5.44, gbuffers_terrain 4.43, composite2 3.72, deferred 2.19, composite 1.68, prepare 1.00, final 0.85, Flatten 0.81, world 0.77, gbuffers_skybasic 0.71, gbuffers_hand 0.57, Animated sprites 0.55, gbuffers_textured 0.38
 
-MakeUpUltraFast medium repartida · horizonte: gbuffers_terrain 20.79, shadow 13.78, composite1 8.17, gbuffers_water 6.79, shadow (translucent) 3.64, composite2 3.02, deferred 2.68, composite 1.56, prepare 0.96, final 0.81, gbuffers_skybasic 0.80, world 0.79, Flatten 0.55, gbuffers_hand 0.49, gbuffers_entities 0.46, Animated sprites 0.44
+MakeUpUltraFast medium repartida · horizonte: gbuffers_terrain 24.10, shadow 16.65, gbuffers_water 8.33, composite1 7.05, shadow (translucent) 4.75, composite2 3.83, deferred 3.50, composite 1.80, prepare 1.02, Flatten 0.95, final 0.93, gbuffers_skybasic 0.90, world 0.81, gbuffers_hand 0.68, gbuffers_entities 0.60, Animated sprites 0.57
 
-MakeUpUltraFast medium repartida · giro: shadow 21.57, shadow (translucent) 8.36, composite1 8.22, gbuffers_water 7.53, gbuffers_terrain 3.89, composite2 2.96, deferred 1.93, composite 1.57, prepare 0.98, final 0.86, world 0.80, gbuffers_skybasic 0.65, Flatten 0.57, Animated sprites 0.47, gbuffers_hand 0.46, gbuffers_textured 0.38
+MakeUpUltraFast medium repartida · giro: shadow 33.75, shadow (translucent) 17.47, gbuffers_water 10.93, gbuffers_terrain 10.49, composite1 6.74, composite2 3.54, deferred 2.29, Flatten 1.90, composite 1.71, prepare 1.01, final 0.85, world 0.80, gbuffers_skybasic 0.76, Animated sprites 0.65, gbuffers_hand 0.63, gbuffers_textured 0.51
 
-MakeUpUltraFast medium repartida · caminar: shadow 28.79, shadow (translucent) 13.10, composite1 8.50, gbuffers_water 8.05, gbuffers_terrain 5.68, composite2 3.05, deferred 1.89, composite 1.65, prepare 0.97, Flatten 0.86, final 0.85, world 0.79, gbuffers_skybasic 0.67, Animated sprites 0.54, gbuffers_hand 0.50, gbuffers_textured 0.41
+MakeUpUltraFast medium repartida · caminar: shadow 32.96, shadow (translucent) 15.04, gbuffers_water 9.33, composite1 6.79, gbuffers_terrain 6.71, composite2 3.53, deferred 2.26, composite 1.75, Flatten 1.69, prepare 1.03, final 0.85, world 0.79, gbuffers_skybasic 0.77, gbuffers_hand 0.67, Animated sprites 0.63, gbuffers_textured 0.46
