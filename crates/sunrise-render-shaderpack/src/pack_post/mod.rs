@@ -24,6 +24,7 @@ pub mod indirect;
 mod mod_link;
 pub mod mod_pack;
 mod packed;
+pub mod shadow_apart;
 pub mod types;
 
 pub use image_formats::{
@@ -33,6 +34,7 @@ pub use image_formats::{
 pub use construction::*;
 pub use execution::*;
 pub use mod_pack::*;
+pub use shadow_apart::*;
 pub use types::*;
 
 #[cfg(test)]

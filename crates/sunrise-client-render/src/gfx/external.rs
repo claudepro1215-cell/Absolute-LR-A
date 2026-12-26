@@ -66,6 +66,9 @@ pub struct ShadowView {
     /// beyond the shadow camera to about 120 before it), whatever `shadowNearPlane` and
     /// `shadowFarPlane` the pack sets, or none (#10403): only its sides cull.
     pub(crate) depth_planes: bool,
+    /// Absolute LR: which of the sections' solid quads this frame's lists hold, and with
+    /// `view_casters` whose view picks the sections (`PackPost::shadow_step`).
+    pub(crate) step: super::pack_post::ShadowStep,
 }
 
 impl ShadowView {
@@ -80,6 +83,28 @@ impl ShadowView {
             every_face: false,
             view_casters: false,
             depth_planes: false,
+            step: super::pack_post::ShadowStep {
+                solid: super::pack_post::SolidPart::All,
+                casters: super::pack_post::Casters::View,
+            },
+        }
+    }
+
+    #[inline]
+    pub(crate) fn with_step(mut self, step: super::pack_post::ShadowStep) -> Self {
+        self.step = step;
+        self
+    }
+
+    /// The camera-relative view and projection whose picture the sections' shadows can fall
+    /// into, the camera's being `camera`; `None` when every section in the box counts.
+    pub(super) fn casters_view(&self, camera: glam::Mat4) -> Option<glam::Mat4> {
+        use super::pack_post::Casters;
+        match self.step.casters {
+            _ if !self.view_casters => None,
+            Casters::View => Some(camera),
+            Casters::Of(view) => Some(view),
+            Casters::All => None,
         }
     }
 

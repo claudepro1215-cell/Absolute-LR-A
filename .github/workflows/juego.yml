@@ -18,7 +18,7 @@ jobs:
         with: { distribution: temurin, java-version: '25' }
       - name: Rust, headers and the software driver
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libasound2-dev libudev-dev mesa-vulkan-drivers > /dev/null
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libasound2-dev libudev-dev mesa-vulkan-drivers xvfb libxkbcommon-x11-0 libxi6 libxcursor1 libxrandr2 > /dev/null
           bash tools/ci/rustup_install.sh --profile minimal
       - uses: Swatinem/rust-cache@v2
         with: { shared-key: absolute-juego, cache-on-failure: true }
@@ -37,12 +37,12 @@ jobs:
         shell: bash
         run: |
           mkdir packs; for u in $(cat tools/absolute/sombras-packs.txt); do git clone -q --depth 1 "https://github.com/$u" "packs/$(basename "$u")"; done
-          bash tools/absolute/sombras.sh 2>&1 | tee sombras.md
+          xvfb-run -a -s '-screen 0 1280x720x24' bash tools/absolute/sombras.sh 2>&1 | tee sombras.md
       - name: Publish
         if: always()
         shell: bash
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           [ -s sombras.md ] || { echo "# Sin resultados"; grep -nE "^error" -A12 build.log | head -80; tail -30 build.log; } > sombras.md
-          for l in sombras/*.log; do echo "== $l"; grep -iE "error|warn|shader pack|adapter|panick" "$l" | head -60; done > registros.txt || true
+          for l in sombras/*.log; do echo "== $l"; grep -iE "error|warn|shader pack|adapter|panick" "$l" | grep -v "^ALSA" | head -60; done > registros.txt || true
           tools/absolute/publish.sh sombras.md registros.txt sombras/*.json sombras/*.png

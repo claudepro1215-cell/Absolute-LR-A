@@ -134,6 +134,8 @@ impl PackPost {
         if let Some(shadow) = &mut self.shadow_targets {
             shadow.reset_history(device, &self.uniforms.shadow);
         }
+        self.shadow_parts = Default::default();
+        self.shadow_wait = 0;
         self.shadow.0 = crate::pack_shadow::stand_in(device);
         self.shadow_cleared = false;
         self.shadow_cache = Default::default();
@@ -2948,6 +2950,12 @@ impl PackPost {
         ticks: u64,
         day_time: i64,
     ) {
+        // Absolute LR: the terrain has a shadow map of its own (`shadow_apart`).
+        if let Some(work) = self.shadow_parts.work.take() {
+            self.shadow_cache = ShadowCache::default();
+            self.draw_shadow_pass(device, queue, encoder, terrain, Some(work));
+            return;
+        }
         // The last shadow map serves this frame too (`shadow_every`).
         if self.uniforms.keep_shadow {
             return;
@@ -2955,7 +2963,7 @@ impl PackPost {
         // Opt-in only (`sunrise-graphics.txt` shadowCache). Off: always redraw, drop any cache.
         if !shadow_cache {
             self.shadow_cache = ShadowCache::default();
-            self.draw_shadow_pass(device, queue, encoder, terrain);
+            self.draw_shadow_pass(device, queue, encoder, terrain, None);
             return;
         }
 
@@ -2997,32 +3005,40 @@ impl PackPost {
             // `shadowcomp` left current).
             return;
         }
-        self.draw_shadow_pass(device, queue, encoder, terrain);
+        self.draw_shadow_pass(device, queue, encoder, terrain, None);
         self.shadow_cache.key = self.shadow_targets.is_some().then_some(cache_key);
     }
 
-    /// The shadow pass body: terrain, entities, clears, and `shadowcomp`.
+    /// The shadow pass body: terrain, entities, clears, and `shadowcomp`. With `apart`, terrain
+    /// goes through its own shadow map (`shadow_apart`).
     pub fn draw_shadow_pass(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         terrain: &mut TerrainDraw<'_>,
+        apart: Option<super::shadow_apart::Work>,
     ) {
         let Some(t) = &mut self.shadow_targets else {
             return;
         };
         t.begin_frame();
-        t.clear_images(encoder, self.shadow_pass_images);
         let size = [t.size; 2];
-        self.draw_terrain(
-            device,
-            queue,
-            encoder,
-            size,
-            TerrainList::ShadowSolid,
-            terrain,
-        );
+        if let Some(work) = apart {
+            self.draw_shadow_terrain_apart(device, queue, encoder, size, work, terrain);
+            let t = self.shadow_targets.as_mut().expect("shadow pass");
+            t.clear_images(encoder, self.shadow_pass_images);
+        } else {
+            t.clear_images(encoder, self.shadow_pass_images);
+            self.draw_terrain(
+                device,
+                queue,
+                encoder,
+                size,
+                TerrainList::ShadowSolid,
+                terrain,
+            );
+        }
         self.draw_shadow_entities(device, queue, encoder, size);
         let t = self.shadow_targets.as_mut().expect("shadow pass");
         t.clear_rest(encoder);

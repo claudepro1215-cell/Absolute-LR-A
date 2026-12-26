@@ -2135,6 +2135,12 @@ pub struct PackPost {
     /// How many frames one shadow map serves (`shadow_every`), and how many more this one will.
     pub shadow_every: u32,
     pub shadow_wait: u32,
+    /// Absolute LR: whether the pack's terrain can be drawn into a shadow map of its own
+    /// (`shadow_apart`), the maps' state, and whether its shadow programs write images that
+    /// start every frame empty.
+    pub shadow_apart: bool,
+    pub shadow_parts: super::shadow_apart::ShadowApart,
+    pub shadow_fills_images: bool,
     /// Buffers with mipmaps (filterable ones a program asks them for).
     pub mipped: u16,
     /// Buffers whose mip chain matches their first level, this frame.
@@ -3334,6 +3340,18 @@ impl PackPost {
             }
         }
         let every_pass = || every_base_pass().chain(mod_passes.iter().map(|m| &m.pass));
+        // Absolute LR: how often the pack's shadow map may be drawn (`shadow_apart`).
+        let shadow_kept = (0..SHADOW_COLORS)
+            .filter(|&n| !shadow_config.colors[n].clear)
+            .fold(0u16, |m, n| m | 1 << n);
+        let shadow_apart = super::shadow_apart::may_draw_apart()
+            && (shadow_terrain.as_ref())
+                .is_some_and(|p| super::shadow_apart::terrain_only_draws(p, shadow_kept));
+        let shadow_fills_images = every_base_pass()
+            .filter(|p| p.group.shadow())
+            .flat_map(|p| std::iter::once(p).chain(&p.compute))
+            .flat_map(|p| &p.images)
+            .any(|i| matches!(i.1, Image::Custom(n) if images.get(n).is_some_and(|m| m.def.clear)));
         let shadow_targets = shadow_formats.map(|f| {
             // `shadow_storage` covers compute stages attached to a pass, which `every_pass`
             // leaves out: one may be the only program binding shadowcolorimgN.
@@ -3360,6 +3378,7 @@ impl PackPost {
                     copied: shadow_copied & colors,
                     loaded: loaded[1] & colors,
                     sink: shadow_comp.iter().any(|p| p.sink),
+                    apart: shadow_apart,
                 },
                 depth1,
             );
@@ -3827,6 +3846,9 @@ impl PackPost {
             copy,
             shadow_every: shadow_every(),
             shadow_wait: 0,
+            shadow_apart,
+            shadow_parts: Default::default(),
+            shadow_fills_images,
             copy_texel,
             hdr,
             upscale,

@@ -75,6 +75,16 @@ pub struct ShadowTargets {
     cleared: u8,
     /// Depth comparison for `sampler2DShadow` (hardware filtering): linear, as GL filters it.
     pub comparison: wgpu::Sampler,
+    /// Absolute LR: the buffers can be copied into (`ShadowUse::apart`), and the maps that hold
+    /// solid terrain alone (`shadow_apart`), made when first drawn.
+    apart: bool,
+    terrain: Vec<TerrainMap>,
+}
+
+/// Solid terrain's own shadow map: its depth and the shadowcolor buffers its program writes.
+struct TerrainMap {
+    depth: (wgpu::Texture, wgpu::TextureView),
+    color: [Option<(wgpu::Texture, wgpu::TextureView)>; SHADOW_COLORS],
 }
 
 /// How the pack uses the shadowcolor buffers, a mask each (bit n: shadowcolor n).
@@ -92,6 +102,8 @@ pub struct ShadowUse {
     pub loaded: u16,
     /// A `shadowcomp` program writes only images: the pass has a `sink`.
     pub sink: bool,
+    /// Its terrain may be drawn into a map of its own and copied here (`shadow_apart`).
+    pub apart: bool,
 }
 
 fn target(
@@ -164,6 +176,7 @@ impl ShadowTargets {
             None => wgpu::TextureFormat::Rgba8Unorm,
         });
         uses.sink = self.sink.is_some();
+        uses.apart = self.apart;
         *self = Self::new(device, shadow, formats, uses, self.depth1.is_some());
     }
 
@@ -183,6 +196,7 @@ impl ShadowTargets {
             copied,
             loaded,
             sink,
+            apart,
         } = uses;
         let size = shadow.resolution.clamp(
             1,
@@ -210,6 +224,10 @@ impl ShadowTargets {
             (colors & 1 << n != 0).then(|| {
                 let copy_src = if copied & 1 << n != 0 {
                     wgpu::TextureUsages::COPY_SRC
+                } else {
+                    wgpu::TextureUsages::empty()
+                } | if apart {
+                    wgpu::TextureUsages::COPY_DST
                 } else {
                     wgpu::TextureUsages::empty()
                 };
@@ -253,6 +271,8 @@ impl ShadowTargets {
             main: 0,
             fresh: false,
             cleared: 0,
+            apart,
+            terrain: Vec::new(),
             comparison: device.create_sampler(&wgpu::SamplerDescriptor {
                 label: Some("Shader pack shadow comparison"),
                 compare: Some(wgpu::CompareFunction::LessEqual),
@@ -361,6 +381,97 @@ impl ShadowTargets {
                 ..Default::default()
             });
         }
+    }
+
+    /// Absolute LR: makes `maps` maps for solid terrain, whose program writes the shadowcolor
+    /// buffers `written` (bit n: shadowcolor n), unless they are there already.
+    pub fn make_terrain_maps(&mut self, device: &wgpu::Device, written: u16, maps: usize) {
+        if self.terrain.len() == maps {
+            return;
+        }
+        let copied = wgpu::TextureUsages::COPY_SRC;
+        self.terrain = (0..maps)
+            .map(|m| TerrainMap {
+                depth: target(
+                    device,
+                    &format!("Shader pack terrain shadow {m}"),
+                    self.size,
+                    wgpu::TextureFormat::Depth32Float,
+                    copied,
+                ),
+                color: std::array::from_fn(|n| {
+                    let main = self.color(n, false).filter(|_| written & 1 << n != 0)?;
+                    let label = format!("Shader pack terrain shadowcolor{n} {m}");
+                    let format = main.texture().format();
+                    Some(target(device, &label, self.size, format, copied))
+                }),
+            })
+            .collect();
+    }
+
+    /// What a pass that draws solid terrain into terrain map `map` renders to, its writes
+    /// `writes` by location, emptied first with `clear`.
+    pub fn terrain_attachments(
+        &self,
+        map: usize,
+        writes: &[(u32, usize)],
+        clear: bool,
+    ) -> (
+        smallvec::SmallVec<[Option<wgpu::RenderPassColorAttachment<'_>>; SHADOW_COLORS]>,
+        wgpu::RenderPassDepthStencilAttachment<'_>,
+    ) {
+        let map = &self.terrain[map];
+        let mut colors = smallvec::SmallVec::new();
+        for &(location, n) in writes {
+            let l = location as usize;
+            if colors.len() <= l {
+                colors.resize(l + 1, None);
+            }
+            let ops = match self.clears.get(n).copied().flatten() {
+                Some(c) if clear => self::clear(c),
+                _ => load(),
+            };
+            colors[l] = (map.color.get(n).and_then(Option::as_ref)).map(|(_, view)| {
+                wgpu::RenderPassColorAttachment {
+                    view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops,
+                }
+            });
+        }
+        let depth = wgpu::RenderPassDepthStencilAttachment {
+            view: &map.depth.1,
+            depth_ops: Some(if clear {
+                wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(1.0),
+                    store: wgpu::StoreOp::Store,
+                }
+            } else {
+                load()
+            }),
+            stencil_ops: None,
+        };
+        (colors, depth)
+    }
+
+    /// Terrain map `map` into the shadow map and the shadowcolor buffers it holds, after
+    /// `begin_frame`: the frame's passes draw over it, and `clear_rest` clears only the others.
+    pub fn show_terrain_map(&mut self, encoder: &mut wgpu::CommandEncoder, map: usize) {
+        let from = &self.terrain[map];
+        let mut copy = |from: &wgpu::Texture, to: &wgpu::Texture| {
+            encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), from.size());
+        };
+        copy(&from.depth.0, &self.depth.0);
+        let mut shown = 0;
+        for n in 0..SHADOW_COLORS {
+            if let (Some((from, _)), Some(to)) = (&from.color[n], self.color(n, false)) {
+                copy(from, to.texture());
+                shown |= 1 << n;
+            }
+        }
+        self.fresh = false;
+        self.cleared |= shown;
     }
 
     /// `shadowtex1`: the shadow map as it is now (before translucent geometry).

@@ -299,6 +299,22 @@ impl Fixture {
         terrain: &mut TerrainDraw<'_>,
         shadow_cache: bool,
     ) -> Vec<[u8; 4]> {
+        let hud = HudBatch::scratch(size);
+        let frame = Frame {
+            shadow_cache,
+            ..fixture_frame(&hud)
+        };
+        self.render_as(post, size, terrain, &frame)
+    }
+
+    /// `render_with_terrain` of `frame`.
+    pub(super) fn render_as(
+        &self,
+        post: &mut PackPost,
+        size: [u32; 2],
+        terrain: &mut TerrainDraw<'_>,
+        frame: &Frame<'_>,
+    ) -> Vec<[u8; 4]> {
         let world = self.texture(size, T::Rgba8Unorm);
         let depth = self.texture(size, T::Depth32Float);
         let screen = self.texture(size, T::Rgba8Unorm);
@@ -309,7 +325,6 @@ impl Fixture {
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
-        let hud = HudBatch::scratch(size);
         let mut encoder = self.device.create_command_encoder(&Default::default());
         post.run(
             &self.device,
@@ -318,10 +333,7 @@ impl Fixture {
             &world,
             &depth,
             &screen,
-            &Frame {
-                shadow_cache,
-                ..fixture_frame(&hud)
-            },
+            frame,
             &Default::default(),
             Default::default(),
             size,

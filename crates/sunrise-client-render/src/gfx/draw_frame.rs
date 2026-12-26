@@ -468,7 +468,7 @@ impl Renderer {
             .as_mut()
             .and_then(|p| p.1.as_mut())
             .filter(|_| !frame.title)
-            .and_then(|p| p.shadow_view(frame))
+            .and_then(|p| p.shadow_view(frame, cull_proj))
             .or_else(|| {
                 // One of Sunrise's own packs with `[shadow]` uses the same lists.
                 let native = self.native.as_ref().filter(|_| !frame.title)?;
@@ -693,6 +693,14 @@ impl Renderer {
             });
             self.shadow_boxed_scratch = boxed;
             self.shadow_seen_scratch = seen;
+            // Absolute LR: a frame that draws part of the solid sections leaves out the others,
+            // but for their translucent quads.
+            if v.step.solid != super::pack_post::SolidPart::All {
+                let sections = &self.sections;
+                shadow_visible.retain(|s| {
+                    v.step.solid.holds(s.key) || sections.get(s.slot).sorted_indices.is_some()
+                });
+            }
             // Nearest the light first, so the depth test rejects what lies under it.
             let light = v.light;
             shadow_visible.sort_unstable_by(|a, b| {
@@ -1211,11 +1219,13 @@ impl Renderer {
                 let depth = f64::from(top - height(v)).max(0.0);
                 let distance = (depth * depth).to_bits();
                 let before = self.draws.len();
-                shadow_runs(&s.sides, view, v.origin, |first, quads| {
-                    let start = s.solid_base() + first * 4;
-                    self.draws.push([quads * 6, 1, 0, start, instance]);
-                    self.draw_pages.push((s.page, None));
-                });
+                if view.step.solid.holds(v.key) {
+                    shadow_runs(&s.sides, view, v.origin, |first, quads| {
+                        let start = s.solid_base() + first * 4;
+                        self.draws.push([quads * 6, 1, 0, start, instance]);
+                        self.draw_pages.push((s.page, None));
+                    });
+                }
                 let len = self.draws.len() - before;
                 self.shadow_runs.push(distance, s.page, before, len, [0; 3]);
                 if let Some((index_page, index_start)) = s.sorted_indices {
@@ -4774,7 +4784,10 @@ pub(super) fn collect_shadow_sections<T>(
 ) {
     let radius = shadow_walk_radius(shadow_distance, detail_distance);
     let light = ShadowCull::new(shadow_box(v))
-        .with_casters(v.view_casters.then(|| shadow_casters(cull_proj, v.light)))
+        .with_casters(
+            v.casters_view(cull_proj)
+                .map(|view| shadow_casters(view, v.light)),
+        )
         .with_reach(v.distance);
     // Within the unculled distance every section, then those in the light's box.
     if let Some(d) = v.unculled {

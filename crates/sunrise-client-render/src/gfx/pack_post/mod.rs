@@ -17,6 +17,7 @@ pub use types::*;
 pub use sunrise_render_shaderpack::pack_post::construction::*;
 pub use sunrise_render_shaderpack::pack_post::execution::*;
 pub use sunrise_render_shaderpack::pack_post::mod_pack::*;
+pub use sunrise_render_shaderpack::pack_post::shadow_apart::*;
 
 use super::pack_entities::PackEntitiesExt as _;
 use crate::gfx::Frame;
@@ -32,8 +33,8 @@ pub(crate) use super::external::ShadowView;
 /// `prepare_entities`, which uploads the frame's `Vertex` runs and its `SkinFrame`.
 pub trait PackPostExt: Sized {
     /// The shadow pass this frame wants, when the pack draws one and this frame doesn't keep the
-    /// last shadow map.
-    fn shadow_view(&mut self, frame: &Frame) -> Option<ShadowView>;
+    /// last shadow map. `cull_proj`: the camera's view and projection, camera-relative.
+    fn shadow_view(&mut self, frame: &Frame, cull_proj: glam::Mat4) -> Option<ShadowView>;
     /// The shadow pass's size, distance and matrices as `frame` reads them, for mods.
     fn mod_shadow_state(&self, frame: &Frame) -> Option<(u32, f32, [f32; 16], [f32; 16])>;
     /// The entities and block entities the pack draws this frame, into its own buffers.
@@ -125,17 +126,12 @@ fn frame_view<'a>(frame: &'a Frame) -> UniformFrameView<'a> {
 
 impl PackPostExt for PackPost {
     /// The shadow camera this frame draws of the terrain, when the pack draws it and this frame
-    /// doesn't keep the last shadow map (Starling: one map serves `shadow_every` frames on a phone).
-    fn shadow_view(&mut self, frame: &Frame) -> Option<ShadowView> {
+    /// doesn't keep the last shadow map whole (`PackPost::shadow_step`).
+    fn shadow_view(&mut self, frame: &Frame, cull_proj: glam::Mat4) -> Option<ShadowView> {
         if !self.has_shadow() {
             return None;
         }
-        self.uniforms.keep_shadow = self.shadow_wait > 0 && self.uniforms.shadow_near(frame.camera);
-        if self.uniforms.keep_shadow {
-            self.shadow_wait -= 1;
-            return None;
-        }
-        self.shadow_wait = self.shadow_every - 1;
+        let step = self.shadow_step(&frame_view(frame), cull_proj)?;
         let shadow = &self.uniforms.shadow;
         let unculled = match self.shadow_culling {
             sunrise_shaders::ShadowCulling::On => None,
@@ -150,7 +146,8 @@ impl PackPostExt for PackPost {
             .with_distance((shadow.render_mul > 0.0).then_some(shadow.distance * shadow.render_mul))
             .with_unculled(unculled)
             .with_every_face(true)
-            .with_view_casters(true),
+            .with_view_casters(true)
+            .with_step(step),
         )
     }
 
@@ -476,3 +473,6 @@ mod mod_stage_tests;
 
 #[cfg(test)]
 mod mod_pack_binding_tests;
+
+#[cfg(test)]
+mod shadow_apart_tests;
