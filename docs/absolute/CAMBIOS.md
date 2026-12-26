@@ -7,7 +7,59 @@ Dónde se probó cada cosa:
 - **GPU por software (lavapipe, Vulkan 1.4, x86):** los programas de cada pack se arman y dibujan de verdad. Sirve para saber si algo funciona, no cuántos FPS da un teléfono.
 - **ARM64 (Neoverse N2, 4 núcleos, GitHub Actions):** tiempos de CPU.
 - **Android 14 en un emulador que traduce ARM:** que el APK se instala, abre, muestra sus páginas y prepara el juego hasta donde se puede: baja y verifica los 5217 archivos de Mojang y Java. El Java para ARM64 se cierra dentro del traductor del emulador, así que ahí no se llega a un mundo.
-- **Teléfono (Adreno 730):** nada todavía. Donde importa, está dicho.
+- **El juego en Linux, GPU por software:** un mundo de verdad con shaders. Sirve para comparar dos formas de dibujar.
+- **Teléfono (Adreno 730):** anda a más de 60 FPS según una captura del usuario. Las mediciones de sombras ahí están pendientes.
+
+## Sombras con shaders
+
+Lo que se veía: la propia sombra a saltos, y caídas y congelamientos al mirarla. Eran cuatro cosas distintas.
+
+| Causa | Dónde | Qué se hizo |
+|---|---|---|
+| En teléfonos el mapa de sombras entero (terreno, jugador y entidades) se dibujaba cuadro por medio: la sombra se movía a la mitad de los cuadros y uno de cada dos pagaba todo el mapa | `shadow_every`, en `sunrise-render-shaderpack` | El terreno va a un mapa propio, la mitad de sus secciones por cuadro. Lo que se mueve y el agua se dibujan en todos los cuadros (`pack_post/shadow_apart.rs`) |
+| Mirando hacia la propia sombra, de espaldas al sol, el pase tomaba casi el doble de secciones que hacia el otro lado, la mayoría cuevas de abajo y de atrás | `collect_shadow_sections` | Queda afuera lo que está bajo todo lo visible y lo que hace sombra fuera de la vista (`ShadowCull::with_floor`) |
+| Cada cambio de Resolución dinámica frenaba el cuadro hasta que la GPU terminara todo lo pendiente | `PackPost::resize` | Los dos juegos de buffers conviven unos cuadros cuando entran en 384 MiB |
+| La resolución subía y bajaba sin parar al mirar abajo y arriba | `dynamic_resolution.rs` | La que no se sostuvo no se vuelve a probar por un minuto, y el doble cada vez |
+
+De paso apareció una falla de compatibilidad: los packs que llenan imágenes propias en el pase de sombras (Photon ULTRA, Complementary con luces de colores, Glimmer `dgpu`) las leían vacías cuadro por medio. Esos packs dibujan ahora sus sombras en todos los cuadros, como en Iris.
+
+No se bajó la resolución ni la distancia de las sombras, ni se sacó ninguna.
+
+### Antes y después
+
+El juego real en Linux con la GPU por software, mismo mundo, mismo lugar, 480x270, 12 segundos por escena. **Los milisegundos no son los de un teléfono**: sirven para comparar una forma con otra. "Salto" es cuánto cambia un cuadro respecto del anterior.
+
+| Super Duper Vanilla MEDIUM | Medio | p90 | p99 | 1 % más lento | Salto | Pase de sombras | Caras en el mapa |
+|---|---|---|---|---|---|---|---|
+| Mirando la sombra, antes | 124 ms | 214 | 225 | 4,4 FPS | 138 % | 144 ms, cuadro por medio | 467 073 |
+| Mirando la sombra, ahora | 96 ms | 101 | 115 | 8,7 FPS | 5 % | 35 ms | 91 275 |
+| Mismo suelo sin ella, antes | 77 ms | 120 | 130 | 7,5 FPS | 105 % | 71 ms, cuadro por medio | 242 875 |
+| Mismo suelo sin ella, ahora | 67 ms | 70 | 81 | 12,0 FPS | 6 % | 20 ms | 47 507 |
+| Girando, antes | 95 ms | 203 | 213 | 4,3 FPS | 118 % | | |
+| Girando, ahora | 88 ms | 99 | 122 | 7,7 FPS | 8 % | | |
+
+| MakeUp Ultra Fast medium | Medio | p90 | p99 | 1 % más lento | Salto | Pase de sombras | Caras en el mapa |
+|---|---|---|---|---|---|---|---|
+| Mirando la sombra, antes | 99 ms | 173 | 177 | 5,6 FPS | 122 % | 101 ms, cuadro por medio | 392 276 |
+| Mirando la sombra, ahora | 80 ms | 83 | 91 | 10,9 FPS | 3 % | 27 ms | 86 249 |
+
+Hacia el horizonte el promedio queda igual o un poco peor (70 → 74 ms y 72 → 76 ms) y el ritmo se empareja (p90 97 → 77 y 91 → 79). La memoria del proceso no cambió de forma medible (1670 → 1627 MiB y 1606 → 1589).
+
+El 0,1 % más lento necesita más de mil cuadros por escena; acá hubo menos de doscientos, así que no se informa.
+
+### Límites
+
+- El terreno del mapa tiene uno o dos cuadros de atraso: un bloque puesto o roto cambia su sombra ese tiempo después. La sombra del jugador, las entidades y el agua no se atrasan.
+- Los mapas de más de 2048 de lado usan un solo mapa de terreno, para no gastar 128 MiB más: ahí la sombra propia es fluida, pero el terreno se dibuja entero cuadro por medio.
+- En un giro muy brusco cada cuadro dibuja entera la parte del terreno que ve.
+- Glimmer y los packs con imágenes propias en el pase de sombras no pueden separar el terreno: dibujan todo en cada cuadro.
+- Un pack que ilumine con lo que el sol toca fuera de la vista y por debajo de ella (rebotes de luz desde el mapa de sombras) puede perder esa parte.
+
+### En el teléfono
+
+Opciones → Diagnóstico → **Prueba de sombras en este mundo** compara las tres formas (como antes, aparte y todo en cada cuadro) mirando la sombra, el mismo suelo sin ella, el horizonte y girando, y guarda FPS, percentiles, CPU, GPU, pases, temperatura y la frecuencia de la pantalla en `shadow-lab.json`, que va en el ZIP. **Sombras del shader** vuelve a cualquiera de ellas.
+
+Se repite con `tools/absolute/sombras.py` (workflow `juego`).
 
 ## Problemas con causa confirmada
 
@@ -73,6 +125,6 @@ No hay medición de FPS, temperatura ni consumo: hace falta el teléfono.
 ## Pruebas
 
 - `cargo test -p sunrise-shaders`: 386 unitarias y 147 de integración.
-- `gfx::pack_post` sobre Vulkan: 207 pasan; 2 fallan y también fallan en el original (`the_renderers_macros_answer_per_buffer_blending` necesita una pantalla; `without_final_the_colortex0_copy_encodes_served_light`).
+- `gfx::pack_post` sobre Vulkan: 214 pasan; 2 fallan y también fallan en el original (`the_renderers_macros_answer_per_buffer_blending` necesita una pantalla; `without_final_the_colortex0_copy_encodes_served_light`).
 - Packs reales: `ABSOLUTE_PACKS=CARPETA cargo test -p sunrise-client-render --no-default-features --lib real_packs_draw -- --ignored --nocapture`.
 - Traducción y perfiles: `cargo run --release -p sunrise-shaders --example pack_report -- PACK --profiles --varyings 30`.

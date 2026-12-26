@@ -105,7 +105,6 @@ impl ShadowView {
             _ if !self.view_casters => None,
             Casters::View => Some(camera),
             Casters::Of(view) => Some(view),
-            Casters::All => None,
         }
     }
 

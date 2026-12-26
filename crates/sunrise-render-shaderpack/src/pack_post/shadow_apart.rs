@@ -165,8 +165,6 @@ pub enum Casters {
     View,
     /// This view and projection's, camera-relative.
     Of(Mat4),
-    /// Anyone's: every section in the shadow camera's box.
-    All,
 }
 
 /// What the frame's shadow lists hold (`PackPost::shadow_step`).
@@ -181,9 +179,9 @@ pub struct ShadowStep {
 /// The view a terrain map was drawn for.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Cover {
-    /// The camera's view and projection, and how much wider the sections were picked;
-    /// `None`: every section.
-    view: Option<(Mat4, f32)>,
+    /// The camera's view and projection, and how much wider the sections were picked.
+    view: Mat4,
+    wider: f32,
 }
 
 /// The directions through the corners of `view_proj`'s picture (camera-relative).
@@ -207,12 +205,17 @@ fn reach(drawn: Mat4, now: Mat4, moved: Vec3) -> f32 {
 
 /// How much wider than the camera's view a terrain map begun now is drawn: a tenth at rest, more
 /// the faster the view turns (`turned`: `reach` of a frame), since the map serves until the next
-/// one is done. `None`: every section, past the point where a wider view stops saving any.
+/// one is done. `None` in a flick, or a turn at a low frame rate: half of so wide a view costs
+/// more than all of the camera's own, which each such frame draws instead.
 fn widening(turned: f32) -> Option<f32> {
     let frames = (PARTS + 2) as f32;
     let k = 1.1 + (turned - 1.0) * frames;
-    (k <= 2.5).then_some(k)
+    (k <= 2.0).then_some(k)
 }
+
+/// How much wider the map of a frame that draws all of its own view is: enough for the same view
+/// again, however its numbers round.
+const OWN_VIEW: f32 = 1.05;
 
 /// A terrain map: where and for what it was drawn.
 #[derive(Clone, Copy, Debug)]
@@ -228,10 +231,8 @@ pub struct Drawn {
 
 impl Drawn {
     fn casters(&self) -> Casters {
-        match self.cover.view {
-            Some((v, k)) => Casters::Of(Mat4::from_scale(Vec3::new(1.0 / k, 1.0 / k, 1.0)) * v),
-            None => Casters::All,
-        }
+        let k = 1.0 / self.cover.wider;
+        Casters::Of(Mat4::from_scale(Vec3::new(k, k, 1.0)) * self.cover.view)
     }
 
     /// Whether its terrain can still stand for the terrain `now` would draw, seen with
@@ -244,10 +245,7 @@ impl Drawn {
             // or the moon taking over from the sun.
             && self.light.dot(now.light) > 0.99996
             && self.projection == now.projection
-            && self
-                .cover
-                .view
-                .is_none_or(|(drawn, k)| reach(drawn, view_proj, moved) <= k)
+            && reach(self.cover.view, view_proj, moved) <= self.cover.wider
     }
 }
 
@@ -373,7 +371,8 @@ impl PackPost {
             view,
             projection,
             cover: Cover {
-                view: widen.map(|k| (view_proj, k)),
+                view: view_proj,
+                wider: widen.unwrap_or(OWN_VIEW),
             },
             floor: None,
         };
@@ -388,7 +387,7 @@ impl PackPost {
         // The map this frame shows: the one its part finishes, or the finished one.
         let begun = if part == 0 { Some(now) } else { parts.back };
         let shown = if two && last { begun } else { parts.front };
-        if let Some(shown) = shown.filter(|d| d.serves(&now, view_proj)) {
+        if let Some(shown) = shown.filter(|d| widen.is_some() && d.serves(&now, view_proj)) {
             let shift = |d: &Drawn| pack_uniforms::kept_shadow_view(d.view, d.camera, frame.camera);
             self.uniforms
                 .set_shadow_drawn(shown.camera, shown.view, shown.projection);
@@ -470,8 +469,8 @@ impl PackPost {
     /// The terrain whole at once, because no map serves the frame: a little wider than the view,
     /// to serve the next ones however it came to this.
     fn redraw(&mut self, mut now: Drawn, next: u32) -> ShadowStep {
-        if let Some((view, k)) = now.cover.view {
-            now.cover.view = Some((view, k.max(1.25)));
+        if now.cover.wider > OWN_VIEW {
+            now.cover.wider = now.cover.wider.max(1.25);
         }
         self.shadow_parts.redrawn += 1;
         self.whole_step(now, next)
