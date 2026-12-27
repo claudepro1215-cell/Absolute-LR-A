@@ -69,3 +69,16 @@ class Mind(private val limits: Limits = Limits(), /** What was going on when it 
 
     private companion object { const val SEC = 1_000L; const val MIN = 60_000L }
 }
+
+/**
+ * Closing apps over and over when that gives no memory back is noise, and it costs more than it gives. Each time in a row that it was no use, the next one
+ * waits three times longer: 10 minutes, 30, 90, and never more than three hours. [vain]: how many in a row; [at]: when it was last tried, by the clock of the phone.
+ */
+class Patience(val vain: Int = 0, val at: Long = 0) {
+    /** ms. */
+    val pause: Long get() = (0 until vain.coerceIn(0, 4)).fold(10 * 60_000L) { a, _ -> a * 3 }.coerceAtMost(180 * 60_000L)
+    val words: String get() { val m = pause / 60_000; return listOfNotNull("${m / 60} h".takeIf { m >= 60 }, "${m % 60} min".takeIf { m % 60 > 0 }).joinToString(" ") }
+    /** A clock that was set back does not make it wait for ever. */
+    fun ready(now: Long): Boolean = now !in at until at + pause
+    fun tried(now: Long, useful: Boolean) = Patience(if (useful) 0 else vain + 1, now)
+}

@@ -10,6 +10,7 @@ import dev.absolutelr.adaptive.Ledger
 import dev.absolutelr.adaptive.Marks
 import dev.absolutelr.adaptive.Mood
 import dev.absolutelr.adaptive.Note
+import dev.absolutelr.adaptive.Patience
 import dev.absolutelr.adaptive.Return
 import dev.absolutelr.adaptive.Room
 import dev.absolutelr.adaptive.Sample
@@ -73,6 +74,11 @@ class Keep(context: Context) {
     var moods: Set<Mood>
         get() = prefs.getStringSet("moods", null).orEmpty().mapNotNull { n -> Mood.entries.firstOrNull { it.name == n } }.toSet()
         set(v) { prefs.edit().putStringSet("moods", v.map { it.name }.toSet()).apply() }
+
+    /** How long the engine leaves the memory alone after making room was no use. It outlives the process, or each start would insist. */
+    var patience: Patience
+        get() = Patience(prefs.getInt("roomVain", 0), prefs.getLong("roomAt", 0))
+        set(v) { prefs.edit().putInt("roomVain", v.vain).putLong("roomAt", v.at).apply() }
 
     /** Something was being moved. If it is still on when LR begins, the process ended in the middle. */
     var halfway: Boolean

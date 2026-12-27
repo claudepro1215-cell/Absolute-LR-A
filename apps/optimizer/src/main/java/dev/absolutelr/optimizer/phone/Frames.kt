@@ -22,15 +22,18 @@ class Frames : Window.OnFrameMetricsAvailableListener {
     private var thread: HandlerThread? = null
 
     fun start(w: Window) {
-        if (window != null) return
+        if (window === w) return
+        window?.let(::stop)
         try {
             val t = HandlerThread("lr-cuadros").apply { start() }
             w.addOnFrameMetricsAvailableListener(this, Handler(t.looper))
             thread = t; window = w
         } catch (_: Exception) { }
     }
-    fun stop() {
-        try { window?.removeOnFrameMetricsAvailableListener(this) } catch (_: Exception) { }
+    /** The window that leaves may not be the one that is being counted any more. */
+    fun stop(w: Window) {
+        if (window !== w) return
+        try { w.removeOnFrameMetricsAvailableListener(this) } catch (_: Exception) { }
         thread?.quitSafely(); thread = null; window = null
     }
 

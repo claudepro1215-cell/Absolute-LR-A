@@ -75,7 +75,7 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
                 keep.halfway = true; val m = runner.follow({ profile(it, old) to over(it, old) }) { profile(it, turn.moods) to over(it, turn.moods) }; keep.halfway = false
                 keep.note(Note.Kind.ENGINE, listOfNotNull(turn.why, m.done.takeIf { it.isNotEmpty() }?.joinToString { "${it.title}: ${it.now}" }, m.waiting.takeIf { it.isNotEmpty() }?.let { "Sin permiso para: ${it.joinToString { l -> l.title }}" }).joinToString(". ") + ".") }
         }
-        if (turn.room && c.room && c.adaptive && Link.usable) room(c, v.threshold * 2 - v.memory.available)
+        if (turn.room && c.room && c.adaptive && Link.usable && keep.patience.ready(now)) room(v.threshold * 2 - v.memory.available)
         turn
     }
 
@@ -89,14 +89,16 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
     fun over(): Set<Mood> = over(keep.choices.value, keep.moods)
 
     /** Closes the least that is enough, of what does nothing. [short]: kB that are missing. */
-    private fun room(c: Choices, short: Long) {
+    private fun room(short: Long) {
         apps.ready(); val all = clearing.look() ?: run { keep.note(Note.Kind.MEMORY, "Falta lugar, y el puente con Shizuku no respondió: no cerré nada."); return }; val now = System.currentTimeMillis()
+        // when it was no use the next time takes longer, and it is said
+        fun tried(useful: Boolean, text: String) { val p = keep.patience.tried(now, useful); keep.patience = p; keep.note(Note.Kind.MEMORY, if (useful) text else "$text Si sigue faltando, vuelvo a probar en ${p.words}.") }
         val day = life.day(24, apps.home(), now)
         var left = short.coerceAtLeast(200_000); val chosen = mutableListOf<AppLoad>()
         for (x in clearing.choose(all) { p -> day?.apps?.get(p)?.last?.takeIf { it > 0 }?.let { (now - it) / Life.HOUR.toFloat() } }) if (x.spare == null && left > 0 && chosen.size < 5) { chosen += x.app; left -= x.app.own }
-        if (chosen.isEmpty()) { keep.note(Note.Kind.MEMORY, "Falta lugar, y no hay nada en espera que convenga cerrar. ${c.profile?.let { runner.profile(it)?.title }.orEmpty()}".trim()); return }
+        if (chosen.isEmpty()) { tried(false, "Falta lugar, y no hay nada en espera que convenga cerrar."); return }
         val r = clearing.close(chosen.map { it.pkg })
-        keep.note(Note.Kind.MEMORY, "Cerré ${r.apps.joinToString { apps.title(it) }.ifEmpty { "nada" }}. " + Clearing.words(r, ::mb))
+        tried(r.gained >= Clearing.NOISE, "Cerré ${r.apps.joinToString { apps.title(it) }.ifEmpty { "nada" }}. " + Clearing.words(r, ::mb))
         learn(r.apps)
     }
 

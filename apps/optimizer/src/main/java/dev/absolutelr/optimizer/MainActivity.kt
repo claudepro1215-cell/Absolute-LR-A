@@ -43,8 +43,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); hear(intent) }
     private fun hear(i: Intent) { asked.value = i.getStringExtra("page")?.let { Page.of(it) } }
 
-    override fun onStart() { super.onStart(); app.watcher.start(); app.machine.seen(true); app.frames.start(window) }
+    override fun onStart() { super.onStart(); app.enter(window) }
     /** The permissions are given outside of the app: whatever was missing may be there now. */
     override fun onResume() { super.onResume(); app.machine.access() }
-    override fun onStop() { super.onStop(); app.watcher.stop(); app.machine.seen(false); app.frames.stop() }
+    override fun onStop() { super.onStop(); app.leave(window) }
 }

@@ -199,6 +199,15 @@ if 'basico' in PARTS:
     home(); time.sleep(5); p = pid(); a = cpu(p) or 0; time.sleep(20); b = (cpu(p) or a) if pid() == p else a; ok(b - a <= 2, 'fuera de la vista no gasta procesador', f'{(b - a) * 10} ms en 20 s')
     ok('ServiceRecord' not in sh(f'dumpsys activity services {PKG}'), 'y no deja ningún servicio')
 
+def game():
+    """An app without a line of code that says that it is a game: its only screen is the empty one of Android."""
+    H = os.environ['ANDROID_HOME']; last = lambda l: max(l, key=lambda f: [int(x) for x in re.findall(r'\d+', os.path.relpath(f, H))]); d = tempfile.mkdtemp(); run = lambda *a: subprocess.run(a, capture_output=True, text=True)
+    b = last(files(f'{H}/build-tools/*')); jar = last(files(f'{H}/platforms/android-*/android.jar'))
+    open(f'{d}/AndroidManifest.xml', 'w').write('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.prueba.juego"><application android:label="Juego de prueba" android:hasCode="false" android:appCategory="game"><activity android:name="android.app.Activity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
+    said = [run(f'{b}/aapt2', 'link', '-I', jar, '--manifest', f'{d}/AndroidManifest.xml', '--min-sdk-version', '33', '--target-sdk-version', '34', '-o', f'{d}/a.apk'),
+            run('keytool', '-genkeypair', '-keystore', f'{d}/k', '-storepass', 'prueba', '-keypass', 'prueba', '-alias', 'a', '-keyalg', 'RSA', '-dname', 'CN=prueba'), run(f'{b}/apksigner', 'sign', '--ks', f'{d}/k', '--ks-pass', 'pass:prueba', f'{d}/a.apk')]
+    return adb('install', '-r', f'{d}/a.apk', timeout=120) + ' '.join((r.stdout + r.stderr)[-200:] for r in said if r.returncode)
+
 # ================================================================ what stayed behind
 if 'archivos' in PARTS:
     part('Lo que quedó de más (con el acceso a todos los archivos: no necesita Shizuku)')
@@ -221,6 +230,9 @@ if 'archivos' in PARTS:
     ok(sh('cat /sdcard/Documents/tesis.pdf') == 'x' and sh(f'cat {D}/notas.txt') == 'x', 'los documentos siguen ahí')
     page('history'); touch('tipo.2', scroll=False); time.sleep(0.8); ok('papelera' in words(), 'queda en el historial'); shot('historial_archivos')
     page('diagnosis', 14); note('  ' + ' '.join(x for x in all_words(8).split(' | ') if 'archivos' in x.lower())[:300])
+    G = 'dev.prueba.juego'; sh(f'pm uninstall {G}; mkdir -p /sdcard/Android/media/{G}; head -c 3000000 /dev/zero > /sdcard/Android/media/{G}/partida.bin'); scan = lambda: (sh('content call --uri content://media --method scan_volume --arg external_primary', timeout=120), time.sleep(3))
+    scan(); page('storage', 6); touch('resto.orphan'); time.sleep(0.8); ok(find(f'resto.{G}', times=5) is not None, 'sin la app, su carpeta es un resto'); p = pid(); r = game(); ok('Success' in r, 'y con LR abierto llega la app', r.strip()[-160:] if 'Success' not in r else ''); scan(); page('storage', 6); x = find('resto.orphan', times=5); x and tap(x); time.sleep(0.8); w = all_words(8); shot('app_que_llega'); ok(pid() == p and G not in w, 'su carpeta deja de serlo en el acto, sin reiniciar LR')
+    page('processes', 4); page(f'app:{G}', 5); w = words(); ok('Juego de prueba' in w, 'y LR ya sabe cómo se llama', w[:120]); sh(f'pm uninstall {G}; rm -rf /sdcard/Android/media/{G}')
     sh(f'rm -rf {D}/LR-Optimizer-viejo.apk {D}/otra-app.apk {D}/*.crdownload {D}/foto.jpg {D}/notas.txt /sdcard/Documents/tesis.pdf /sdcard/MIUI /sdcard/Android/media/{GONE}; appops set --uid {PKG} MANAGE_EXTERNAL_STORAGE default')
 
 # ================================================================ what is given once
@@ -317,7 +329,8 @@ if 'shizuku' in PARTS:
     page(f'app:{A}', 7); shot('app'); note('  ' + all_words(12)[:1500])
     page(f'app:{A}', 5); touch(f'app:{A}:back'); ok(until(lambda: 'ignore' in sh(f'cmd appops get {A} RUN_ANY_IN_BACKGROUND')), 'restringir', sh(f'cmd appops get {A} RUN_ANY_IN_BACKGROUND')[:80]); shot('app_restringida'); touch(f'app:{A}:back', scroll=False); ok(until(lambda: 'ignore' not in sh(f'cmd appops get {A} RUN_ANY_IN_BACKGROUND')), 'y permitir')
     touch(f'app:{A}:doze'); ok(until(lambda: A in sh('dumpsys deviceidle whitelist')), 'batería sin restricciones'); touch(f'app:{A}:doze', scroll=False); ok(until(lambda: A not in sh('dumpsys deviceidle whitelist')), 'y con ellas')
-    touch(f'app:{A}:live'); time.sleep(0.5); shot('desactivar_seguro'); touch('seguro.si', scroll=False); ok(until(lambda: A in sh('pm list packages -d')), 'desactivar'); time.sleep(1); touch(f'app:{A}:live'); ok(until(lambda: A not in sh('pm list packages -d')), 'y volver a activarla')
+    touch(f'app:{A}:live'); time.sleep(0.5); shot('desactivar_seguro'); touch('seguro.si', scroll=False); ok(until(lambda: A in sh('pm list packages -d')), 'desactivar'); sh('input swipe 305 400 305 1200 200'); time.sleep(1.5); w = words(); shot('desactivada'); ok('Desactivada' in w and '| Abrir |' not in w, 'y la página lo dice enseguida')
+    touch(f'app:{A}:live'); ok(until(lambda: A not in sh('pm list packages -d')), 'y volver a activarla'); sh('input swipe 305 400 305 1200 200'); ok(until(lambda: 'Abrir' in words()), 'y se la puede abrir otra vez')
     sh(f'cmd package compile --reset {A}', timeout=90)
     def state(): return re.search(rf'\[{re.escape(A)}\]\s+path: \S+\s+\S+: \[status=([\w-]+)\]', sh('dumpsys package dexopt'))
     s0 = state(); page(f'app:{A}', 5); touch('app.preparar'); o = outcome(260); shot('preparada'); s1 = state(); note(f'  {o}'); done(); ok(s1 is not None and s1.group(1) == 'speed', 'preparar una app', f'{s0.group(1) if s0 else None} → {s1.group(1) if s1 else None}')
@@ -441,7 +454,7 @@ if 'ajustes' in PARTS:
     page('screen', 3); sh(f'appops set {PKG} WRITE_SETTINGS deny'); touch('screen.auto'); time.sleep(1); ok(system('screen_brightness_mode') == '0' and here(), 'si el permiso se retira con la app abierta, no cambia nada ni se cierra'); sh(f'appops set {PKG} WRITE_SETTINGS allow')
     page(None, 3); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('horizontal'); ok(here() and pid() != '', 'en horizontal'); sh('settings put system user_rotation 0'); time.sleep(2); p = pid()
     for _ in range(12): sh('input tap 305 700; input keyevent 4')
-    time.sleep(1.5); page(None, 3); ok(here() and pid() == p, 'entrar y salir rápido doce veces'); page('sound', 3); sh('input swipe 1 700 330 700 350'); time.sleep(1.6); ok(find('pagina.sound', scroll=False) is None, 'volver con el gesto desde el borde')
+    sh('input keyevent 4; input keyevent 4'); sh(f'am start -n {ACT}'); time.sleep(3); sh('dumpsys battery unplug; dumpsys battery set level 37'); ok(here() and pid() == p, 'entrar y salir rápido doce veces'); ok(until(lambda: '37 %' in all_words(3), 30, 1), 'y al volver enseguida, el inicio sigue leyendo el teléfono'); sh('dumpsys battery reset'); page('sound', 3); sh('input swipe 1 700 330 700 350'); time.sleep(1.6); ok(find('pagina.sound', scroll=False) is None, 'volver con el gesto desde el borde')
 
     part('Lo que faltaba probar')
     using_max(); sh('settings put global low_power 1'); time.sleep(1); page('diagnosis', 4); k = find('mirar', scroll=False) or find('diagnosticar', scroll=False); k and tap(k); time.sleep(12); shot('diagnostico_con_hallazgo')
@@ -465,14 +478,6 @@ def squeeze(share):
     return meminfo() // 1024
 def record(): sh(f'cmd jobscheduler run -f {PKG} 21')
 def news(): return sh('dumpsys notification --noredact | grep -E "android.(title|text)="')
-def game():
-    """An app without a line of code that says that it is a game: its only screen is the empty one of Android."""
-    H = os.environ['ANDROID_HOME']; last = lambda l: max(l, key=lambda f: [int(x) for x in re.findall(r'\d+', os.path.relpath(f, H))]); d = tempfile.mkdtemp(); run = lambda *a: subprocess.run(a, capture_output=True, text=True)
-    b = last(files(f'{H}/build-tools/*')); jar = last(files(f'{H}/platforms/android-*/android.jar'))
-    open(f'{d}/AndroidManifest.xml', 'w').write('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.prueba.juego"><application android:label="Juego de prueba" android:hasCode="false" android:appCategory="game"><activity android:name="android.app.Activity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
-    said = [run(f'{b}/aapt2', 'link', '-I', jar, '--manifest', f'{d}/AndroidManifest.xml', '--min-sdk-version', '33', '--target-sdk-version', '34', '-o', f'{d}/a.apk'),
-            run('keytool', '-genkeypair', '-keystore', f'{d}/k', '-storepass', 'prueba', '-keypass', 'prueba', '-alias', 'a', '-keyalg', 'RSA', '-dname', 'CN=prueba'), run(f'{b}/apksigner', 'sign', '--ks', f'{d}/k', '--ks-pass', 'pass:prueba', f'{d}/a.apk')]
-    return adb('install', '-r', f'{d}/a.apk', timeout=120) + ' '.join((r.stdout + r.stderr)[-200:] for r in said if r.returncode)
 if 'automatico' in PARTS:
     part('Las automatizaciones, una por una')
     if SHI not in sh('pm list packages'): adb('install', '-r', SHI_APK)

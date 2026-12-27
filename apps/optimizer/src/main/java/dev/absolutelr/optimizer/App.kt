@@ -3,6 +3,7 @@ package dev.absolutelr.optimizer
 import android.app.Application
 import android.content.Context
 import android.os.Build
+import android.view.Window
 import dev.absolutelr.adaptive.Note
 import dev.absolutelr.capabilities.Handset
 import dev.absolutelr.capabilities.PhoneGrants
@@ -70,6 +71,14 @@ class App : Application() {
         Keep.settle(this)
         Link.init(this, BuildConfig.VERSION_CODE, BuildConfig.DEBUG)
     }
+
+    /**
+     * How many screens of LR are in sight. Whoever leaves and comes back at once has two for a moment: Android starts the new one and only then stops the old one,
+     * which must not turn off what the new one has just turned on.
+     */
+    private var screens = 0
+    fun enter(w: Window) { screens++; watcher.start(); machine.seen(true); frames.start(w) }
+    fun leave(w: Window) { screens--; frames.stop(w); if (screens > 0) return; watcher.stop(); machine.seen(false) }
 
     /** Only when there is somebody to look at it. */
     fun show() {

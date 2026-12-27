@@ -1,7 +1,9 @@
 package dev.absolutelr.optimizer.phone
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.provider.Settings
@@ -34,10 +36,25 @@ class Apps(context: Context) {
     fun game(pkg: String): Boolean = all[pkg]?.game ?: try { pm.getApplicationInfo(pkg, 0).category == ApplicationInfo.CATEGORY_GAME } catch (_: Exception) { false }
     private val icons = LruCache<String, ImageBitmap>(160)
 
+    /** Something was installed, updated, removed or turned off since the list was made. */
+    @Volatile var stale = true; private set
+    /** Tells whoever shows the list that it is [stale]. */
+    @Volatile var onNews: () -> Unit = {}
+    private var listening = false
+    private val news = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val pkg = i.data?.schemeSpecificPart ?: return
+            // apps turn pieces of themselves on and off all day long: only the whole app matters here
+            if (i.action == Intent.ACTION_PACKAGE_CHANGED && i.getStringArrayExtra(Intent.EXTRA_CHANGED_COMPONENT_NAME_LIST)?.contains(pkg) != true) return
+            icons.remove(pkg); stale = true; onNews()
+        }
+    }
+
     /** Half a second the first time: never from the main thread. */
     @Synchronized
     fun load(): Map<String, AppInfo> {
-        val old = all
+        val old = all; stale = false
+        if (!listening) { listening = true; app.registerReceiver(news, IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package") }) }
         home = roles(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
         val roles = roles()
         val opens = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).mapTo(HashSet()) { it.activityInfo.packageName }
@@ -49,7 +66,7 @@ class Apps(context: Context) {
         byUid = all.values.groupBy({ it.uid }, { it.pkg })
         return all
     }
-    fun ready() { if (all.isEmpty()) load() }
+    fun ready() { if (stale) load() }
 
     /** What this phone is using to write, to call, to send messages and to be used by whoever needs help with it. */
     private fun roles(): Set<String> {

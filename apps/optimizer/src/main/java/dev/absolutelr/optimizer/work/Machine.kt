@@ -90,7 +90,7 @@ class Machine(private val app: App) : Asks {
     private val life = Life(app) { app.grants.has(Permit.USAGE) }
     private val vitals = Vitals(app)
     private val records = Records(app, keep, apps, life, teller)
-    private val papers = Papers(app, apps)
+    private val papers = Papers(app)
     private val clearing = Clearing(apps, vitals, keep)
     private val runner: Runner by lazy { Runner(app.engine, keep) { app.catalogue.top } }
     private val pilot: Pilot by lazy { Pilot(app, keep, apps, life, runner, clearing, scope, ::hot) { deck.moods.value = it } }
@@ -104,6 +104,7 @@ class Machine(private val app: App) : Asks {
     private fun begin() {
         if (ready) return; ready = true
         if (!keep.prefs.contains(BOOTS)) keep.prefs.edit().putInt(BOOTS, boots).apply()
+        apps.onNews = { if (watching != null) renew() }
         deck.moods.value = keep.moods
         scope.launch { keep.choices.collect { deck.choices.value = it } }
         scope.launch { keep.notes.collect { deck.notes.value = it } }
@@ -122,10 +123,14 @@ class Machine(private val app: App) : Asks {
         }
     }
 
+    /** An app came, went, or was turned off while LR was alive. An update says it two or three times in a row. */
+    private fun renew() { renewing?.cancel(); renewing = scope.launch(io) { delay(400); if (apps.stale) deck.apps.value = apps.load() } }
+    private var renewing: Job? = null
+
     /** The app is in sight, or it is not: then nothing of this is read. */
     fun seen(on: Boolean) {
         watching?.cancel(); if (!on) { watching = null; return }
-        begin(); access()
+        val again = ready; begin(); if (again && apps.stale) renew(); access()
         val c = keep.choices.value; if (c.live && !deck.live.value) try { LiveService.set(app, true) } catch (_: Exception) { }
         watching = scope.launch(io) {
             while (isActive) {
@@ -395,7 +400,7 @@ class Machine(private val app: App) : Asks {
 
     override fun time(pkg: String) = long("Midiendo la apertura") {
         if (!Link.usable) { deck.wanted.value = Permit.LINK; return@long null }
-        val c = app.packageManager.getLaunchIntentForPackage(pkg)?.component ?: return@long Outcome("No se puede abrir", "Esta app no tiene pantalla propia.", good = false)
+        val c = app.packageManager.getLaunchIntentForPackage(pkg)?.component ?: return@long Outcome("No se puede abrir", if (apps.load()[pkg]?.enabled == false) "Está desactivada: activala primero." else "Esta app no tiene pantalla propia.", good = false)
         deck.busy.value = Busy("Midiendo la apertura", "Tres veces")
         val all = Link.openings("${c.packageName}/${c.className}", 3, "${app.packageName}/${MainActivity::class.java.name}").mapNotNull { Opening.parse(it)?.takeIf { o -> o.cold }?.ms }
         if (all.isEmpty()) return@long Outcome("No se pudo medir", "Android no informó cuánto tardó.", good = false)

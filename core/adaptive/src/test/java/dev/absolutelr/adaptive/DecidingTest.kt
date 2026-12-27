@@ -94,6 +94,14 @@ class DecidingTest {
         assertFalse(Mind().step(pulse(0, room = Room.TIGHT)).room); assertTrue(Mind().step(pulse(0, room = Room.TIGHT), Room.TIGHT).room)
     }
 
+    @Test fun room_thatWasNoUse_waitsLongerEachTime() {
+        val now = 1_700_000_000_000L; var p = Patience(); assertTrue("nunca se probó", p.ready(now)); val waits = (0 until 6).map { p = p.tried(now, false); p.words }
+        assertEquals(listOf("30 min", "1 h 30 min", "3 h", "3 h", "3 h", "3 h"), waits)
+        val q = Patience().tried(now, false)
+        assertFalse(q.ready(now + 29 * min)); assertTrue(q.ready(now + 30 * min)); assertTrue("el reloj volvió atrás", q.ready(now - min))
+        assertEquals("sirvió: vuelve a los diez minutos", "10 min", q.tried(now + 30 * min, true).words)
+    }
+
     @Test fun long_startsAgainAfterARest() {
         val m = Mind(); for (i in 0..95) m.step(pulse(i * min)); assertTrue(Mood.LONG in m.moods)
         m.step(pulse(96 * min, screen = false)); m.step(pulse(97 * min)); assertTrue("un vistazo no alcanza", Mood.LONG in m.moods)

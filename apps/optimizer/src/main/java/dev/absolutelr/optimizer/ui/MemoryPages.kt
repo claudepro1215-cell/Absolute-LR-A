@@ -281,25 +281,29 @@ fun AppPage(pkg: String) {
                 Line("Estado", load.weight.title, about = load.weight.about); Thin()
                 Line("Memoria propia", (if (loads!!.exact) "" else "≈ ") + (if (load.own > 0) mem(load.own) else "sin datos"), about = if (load.swap > 0) "${mem(load.swap)} de eso, comprimidos en la zram" else null); Thin()
                 Line("Procesador", load.cpu?.let { "${num(it)} % de un núcleo" } ?: "sin datos"); Thin(); Line("Procesos", "${load.procs.size}")
-            } else if (loads != null) Line("Estado", "No está en marcha") else Need("No se puede ver", "Android no deja ver los procesos de otra app sin el acceso avanzado.", Permit.LINK)
+            } else if (i?.enabled == false) Line("Estado", "Desactivada", about = "No funciona ni aparece entre tus apps hasta que la actives") else if (loads != null) Line("Estado", "No está en marcha") else Need("No se puede ver", "Android no deja ver los procesos de otra app sin el acceso avanzado.", Permit.LINK)
         }
         part("rules", list, "Qué puede hacer", depth = 2) {
             if (i?.vital != true) Flip("Protegida", "LR no la cierra ni la restringe, pase lo que pase", pkg in c.protected, "proteger") { desk.asks.protect(pkg, it) }
             settings.forEach { s -> Decision(s) }
         }
-        if (i?.vital != true) part("acts", list, "Hacer ahora", depth = 3) {
-            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                WordButton("Cerrar", Modifier.weight(1f).testTag("app.cerrar"), enabled = load?.idle == true && pkg !in c.protected) { desk.asks.close(listOf(pkg)) }
-                WordButton("Compactar", Modifier.weight(1f).testTag("app.compactar"), enabled = load?.idle == true && load.loose >= Clearing.LOOSE / 3) { desk.asks.pack(listOf(pkg)) }
+        // counting frames touches nothing: that much is offered of any app that opens, also of the ones that the phone needs
+        val may = i?.vital != true && i?.enabled != false
+        if (may || i?.opens == true) part("acts", list, "Hacer ahora", depth = 3) {
+            if (may) {
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    WordButton("Cerrar", Modifier.weight(1f).testTag("app.cerrar"), enabled = load?.idle == true && pkg !in c.protected) { desk.asks.close(listOf(pkg)) }
+                    WordButton("Compactar", Modifier.weight(1f).testTag("app.compactar"), enabled = load?.idle == true && load.loose >= Clearing.LOOSE / 3) { desk.asks.pack(listOf(pkg)) }
+                }
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    WordButton("Detener", Modifier.weight(1f).testTag("app.detener"), enabled = pkg !in c.protected) { desk.sure(Sure("¿Detener ${i?.title ?: pkg}?", "Se cierra aunque esté haciendo algo, y no recibe avisos hasta que la abras. No se borra nada.", "Detener") { desk.asks.stop(pkg) }) }
+                    WordButton("Preparar", Modifier.weight(1f).testTag("app.preparar"), enabled = access.linked) { desk.asks.prepare(listOf(pkg)) }
+                }
+                Say("Cerrar y compactar solo se ofrecen si está en espera, y compactar si todavía tiene bastante sin comprimir: Android lo hace solo un rato después de que la dejás. Preparar traduce la app entera de antemano y ocupa algo más de lugar: en algunas se nota al abrir y en otras no. Medila antes y después.")
             }
-            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                WordButton("Detener", Modifier.weight(1f).testTag("app.detener"), enabled = pkg !in c.protected) { desk.sure(Sure("¿Detener ${i?.title ?: pkg}?", "Se cierra aunque esté haciendo algo, y no recibe avisos hasta que la abras. No se borra nada.", "Detener") { desk.asks.stop(pkg) }) }
-                WordButton("Preparar", Modifier.weight(1f).testTag("app.preparar"), enabled = access.linked) { desk.asks.prepare(listOf(pkg)) }
-            }
-            Say("Cerrar y compactar solo se ofrecen si está en espera, y compactar si todavía tiene bastante sin comprimir: Android lo hace solo un rato después de que la dejás. Preparar traduce la app entera de antemano y ocupa algo más de lugar: en algunas se nota al abrir y en otras no. Medila antes y después.")
             if (i?.opens == true) {
-                Thin(); Go("Medir cuánto tarda en abrir", "La cierra y la abre desde cero tres veces", tag = "app.medir") { desk.sure(Sure("¿Medir la apertura?", "${i.title} se va a cerrar y abrir tres veces seguidas. Si tenías algo sin guardar ahí, guardalo antes.", "Medir") { desk.asks.time(pkg) }) }
-                Thin(); Go(if (counting == pkg) "Ver cómo fueron los cuadros" else "Contar los cuadros", if (counting == pkg) "Está contando. Volvé acá después de usarla" else "La abre, la usás un rato y volvés: dice cuántos llegaron tarde", tag = "app.cuadros") { desk.asks.frames(pkg) }
+                if (may) { Thin(); Go("Medir cuánto tarda en abrir", "La cierra y la abre desde cero tres veces", tag = "app.medir") { desk.sure(Sure("¿Medir la apertura?", "${i.title} se va a cerrar y abrir tres veces seguidas. Si tenías algo sin guardar ahí, guardalo antes.", "Medir") { desk.asks.time(pkg) }) }; Thin() }
+                Go(if (counting == pkg) "Ver cómo fueron los cuadros" else "Contar los cuadros", if (counting == pkg) "Está contando. Volvé acá después de usarla" else "La abre, la usás un rato y volvés: dice cuántos llegaron tarde", tag = "app.cuadros") { desk.asks.frames(pkg) }
             }
         }
         part("use", list, "Últimas 24 horas", depth = 3) {

@@ -63,7 +63,7 @@ class Watcher(context: Context, private val engine: Engine) {
     }
 
     fun start() {
-        if (on) return
+        if (on) { engine.refresh(); return }
         on = true
         keys.keys.forEach { app.contentResolver.registerContentObserver(it, false, eyes) }
         app.registerReceiver(news, IntentFilter().apply {
