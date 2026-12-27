@@ -232,6 +232,7 @@ if 'fijo' in PARTS:
     page('advanced', 4); w = all_words(4); ok(all(f'pm grant {PKG} android.permission.{p}' in w for p in ('WRITE_SECURE_SETTINGS', 'DUMP', 'PACKAGE_USAGE_STATS')), 'la página muestra las tres líneas'); sh(GIVE)
     page('services', 6); w = words(); shot('servicios'); ok('servicios en marcha' in w, 'con DUMP propio lee los servicios, sin Shizuku', re.search(r'\d+ servicios en marcha, de \d+ apps', w).group() if 'servicios en marcha' in w else w[:200])
     page('processes', 6); w = words(); shot('procesos_promedio'); ok('Sin Shizuku en marcha' in w or 'sin Shizuku en marcha' in w, 'y quién está en marcha', w[:200])
+    page('battery', 9); shot('bateria_fijos'); ok(find('sensores') is not None, 'los sensores de temperatura, sin Shizuku'); w = all_words(12); ok('solo se lo dice' not in w, 'y el gasto de cada app', (re.findall(r'(?:Gasto|Cuánto gastó|todavía no calculó)[^|]*', w) or [''])[0][:160])
     page('flow'); stop('flow.window.control', 2, 6); ok(until(lambda: number(glob('window_animation_scale')) == 0.5), 'animación de ventanas, con el dedo', glob('window_animation_scale')); shot('fluidez')
     three = lambda: [number(glob(k)) for k in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale')]
     for i, (name, v) in ((1, ('Equilibrada', [0.75, 0.75, 1.0])), (2, ('Fluida', [1.0, 1.0, 1.0])), (0, ('Rápida', [0.5, 0.5, 1.0]))): touch(f'sensacion.{i}'); ok(until(lambda: three() == v), f'interfaz {name}', str(three()))
@@ -322,6 +323,9 @@ if 'shizuku' in PARTS:
     s0 = state(); page(f'app:{A}', 5); touch('app.preparar'); o = outcome(260); shot('preparada'); s1 = state(); note(f'  {o}'); done(); ok(s1 is not None and s1.group(1) == 'speed', 'preparar una app', f'{s0.group(1) if s0 else None} → {s1.group(1) if s1 else None}')
     touch('app.medir'); time.sleep(0.5); touch('seguro.si', scroll=False); o = outcome(90); shot('apertura'); note(f'  {o}'); ok(o is not None and 'ms' in o and here(), 'medir la apertura, y volver a LR'); done()
     touch('app.detener'); time.sleep(0.5); touch('seguro.si', scroll=False); o = outcome(30); note(f'  {o}'); ok(pid(A) == '', 'detener'); done()
+    B = 'com.android.settings'; page(f'app:{B}', 5); touch('app.cuadros'); time.sleep(4); ok(front() == B, 'contar los cuadros abre la app', front())
+    for _ in range(5): sh('input swipe 305 1000 305 400 300; input swipe 305 400 305 1000 300')
+    page(f'app:{B}', 5); touch('app.cuadros'); o = outcome(40); ok(o is not None and re.search(r'\d+ cuadros', o) is not None, 'y al volver dice cómo fueron', str(o)); done()
     page(f'app:{A}', 5); touch('proteger'); time.sleep(1); ok(f'<string>{A}</string>' in sh(f'cat /data/data/{PKG}/shared_prefs/optimizer.xml'), 'proteger'); touch('proteger', scroll=False)
     page('app:com.android.systemui', 5); shot('app_vital'); w = all_words(6); ok('proteger' not in w and 'segundo plano' not in w.lower() and 'para funcionar' in w, 'a una parte del teléfono no le ofrece nada')
     page('storage', 9); a = sh('df /data | tail -1').split()[3]; touch('caches'); time.sleep(0.5); shot('caches_seguro'); touch('seguro.si', scroll=False); o = outcome(120); note(f'  {o} · desde afuera {int(a) // 1024} → {int(sh("df /data | tail -1").split()[3]) // 1024} MB libres'); ok(o is not None, 'liberar cachés'); done()
@@ -397,7 +401,7 @@ if 'ajustes' in PARTS:
     page('screen', 4); shot('pantalla_sin_permiso'); ok(find('falta', scroll=False) is not None, 'dice que falta un permiso'); touch('screen.auto'); ok(find('permiso.ir', scroll=False) is not None, 'explica el permiso antes de pedirlo'); ok(system('screen_brightness_mode') == '0', 'sin permiso no cambia nada')
     touch('permiso.ir', scroll=False); time.sleep(1.5); ok(front() == 'com.android.settings', 'lleva a la pantalla de Android', front()); sh(f'appops set {PKG} WRITE_SETTINGS allow'); back(); here() or page('screen', 3); ok(until(lambda: find('falta', scroll=False) is None), 'al volver, ya no falta')
     page('screen', 3); slide('screen.brightness.control', 0.85, 0.62); v = number(system('screen_brightness')); ok(v is not None and v > 120, 'el brillo sube con el dedo', f'100 → {v}'); stop('screen.brightness.control', 1, 5); v = number(system('screen_brightness')); ok(v is not None and 2 < v < 25, 'y con un toque va a donde se tocó', f'{v}')
-    sh('settings put system screen_brightness 255'); ok(until(lambda: '100 %' in text_of('screen.brightness')), 'un cambio hecho afuera se ve al instante'); touch('screen.auto'); ok(until(lambda: system('screen_brightness_mode') == '1'), 'brillo automático'); touch('screen.auto'); ok(until(lambda: system('screen_brightness_mode') == '0'), 'y de vuelta')
+    sh('settings put system screen_brightness 255'); ok(until(lambda: '100 %' in text_of('screen.brightness'), 12), 'un cambio hecho afuera se ve al instante', f"{text_of('screen.brightness')} · Android dice {system('screen_brightness')}"); touch('screen.auto'); ok(until(lambda: system('screen_brightness_mode') == '1'), 'brillo automático'); touch('screen.auto'); ok(until(lambda: system('screen_brightness_mode') == '0'), 'y de vuelta')
     stop('screen.timeout.control', 4, 6); ok(until(lambda: system('screen_off_timeout') == '300000'), 'apagar la pantalla a los 5 minutos', system('screen_off_timeout')); touch('screen.rotation'); ok(until(lambda: system('accelerometer_rotation') == '1'), 'girar la pantalla'); time.sleep(1.2); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0')
     p = pid(); stop('screen.font.control', 2, 5); ok(until(lambda: number(system('font_scale')) == 1.15), 'letra grande', system('font_scale')); time.sleep(1.5); shot('letra_grande'); ok(pid() == p and here(), 'la app sigue en su lugar al cambiar la letra'); stop('screen.font.control', 1, 5); ok(until(lambda: number(system('font_scale')) == 1.0), 'letra normal', system('font_scale'))
 
@@ -442,9 +446,7 @@ if 'ajustes' in PARTS:
     part('Lo que faltaba probar')
     using_max(); sh('settings put global low_power 1'); time.sleep(1); page('diagnosis', 4); k = find('mirar', scroll=False) or find('diagnosticar', scroll=False); k and tap(k); time.sleep(12); shot('diagnostico_con_hallazgo')
     if ok(find('hallazgo.conf.saver') is not None, 'el diagnóstico ve que el ahorro va en contra del perfil'): touch('arreglar.conf.saver'); time.sleep(1); o = outcome(60); done(); ok(glob('low_power') == '0' and o is not None and 'Resuelto' in o, 'lo corrige y vuelve a mirar', f'{o}')
-    sh('settings put global low_power 0'); without(); B = 'com.google.android.deskclock'; page(f'app:{B}', 5); touch('app.cuadros'); time.sleep(4); ok(front() == B, 'contar los cuadros abre la app', front())
-    for _ in range(4): sh('input swipe 305 1000 305 400 300; input swipe 305 400 305 1000 300')
-    page(f'app:{B}', 5); touch('app.cuadros'); o = outcome(40); ok(o is not None and 'cuadros' in o, 'y al volver dice cómo fueron', str(o)); done()
+    sh('settings put global low_power 0'); without(); page('app:com.google.android.deskclock', 5); touch('app.cuadros'); time.sleep(1); ok(here() and find('permiso', scroll=False) is not None, 'contar los cuadros pide Shizuku: sin él, Android no los cuenta')
     page('advanced', 4); k = find('restaurar')
     if k is not None and k.enabled: tap(k); touch('seguro.si', scroll=False); o = outcome(90); done(); note(f'  {o}')
 
@@ -474,8 +476,9 @@ def game():
 if 'automatico' in PARTS:
     part('Las automatizaciones, una por una')
     if SHI not in sh('pm list packages'): adb('install', '-r', SHI_APK)
-    ok(start_shizuku(), 'Shizuku corre como ADB'); sh(GIVE + f'pm grant {PKG} moe.shizuku.manager.permission.API_V23; appops set {PKG} GET_USAGE_STATS allow; pm grant {PKG} android.permission.POST_NOTIFICATIONS; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1')
-    r = game(); ok('Success' in r, 'instalar un juego de prueba', r.strip()[-300:]); level(80, True); sh(f'am force-stop {PKG}')
+    # Shizuku looks at who it lets in when it starts: the permission goes first
+    sh(GIVE + f'pm grant {PKG} moe.shizuku.manager.permission.API_V23; appops set {PKG} GET_USAGE_STATS allow; pm grant {PKG} android.permission.POST_NOTIFICATIONS; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1'); ok(start_shizuku(), 'Shizuku corre como ADB')
+    r = game(); ok('Success' in r, 'instalar un juego de prueba', r.strip()[-300:]); level(80, True); sh(f'am force-stop {PKG}'); page('advanced', 4); ok('Listo' in all_words(5), 'LR tiene permiso de Shizuku')
 
     note('  Hacer lugar, con la memoria llena de verdad'); page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done(); page('auto', 4); turn('auto.vivo', 'live', True); turn('auto.lugar', 'room', True); home(); time.sleep(3)
     procs = lambda: set(l for l in sh('ps -A -o NAME').split() if '.' in l); there = procs(); lines = len(file('sucesos').splitlines()); free = meminfo() // 1024; total = meminfo('MemTotal') // 1024

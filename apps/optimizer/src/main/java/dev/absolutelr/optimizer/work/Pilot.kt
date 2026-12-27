@@ -90,7 +90,7 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
 
     /** Closes the least that is enough, of what does nothing. [short]: kB that are missing. */
     private fun room(c: Choices, short: Long) {
-        apps.ready(); val all = clearing.look() ?: return; val now = System.currentTimeMillis()
+        apps.ready(); val all = clearing.look() ?: run { keep.note(Note.Kind.MEMORY, "Falta lugar, y el puente con Shizuku no respondió: no cerré nada."); return }; val now = System.currentTimeMillis()
         val day = life.day(24, apps.home(), now)
         var left = short.coerceAtLeast(200_000); val chosen = mutableListOf<AppLoad>()
         for (x in clearing.choose(all) { p -> day?.apps?.get(p)?.last?.takeIf { it > 0 }?.let { (now - it) / Life.HOUR.toFloat() } }) if (x.spare == null && left > 0 && chosen.size < 5) { chosen += x.app; left -= x.app.own }

@@ -406,11 +406,12 @@ class Machine(private val app: App) : Asks {
     }
 
     override fun frames(pkg: String) {
-        if (!Link.usable && !teller.own) { deck.wanted.value = Permit.LINK; return }
-        if (deck.counting.value != pkg) { scope.launch(io) { if (Link.usable) Link.run("dumpsys", "gfxinfo", pkg, "reset") else teller.ask("gfxinfo", pkg, "reset"); deck.counting.value = pkg; launch(pkg) }; return }
+        // this service of Android does not show itself to an app, whatever permission it was given: only the bridge reaches it
+        if (!Link.usable) { deck.wanted.value = Permit.LINK; return }
+        if (deck.counting.value != pkg) { scope.launch(io) { Link.run("dumpsys", "gfxinfo", pkg, "reset"); deck.counting.value = pkg; launch(pkg) }; return }
         deck.counting.value = null
         long("Leyendo los cuadros") {
-            val f = teller.ask("gfxinfo", pkg)?.let(Frames::parse) ?: return@long Outcome("Sin cuadros", "La app no dibujó nada en ese rato, o dibuja por su cuenta, como los juegos: esos los mide LR Gaming.", good = false)
+            val f = Link.text("dumpsys", "gfxinfo", pkg)?.let(Frames::parse) ?: return@long Outcome("Sin cuadros", "La app no dibujó nada en ese rato, o dibuja por su cuenta, como los juegos: esos los mide LR Gaming.", good = false)
             keep.note(Note.Kind.APPS, "${apps.title(pkg)}: ${f.total} cuadros, ${String.format(Locale("es", "AR"), "%.1f", f.share)} % tarde.")
             Outcome("${apps.title(pkg)}", "${f.total} cuadros. ${String.format(Locale("es", "AR"), "%.1f", f.share)} % llegaron tarde.", listOf(Triple("La mitad, en menos de", "${f.median} ms", true), Triple("95 de cada 100, en menos de", "${f.p95} ms", true)))
         }
