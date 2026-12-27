@@ -42,6 +42,7 @@ sealed interface LrAppState {
 
 @Immutable
 data class LrSlot(val app: LrApp, val state: LrAppState) {
-    val label: String get() = (state as? LrAppState.Ready)?.entry?.label ?: app.title
+    /** The trial says that it is one in the lists. The card keeps the name of the app, which is made to its size. */
+    val label: String get() = (state as? LrAppState.Ready)?.entry?.takeIf { it.packageName == app.packageName }?.label ?: app.title
     val packageName: String get() = (state as? LrAppState.Ready)?.entry?.packageName ?: app.packageName
 }
