@@ -1,0 +1,31 @@
+# LR Optimizer: tests, trial APK and screens, and then the real app on an Android 15. It runs with each push to a branch optimizer-*, and builds nothing else.
+# A commit that says [sonda] only asks Android what it tells ADB: tools/emulator/sonda_optimizer.py.
+name: optimizer
+on:
+  push:
+    branches: ["optimizer-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: optimizer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sonda:
+    if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[sonda]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preguntarle a Android 15
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect }
+        run: |
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 1300 python3 tools/emulator/sonda_optimizer.py sonda
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          zip -qr sonda.zip sonda
+          gh release create "sonda-optimizer-$GITHUB_RUN_NUMBER" sonda.zip --draft --title "Sonda LR Optimizer $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
