@@ -151,7 +151,7 @@ private fun State(modifier: Modifier) {
         else -> Triple("Funcionando", Space.Mint, "Sin diagnóstico todavía")
     }
     val profile = c.profile?.let { id -> Profiles.made.firstOrNull { it.id == id }?.title ?: "Personalizado" }
-    val engine = when { moods.isNotEmpty() && c.adaptive -> moods.minBy { it.ordinal }.title; live -> "Motor en vivo"; c.adaptive -> "Motor cada ${c.every} min"; else -> null }
+    val engine = when { moods.isNotEmpty() && c.adaptive -> moods.minBy { it.ordinal }.title; live -> "LR Adaptive en vivo"; c.adaptive -> "LR Adaptive cada ${c.every} min"; else -> null }
     val spot = remember { Spot() }
     Slab(modifier.spot(spot).testTag("estado"), depth = 0) {
         Row(Modifier.fillMaxWidth().touchable(said = "Ver el diagnóstico") { desk.go(Page.DIAGNOSIS, spot.rect(), null) }.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -166,7 +166,7 @@ private fun State(modifier: Modifier) {
         val at = remember { Spot() }
         Row(Modifier.fillMaxWidth().spot(at).testTag("perfil").touchable(said = "Ver los perfiles") { desk.go(Page.OPTIMIZE, at.rect(), null) }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             LrText(if (profile == null) "Sin perfil" else "Perfil $profile", Modifier.weight(1f), style = Lr.type.label, color = if (profile == null) Space.Titanium else Space.Ice, maxLines = 1)
-            Tag(engine ?: if (profile == null) "El teléfono está como vos lo tenés" else "Motor apagado", if (engine == null) Space.Dim else if (moods.any { it <= Mood.BATTERY } && c.adaptive) Space.Amber else Space.Beam)
+            Tag(engine ?: "LR Adaptive apagado", if (engine == null) Space.Dim else if (moods.any { it <= Mood.BATTERY } && c.adaptive) Space.Amber else Space.Beam)
         }
     }
 }
