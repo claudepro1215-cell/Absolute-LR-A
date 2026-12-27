@@ -122,7 +122,15 @@ fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
 
 private fun androidx.compose.foundation.lazy.LazyListScope.section(list: LazyListState, key: String, title: String?, pages: List<Page>) = part(key, list, title, depth = 3) {
     val desk = LocalDesk.current
-    pages.forEachIndexed { i, p -> if (i > 0) Seam(Modifier.padding(start = 66.dp, end = 16.dp)); Go(p.title, p.about, p.icon, tag = "ir.${p.name.lowercase()}") { desk.go(p, it.rect(), null) } }
+    pages.forEachIndexed { i, p -> if (i > 0) Seam(Modifier.padding(start = 66.dp, end = 16.dp)); Go(p.title, if (p == Page.AUTO) lit() else p.about, p.icon, tag = "ir.${p.name.lowercase()}") { desk.go(p, it.rect(), null) } }
+}
+
+/** What LR does by itself right now. */
+@Composable
+private fun lit(): String {
+    val c by LocalDesk.current.deck.choices.collectAsStateWithLifecycle()
+    val on = listOfNotNull("registro".takeIf { c.watch }, "motor en vivo".takeIf { c.live }, "adaptativo".takeIf { c.adaptive && !c.live }, "hacer lugar".takeIf { c.room }, "gaming al jugar".takeIf { c.games }, "diagnóstico diario".takeIf { c.daily }, "aviso de temperatura".takeIf { c.heat })
+    return if (on.isEmpty()) "Todas apagadas" else "${if (on.size == 1) "Encendida" else "Encendidas"}: ${on.joinToString()}"
 }
 
 private val DOORS: List<Pair<Place, ImageVector>> = listOf(Place.NETWORK to SpaceIcons.Waves, Place.APPS to SpaceIcons.Squares, Place.PRIVACY to SpaceIcons.Shield, Place.SYSTEM to SpaceIcons.Handset)
