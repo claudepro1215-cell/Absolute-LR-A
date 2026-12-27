@@ -25,6 +25,7 @@ import androidx.core.graphics.drawable.toBitmap
 import dev.absolutelr.system.App
 import dev.absolutelr.system.ReplyActivity
 import dev.absolutelr.system.data.Prefs
+import dev.absolutelr.system.panel.Trail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The access to notifications, for the page of the panel that shows them. A different one from [MediaAccess]: whoever only gave
@@ -60,6 +63,7 @@ data class Notice(
     /** Its app and its channel: what the person moves when they move it. */ val kind: String = "",
     /** One of those that only say that something works behind (see [backstage]). */ val quiet: Boolean = false,
     /** It makes sense to move it: it stays there on its own, or it is of the system. */ val movable: Boolean = false,
+    /** The phone is locked and what it says is not shown: here there is only that it exists. */ val hidden: Boolean = false,
 )
 
 /** The notices of one app, the newest first; the [quiet] ones of the same app go apart. */
@@ -69,7 +73,7 @@ data class Notice(
  * The notifications of the phone, to see them and to answer them. They are still the ones of HyperOS: this does not replace, delay or
  * copy any of them, and what is dismissed here is dismissed there because it is the same one.
  */
-class Notices(private val c: Context, private val scope: CoroutineScope, private val prefs: Prefs) {
+class Notices(private val c: Context, private val scope: CoroutineScope, private val prefs: Prefs, private val lock: Lock) {
     private val who = ComponentName(c, NoticeAccess::class.java)
     private val _all = MutableStateFlow<List<Stack>>(emptyList())
     val all: StateFlow<List<Stack>> = _all
@@ -83,37 +87,71 @@ class Notices(private val c: Context, private val scope: CoroutineScope, private
     @Volatile private var slots: List<Slot> = emptyList()
     private val leaving = Leaving()
     private val faces = LruCache<String, ImageBitmap>(40)
-    private var counted = -1 to -1
+    private var counted: Triple<Int, Int, Int>? = null
+    private val turn = Mutex()
+    /** Goes up when what was read stops being good: the phone was locked. A reading that began before does not count. */
+    @Volatile private var epoch = 0
+    /** Read at least once since then. Until that moment an empty list says nothing. */
+    @Volatile private var known = false
 
     fun allowed() = c.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(who)
 
     fun watch() {
         if (reading != null || !allowed()) return
-        reading = scope.launch(Dispatchers.Default) { for (x in asks) { try { read() } catch (_: Exception) { }; delay(90) } }
-        knock()
+        reading = scope.launch(Dispatchers.Default) {
+            var failed = 0
+            for (x in asks) {
+                if (whole()) failed = 0 else if (++failed <= 4) { delay(150L * failed); asks.trySend(Unit) }
+                delay(90)
+            }
+        }
+        if (NoticeAccess.live != null) { knocking?.cancel(); _door.value = if (known) Door.OPEN else Door.WAITING } else ready()
         changed()
     }
 
-    fun unwatch() { reading?.cancel(); reading = null; knocking?.cancel(); knocking = null }
+    /** False if Android did not answer: it is asked again. */
+    private suspend fun whole(): Boolean = turn.withLock { try { read(); true } catch (e: Exception) { Log.w(TAG, "the notifications could not be read", e); false } }
 
-    /** Asks Android to connect, twice at most and only with the panel open. After that it is said, instead of showing an empty page. */
-    private fun knock() {
-        knocking?.cancel()
-        if (NoticeAccess.live != null) { _door.value = Door.OPEN; return }
+    /**
+     * The finger has just touched where the page opens from: by the time that it has pulled, the list is there. Until 0.2.7 it was asked for with
+     * the page already on its way.
+     */
+    fun warm() { if (reading == null && NoticeAccess.live != null && allowed()) scope.launch(Dispatchers.Default) { whole() } }
+
+    /** The phone was locked. What was on the page is not kept: the next time it is read again, with what can be shown then. */
+    fun forget() = synchronized(faces) { epoch++; counted = null; known = false; _all.value = emptyList(); raw = emptyMap(); _door.value = if (NoticeAccess.live == null && _door.value == Door.SHUT) Door.SHUT else Door.WAITING }
+
+    fun unwatch() { reading?.cancel(); reading = null }
+
+    /**
+     * Makes sure that Android is handing them over. It is called when the phone is unlocked and not only with the panel open: connecting takes a
+     * moment, and if it starts with the page already open, the first time there is nothing on it. It asks three times at most; after that
+     * the page says so, instead of being empty.
+     */
+    fun ready() {
+        if (NoticeAccess.live != null || knocking?.isActive == true || !allowed()) return
         _all.value = emptyList() // what was left from the last time is not what there is now
+        known = false
         _door.value = Door.WAITING
         knocking = scope.launch {
-            repeat(2) {
+            delay(300) // Android may be on it already
+            for (wait in longArrayOf(900, 1500, 2500)) {
+                if (NoticeAccess.live != null) return@launch
+                // asking to connect does nothing if Android believes that it never let go: first it has to be told to
+                if (android.os.Build.VERSION.SDK_INT >= 34) try { NotificationListenerService.requestUnbind(who) } catch (_: Exception) { }
                 try { NotificationListenerService.requestRebind(who) } catch (_: Exception) { }
-                delay(1500)
+                Trail.add("notices: asking Android to connect", "pidió conectar las notificaciones")
+                delay(wait)
             }
-            if (NoticeAccess.live == null) _door.value = Door.SHUT
+            if (NoticeAccess.live == null) { _door.value = Door.SHUT; Trail.add("notices: not connected", "Android no conectó las notificaciones") }
         }
     }
 
     /** Android connected it or let go of it. It says so on the main thread. */
     fun joined(on: Boolean) {
-        if (on) { knocking?.cancel(); _door.value = Door.OPEN; changed() } else if (reading != null) knock()
+        if (on) { knocking?.cancel(); if (reading != null) changed() else scope.launch(Dispatchers.Default) { whole() } }
+        // let go without anybody asking for it: it is not left for when somebody opens the page
+        else scope.launch { delay(if (reading != null) 200 else 2000); ready() }
     }
 
     fun changed() { if (reading != null) asks.trySend(Unit) }
@@ -122,6 +160,8 @@ class Notices(private val c: Context, private val scope: CoroutineScope, private
 
     private fun read() {
         val door = NoticeAccess.live ?: return
+        val from = epoch
+        val veil = Veil.read(c, lock.closed())
         val at = System.currentTimeMillis()
         val there = door.activeNotifications.orEmpty().filterNotNull()
         slots = there.map { Slot(it.key, it.groupKey.orEmpty(), it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0, it.isClearable) }
@@ -135,12 +175,25 @@ class Notices(private val c: Context, private val scope: CoroutineScope, private
             val x = n.notification
             !(x.flags and Notification.FLAG_GROUP_SUMMARY != 0 && n.groupKey in grouped) && x.extras.getString(Notification.EXTRA_TEMPLATE)?.contains("MediaStyle") != true
         }.sortedBy { order[it.key] ?: Int.MAX_VALUE }
-        val list = seen.mapNotNull { n -> one(n, ranks.getRanking(n.key, rank) && rank.importance < NotificationManager.IMPORTANCE_DEFAULT) }
-        raw = seen.associateBy { it.key }
-        _all.value = list.groupBy { it.packageName to it.quiet }.map { (k, l) -> Stack(l.first().app, k.first, l.sortedByDescending { it.time }, k.second) }
-        val behind = list.count { it.quiet }
-        if (list.size - behind to behind != counted) { counted = list.size - behind to behind; Log.i(TAG, "notices: ${counted.first} in sight, ${counted.second} of the system") }
+        val list = seen.mapNotNull { n ->
+            val ranked = ranks.getRanking(n.key, rank)
+            val shown = veil.over(n.notification.visibility, if (ranked) rank.lockscreenVisibilityOverride else Veil.NO_RULE)
+            // one that cannot be read does not take the others with it
+            if (shown == Shown.NOT) null else try { one(n, ranked && rank.importance < NotificationManager.IMPORTANCE_DEFAULT)?.let { if (shown == Shown.HIDDEN) bare(it) else it } } catch (e: Exception) { Log.w(TAG, "a notification of ${n.packageName} could not be read", e); null }
+        }
+        synchronized(faces) {
+            if (from != epoch) return
+            raw = seen.associateBy { it.key }
+            _all.value = list.groupBy { it.packageName to it.quiet }.map { (k, l) -> Stack(l.first().app, k.first, l.sortedByDescending { it.time }, k.second) }
+            known = true
+            _door.value = Door.OPEN
+        }
+        val sum = Triple(list.count { !it.quiet }, list.count { it.quiet }, list.count { it.hidden })
+        if (sum != counted) { counted = sum; Log.i(TAG, "notices: ${sum.first} in sight, ${sum.second} of the system, ${sum.third} hidden") }
     }
+
+    /** Only that there is one. Nothing of what it says is left in it, not even for whoever reads the screen aloud. */
+    private fun bare(n: Notice) = n.copy(title = "Notificación", text = "Desbloqueá para verla", more = "", face = null, picture = null, progress = null, acts = emptyList(), hidden = true)
 
     private fun one(n: StatusBarNotification, silent: Boolean): Notice? {
         val x = n.notification

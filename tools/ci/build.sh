@@ -47,14 +47,15 @@ if [ "$WHAT" = system ] && [ -n "${LR_FAKEMIUI:-}" ]; then FAKE=(:tools:fakemiui
 LOG="$OUT/$NAME-compilacion.log"
 SUMMARY="$OUT/$NAME-resumen.txt"
 STATUS=0
-gradle --continue ":core:hole:testDebugUnitTest" ":apps:$WHAT:testDebugUnitTest" ":apps:$WHAT:assembleRelease" ${FAKE[@]+"${FAKE[@]}"} 2>&1 | tee "$LOG" || STATUS=$?
+EXTRA=(); [ "$WHAT" != system ] || EXTRA=(:core:wall:testDebugUnitTest)
+gradle --continue ":core:hole:testDebugUnitTest" ${EXTRA[@]+"${EXTRA[@]}"} ":apps:$WHAT:testDebugUnitTest" ":apps:$WHAT:assembleRelease" ${FAKE[@]+"${FAKE[@]}"} 2>&1 | tee "$LOG" || STATUS=$?
 
 {
   echo "$APK_NAME"
   echo "commit: $(git rev-parse HEAD) ($(git log -1 --format=%s))"
   echo "firma: $SIGNING"
   grep -E "^BUILD|^e: |FAILED|What went wrong|Missing class" "$LOG" | head -80 || true
-  find "apps/$WHAT/build/test-results" core/hole/build/test-results -name 'TEST-*.xml' 2>/dev/null | while read -r f; do
+  find "apps/$WHAT/build/test-results" core/hole/build/test-results core/wall/build/test-results -name 'TEST-*.xml' 2>/dev/null | while read -r f; do
     grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" || true
   done || true
 } | tee "$SUMMARY"

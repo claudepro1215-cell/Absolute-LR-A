@@ -68,6 +68,17 @@
             android:theme="@style/Theme.LrSystem.Reply"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- only to ask Android for its own lock (the fingerprint, the PIN) when something of the panel needs the phone open -->
+        <activity
+            android:name=".UnlockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.LrSystem.Unlock" />
+
         <!-- Draws the panel above the status bar: Android reserves that place for accessibility services. It cannot read the screen. -->
         <service
             android:name=".panel.PanelService"

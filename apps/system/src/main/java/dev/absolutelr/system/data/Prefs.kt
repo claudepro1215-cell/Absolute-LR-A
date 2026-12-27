@@ -39,7 +39,9 @@ data class Look(
     val notices: Boolean = true,
     /** When the place of the island of HyperOS is left to it, and how much of the width that is. */
     val room: IslandRoom = IslandRoom.AUTO,
-    val island: Float = 0.40f,
+    val island: Float = 0.34f,
+    /** The panel also answers with the phone locked. */
+    val lock: Boolean = true,
 )
 
 class Prefs(private val p: SharedPreferences) {
@@ -66,7 +68,9 @@ class Prefs(private val p: SharedPreferences) {
             haptics = p.getBoolean("haptics", d.haptics), labels = p.getBoolean("labels", d.labels),
             tiles = Tile.read(p.getString("tiles", null)).let { t -> if (p.getInt("version", 1) < 2) Tile.upgrade(t) else t }.let { t -> if (p.getInt("version", 1) < 3) Tile.record(t) else t }.let { t -> if (p.getInt("version", 1) < 4) Tile.optimizer(t) else t },
             life = pick("life", d.life), tilt = p.getBoolean("tilt", d.tilt), smooth = p.getBoolean("smooth", d.smooth), notices = p.getBoolean("notices", d.notices),
-            room = pick("room", d.room), island = p.getFloat("island", d.island).coerceIn(0.28f, 0.60f),
+            room = pick("room", d.room), // 40 % was the first guess, and it took more of the bar than any island: whoever did not touch it gets the new one
+            island = p.getFloat("island", d.island).let { if (p.getInt("version", 1) < 5 && it == 0.40f) d.island else it }.coerceIn(0.28f, 0.60f),
+            lock = p.getBoolean("lock", d.lock),
         )
     }
 
@@ -76,6 +80,6 @@ class Prefs(private val p: SharedPreferences) {
         _look.value = n
         p.edit().putString("zone", n.zone.name).putString("accent", n.accent.name).putFloat("hole", n.hole).putFloat("solid", n.solid).putFloat("veil", n.veil)
             .putFloat("speed", n.speed).putBoolean("haptics", n.haptics).putBoolean("labels", n.labels).putString("tiles", Tile.write(n.tiles))
-            .putString("life", n.life.name).putBoolean("tilt", n.tilt).putBoolean("smooth", n.smooth).putBoolean("notices", n.notices).putString("room", n.room.name).putFloat("island", n.island).putInt("version", 4).apply()
+            .putString("life", n.life.name).putBoolean("tilt", n.tilt).putBoolean("smooth", n.smooth).putBoolean("notices", n.notices).putString("room", n.room.name).putFloat("island", n.island).putBoolean("lock", n.lock).putInt("version", 5).apply()
     }
 }

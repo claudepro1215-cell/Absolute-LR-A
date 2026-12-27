@@ -101,13 +101,23 @@ internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid:
                     LrIcon(LrIcons.Hole, tint = Space.Sky.copy(alpha = 0.75f), size = 44.dp)
                     Spacer(Modifier.height(12.dp))
                     // an empty page is only the truth if Android is handing them over
-                    LrText(when (door) { Door.OPEN -> "Sin notificaciones"; Door.WAITING -> "Conectando con Android"; Door.SHUT -> "Android no conectó las notificaciones" }, style = Lr.type.headline, textAlign = TextAlign.Center)
+                    LrText(when (door) { Door.OPEN -> "Sin notificaciones"; Door.WAITING -> "Cargando notificaciones"; Door.SHUT -> "Android no conectó las notificaciones" }, style = Lr.type.headline, textAlign = TextAlign.Center)
                     if (door == Door.SHUT) {
                         Spacer(Modifier.height(8.dp))
                         LrText("El permiso está dado, pero no llega ninguna. Apagalo y volvé a prenderlo.", style = Lr.type.label, color = Lr.colors.textSecondary, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(14.dp))
                         Choice("Abrir el permiso", accent, Modifier) { actions.noticeAccess() }
                     } else Which(actions)
+                }
+            }
+            if (seen.any { s -> s.all.any { it.hidden } }) item(key = "closed") {
+                Row(
+                    Modifier.fillMaxWidth().animateItem().arrive(2, flow, left = true).semantics { contentDescription = "Desbloquear para ver el contenido" }.lrPressable(role = Role.Button) { actions.unlock() }.padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LrIcon(Glyphs.Lock, tint = Space.Sky, size = 17.dp)
+                    Spacer(Modifier.width(8.dp))
+                    LrText("Desbloquear para ver el contenido", style = Lr.type.label, color = Space.Sky, maxLines = 1)
                 }
             }
             itemsIndexed(seen, key = { _, s -> s.packageName }) { i, s ->

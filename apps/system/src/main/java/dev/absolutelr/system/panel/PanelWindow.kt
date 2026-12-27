@@ -4,7 +4,6 @@ import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
 import android.app.Dialog
-import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
@@ -14,6 +13,7 @@ import android.graphics.drawable.ColorDrawable
 import android.hardware.display.DisplayManager
 import android.os.Debug
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
@@ -71,18 +71,19 @@ data class Trial(val cycles: Int, val fluid: Fluid?, val memoryBefore: Int, val 
  * the island may be on the screen ([Island][dev.absolutelr.system.phone.Island]) its place is not of the strip, and Android gives those
  * touches to whoever is below, as if LR were not there.
  *
- * It stays out of the way with the phone locked, lying down, or with the status bar hidden by an app: there HyperOS answers as always.
+ * It stays out of the way with the phone lying down, or with the status bar hidden by an app: there HyperOS answers as always. With the phone
+ * locked it is there too, if the person wants it: what is private stays hidden and what needs the phone open asks for the lock first
+ * ([Lock][dev.absolutelr.system.phone.Lock]). And as it does not leave with the lock, it does not have to come back after it: the first gesture is its own.
  */
 @SuppressLint("ViewConstructor")
 class PanelWindow(private val service: AccessibilityService, private val app: App, private val placed: (Place) -> Unit) : Host {
     private val wm = service.getSystemService(WindowManager::class.java)
-    private val lock = service.getSystemService(KeyguardManager::class.java)
+    private val lock = app.lock
     private val scope = CoroutineScope(AndroidUiDispatcher.Main + SupervisorJob())
     private val density get() = service.resources.displayMetrics.density
     private val slop = ViewConfiguration.get(service).scaledTouchSlop
 
     private var awake = service.getSystemService(PowerManager::class.java).isInteractive
-    private val unlocked = Unlocked()
     private var strip: Strip? = null
     private var frame: Frame? = null
     private var shown = false
@@ -98,11 +99,22 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     init {
         blur = wm.isCrossWindowBlurEnabled
         wm.addCrossWindowBlurEnabledListener(blurNews)
-        scope.launch { app.prefs.look.map { it.zone to it.notices }.distinctUntilChanged().collect { arrange() } }
+        scope.launch { app.prefs.look.map { Triple(it.zone, it.notices, it.lock) }.distinctUntilChanged().collect { arrange() } }
         scope.launch { app.prefs.look.map { it.room to it.island }.distinctUntilChanged().collect { strip?.carve() } }
         scope.launch { app.island.there.collect { strip?.carve() } }
         // ready before the first time, in a quiet moment
-        scope.launch { delay(1200); if (frame == null && wanted()) prepare() }
+        soon()
+    }
+
+    private var preparing: Job? = null
+
+    /**
+     * What the first opening needs, done before anybody asks for it: the panel itself, which is given back when memory is short, and the
+     * notifications, which Android may have let go of.
+     */
+    private fun soon() {
+        preparing?.cancel()
+        preparing = scope.launch { delay(900); if (!wanted()) return@launch; if (notices()) app.notices.ready(); if (frame == null) prepare() }
     }
 
     private fun params(w: Int, h: Int, flags: Int, name: String) = LayoutParams(w, h, LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_NO_LIMITS or flags, PixelFormat.TRANSLUCENT).apply {
@@ -115,30 +127,51 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     // ------------------------------------------------------------ the strip
 
     private fun upright() = service.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-    private fun wanted() = awake && upright() && !locked() && look.zone != Zone.OFF
+    private fun wanted() = awake && upright() && (look.lock || !lock.look()) && look.zone != Zone.OFF
     /** The page of the notifications: only if the person gave access to them and wants it. */
     private fun notices() = look.notices && app.notices.allowed()
 
     /** Puts each thing where it has to be for how the phone is now. */
     fun arrange() {
-        val old = strip
-        strip = null
-        if (old != null) try { wm.removeViewImmediate(old) } catch (_: Exception) { }
-        watchBar(wanted())
-        if (wanted()) app.island.watch() else app.island.unwatch()
-        if (!wanted()) { shut(); if (!upright()) forget(); placed(Place.RESTING); return }
+        val on = wanted()
+        watchBar(on)
+        if (on) app.island.watch() else app.island.unwatch()
+        if (!on) { takeDown(); shut(); if (!upright()) forget(); placed(Place.RESTING); return }
         val m = wm.currentWindowMetrics
         high = m.bounds.height() * 0.40f
         val tall = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top.coerceAtLeast((24 * density).toInt())
         val wide = if (look.zone == Zone.FULL || notices()) LayoutParams.MATCH_PARENT else m.bounds.width() / 2
+        // The one that is there stays there. Until 0.2.7 it was taken away and put again with every news of the phone, and a gesture that came in
+        // the middle found nobody and opened the panel of HyperOS
+        val old = strip
+        if (old != null && old.isAttachedToWindow) {
+            try {
+                if (old.place.width != wide || old.place.height != tall) { old.place.width = wide; old.place.height = tall; wm.updateViewLayout(old, old.place) }
+                old.carve(); placed(Place.LISTENING); listen(); return
+            } catch (_: Exception) { }
+        }
+        takeDown()
         val s = Strip(service)
         // if Android says no, it is not listening, and it is said so; the next change of the phone tries again
-        try { wm.addView(s, s.place.apply { width = wide; height = tall }); strip = s; placed(Place.LISTENING) } catch (e: Exception) { Log.e(TAG, "no place for the strip", e); app.diary.fault("al poner la franja del gesto", e); placed(Place.FAILED) }
+        try { wm.addView(s, s.place.apply { width = wide; height = tall }); strip = s; placed(Place.LISTENING); Trail.add("strip there, $wide×$tall", "franja puesta"); listen() } catch (e: Exception) { Log.e(TAG, "no place for the strip", e); app.diary.fault("al poner la franja del gesto", e); placed(Place.FAILED) }
     }
 
-    private fun locked() = unlocked.locked(lock.isKeyguardLocked)
+    private fun takeDown() {
+        looking?.cancel()
+        val s = strip ?: return
+        strip = null
+        try { wm.removeViewImmediate(s) } catch (_: Exception) { }
+        Trail.add("strip gone", "franja fuera")
+    }
 
-    fun screen(on: Boolean, present: Boolean) { awake = on; unlocked.screen(on, present); if (!on) shut(); arrange(); Log.i(TAG, "screen ${if (on) "on" else "off"}, unlocked $present, locked ${lock.isKeyguardLocked}, strip ${strip != null}") }
+    fun screen(on: Boolean, present: Boolean) {
+        awake = on
+        lock.screen(on, present)
+        if (!on) { shut(); app.notices.forget() } else if (present) app.notices.changed()
+        arrange()
+        if (on) soon()
+        Trail.add("screen ${if (on) "on" else "off"}, unlocked $present, locked ${lock.on.value}, strip ${strip != null}", if (!on) "pantalla apagada" else if (present) "desbloqueado" else if (lock.on.value) "pantalla encendida, bloqueado" else "pantalla encendida")
+    }
 
     private inner class Strip(c: Context) : View(c) {
         val place = params(0, 0, LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL, "LR Panel borde")
@@ -170,17 +203,19 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
             if (next != before) Log.i(TAG, if (next == null) "strip whole" else "strip leaves ${next.first}..${next.last} of $screen to the island")
         }
 
+        val away: Boolean get() = place.flags and LayoutParams.FLAG_NOT_TOUCHABLE != 0
+
         fun let(through: Boolean) {
             val flags = if (through) place.flags or LayoutParams.FLAG_NOT_TOUCHABLE else place.flags and LayoutParams.FLAG_NOT_TOUCHABLE.inv()
             if (flags == place.flags || !isAttachedToWindow) return
-            Log.i(TAG, "strip ${if (through) "lets through" else "listens"}")
+            Trail.add("strip ${if (through) "lets through" else "listens"}", if (through) "franja apartada: una app oculta la barra" else "franja atenta")
             place.flags = flags
             try { wm.updateViewLayout(this, place) } catch (_: Exception) { }
         }
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked == MotionEvent.ACTION_DOWN && !barVisible()) { step(); return false }
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && hidden()) { step(); return false }
             // in coordinates of the screen: the strip does not move, but the finger leaves it at once
             val copy = MotionEvent.obtain(e).apply { setLocation(e.rawX, e.rawY) }
             when (e.actionMasked) {
@@ -188,6 +223,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
                     // each finger comes when it wants; the display may be resting by then
                     requestUnbufferedDispatch(e)
                     from = e.rawY; side = e.rawX; pulling = false; speed = VelocityTracker.obtain().apply { addMovement(copy) }
+                    if (!shown && notices() && e.rawX < wm.currentWindowMetrics.bounds.width() / 2f) app.notices.warm()
                 }
                 MotionEvent.ACTION_MOVE -> {
                     speed?.addMovement(copy)
@@ -205,12 +241,15 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
                     if (pulling) stage.hold((e.rawY - from - slop) / high)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (e.actionMasked == MotionEvent.ACTION_CANCEL) Log.i(TAG, "the system took the finger away at ${stage.now}")
+                    val cancelled = e.actionMasked == MotionEvent.ACTION_CANCEL
+                    if (cancelled) Trail.add("the system took the finger away at ${stage.now}", "el sistema se llevó el dedo")
                     val v = speed?.run { addMovement(copy); computeCurrentVelocity(1000); yVelocity } ?: 0f
                     speed?.recycle(); speed = null
                     // it pulled nothing: if it was in the place of the island, the island was there and nobody had said so. This touch is lost; the next one is its own
                     if (!pulling && hole == null && look.room == IslandRoom.AUTO && side.toInt() in islandPlace()) app.island.touched()
-                    if (pulling) go(e.actionMasked == MotionEvent.ACTION_UP && (if (abs(v) > 500 * density) v > 0 else stage.now > 0.22f), v)
+                    if (pulling) go(Pull.opens(stage.now, v / density, cancelled), v)
+                    // a tap over an app that hides the bar and is seen over the lock (the camera): it was for that app, and so are the next ones
+                    else if (!barVisible()) step()
                     pulling = false
                 }
             }
@@ -240,7 +279,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         val c = try { app.createDisplayContext(app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null) } catch (_: Exception) { return }
         val w = c.getSystemService(WindowManager::class.java)
         val v = object : View(c) {
-            override fun onApplyWindowInsets(i: WindowInsets): WindowInsets { post { strip?.let(through = !barVisible()) }; return super.onApplyWindowInsets(i) }
+            override fun onApplyWindowInsets(i: WindowInsets): WindowInsets { post { listen() }; return super.onApplyWindowInsets(i) }
         }
         val p = LayoutParams(1, 1, LayoutParams.TYPE_APPLICATION_OVERLAY, HIDDEN or LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT).apply { fitInsetsTypes = 0; gravity = Gravity.TOP or Gravity.START; title = "LR Panel aviso" }
         try { w.addView(v, p); probe = w to v } catch (_: Exception) { }
@@ -250,7 +289,29 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     private fun step() {
         val s = strip ?: return
         s.let(through = true)
-        if (probe == null) scope.launch { do delay(2500) while (strip === s && !barVisible()); s.let(through = false) }
+        looking?.cancel()
+        looking = scope.launch { delay(if (lock.look()) 4000 else 250); listen() }
+    }
+
+    /** With the phone locked the bar may be drawn by the lock screen itself, and what Android says of it is not enough to step aside. */
+    private fun hidden() = !barVisible() && !lock.look()
+
+    private var looking: Job? = null
+
+    /**
+     * Steps aside or comes back, by how the bar is. Android tells that it changed by one way and answers how it is by another, and for a moment the second
+     * may still say what was before. Until 0.2.7 it was looked at once: if that was the moment, the strip stayed aside until something else
+     * changed, the first gesture opened the panel of HyperOS, and that was what brought LR back for the second one.
+     */
+    private fun listen() {
+        val s = strip ?: return
+        looking?.cancel()
+        s.let(through = hidden())
+        looking = scope.launch {
+            for (wait in longArrayOf(60, 120, 300, 600)) { delay(wait); s.let(through = hidden()) }
+            // and while it is aside it keeps looking, so that nothing can leave it there
+            while (s.away) { delay(if (probe != null) 1500 else 500); s.let(through = hidden()) }
+        }
     }
 
     // ------------------------------------------------------------ the panel
@@ -277,6 +338,9 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         /** As fluid as the screen allows, while there is a finger or something moving. */
         private val fastest: Float = service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).let { d -> d.supportedModes.filter { it.physicalWidth == d.mode.physicalWidth }.maxOfOrNull { it.refreshRate } ?: 0f }
         private var radius = -1
+        private val made = SystemClock.uptimeMillis()
+        /** Just made: it is attached in the next turn. */
+        val young: Boolean get() = SystemClock.uptimeMillis() - made < 1000
         private var rest: Job? = null
         var touch = 0f to 0f
 
@@ -334,7 +398,15 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         }
     }
 
-    private fun prepare(): Frame? = frame ?: try { Frame().also { it.owner.go(Lifecycle.State.CREATED); it.show(); frame = it } } catch (_: Exception) { null }
+    private fun prepare(): Frame? {
+        frame?.let { f ->
+            if (f.decor.isAttachedToWindow || f.young) return f
+            // Android took its window away: it is made again, instead of pulling on something that is not there
+            Trail.add("the window of the panel was gone", "la ventana del panel no estaba: se hizo otra")
+            shown = false; forget()
+        }
+        return try { Frame().also { it.owner.go(Lifecycle.State.CREATED); it.show(); frame = it } } catch (e: Exception) { Log.w(TAG, "no window for the panel", e); Trail.add("no window for the panel", "Android no dio la ventana del panel"); null }
+    }
 
     /** Lets go of the panel to give its memory back. The next time it is made again. */
     fun forget() {
@@ -351,7 +423,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         if (shown) return
         val begun = System.nanoTime()
         shown = true
-        Log.i(TAG, "comes")
+        Trail.add("comes", if (stage.onNotices) "se abre en notificaciones" else "se abre en controles")
         f.decor.visibility = View.VISIBLE
         f.willBeLively()
         f.update()
@@ -364,7 +436,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         val f = frame ?: return
         if (!shown) return
         shown = false
-        Log.i(TAG, "gone")
+        Trail.add("gone", "cerrado")
         f.still()
         f.haze(0f)
         f.owner.go(Lifecycle.State.CREATED)
@@ -426,7 +498,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
     /** The person may have given a permission since the last time. */
     fun refresh() { arrange() }
 
-    fun open(notices: Boolean = false) { if (awake && !locked()) { if (!shown) stage.startAt(notices && notices()); show(); go(true, 0f) } }
+    fun open(notices: Boolean = false) { if (awake && !lock.look()) { if (!shown) stage.startAt(notices && notices()); show(); go(true, 0f) } }
 
     /** At once, without movement: the screen went off, or the phone was turned. */
     private fun shut() { if (shown) { Log.i(TAG, "shut"); leaving.clear(); focus(false); stage.jump(false); frame?.fluency?.off(); hide() } }
@@ -454,9 +526,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         wm.removeCrossWindowBlurEnabledListener(blurNews)
         watchBar(false)
         app.island.unwatch()
-        val s = strip
-        strip = null
-        if (s != null) try { wm.removeViewImmediate(s) } catch (_: Exception) { }
+        takeDown()
         forget()
     }
 
@@ -472,7 +542,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
             val before = memory()
             var done = 0
             repeat(cycles) {
-                if (!awake || lock.isKeyguardLocked) return@repeat
+                if (!awake || lock.look()) return@repeat
                 show(); rest(true); delay(260); rest(false); delay(180)
                 done++
             }

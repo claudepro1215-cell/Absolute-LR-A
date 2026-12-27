@@ -62,7 +62,7 @@ class SystemScreensTest {
         override fun original() = Unit; override fun customize() = Unit; override fun settings() = Unit
         override fun slide(dx: Float, width: Float) = Unit; override fun turn(notices: Boolean, velocity: Float) = Unit; override fun origin() = null
         override fun notice(key: String) = Unit; override fun noticeAct(key: String, act: NoticeAct) = Unit; override fun dismiss(keys: List<String>) = Unit; override fun clearNotices() = Unit; override fun moveNotice(kind: String, away: Boolean) = Unit; override fun originalNotices() = Unit
-        override fun noticeSettings(packageName: String) = Unit; override fun noticeApps() = Unit; override fun noticeAccess() = Unit
+        override fun noticeSettings(packageName: String) = Unit; override fun noticeApps() = Unit; override fun noticeAccess() = Unit; override fun unlock() = Unit
     }
 
     /** The movement stopped at one moment: the real springs, so many milliseconds after letting go. */
@@ -132,6 +132,9 @@ class SystemScreensTest {
     @Test fun notices_only_the_system() = notices(behind(), At(3000, side = 1f))
     @Test fun notices_none() = notices(emptyList(), At(3000, side = 1f))
     @Test fun notices_not_connected() = notices(emptyList(), At(3000, side = 1f), Door.SHUT)
+    /** With the phone locked, and Android told not to show what they say. */
+    @Test fun notices_locked() = notices(some().map { s -> s.copy(all = s.all.map { it.copy(title = "Notificación", text = "Desbloqueá para verla", more = "", acts = emptyList(), progress = null, hidden = true) }) }, At(3000, side = 1f))
+    @Test fun notices_loading() = notices(emptyList(), At(3000, side = 1f), Door.WAITING)
     @Test fun notices_between() = notices(some(), At(3000, side = 0.45f))
     @Test fun waiting_for_the_phone() = notices(some(), open)
 

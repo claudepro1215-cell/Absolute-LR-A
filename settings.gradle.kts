@@ -19,6 +19,7 @@ rootProject.name = "absolute-lr"
 include(
     ":core:designsystem",
     ":core:hole",
+    ":core:wall",
     ":core:sysinfo",
     ":core:media",
     ":apps:launcher",

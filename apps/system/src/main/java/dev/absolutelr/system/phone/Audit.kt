@@ -19,6 +19,9 @@ import dev.absolutelr.system.panel.Diary
 import dev.absolutelr.system.panel.PanelService
 import dev.absolutelr.system.panel.Place
 import dev.absolutelr.system.panel.PanelWindow
+import dev.absolutelr.system.panel.Trail
+import dev.absolutelr.wall.HoleWallpaper
+import android.app.WallpaperManager
 import dev.absolutelr.system.ui.HoleReport
 import java.io.File
 import java.util.Locale
@@ -71,11 +74,25 @@ object Audit {
                 PanelWindow.trial.let { t -> if (t == null) Fact("Prueba de fluidez", "Sin hacer") else Fact("Prueba de fluidez (${t.cycles} veces)", t.fluid?.text() ?: "Sin datos", "Memoria de la app: ${t.memoryBefore} MB antes, ${t.memoryAfter} MB después") },
                 HoleReport.last.let { h -> if (h == null) Fact("Agujero negro", "Sin medir", "Dejá el panel abierto un par de segundos") else Fact("Agujero negro", "${h.fps} cuadros por segundo a ${h.width} × ${h.height}", String.format(Locale("es", "AR"), "%.1f ms por cuadro", h.cost) + when (h.brake) { Brake.NONE -> ""; Brake.BATTERY -> ", bajado por la batería"; Brake.HEAT -> ", bajado por el calor"; Brake.SLOW -> ", bajado para no trabar" } + if (HoleReport.stumbles > 0) "; se detuvo y volvió a arrancar ${HoleReport.stumbles} veces" else "") },
                 island(app),
+                Fact("Pantalla de bloqueo", if (app.prefs.look.value.lock) "El panel también responde" else "Ahí responde HyperOS", Veil.read(app, true).let { v -> if (!v.any) "Android: sin notificaciones" else if (v.private) "Android: notificaciones con su contenido" else "Android: notificaciones sin su contenido" }),
+                Fact("Fondo animado", wallpaper(app)),
                 Fact("Notificaciones LR", if (!app.notices.allowed()) "Sin acceso" else if (app.prefs.look.value.notices) "Con acceso, página activa" else "Con acceso, página apagada", if (!app.notices.allowed()) null else if (NoticeAccess.live != null) "Android la tiene conectada" else "Android no la tiene conectada"),
             )),
             Facts("Modos de batería", modes(app.phone.modes)),
+            Facts("Últimos movimientos del panel", listOf(Fact("Registro", Trail.text().ifEmpty { "Nada todavía" }))),
         )
     }
+
+    /** Where Android has the animated wallpaper of LR. */
+    fun wallpaper(app: App): String = try {
+        val m = app.getSystemService(WallpaperManager::class.java)
+        val me = HoleWallpaper.name(app)
+        fun has(where: Int) = if (Build.VERSION.SDK_INT >= 34) m.getWallpaperInfo(where)?.component == me else m.wallpaperInfo?.component == me
+        val home = has(WallpaperManager.FLAG_SYSTEM)
+        val lock = Build.VERSION.SDK_INT >= 34 && has(WallpaperManager.FLAG_LOCK)
+        // without one of its own, the lock screen of Android shows the one of the home
+        when { lock && home -> "Puesto en el inicio y en el bloqueo"; lock -> "Puesto en la pantalla de bloqueo"; home -> "Puesto en el inicio; en el bloqueo también, si no tiene uno propio"; else -> "Sin poner" }
+    } catch (_: Exception) { "No se pudo saber" }
 
     /** Whose is the middle of the bar right now, and why. */
     private fun island(app: App): Fact {

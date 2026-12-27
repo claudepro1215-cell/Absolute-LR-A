@@ -9,6 +9,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".Full" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.NoActionBar" />
         <service android:name=".Pill" android:exported="true" android:label="Isla falsa" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

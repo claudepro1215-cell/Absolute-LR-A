@@ -46,13 +46,21 @@ interface PanelActions : Host {
     fun noticeSettings(packageName: String); fun noticeApps()
     /** Where Android gives and takes the access of this page. */
     fun noticeAccess()
+    /** Asks for the lock of the phone, and nothing else. */
+    fun unlock()
 }
 
 /** Touching does the thing if it can be done; if it cannot, it opens the place where it can. Holding always opens that place. */
 class Deck(private val app: App, private val host: Host) : PanelActions, Host by host {
     private val phone get() = app.phone
 
+    /**
+     * What needs the phone open. With it locked, the panel steps aside, Android asks for the fingerprint or the PIN, and only then it is done.
+     */
+    private fun inside(action: () -> Unit) { if (app.lock.look()) { host.close(); app.lock.then(action) } else action() }
+
     private fun open(vararg options: Intent) {
+        if (app.lock.look()) { host.close(); app.lock.then { for (i in options) try { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return@then } catch (_: Exception) { } }; return }
         val from = try { host.origin()?.toBundle() } catch (_: Exception) { null }
         host.close()
         for (i in options) try { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), from); return } catch (_: Exception) { }
@@ -62,19 +70,21 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
     private fun launch(pkg: String) { app.packageManager.getLaunchIntentForPackage(pkg)?.let { open(it) } }
 
     private fun order(id: String, o: Order, isOn: () -> Boolean, otherwise: () -> Unit) { if (Link.usable) phone.order(id, o, isOn) else otherwise() }
+    /** Whoever finds a locked phone must not be able to leave it without network or without its place. */
+    private fun guarded(id: String, o: Order, isOn: () -> Boolean, otherwise: () -> Unit) { if (Link.usable && app.lock.closed()) inside { phone.order(id, o, isOn) } else order(id, o, isOn, otherwise) }
 
-    override fun wifi() = order("wifi", Orders.WIFI, phone::wifiOn) { open(page(Settings.Panel.ACTION_WIFI), page(Settings.ACTION_WIFI_SETTINGS)) }
+    override fun wifi() = guarded("wifi", Orders.WIFI, phone::wifiOn) { open(page(Settings.Panel.ACTION_WIFI), page(Settings.ACTION_WIFI_SETTINGS)) }
     override fun wifiHold() = open(page(Settings.ACTION_WIFI_SETTINGS))
-    override fun data() = order("data", Orders.DATA, phone::dataOn) { open(page(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), page(Settings.ACTION_DATA_ROAMING_SETTINGS)) }
+    override fun data() = guarded("data", Orders.DATA, phone::dataOn) { open(page(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), page(Settings.ACTION_DATA_ROAMING_SETTINGS)) }
     override fun dataHold() = open(page(Settings.ACTION_NETWORK_OPERATOR_SETTINGS), page(Settings.ACTION_DATA_ROAMING_SETTINGS), page(Settings.ACTION_WIRELESS_SETTINGS))
 
     override fun tile(t: Tile) {
         val place = { tileHold(t) }
         when (t) {
-            Tile.BLUETOOTH -> order(t.id, Orders.BLUETOOTH, phone::bluetoothOn, place)
-            Tile.LOCATION -> order(t.id, Orders.LOCATION, phone::locationOn, place)
-            Tile.PLANE -> order(t.id, Orders.PLANE, phone::planeOn, place)
-            Tile.NFC -> order(t.id, Orders.NFC, phone::nfcOn, place)
+            Tile.BLUETOOTH -> guarded(t.id, Orders.BLUETOOTH, phone::bluetoothOn, place)
+            Tile.LOCATION -> guarded(t.id, Orders.LOCATION, phone::locationOn, place)
+            Tile.PLANE -> guarded(t.id, Orders.PLANE, phone::planeOn, place)
+            Tile.NFC -> guarded(t.id, Orders.NFC, phone::nfcOn, place)
             // the extreme saver is another thing, and it is not touched from here
             Tile.SAVER -> if (Link.usable && !phone.modes.extreme) phone.mode(t, place) else place()
             Tile.PERFORMANCE -> if (Link.usable) phone.mode(t, place) else place()
@@ -91,7 +101,7 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.OPTIMIZER -> phone.optimizer?.let(::launch) ?: Unit
             // a page of LR Optimizer, by the door that it leaves open for the rest of LR
             Tile.SETTINGS -> phone.optimizer?.let { open(page("dev.absolutelr.optimizer.OPEN").setPackage(it).putExtra("page", "settings"), page(Settings.ACTION_SETTINGS)) } ?: Unit
-            Tile.RECORD -> if (Link.usable) { host.close(); phone.record(::recorder) } else recorder()
+            Tile.RECORD -> inside { if (Link.usable) { host.close(); phone.record(::recorder) } else recorder() }
         }
     }
 
@@ -133,8 +143,12 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
     override fun original() = act(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
     override fun originalNotices() = act(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
 
-    override fun notice(key: String) { if (app.notices.open(key, host.origin())) host.close() else phone.say("Esta notificación no abre ninguna pantalla.") }
+    override fun notice(key: String) {
+        if (app.lock.look()) inside { if (!app.notices.open(key, null)) phone.say("Esta notificación no abre ninguna pantalla.") }
+        else if (app.notices.open(key, host.origin())) host.close() else phone.say("Esta notificación no abre ninguna pantalla.")
+    }
     override fun noticeAct(key: String, act: NoticeAct) {
+        if (app.lock.look()) { inside { app.notices.act(key, act, null) }; return }
         when (app.notices.act(key, act, host.origin())) { true -> host.close(); false -> Unit; null -> phone.say("La app ya no acepta «${act.title}».") }
     }
     override fun dismiss(keys: List<String>) = app.notices.dismiss(*keys.toTypedArray())
@@ -150,6 +164,8 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
         page(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(app, NoticeAccess::class.java).flattenToString()),
         page(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
     )
+
+    override fun unlock() = inside { }
 
     override fun customize() = open(Intent(app, MainActivity::class.java).putExtra(MainActivity.PAGE, MainActivity.PAGE_PANEL))
     override fun settings() = open(page(Settings.ACTION_SETTINGS))

@@ -33,6 +33,12 @@ class Home : Activity() {
     override fun onCreate(b: Bundle?) { super.onCreate(b); setContentView(TextView(this).apply { text = "Isla falsa"; textSize = 28f; setPadding(60, 300, 60, 60) }) }
 }
 
+/** As a video or a game: it hides the bars of the system. */
+class Full : Activity() {
+    override fun onCreate(b: Bundle?) { super.onCreate(b); setContentView(TextView(this).apply { text = "Pantalla completa"; textSize = 28f; setPadding(60, 300, 60, 60) }) }
+    override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) window.insetsController?.hide(WindowInsets.Type.systemBars()) }
+}
+
 /** The pill: as wide as the one with the music on the 12T Pro (28 % of the screen). It says what reaches it. */
 class Pill : AccessibilityService() {
     override fun onServiceConnected() {

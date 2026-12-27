@@ -17,7 +17,7 @@ android {
         // the one that the person turned on somewhere else
         targetSdk = 34
         versionCode = 1 // the real one: minutes since 2026, in the root build file
-        versionName = "0.2.7"
+        versionName = "1.0.0"
     }
     buildTypes {
         release {
@@ -54,6 +54,7 @@ if (providers.gradleProperty("snapshots").isPresent) {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:wall")) // the hole of the lock screen: a wallpaper of Android
     implementation(project(":core:hole")) // the live black hole, the same engine as LR Launcher
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

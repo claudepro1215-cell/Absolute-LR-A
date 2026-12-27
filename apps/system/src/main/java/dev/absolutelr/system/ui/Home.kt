@@ -98,6 +98,16 @@ import dev.absolutelr.system.phone.Audit
 import dev.absolutelr.system.phone.Facts
 import dev.absolutelr.system.phone.NoticeAccess
 import dev.absolutelr.system.phone.Xiaomi
+import dev.absolutelr.wall.HoleWallpaper
+import dev.absolutelr.wall.Style
+import dev.absolutelr.wall.Styles
+import dev.absolutelr.wall.Tone
+import android.app.WallpaperManager
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -151,6 +161,9 @@ fun Home(app: App, page: Int, onPage: (Int) -> Unit, visits: Int) {
     val steps = remember(visits, health, link) { Steps(context, app).all(health, link) }
     val trouble = remember(health, ending.value, autostart) { Steps(context, app).let { Trouble.of(health, ending.value, app.diary.fault, Xiaomi.here, autostart, it::accessibility, it::autostart) } }
     val facts = remember { mutableStateOf<List<Facts>>(emptyList()) }
+    val styles = remember { Styles(context) }
+    var wall by remember { mutableStateOf(styles.style) }
+    val wallAt = remember(visits) { Audit.wallpaper(app) }
     var tests by remember { mutableIntStateOf(0) }
     var testing by remember { mutableStateOf(false) }
     LaunchedEffect(running) { if (!running) testing = false } // the service went away in the middle of a test
@@ -163,6 +176,7 @@ fun Home(app: App, page: Int, onPage: (Int) -> Unit, visits: Int) {
                 onRestricted = { Steps(context, app).details() },
                 testing = testing,
                 onMeasure = { if (!testing) { testing = PanelService.measure(20) { testing = false; tests++ } } },
+                wall = wall, wallAt = wallAt, onWall = { wall = it; styles.style = it }, onWallpaper = { Steps(context, app).wallpaper() },
                 onCopy = { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("LR System", Audit.text(facts.value))) },
             )
             if (preview) Preview(app) { preview = false }
@@ -200,6 +214,13 @@ private class Steps(private val c: Context, private val app: App) {
     private fun open(vararg all: Intent) { for (i in all) try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { } }
     fun details() = open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
 
+    /** The screen of Android that shows it and asks whether it is for the lock, the home or both. No app can choose that on its own. */
+    fun wallpaper() {
+        val all = listOf(Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, HoleWallpaper.name(c)), Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
+        for (i in all) try { c.startActivity(i); return } catch (_: Exception) { }
+        Toast.makeText(c, "Este HyperOS no deja elegir fondos animados de otras apps. Usá el video desde la Galería.", Toast.LENGTH_LONG).show()
+    }
+
     fun accessibility() = open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     fun autostart() = open(*Xiaomi.autostartScreens(), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
 
@@ -217,6 +238,9 @@ private class Steps(private val c: Context, private val app: App) {
         add(Step("Mostrar sobre otras apps", "Para apartarse cuando un video o un juego oculta la barra de estado. Sin esto, ahí se pierde el primer toque arriba a la derecha.", Settings.canDrawOverlays(c), false, "Permitir") { open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, self)) })
         if (Xiaomi.here) add(Step("Inicio automático", "Permiso de HyperOS para que Android vuelva a iniciar el panel si algo cierra la app, o al reiniciar el teléfono. No la deja trabajando de fondo.", Xiaomi.autostart(c), false, "Abrir", ::autostart))
         if (Xiaomi.here) add(Step("Ventanas en segundo plano", "Permiso de HyperOS para abrir Ajustes y las apps LR desde el panel.", Xiaomi.popup(c), false, "Abrir") {
+            open(Intent("miui.intent.action.APP_PERM_EDITOR").setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")).putExtra("extra_pkgname", c.packageName), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
+        })
+        if (Xiaomi.here && app.prefs.look.value.lock) add(Step("Mostrar en pantalla de bloqueo", "Permiso de HyperOS para que, al tocar algo que necesita el teléfono desbloqueado, aparezca directo la huella o el PIN. Sin esto, desbloqueás vos y sigue solo.", Xiaomi.overLock(c), false, "Abrir") {
             open(Intent("miui.intent.action.APP_PERM_EDITOR").setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")).putExtra("extra_pkgname", c.packageName), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
         })
         add(Step("Música", "Muestra el título y la tapa de lo que suena.", app.media.allowed(), false, "Permitir") { open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
@@ -241,6 +265,7 @@ private class Steps(private val c: Context, private val app: App) {
 fun Pages(
     page: Int, onPage: (Int) -> Unit, running: Boolean, steps: List<Step>, look: Look, change: ((Look) -> Look) -> Unit, facts: List<Facts>, onShow: () -> Unit, onRestricted: () -> Unit, onCopy: () -> Unit,
     testing: Boolean = false, onMeasure: () -> Unit = { }, health: Health = if (running) Health.WORKING else Health.OFF, trouble: Trouble? = null,
+    wall: Style = Style(), wallAt: String = "Sin poner", onWall: (Style) -> Unit = { }, onWallpaper: () -> Unit = { },
 ) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 14.dp)) {
@@ -271,7 +296,7 @@ fun Pages(
             label = "page",
         ) { page ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).windowInsetsPadding(WindowInsets.navigationBars), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (page) { 0 -> Permits(steps, trouble, onRestricted, onShow); 1 -> Shape(look, change, onShow); else -> Phone(facts, running, testing, onCopy, onMeasure) }
+                when (page) { 0 -> Permits(steps, trouble, onRestricted, onShow); 1 -> Shape(look, change, onShow) { Lock(look, change, wall, wallAt, onWall, onWallpaper) }; else -> Phone(facts, running, testing, onCopy, onMeasure) }
                 Spacer(Modifier.height(20.dp))
             }
         }
@@ -328,12 +353,12 @@ private fun Permits(steps: List<Step>, trouble: Trouble?, onRestricted: () -> Un
         }
     }
     Card("Volver a como estaba") {
-        LrText("El panel de HyperOS no se toca: sigue estando en «Panel original» y con el teléfono bloqueado o acostado. Para sacar el de LR, elegí «Ninguna» en Panel › Zona del gesto, o desinstalá la app.", style = Lr.type.body, color = Lr.colors.textSecondary)
+        LrText("El panel de HyperOS no se toca: sigue estando en «Panel original» y con el teléfono acostado. Para sacar el de LR, elegí «Ninguna» en Panel › Zona del gesto, o desinstalá la app.", style = Lr.type.body, color = Lr.colors.textSecondary)
     }
 }
 
 @Composable
-private fun Shape(look: Look, change: ((Look) -> Look) -> Unit, onShow: () -> Unit) {
+private fun Shape(look: Look, change: ((Look) -> Look) -> Unit, onShow: () -> Unit, lock: @Composable () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Act("Ver el panel", tap = onShow); Act("Restablecer", strong = false) { change { Look(zone = it.zone) } } }
     Card("Gesto") {
         LrText("Zona del gesto", style = Lr.type.body)
@@ -344,6 +369,7 @@ private fun Shape(look: Look, change: ((Look) -> Look) -> Unit, onShow: () -> Un
         LrSwitchRow("Vibración", look.haptics, { v -> change { it.copy(haptics = v) } })
         LrSwitchRow("Página de notificaciones a la izquierda", look.notices, { v -> change { it.copy(notices = v) } })
     }
+    lock()
     Card("Isla de HyperOS") {
         LrText("Dejarle su lugar", style = Lr.type.body)
         LrText(
@@ -410,6 +436,32 @@ private fun Shape(look: Look, change: ((Look) -> Look) -> Unit, onShow: () -> Un
                 }
             }
         }
+    }
+}
+
+/** What LR has on the lock screen: the panel, and the animated hole behind the clock. */
+@Composable
+private fun Lock(look: Look, change: ((Look) -> Look) -> Unit, wall: Style, wallAt: String, onWall: (Style) -> Unit, onWallpaper: () -> Unit) {
+    Card("Pantalla de bloqueo") {
+        LrSwitchRow("Panel de LR con el teléfono bloqueado", look.lock, { v -> change { it.copy(lock = v) } })
+        LrText("Las notificaciones muestran lo que hayas elegido en Android para el bloqueo. Wi‑Fi, datos, Bluetooth, ubicación, avión, NFC y todo lo que abre una pantalla piden desbloquear.", style = Lr.type.caption, color = Lr.colors.textTertiary)
+    }
+    Card("Fondo animado") {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painterResource(if (wall.tone == Tone.TITANIUM) dev.absolutelr.wall.R.drawable.wall_thumb else dev.absolutelr.wall.R.drawable.wall_thumb_blue), null,
+                Modifier.size(width = 96.dp, height = 178.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LrText("El agujero negro de ABSOLUTE LR, dibujado en vivo. Solo trabaja mientras se ve.", style = Lr.type.label, color = Lr.colors.textSecondary)
+                LrText(wallAt, style = Lr.type.caption, color = Lr.colors.textTertiary)
+                Act("Poner de fondo", tap = onWallpaper)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        LrSegmented(listOf(Tone.TITANIUM to "Titanio", Tone.ULTRAMARINE to "Ultramarino"), wall.tone, { t -> onWall(wall.copy(tone = t)) })
+        Slide("Velocidad del giro", wall.pace, 0.3f..2f) { v -> onWall(wall.copy(pace = v)) }
+        LrText("Android pregunta si va en el bloqueo, en el inicio o en los dos. Si tu HyperOS no lo muestra en el bloqueo, poné el video desde la Galería.", style = Lr.type.caption, color = Lr.colors.textTertiary)
     }
 }
 

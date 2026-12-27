@@ -6,6 +6,7 @@ import dev.absolutelr.system.data.Prefs
 import dev.absolutelr.system.link.Link
 import dev.absolutelr.system.panel.Diary
 import dev.absolutelr.system.phone.Island
+import dev.absolutelr.system.phone.Lock
 import dev.absolutelr.system.phone.Media
 import dev.absolutelr.system.phone.Modes
 import dev.absolutelr.system.phone.Notices
@@ -24,6 +25,7 @@ class App : Application() {
     lateinit var media: Media; private set
     lateinit var notices: Notices; private set
     lateinit var island: Island; private set
+    lateinit var lock: Lock; private set
 
     override fun onCreate() {
         super.onCreate()
@@ -37,7 +39,8 @@ class App : Application() {
         Link.init(this)
         phone = Phone(this, scope, Modes(this, saved), Recorder(this, saved))
         media = Media(this)
-        notices = Notices(this, scope, prefs)
+        lock = Lock(this, scope)
+        notices = Notices(this, scope, prefs, lock)
         island = Island(this, scope)
     }
 
