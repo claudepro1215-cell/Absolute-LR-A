@@ -103,7 +103,7 @@ class LauncherScreensTest {
         "Batería: Vida y Salud" to 0xFF50D0A0, "Mercado Pago" to 0xFF00B1EA, "TikTok" to 0xFF111111,
     )
     private val legacy = listOf("Galería", "Notas", "Reloj")
-    private val apps = (palette.keys + legacy + "LR Center" + "LR Gaming").sortedBy { it.lowercase() }.map(::app)
+    private val apps = (palette.keys + legacy + "LR Optimizer" + "LR Gaming").sortedBy { it.lowercase() }.map(::app)
     private fun byName(n: String) = apps.first { it.label == n }
 
     /** A glyph for a synthetic icon: the initial, or a simple disc if text can't be drawn here. */
@@ -165,7 +165,7 @@ class LauncherScreensTest {
         return when (e.label) {
             // the real vectors, cropped like the platform does
             "LR Gaming" -> BitmapDrawable(res, vectors(R.drawable.lr_gaming_ground, R.drawable.lr_gaming_mark))
-            "LR Center" -> BitmapDrawable(res, adaptive(0xFF1A1A1A.toInt(), hexagon()))
+            "LR Optimizer" -> BitmapDrawable(res, vectors(R.drawable.lr_optimizer_ground, R.drawable.lr_optimizer_mark))
             // legacy, full-bleed square artwork
             "Galería" -> BitmapDrawable(res, Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also {
                 Canvas(it).drawColor(0xFFF4B400.toInt()); Canvas(it).drawBitmap(letter("G", 0xFF202124.toInt(), 192), 0f, 0f, null)
@@ -201,7 +201,7 @@ class LauncherScreensTest {
     }
 
     private val favorites = listOf("WhatsApp", "Mercado Pago", "Spotify", "TikTok", "Chrome", "LR Camera")
-    private val both = listOf(LrSlot(LrApp.GAMING, LrAppState.Ready(byName("LR Gaming"))), LrSlot(LrApp.CENTER, LrAppState.Ready(byName("LR Center"))))
+    private val both = listOf(LrSlot(LrApp.GAMING, LrAppState.Ready(byName("LR Gaming"))), LrSlot(LrApp.OPTIMIZER, LrAppState.Ready(byName("LR Optimizer"))))
     private val letters = apps.groupBy { DrawerIndex.letterOf(it.searchKey) }.toList().sortedBy { it.first }
     private val az = DrawerIndex.sectioned(apps, { it.searchKey }, { it.key })
     private val model = HomeModel(
@@ -239,7 +239,7 @@ class LauncherScreensTest {
 
     @Test fun home_leftHand_rows_dock() = home(LauncherSettings(hand = Hand.LEFT, eco = EcoStyle.ROWS, font = FontChoice.ROUND), cells = model)
 
-    @Test fun home_lrAppsMissingAndOff() = home(LauncherSettings(accent = AccentPreset.AMBER), slots = listOf(LrSlot(LrApp.GAMING, LrAppState.Missing), LrSlot(LrApp.CENTER, LrAppState.Off)))
+    @Test fun home_lrAppsMissingAndOff() = home(LauncherSettings(accent = AccentPreset.AMBER), slots = listOf(LrSlot(LrApp.GAMING, LrAppState.Missing), LrSlot(LrApp.OPTIMIZER, LrAppState.Off)))
 
     @Test fun home_bigTextContrast() = home(LauncherSettings(textScale = 1.4f, boldText = true, highContrast = true, lessTransparency = true, font = FontChoice.READABLE, backdrop = Backdrop.BLACK))
 

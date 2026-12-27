@@ -176,7 +176,7 @@ internal fun CustomizeScreen(
                 CustomizeTab.HOME -> {
                     Choice("Favoritos", HomeStyle.entries, settings.homeStyle, { it.label }) { v -> u { it.copy(homeStyle = v) } }
                     Choice("Ubicación del contenido", FavoritesAlign.entries, settings.favoritesAlign, { it.label }) { v -> u { it.copy(favoritesAlign = v) } }
-                    Choice("LR Gaming y LR Center", EcoStyle.entries, settings.eco, { it.label }) { v -> u { it.copy(eco = v) } }
+                    Choice("LR Gaming y LR Optimizer", EcoStyle.entries, settings.eco, { it.label }) { v -> u { it.copy(eco = v) } }
                     Choice("Mano que sostiene el teléfono", Hand.entries, settings.hand, { it.label }) { v -> u { it.copy(hand = v) } }
                     Caption("El abecedario y el botón de búsqueda van de ese lado.")
                     Toggle("Íconos en la lista de favoritos", settings.showFavoriteIcons) { v -> u { it.copy(showFavoriteIcons = v) } }

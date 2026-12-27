@@ -95,4 +95,34 @@ class HomeLayoutTest {
         repeat(HomeLayout.MAX_FLOATING) { full = full.toggleFloating("k$it")!! }
         assertNull(full.toggleFloating("extra"))
     }
+
+    // ------------------------------------------------------------ LR Optimizer in the place of LR Center
+
+    private val center = "dev.absolutelr.center/.CenterActivity#0"; private val heir = "dev.absolutelr.optimizer/.MainActivity#0"
+    private val old = { k: String -> k.substringBefore('/') == LrApp.CENTER }
+
+    @Test fun the_heir_goes_where_the_old_one_was() {
+        val l = HomeLayout(listOf(HomeItem.App("a"), HomeItem.App(center), HomeItem.Folder("f", "LR", listOf("b", "c"))), listOf("d"), listOf(center, "e"))
+        val n = l.replace(old, heir)
+        assertEquals(listOf(HomeItem.App("a"), HomeItem.App(heir), HomeItem.Folder("f", "LR", listOf("b", "c"))), n.grid); assertEquals(listOf(heir, "e"), n.floating); assertEquals(listOf("d"), n.dock)
+        assertEquals("la segunda vez no hay nada que hacer", n, n.replace(old, heir)); assertEquals(n, HomeLayout.decode(n.encode()))
+    }
+
+    @Test fun the_heir_is_never_twice() {
+        val l = HomeLayout(listOf(HomeItem.App(heir), HomeItem.Folder("f", "LR", listOf(center, "b")), HomeItem.App(center)), listOf(center), listOf(center, heir))
+        val n = l.replace(old, heir)
+        assertEquals(listOf(HomeItem.App(heir), HomeItem.App("b")), n.grid); assertTrue(n.dock.isEmpty()); assertEquals(listOf(heir), n.floating)
+        assertEquals(listOf(heir), HomeLayout(dock = listOf(center)).replace(old, heir).dock)
+    }
+
+    @Test fun its_section_and_its_category_too() {
+        val o = Organization(sections = listOf(Section("s", "LR", listOf("a", center))), categoryOverride = mapOf(center to "tools", "a" to "games"), hidden = setOf(center)).replace(old, heir)
+        assertEquals(listOf("a", heir), o.sections[0].keys); assertEquals(mapOf("a" to "games", heir to "tools"), o.categoryOverride); assertTrue(heir !in o.hidden)
+    }
+
+    @Test fun the_final_one_goes_before_the_trial_one() {
+        val all = listOf("x", "dev.absolutelr.optimizer.prueba", "dev.absolutelr.optimizer")
+        assertEquals("dev.absolutelr.optimizer", LrApp.OPTIMIZER.among(all) { it }); assertEquals("dev.absolutelr.optimizer.prueba", LrApp.OPTIMIZER.among(all.dropLast(1)) { it })
+        assertNull(LrApp.OPTIMIZER.among(listOf("dev.absolutelr.center")) { it }); assertNull(LrApp.GAMING.among(all) { it }); assertEquals(listOf("dev.absolutelr.gaming", "dev.absolutelr.optimizer"), LrApp.entries.map { it.packageName })
+    }
 }

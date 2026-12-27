@@ -66,6 +66,16 @@ data class Organization(
         })
     }
 
+    /** An app took the place of another one, in its section and in its category. Hidden is not inherited: the new one has to be seen. */
+    fun replace(old: (String) -> Boolean, new: String): Organization {
+        if (sections.none { s -> s.keys.any(old) } && categoryOverride.keys.none(old)) return this
+        val there = sectionOf(new) != null
+        return copy(
+            sections = sections.map { s -> s.copy(keys = s.keys.mapNotNull { if (!old(it)) it else if (there) null else new }.distinct()) },
+            categoryOverride = categoryOverride.filterKeys { !old(it) } + (if (new in categoryOverride) emptyMap() else categoryOverride.filterKeys(old).values.take(1).associateBy { new }),
+        )
+    }
+
     fun removeFromSections(key: String) = copy(sections = sections.map { it.copy(keys = it.keys - key) })
 
     /** Moves the app one place up (-1) or down (+1) inside its section. */

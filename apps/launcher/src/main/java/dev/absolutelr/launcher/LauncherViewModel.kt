@@ -239,10 +239,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, SearchModel())
 
-    /** LR Gaming and LR Center as they are right now. Android says when something is installed, updated or removed. */
+    /** LR Gaming and LR Optimizer as they are right now. Android says when something is installed, updated or removed. */
     val lrApps: StateFlow<List<LrSlot>> = combine(allApps, _loaded) { list, loaded ->
         LrApp.entries.map { app ->
-            val entry = list.firstOrNull { it.packageName == app.packageName && !it.isWorkProfile }
+            val entry = app.among(list) { e -> e.packageName.takeIf { !e.isWorkProfile } }
             LrSlot(app, LrAppState.of(loaded, entry, if (entry == null && loaded) repo.enabled(app.packageName) else true))
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, LrApp.entries.map { LrSlot(it, LrAppState.Reading) })
@@ -265,9 +265,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 // a phone always has apps: an empty answer is Android not being ready yet, typical right after turning it on
                 for (wait in RETRY_MS) { if (now.isNotEmpty()) break; delay(wait); now = repo.loadApps() }
                 if (now.isNotEmpty() || allApps.value.isEmpty()) allApps.value = now
+                inherit(now)
                 _loaded.value = true
             }
         }
+    }
+
+    /** Once LR Optimizer is installed, the places where LR Center was pinned are its places. */
+    private fun inherit(now: List<AppEntry>) {
+        val heir = LrApp.OPTIMIZER.among(now) { e -> e.packageName.takeIf { !e.isWorkProfile } }?.key ?: return
+        val old = { key: String -> key.substringBefore('/') == LrApp.CENTER }
+        homeStore.edit { it.replace(old, heir).takeIf { new -> new != it } }
+        orgStore.update { it.replace(old, heir) }
     }
 
     fun setQuery(q: String) {
@@ -295,7 +304,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
      * answers with its animation.
      */
     fun openLr(slot: LrSlot, bounds: Rect?, options: Bundle?): Boolean {
-        val pkg = slot.app.packageName
+        val pkg = slot.packageName
         val opened = when (val s = slot.state) {
             is LrAppState.Ready -> repo.launch(s.entry, bounds, options) || repo.launchPackage(pkg, options)
             LrAppState.Reading -> repo.launchPackage(pkg, options)

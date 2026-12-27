@@ -2,10 +2,19 @@ package dev.absolutelr.launcher.data
 
 import androidx.compose.runtime.Immutable
 
-/** The other apps of ABSOLUTE LR that home opens directly. [name] is only for when the app is not there to say its own. */
-enum class LrApp(val packageName: String, val title: String) {
+/** The other apps of ABSOLUTE LR that home opens directly. [title] is only for when the app is not there to say its own. */
+enum class LrApp(val packageName: String, val title: String, /** The same app under its trial name: it only counts while the final one is not there. */ val trial: String? = null) {
     GAMING("dev.absolutelr.gaming", "LR Gaming"),
-    CENTER("dev.absolutelr.center", "LR Center"),
+    /** What LR Center and LR Settings were. */
+    OPTIMIZER("dev.absolutelr.optimizer", "LR Optimizer", "dev.absolutelr.optimizer.prueba");
+
+    /** Which one of [all] is this app. [pkg]: null for the ones that do not count, such as the copies of a work profile. */
+    fun <T> among(all: List<T>, pkg: (T) -> String?): T? = all.firstOrNull { pkg(it) == packageName } ?: trial?.let { t -> all.firstOrNull { pkg(it) == t } }
+
+    companion object {
+        /** LR Optimizer took its place: wherever it was pinned, LR Optimizer is now. */
+        const val CENTER = "dev.absolutelr.center"
+    }
 }
 
 /** What Android says about one of them right now. */
@@ -31,4 +40,5 @@ sealed interface LrAppState {
 @Immutable
 data class LrSlot(val app: LrApp, val state: LrAppState) {
     val label: String get() = (state as? LrAppState.Ready)?.entry?.label ?: app.title
+    val packageName: String get() = (state as? LrAppState.Ready)?.entry?.packageName ?: app.packageName
 }

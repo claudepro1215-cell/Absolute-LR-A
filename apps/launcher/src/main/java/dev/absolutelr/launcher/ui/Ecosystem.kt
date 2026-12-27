@@ -62,7 +62,7 @@ private fun LrSlot.spoken(): String = when (state) { LrAppState.Missing -> "$lab
 
 /**
  * The icon of an LR app. Installed, it is the one that the app itself declares, so it can never be out of date. Otherwise, the
- * one of its latest build (LR Gaming: copied from its APK, ic_mark and ic_ground), dimmed.
+ * one of its latest build (copied from its ic_mark and ic_ground), dimmed.
  */
 @Composable
 internal fun LrAppIcon(slot: LrSlot, repo: AppRepository, size: Dp) {
@@ -72,7 +72,7 @@ internal fun LrAppIcon(slot: LrSlot, repo: AppRepository, size: Dp) {
     val filter = remember(absent) { if (absent) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.15f) }) else null }
     val (ground, mark) = when (slot.app) {
         LrApp.GAMING -> R.drawable.lr_gaming_ground to R.drawable.lr_gaming_mark
-        LrApp.CENTER -> dev.absolutelr.design.R.drawable.lr_center_icon_bg to dev.absolutelr.design.R.drawable.lr_mark_center
+        LrApp.OPTIMIZER -> R.drawable.lr_optimizer_ground to R.drawable.lr_optimizer_mark
     }
     Box(
         Modifier.size(size).graphicsLayer { alpha = if (absent) 0.55f else 1f }.clip(shapeFor(LocalIconShape.current, size)),
@@ -83,7 +83,7 @@ internal fun LrAppIcon(slot: LrSlot, repo: AppRepository, size: Dp) {
     }
 }
 
-/** LR Gaming and LR Center side by side, below the clock. They open the apps; if one cannot be opened, they say why. */
+/** LR Gaming and LR Optimizer side by side, below the clock. They open the apps; if one cannot be opened, they say why. */
 @Composable
 internal fun LrCards(slots: List<LrSlot>, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

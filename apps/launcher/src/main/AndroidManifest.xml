@@ -14,7 +14,8 @@
         </intent>
         <!-- to tell "not installed" from "turned off": a turned off app is not in the list above -->
         <package android:name="dev.absolutelr.gaming" />
-        <package android:name="dev.absolutelr.center" />
+        <package android:name="dev.absolutelr.optimizer" />
+        <package android:name="dev.absolutelr.optimizer.prueba" />
     </queries>
 
     <!-- the black hole; without it, the still picture -->

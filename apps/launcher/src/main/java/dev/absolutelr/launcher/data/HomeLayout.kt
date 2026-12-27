@@ -126,6 +126,21 @@ data class HomeLayout(
     fun dissolveFolder(id: String): HomeLayout =
         copy(grid = grid.flatMap { if (it is HomeItem.Folder && it.id == id) it.keys.map { k -> HomeItem.App(k) } else listOf(it) })
 
+    /** An app took the place of another one: wherever [old] was, there is [new], and only once. */
+    fun replace(old: (String) -> Boolean, new: String): HomeLayout {
+        if (grid.none { (it is HomeItem.App && old(it.key)) || (it is HomeItem.Folder && it.keys.any(old)) } && dock.none(old) && floating.none(old)) return this
+        // it lives in one place of home only: if it was already there, the old one just goes away
+        var placed = isOnHome(new)
+        fun one(key: String): String? = if (!old(key)) key else if (placed) null else new.also { placed = true }
+        val newGrid = grid.mapNotNull { item ->
+            when (item) {
+                is HomeItem.App -> one(item.key)?.let { HomeItem.App(it) }
+                is HomeItem.Folder -> if (item.keys.any(old)) normalize(item.copy(keys = item.keys.mapNotNull(::one))) else item
+            }
+        }
+        return copy(grid = newGrid, dock = dock.mapNotNull(::one), floating = floating.map { if (old(it)) new else it }.distinct())
+    }
+
     // ------------------------------------------------------------ persistence
 
     /** Line format, URL-encoded fields: "A|key", "F|id|name|k1,k2", "D|key". */

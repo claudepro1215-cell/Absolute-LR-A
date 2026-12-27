@@ -46,7 +46,7 @@ enum class HolePower(val label: String, val detail: String) {
     STILL("Quieto", "Se dibuja una vez y no gasta nada más"),
 }
 
-/** How LR Gaming and LR Center appear on home. */
+/** How LR Gaming and LR Optimizer appear on home. */
 enum class EcoStyle(val label: String) { CARDS("Tarjetas"), ROWS("En la lista"), HIDDEN("Ocultos") }
 
 enum class AppSort(val label: String) { AZ("A–Z"), ZA("Z–A"), MOST_USED("Más usadas"), NEWEST("Más nuevas") }

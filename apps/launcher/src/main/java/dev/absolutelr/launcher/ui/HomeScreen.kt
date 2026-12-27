@@ -109,7 +109,7 @@ internal fun marginsFor(settings: LauncherSettings): Margins {
 
 /**
  * Home, laid out like the reference: the time, then a single column with icon and name, close to the left and low enough for
- * the thumb. LR Gaming and LR Center go between the time and the favourites. Widgets, dock, floating column and grid are
+ * the thumb. LR Gaming and LR Optimizer go between the time and the favourites. Widgets, dock, floating column and grid are
  * optional. If everything does not fit, the column scrolls.
  */
 @Composable
