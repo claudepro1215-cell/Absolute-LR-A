@@ -33,6 +33,7 @@ import dev.absolutelr.adaptive.Report
 import dev.absolutelr.adaptive.Sensor
 import dev.absolutelr.adaptive.Services
 import dev.absolutelr.adaptive.Standby
+import dev.absolutelr.adaptive.Turn
 import dev.absolutelr.adaptive.Weight
 import dev.absolutelr.adaptive.Wish
 import dev.absolutelr.capabilities.Permit
@@ -137,9 +138,9 @@ class Machine(private val app: App) : Asks {
         if (keep.choices.value.daily && now - keep.prefs.getLong("daily", 0) > 20 * Life.HOUR) { keep.prefs.edit().putLong("daily", now).apply(); warn(examine()) }
     }
 
-    suspend fun live(s: LiveService): dev.absolutelr.adaptive.Turn? {
+    suspend fun live(s: LiveService): Turn? {
         val c = keep.choices.value; val t = try { pilot.look() } catch (e: Exception) { currentCoroutineContext().ensureActive(); keep.note(Note.Kind.FAULT, "El motor falló: ${e.javaClass.simpleName} ${e.message.orEmpty()}"); null }
-        s.say((runner.profile(c.profile)?.title ?: "Sin perfil") + " · " + (deck.moods.value.minByOrNull { it.ordinal }?.title ?: "Uso cotidiano"))
+        s.say((runner.profile(c.profile)?.title ?: "Sin perfil") + " · " + (keep.moods.minByOrNull { it.ordinal }?.title ?: "Uso cotidiano"))
         spent = s.spent()
         return t
     }
@@ -150,7 +151,7 @@ class Machine(private val app: App) : Asks {
         records.schedule(c.watch)
         if (c.live) try { LiveService.set(app, true) } catch (_: Exception) { }
         if (restarted && c.boot && c.profile != null) {
-            delay(20_000) // the phone has better things to do first
+            delay(12_000) // the phone has better things to do first
             val m = runner.go(c.profile, pilot.over(), chosen = false)
             if (m.done.isNotEmpty() || m.waiting.isNotEmpty()) keep.note(Note.Kind.ENGINE, "Después de reiniciar, perfil ${m.title}" + (if (m.done.isEmpty()) "" else ": repuse ${m.done.joinToString { it.title }}") + (if (m.waiting.isEmpty()) "" else ". Falta permiso para ${m.waiting.joinToString { it.title }}") + ".")
         }
