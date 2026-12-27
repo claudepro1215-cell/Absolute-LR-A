@@ -140,6 +140,8 @@ interface Asks {
     /** The screen of HyperOS where apps are allowed to start by themselves. */ fun openAutostart() { }
     /** The page of an app in the settings of the phone. */ fun openApp(pkg: String) { }
     fun launch(pkg: String) { }
+    /** Android asks, and takes it away. */ fun remove(pkg: String) { }
+    /** Asks Android to put the button of LR Settings in its panel. */ fun addTile() { }
     fun copy(text: String) { }
     suspend fun icon(pkg: String): ImageBitmap? = null
     fun kept(pkg: String): ImageBitmap? = null

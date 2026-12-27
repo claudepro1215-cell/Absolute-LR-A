@@ -90,7 +90,7 @@ class ScreensTest {
         pick("flow.rate", "Frecuencia máxima", Place.FLOW, true, 120, Code.WHOLE, Permit.LINK, 60 to "60 Hz", 90 to "90 Hz", 120 to "120 Hz"), flag("flow.blur", "Desenfoque de fondo", Place.FLOW, true, Permit.DEEP), Fact("flow.blurred", "Desenfoque ahora", Place.FLOW, emptyList(), setOf(Signal.FLOW), { "Funcionando" }),
         flag("power.saver", "Ahorro de batería", Place.BATTERY, false, Permit.LINK), flag("power.fast", "Modo rendimiento de HyperOS", Place.BATTERY, false, Permit.LINK), flag("power.adaptive", "Batería adaptable", Place.BATTERY, true, Permit.DEEP), flag("power.standby", "Espera de apps", Place.BATTERY, true, Permit.DEEP),
         flag("radio.wifi", "Buscar Wi‑Fi estando apagado", Place.NETWORK, false, Permit.LINK), flag("radio.ble", "Buscar Bluetooth estando apagado", Place.NETWORK, false, Permit.DEEP), flag("radio.data", "Datos móviles siempre listos", Place.NETWORK, false, Permit.DEEP),
-        door("network", "Conectividad", Place.NETWORK), door("battery", "Batería", Place.BATTERY), door("apps", "Aplicaciones", Place.APPS), door("privacy", "Privacidad y seguridad", Place.PRIVACY), door("system", "Sistema", Place.SYSTEM), door("settings", "Ajustes del teléfono", Place.SYSTEM),
+        door("network", "Conectividad", Place.NETWORK), door("network.wifi", "Wi‑Fi", Place.NETWORK), door("network.bluetooth", "Bluetooth", Place.NETWORK), door("network.data", "Datos móviles", Place.NETWORK), door("network.nfc", "NFC", Place.NETWORK), door("apps.notices", "Notificaciones", Place.APPS), door("privacy.location", "Ubicación", Place.PRIVACY), door("system.language", "Idioma", Place.SYSTEM), door("system.date", "Fecha y hora", Place.SYSTEM), door("battery.saver", "Ahorro de batería", Place.BATTERY), door("battery", "Batería", Place.BATTERY), door("apps", "Aplicaciones", Place.APPS), door("privacy", "Privacidad y seguridad", Place.PRIVACY), door("system", "Sistema", Place.SYSTEM), door("settings", "Ajustes del teléfono", Place.SYSTEM),
     )
 
     private class Memory : Disk { override fun read(): String? = null; override fun write(text: String) = Unit }
@@ -157,6 +157,8 @@ class ScreensTest {
     @Test fun compare() = long(screens = 2, p = Page.COMPARE)
     @Test fun advanced() = long(Page.ADVANCED)
     @Test fun advanced_bare() = long(screens = 2, p = Page.ADVANCED, deck = Invented.deck(bare, null))
+    @Test fun settings() = long(Page.SETTINGS, screens = 2)
+    @Test fun settings_without_permission() = engine(given = false).let { e -> paparazzi.snapshot { Phone(e, at(Page.SETTINGS)) } }
     @Test fun history() = long(Page.HISTORY)
     @Test fun phone() = long(Page.PHONE)
     @Test fun screen() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.SCREEN)) } }

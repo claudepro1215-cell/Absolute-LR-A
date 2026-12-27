@@ -93,7 +93,7 @@ fun PlacePage(layer: Layer) {
 
 /** Said once, at the top, and not in each one of the controls that wait for it. */
 @Composable
-private fun Missing(engine: Engine, p: Permit?) {
+internal fun Missing(engine: Engine, p: Permit?) {
     if (p == null) return
     val desk = LocalDesk.current
     val one = remember(p) { engine.items.filterIsInstance<Setting<*>>().firstOrNull { it.always == p } } ?: return

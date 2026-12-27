@@ -179,6 +179,7 @@ fun Shell(
                         Over(layer) {
                             when (layer.page) {
                                 Page.SCREEN, Page.SOUND -> PlacePage(layer)
+                                Page.SETTINGS -> SettingsPage()
                                 Page.OPTIMIZE -> OptimizePage()
                                 Page.RAM -> RamPage()
                                 Page.PROCESSES -> ProcessesPage()

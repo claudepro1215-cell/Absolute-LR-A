@@ -5,11 +5,14 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.StatusBarManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.PermissionInfo
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Debug
 import android.os.SystemClock
@@ -55,6 +58,7 @@ import dev.absolutelr.optimizer.phone.Gl
 import dev.absolutelr.optimizer.phone.Left
 import dev.absolutelr.optimizer.phone.Life
 import dev.absolutelr.optimizer.phone.Papers
+import dev.absolutelr.optimizer.phone.SettingsTile
 import dev.absolutelr.optimizer.phone.Teller
 import dev.absolutelr.optimizer.phone.Vitals
 import dev.absolutelr.optimizer.ui.Access
@@ -68,6 +72,9 @@ import dev.absolutelr.optimizer.ui.Own
 import dev.absolutelr.optimizer.ui.Page
 import dev.absolutelr.optimizer.ui.Portrait
 import dev.absolutelr.optimizer.work.Pilot.Companion.mb
+import java.io.File
+import java.util.Locale
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -77,9 +84,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.Locale
-import kotlin.math.abs
 
 /** Joins what reads the phone, what decides and what the pages show. The pages ask here; nothing here draws. */
 class Machine(private val app: App) : Asks {
@@ -505,6 +509,21 @@ class Machine(private val app: App) : Asks {
     override fun openAutostart() { open(Intent("miui.intent.action.OP_AUTO_START").addCategory(Intent.CATEGORY_DEFAULT), Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}"))) }
     override fun openApp(pkg: String) { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))) }
     override fun launch(pkg: String) { app.packageManager.getLaunchIntentForPackage(pkg)?.let { open(it) } }
+    override fun remove(pkg: String) { open(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))) }
+    override fun addTile() {
+        val byHand = "Bajá el panel de Android, tocá el lápiz y arrastrá «LR Settings» adonde quieras. En el panel de LR System, sus botones están en LR System › Botones del panel."
+        fun say(title: String, text: String, good: Boolean = true) { deck.outcome.value = Outcome(title, text, good = good) }
+        try {
+            app.getSystemService(StatusBarManager::class.java).requestAddTileService(ComponentName(app, SettingsTile::class.java), app.getString(R.string.tile), Icon.createWithResource(app, R.drawable.ic_tile), app.mainExecutor) { r ->
+                when (r) {
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> say("Listo", "El botón de LR Settings ya está en el panel de Android.")
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> say("Ya estaba", "El botón de LR Settings está en el panel de Android.")
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> { }
+                    else -> say("El teléfono no lo agregó solo", byHand, good = false)
+                }
+            }
+        } catch (_: Exception) { say("El teléfono no lo agregó solo", byHand, good = false) }
+    }
     override fun copy(text: String) { app.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("LR Optimizer", text)) }
     override fun forgetNotes() { scope.launch(io) { keep.clearNotes() } }
     override suspend fun icon(pkg: String): ImageBitmap? = apps.kept(pkg) ?: withContext(io) { apps.icon(pkg) }

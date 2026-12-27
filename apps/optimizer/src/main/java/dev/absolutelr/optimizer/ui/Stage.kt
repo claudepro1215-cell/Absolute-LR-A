@@ -49,6 +49,8 @@ class Stage(private val scope: CoroutineScope, private val still: Boolean, pages
 
     fun open(page: Page, from: Rect? = null, focus: String? = null) {
         if (top?.page == page && (page != Page.APP || top?.focus == focus)) return
+        // LR Settings can be asked for from any page, also from one that was opened from it: then it is gone back to, and the way out does not get longer each time
+        if (page == Page.SETTINGS && layers.any { it.page == page && !it.leaving }) { val t = top; layers.removeAll(layers.drop(layers.indexOfLast { it.page == page && !it.leaving } + 1).filter { it !== t }); close(t); return }
         val l = Layer(page, from?.takeIf { it.width > 1f && it.height > 1f }, focus, 0f)
         layers += l
         scope.launch { if (still) l.depth.snapTo(1f) else l.depth.animateTo(1f, Gravity.fall()) }

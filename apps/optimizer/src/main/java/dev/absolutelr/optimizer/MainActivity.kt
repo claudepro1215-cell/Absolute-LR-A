@@ -47,4 +47,6 @@ class MainActivity : ComponentActivity() {
     /** The permissions are given outside of the app: whatever was missing may be there now. */
     override fun onResume() { super.onResume(); app.machine.access() }
     override fun onStop() { super.onStop(); app.leave(window) }
+
+    companion object { const val OPEN = "dev.absolutelr.optimizer.OPEN" }
 }

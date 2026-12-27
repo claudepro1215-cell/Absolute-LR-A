@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LR Optimizer</string>
+    <string name="tile">LR Settings</string>
+    <string name="short_settings">LR Settings</string>
+    <string name="short_settings_long">LR Settings</string>
+    <string name="short_optimize">Optimización</string>
+    <string name="short_optimize_long">Perfiles y motor adaptativo</string>
+    <string name="short_ram">RAM</string>
+    <string name="short_ram_long">Qué ocupa la memoria</string>
+    <string name="short_diagnosis">Diagnóstico</string>
+    <string name="short_diagnosis_long">Revisar el teléfono</string>
 </resources>

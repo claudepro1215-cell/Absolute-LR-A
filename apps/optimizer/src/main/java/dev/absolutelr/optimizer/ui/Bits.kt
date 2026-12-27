@@ -90,7 +90,7 @@ fun Sheaf(page: Page, focus: String? = null, title: String = page.title, list: L
     InSight(page, focus) { desk.asks.look(page, focus) }
     Box(Modifier.fillMaxSize().testTag("pagina.${page.name.lowercase()}")) {
         PageList(list) { content(list) }
-        Bar(title, desk.back, solid = true, end = end)
+        Bar(title, desk.back, solid = true) { end(); if (page !in Page.settings) Cog() }
     }
 }
 
@@ -166,10 +166,11 @@ internal fun Go(title: String, about: String? = null, icon: ImageVector? = null,
 
 /** What is not seen until it is asked for. */
 @Composable
-internal fun Fold(title: String, about: String? = null, value: String? = null, tag: String = "", start: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun Fold(title: String, about: String? = null, value: String? = null, tag: String = "", start: Boolean = false, icon: ImageVector? = null, content: @Composable ColumnScope.() -> Unit) {
     var open by remember { mutableStateOf(start) }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().testTag(tag).touchable(said = if (open) "Cerrar" else "Ver más") { open = !open }.heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().testTag(tag).touchable(said = if (open) "Cerrar" else "Ver más") { open = !open }.heightIn(min = 54.dp).padding(start = if (icon != null) 14.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) { Orbit(icon, lit = open, size = 38.dp); Spacer(Modifier.width(14.dp)) }
             Column(Modifier.weight(1f)) { LrText(title, style = Lr.type.body); if (about != null) LrText(about, style = Lr.type.caption, color = Space.Dim) }
             if (value != null) { Spacer(Modifier.width(10.dp)); LrText(value, style = Lr.type.numeric, color = Space.Titanium, maxLines = 1) }
             Spacer(Modifier.width(8.dp)); LrIcon(SpaceIcons.Down, Modifier.rotate(if (open) 180f else 0f), tint = Space.Dim, size = 20.dp)

@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -53,7 +54,6 @@ import dev.absolutelr.design.space.Slab
 import dev.absolutelr.design.space.Space
 import dev.absolutelr.design.space.SpaceIcons
 import dev.absolutelr.design.space.touchable
-import dev.absolutelr.engine.Place
 import dev.absolutelr.optimizer.phone.Vital
 import dev.absolutelr.sysinfo.ThermalLevel
 import kotlinx.coroutines.CancellationException
@@ -87,6 +87,7 @@ fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
         PageList(list, more = 104.dp) {
             item("hole") { Spacer(Modifier.height(h.run)) }
             item("state") { State(Modifier.lens(list, "state")) }
+            item("settings") { SettingsCard(Modifier.lens(list, "settings")) }
             item("dials") { Dials(Modifier.lens(list, "dials")) }
             item("quick") { Quick(Modifier.lens(list, "quick")) }
             val change = last?.firstOrNull { it.ok && !it.undone && it.undoes == null }
@@ -103,23 +104,15 @@ fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
                     }
                 }
             }
-            section(list, "work", "Optimizar", listOf(Page.OPTIMIZE, Page.DIAGNOSIS, Page.AUTO, Page.COMPARE))
+            section(list, "work", "Optimizar", listOf(Page.OPTIMIZE, Page.FLOW, Page.DIAGNOSIS, Page.AUTO, Page.COMPARE))
             section(list, "apps", "Apps", listOf(Page.PROCESSES, Page.SERVICES))
-            section(list, "set", "Ajustes", listOf(Page.FLOW, Page.SCREEN, Page.SOUND, Page.ADVANCED))
-            item("rest") {
-                Column(Modifier.lens(list, "rest")) {
-                    Heading("En ${desk.settings}"); Spacer(Modifier.height(6.dp))
-                    Slab(depth = 5) { DOORS.forEachIndexed { i, (place, icon) -> if (i > 0) Seam(Modifier.padding(start = 66.dp, end = 16.dp)); Way(place, icon) } }
-                }
-            }
-            section(list, "about", null, listOf(Page.HISTORY, Page.PHONE))
-            item("all") { Box(Modifier.fillMaxWidth().lens(list, "all").padding(top = 4.dp), contentAlignment = Alignment.Center) { WordButton("Abrir ${desk.settings}", Modifier.testTag("originales")) { desk.engine.item("settings")?.let { desk.open(it.official) } } } }
+            section(list, "about", "LR", listOf(Page.SETTINGS, Page.ADVANCED, Page.HISTORY, Page.PHONE))
         }
         Bar("LR Optimizer", null, solid = false) {
             val spot = remember { Spot() }
             IconSpot(SpaceIcons.Trail, "Historial", Modifier.spot(spot), "historial") { desk.go(Page.HISTORY, spot.rect(), null) }
         }
-        SearchPill(Modifier.align(Alignment.BottomCenter))
+        Dock(Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -135,8 +128,6 @@ private fun lit(): String {
     val on = listOfNotNull("registro".takeIf { c.watch }, "motor en vivo".takeIf { c.live }, "adaptativo".takeIf { c.adaptive && !c.live }, "hacer lugar".takeIf { c.room }, "gaming al jugar".takeIf { c.games }, "diagnóstico diario".takeIf { c.daily }, "aviso de temperatura".takeIf { c.heat })
     return if (on.isEmpty()) "Todas apagadas" else "${if (on.size == 1) "Encendida" else "Encendidas"}: ${on.joinToString()}"
 }
-
-private val DOORS: List<Pair<Place, ImageVector>> = listOf(Place.NETWORK to SpaceIcons.Waves, Place.APPS to SpaceIcons.Squares, Place.PRIVACY to SpaceIcons.Shield, Place.SYSTEM to SpaceIcons.Handset)
 
 /** What the phone is like, in a sentence, and what LR is doing about it. */
 @Composable
@@ -251,31 +242,30 @@ private fun Act(title: String, about: String, icon: ImageVector, tag: String, mo
     }
 }
 
+/** The search and LR Settings, where the thumb is. They do not move: whatever is being looked at, they are there. */
 @Composable
-private fun Way(place: Place, icon: ImageVector) {
-    val desk = LocalDesk.current
-    val door = remember(place) { desk.engine.item(place.name.lowercase()) } ?: return
-    Go(place.title, null, icon, out = true, tag = "puerta.${door.id}") { desk.open(door.official) }
-}
-
-/** The search, where the thumb is. */
-@Composable
-private fun SearchPill(modifier: Modifier) {
+private fun Dock(modifier: Modifier) {
     val desk = LocalDesk.current
     val bottom = LocalHorizon.current.foot
-    val spot = remember { Spot() }
     Box(modifier.fillMaxWidth().drawBehind { drawRect(Brush.verticalGradient(0f to Space.Abyss.copy(alpha = 0f), 0.45f to Space.Abyss.copy(alpha = 0.92f), 1f to Space.Abyss)) }.padding(top = 30.dp, bottom = bottom + 12.dp, start = 14.dp, end = 14.dp)) {
-        Row(
-            Modifier.fillMaxWidth().height(54.dp).spot(spot).clip(RoundedCornerShape(27.dp)).drawBehind {
-                drawRect(Space.Marine)
-                val w = 1.dp.toPx()
-                drawRoundRect(Brush.horizontalGradient(listOf(Space.Line, Space.Beam.copy(alpha = 0.55f), Space.Line)), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(size.height / 2), style = Stroke(w))
-            }.touchable(said = "Buscar") { desk.go(Page.SEARCH, spot.rect(), null) }.padding(horizontal = 18.dp).testTag("buscar"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LrIcon(SpaceIcons.Look, tint = Space.Sky, size = 21.dp)
-            Spacer(Modifier.width(12.dp))
-            LrText("Buscar una app, una sección o un ajuste", style = Lr.type.body, color = Space.Titanium, maxLines = 1)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pill(SpaceIcons.Look, "Buscar", "buscar", Modifier.weight(1f)) { desk.go(Page.SEARCH, it, null) }
+            Pill(SpaceIcons.Gear, Page.SETTINGS.title, "fijo.settings", Modifier) { desk.go(Page.SETTINGS, it, null) }
         }
+    }
+}
+
+@Composable
+private fun Pill(icon: ImageVector, name: String, tag: String, modifier: Modifier, onClick: (Rect?) -> Unit) {
+    val spot = remember { Spot() }
+    Row(
+        modifier.height(54.dp).spot(spot).clip(RoundedCornerShape(27.dp)).drawBehind {
+            drawRect(Space.Marine)
+            val w = 1.dp.toPx()
+            drawRoundRect(Brush.horizontalGradient(listOf(Space.Line, Space.Beam.copy(alpha = 0.55f), Space.Line)), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(size.height / 2), style = Stroke(w))
+        }.touchable(said = name) { onClick(spot.rect()) }.padding(horizontal = 18.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LrIcon(icon, tint = Space.Sky, size = 21.dp); Spacer(Modifier.width(12.dp)); LrText(name, style = Lr.type.body, color = Space.Titanium, maxLines = 1)
     }
 }

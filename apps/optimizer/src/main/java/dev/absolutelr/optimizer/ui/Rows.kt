@@ -64,7 +64,7 @@ fun ItemRow(i: Item, modifier: Modifier = Modifier, where: Boolean = false, lit:
             is Control.Pick<*> -> PickRow(i as Setting<Any>, m, where, onTitle)
             is Control.Tone -> ToneRow(i as Setting<String>, m, where)
         }
-        is Door -> DoorRow(i, m, where)
+        is Door -> DoorRow(i, m, where, name)
         is Fact -> FactRow(i, m, where)
     }
 }
@@ -167,7 +167,7 @@ private fun ToneRow(s: Setting<String>, modifier: Modifier, where: Boolean) {
 }
 
 @Composable
-private fun DoorRow(d: Door, modifier: Modifier, where: Boolean) {
+private fun DoorRow(d: Door, modifier: Modifier, where: Boolean, name: String? = null) {
     val desk = LocalDesk.current
     val said by remember(d) { desk.engine.said(d) }.collectAsStateWithLifecycle()
     Row(
@@ -175,7 +175,7 @@ private fun DoorRow(d: Door, modifier: Modifier, where: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            LrText(d.title, style = Lr.type.body, color = Space.Titanium)
+            LrText(name ?: d.title, style = Lr.type.body, color = Space.Titanium)
             val under = listOfNotNull(said, if (where) "${d.place.title} · abre ${desk.settings}" else null).joinToString(" · ")
             if (under.isNotEmpty()) LrText(under, style = Lr.type.caption, color = Space.Dim)
         }

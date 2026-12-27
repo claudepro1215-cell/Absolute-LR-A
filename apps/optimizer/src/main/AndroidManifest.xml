@@ -25,6 +25,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- installers, downloads that never ended and folders of apps that are gone. Only if the person gives it in a screen of Android: without it, that part of Almacenamiento says so -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <!-- to offer to take away the app that LR Settings was. Android asks the person -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- no INTERNET: nothing of this app leaves the phone -->
 
     <application
@@ -54,7 +56,27 @@
                 <action android:name="dev.absolutelr.optimizer.OPEN" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- the button of the panel, held down -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- held down in any launcher: LR Settings, Optimización, RAM and Diagnóstico -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- LR Settings in the panel of Android. ACTIVE_TILE: Android does not wake the app up each time that the panel is opened, only when it is touched -->
+        <service
+            android:name=".phone.SettingsTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile"
+            android:label="@string/tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true" />
+        </service>
 
         <!-- one record each quarter of an hour, when Android finds it convenient -->
         <service
