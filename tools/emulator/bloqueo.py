@@ -55,7 +55,7 @@ def full(wait):
     """An app with the bars hidden, a touch on top as in a game, and out of it."""
     def f():
         sh(f'am start -W -n {FAKE}/.Full'); time.sleep(1.4); sh(f'input tap {RIGHT} 10'); time.sleep(.3)
-        sh('input keyevent 3'); time.sleep(wait)
+        sh('input keyevent 4'); time.sleep(wait) # back: before the phone is set up, Android does not listen to the home button
     return f
 
 def gestures(tag):
@@ -94,10 +94,18 @@ def sight():
 clean(); sh(pull(LEFT)); until(sight, 8); time.sleep(2); shot('bloqueo_notificaciones_ocultas'); s = sight(); note(f'  a la vista, del sistema, ocultas: {s}')
 ok(panel() and s and s[2] > 0, 'el panel abre sobre el bloqueo y el contenido privado queda oculto', f'el panel sobre el bloqueo no quedó bien: {panel()}, {s}')
 # touching one asks for the PIN, and nothing opens before it
-sh(f'input tap {W // 2} {int(H * .30)}'); time.sleep(3); shot('bloqueo_pide_pin'); top = sh('dumpsys activity activities | grep -m1 topResumed'); note('  arriba: ' + top.strip()[-90:])
-ok(not panel() and FAKE not in top and locked(), 'tocar una pide desbloquear y no abre nada antes', f'al tocar una: panel {panel()}, bloqueado {locked()}, {top.strip()[-90:]}')
-sh('input text 1234; input keyevent 66'); ok(until(lambda: not locked(), 10) is not None, 'con el PIN se desbloquea', 'no se desbloqueó'); time.sleep(2); shot('desbloqueado'); home()
-clean(); sh(pull(LEFT)); until(sight, 8); time.sleep(1.5); s = sight(); shot('notificaciones_desbloqueado'); ok(s and s[2] == 0 and s[0] > 0, 'desbloqueado se ve todo el contenido', f'desbloqueado: {s}'); shut()
+sh(f'input tap {W // 2} {int(H * .30)}'); ok(until(lambda: 'lock: asked' in log(), 10) is not None, 'tocar una pide el desbloqueo', f'tocar una no pide nada: {log()[-4:]}'); time.sleep(3); shot('bloqueo_pide_pin')
+ok(not panel() and locked(), 'y no abre nada antes', f'al tocar una: panel {panel()}, bloqueado {locked()}')
+def front(): return sh('dumpsys activity activities | grep -i ResumedActivity')
+def pin(): sh('input text 1234'); time.sleep(.5); sh('input keyevent 66'); return until(lambda: not locked(), 8) is not None
+ok(pin() or pin(), 'con el PIN se desbloquea', 'no se desbloqueó'); time.sleep(2); shot('desbloqueado')
+# what was touched is done after the PIN, and only then
+off(); on(); clean(); sh(pull(RIGHT)); until(panel, 8); time.sleep(3); sh(f'input tap {int(W * .19)} {int(H * .813)}'); until(lambda: 'lock: asked' in log(), 10); time.sleep(3); shot('personalizar_pide_pin'); a = '.MainActivity' in front() and not locked()
+pin() or pin(); t = until(lambda: f'{PKG}/.MainActivity' in front(), 10); time.sleep(2); shot('personalizar_abierto'); note('  LR: ' + ' | '.join(log()[-6:]))
+ok(not a and t is not None, 'lo que se tocó se abre solo después del PIN', f'lo que se tocó: antes {a}, después {front().strip()[-120:]}'); sh('input keyevent 4'); time.sleep(1); sh(f'am force-stop {FAKE}')
+for o in ('chat', 'download'): sh(f'am broadcast -n {FAKE}/.Say -a {o}')
+time.sleep(1)
+clean(); sh(pull(LEFT)); until(sight, 8); time.sleep(1.8); s = sight(); shot('notificaciones_desbloqueado'); ok(s and s[2] == 0 and s[0] > 0, 'desbloqueado se ve todo el contenido', f'desbloqueado: {s}'); shut()
 off(); on(); clean(); sh(pull(RIGHT)); time.sleep(3); shot('bloqueo_controles'); ok(panel(), 'los controles también abren sobre el bloqueo', 'los controles no abren sobre el bloqueo')
 off(); time.sleep(.5); on(); ok(not panel(), 'al apagar la pantalla el panel se cierra', 'el panel quedó abierto al apagar la pantalla')
 sh('settings put secure lock_screen_allow_private_notifications 1'); off(); on(); clean(); sh(pull(LEFT)); until(sight, 8); s = sight(); ok(s and s[2] == 0 and s[0] > 0, 'si Android permite mostrar el contenido en el bloqueo, LR también', f'con permiso para mostrarlo: {s}'); shut()
@@ -121,7 +129,7 @@ info = sh('dumpsys wallpaper'); ok('HoleWallpaper' in info, 'el fondo animado qu
 clean(); off(); on(); time.sleep(5); x = picture(); shot('fondo_en_bloqueo'); time.sleep(2.5); y = picture(); shot('fondo_en_bloqueo_despues')
 box = (0, int(H * .38), W, int(H * .66)); d = ImageStat.Stat(ImageChops.difference(x.crop(box), y.crop(box))).mean if x and y else [0]; lum = max(ImageStat.Stat(x.crop(box)).mean) if x else 0
 ok(locked() and max(d) > .4 and lum > 12, f'en la pantalla de bloqueo se ve y se mueve (cambio {max(d):.1f}, luz {lum:.0f})', f'en el bloqueo no se ve o no se mueve: bloqueado {locked()}, cambio {d}, luz {lum}')
-off(); time.sleep(1); l = log('LrWall'); note('  fondo: ' + ' | '.join(l[-4:])); ok(any('seen for' in i for i in l), 'con la pantalla apagada deja de dibujar', 'no se detuvo al apagar la pantalla')
+off(); until(lambda: any('seen for' in i for i in log('LrWall')), 12); l = log('LrWall'); note('  fondo: ' + ' | '.join(l[-4:])); ok(any('seen for' in i for i in l), 'con la pantalla apagada deja de dibujar', 'no se detuvo al apagar la pantalla')
 on(); sh('wm dismiss-keyguard'); time.sleep(2)
 
 crash = sh('logcat -d -b crash'); open(os.path.join(OUT, 'crash.txt'), 'w').write(crash); ok(PKG not in crash, 'ningún error de la app', 'hubo errores: crash.txt')

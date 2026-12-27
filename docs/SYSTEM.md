@@ -206,7 +206,7 @@ Android que un tramo del centro no es de ella. Ahí decide la ventana de abajo, 
 - **`targetSdk 34` a propósito:** desde 35, el No molestar que activa una app es una regla propia y no puede apagar el que prendió la persona.
 - **Cerrado, el panel no tiene superficie** (`GONE`) y su ciclo de vida baja a `CREATED`: el reloj de Compose se detiene.
 - **Un cambio por Shizuku se da por hecho solo cuando Android lo confirma** (se vuelve a leer el estado, hasta 3 s).
-- Con el teléfono bloqueado o en horizontal no hay franja: responde HyperOS.
+- En horizontal no hay franja: responde HyperOS. Con el teléfono bloqueado sí, desde 1.0, si «Panel › Pantalla de bloqueo» está prendido.
 
 ## Sin comprobar en el 12T Pro
 
@@ -218,3 +218,45 @@ costo del agujero en su GPU y la fluidez. Todo eso lo contesta la app: Teléfono
 Dos botones nuevos en el lugar de LR Center (`Tile.optimizer`): LR Optimizer abre la app y LR Settings abre esa página (`dev.absolutelr.optimizer.OPEN`, `page=settings`).
 A quien viene de 0.2.6 le aparecen una sola vez y el resto queda en su orden; si los saca, no vuelven. Cuenta la definitiva o, si no está, la de prueba. Sin LR Optimizer
 instalada no se dibujan, igual que el de LR Center sin LR Center. `[ecosistema]` lo prueba en Android 15 abriendo el panel con el dedo (`tools/emulator/ecosistema.py`).
+
+## 1.0
+
+### El panel no abría a la primera
+
+Eran varias causas distintas, y todas terminaban igual: el primer gesto no servía y el segundo sí.
+
+- **Franja apartada de más** (`PanelWindow.listen`). Al ocultarse la barra (video, juego) la franja se aparta. Para volver se miraba una sola vez, y Android avisa
+  por un camino y contesta por otro: si todavía decía «oculta», quedaba apartada hasta la próxima novedad. Sin el permiso de mostrar sobre otras apps, además,
+  volvía hasta 2,5 s tarde. Ahora vuelve a mirar varias veces y, mientras está apartada, no deja de hacerlo.
+- **Franja quitada y puesta con cada novedad** (`arrange`): al desbloquear, al girar, al cambiar el tema. Un gesto en el medio no encontraba a nadie. Ahora la que
+  está se queda y solo se ajusta. Con el panel en el bloqueo tampoco tiene que volver al desbloquear: ya está.
+- **Gesto corto** (`Pull`). Había que bajar casi un décimo de la pantalla, o ir a 500 dp/s; si no, se cerraba. Ahora alcanza con la mitad, y si el sistema se lleva
+  el dedo cuenta lo que ya había hecho.
+- **Página sin cargar** (`Notices`). La lista se pedía con la página ya abriéndose, y «Sin notificaciones» aparecía antes de haberla leído. Ahora se lee al apoyar el
+  dedo, dice «Cargando» hasta saberlo, una notificación que no se puede leer no se lleva a las demás, y un fallo se reintenta. La conexión se revisa al encender la
+  pantalla. `requestRebind` solo no hace nada si Android cree que nunca la soltó: antes va `requestUnbind` (Android 14).
+- **Centro de la barra**: el lugar de la isla baja de 40 % a 34 % del ancho (la de música mide 28 %). Ahí, con una isla posible, sigue abriendo HyperOS.
+
+Teléfono › Copiar informe termina con los últimos movimientos de la franja y del panel, con su hora: si vuelve a pasar, dice cuál fue.
+
+### Pantalla de bloqueo
+
+El panel es una ventana de accesibilidad, y Android las pone por encima del bloqueo. No lo abre ni lo esquiva.
+
+- `Veil`: las notificaciones siguen lo que la persona eligió en Android (y por app). Ante la duda, sin contenido. Lo oculto no llega a la interfaz: se reemplaza al leer.
+  Al apagar la pantalla se borra lo leído, y una lectura que había empezado antes no cuenta (`epoch`).
+- `Lock` + `UnlockActivity`: lo que abre una pantalla cierra el panel, pide el bloqueo de Android y recién entonces se hace. Si HyperOS no deja mostrar esa pantalla
+  (permiso «Mostrar en pantalla de bloqueo»), se hace cuando la persona desbloquea. Vence a los 45 s o al apagar la pantalla.
+- Wi‑Fi, datos, Bluetooth, ubicación, avión y NFC piden desbloquear: quien encuentre el teléfono no tiene que poder dejarlo sin red. Linterna, brillo, volumen,
+  música y no molestar no.
+
+### Fondo animado (`core/wall`)
+
+El motor de LR Launcher (rama `launcher-7-optimizer`) como `WallpaperService`, con la luz de la imagen del Design System. En un módulo aparte para no tocar el agujero del
+panel, que usa otra versión. Siempre a la resolución de la pantalla y a 60; a 30 con ahorro, calor o si no llega. Solo dibuja mientras se ve.
+
+Dónde va (bloqueo, inicio o los dos) lo pregunta Android; ninguna app puede elegirlo sola. **Hay informes de que HyperOS no muestra en el bloqueo fondos animados de otras
+apps**, así que también está el video. `tools/wall/film.c` lo filma con los mismos shaders: el bucle cierra exacto porque todo lo que se repite entra un número
+entero de veces (`LOOP`).
+
+`tools/emulator/bloqueo.py` (commit con `[bloqueo]`) prueba todo lo anterior en Android 15, y los gestos también contra la 0.2.7.
