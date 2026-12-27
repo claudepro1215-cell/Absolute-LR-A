@@ -115,10 +115,12 @@ class LiveService : Service() {
     private var began = 0L; private var cost = 0L
 
     private val news = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) = when (i.action) {
-            Intent.ACTION_SCREEN_OFF -> { clock?.cancel(); scope.launch { machine.live(this@LiveService) } }
-            Intent.ACTION_SCREEN_ON -> tick()
-            else -> { scope.launch { machine.live(this@LiveService) } }
+        override fun onReceive(c: Context, i: Intent) {
+            when (i.action) {
+                Intent.ACTION_SCREEN_ON -> tick()
+                Intent.ACTION_SCREEN_OFF -> { clock?.cancel(); scope.launch { machine.live(this@LiveService) } }
+                else -> scope.launch { machine.live(this@LiveService) }
+            }
         }
     }
     private val heat = PowerManager.OnThermalStatusChangedListener { scope.launch { machine.live(this@LiveService) } }

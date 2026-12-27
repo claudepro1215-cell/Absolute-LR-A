@@ -177,7 +177,8 @@ fun ComparePage() {
 private fun Result(j: Judged) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
         LrText(j.title, style = Lr.type.label)
-        LrText(if (j.before == null || j.after == null) "Faltan registros" else "${num(j.before)} → ${num(j.after)} ${j.unit}", style = Lr.type.label, color = Space.Titanium)
+        val a = j.before; val b = j.after
+        LrText(if (a == null || b == null) "Faltan registros" else "${num(a)} → ${num(b)} ${j.unit}", style = Lr.type.label, color = Space.Titanium)
         LrText(if (j.id == "lost") "${j.n.first} h y ${j.n.second} h de registro" else "${j.n.first} y ${j.n.second} mediciones", style = Lr.type.caption, color = Space.Dim)
     }
     Spacer(Modifier.width(10.dp)); Tag(j.verdict.title, when (j.verdict) { Verdict.BETTER -> Space.Mint; Verdict.WORSE -> Space.Red; Verdict.SAME -> Space.Sky; Verdict.SHORT -> Space.Dim })
@@ -191,6 +192,7 @@ fun AdvancedPage() {
     val desk = LocalDesk.current; val deck = desk.deck; val asks = desk.asks
     val a by deck.access.collectAsStateWithLifecycle(); val apps by deck.apps.collectAsStateWithLifecycle(); val changes by desk.engine.journal.all.collectAsStateWithLifecycle()
     val pkg = BuildConfig.APPLICATION_ID
+    val n = remember(changes) { desk.engine.moved().size }; val restricted = remember(changes) { desk.engine.moved().keys.count { it.startsWith("app:") } }
     Sheaf(Page.ADVANCED) { list ->
         part("have", list, "Qué tiene LR ahora", depth = 1) {
             Step("Lo básico", "Lo que Android le da a cualquier app, y los permisos que das en sus pantallas", true); Thin(); Step("Permisos fijos", "Animaciones, desenfoque, batería adaptable, búsquedas de redes e informes. Se dan una vez y siguen después de reiniciar", a.secure && a.dump); Thin()
@@ -223,7 +225,6 @@ fun AdvancedPage() {
             Fold("Con Shizuku en marcha", "Hay que iniciarlo después de cada reinicio", tag = "nivel.c") { Say("Memoria y procesador de cada app, cerrar, compactar, detener, restringir, inicio automático, desactivar, preparar, medir aperturas, liberar cachés, frecuencia máxima de pantalla, ahorro y modo rendimiento de HyperOS.") }; Thin()
             Fold("No sin root", "Ninguna app honesta te lo puede ofrecer", tag = "nivel.d") { Say("Frecuencias, gobernadores y voltajes de CPU y GPU; límites térmicos; tamaño y algoritmo de la ZRAM; apagar un servicio suelto; saltarse las reglas de batería de HyperOS; borrar componentes del sistema.") }
         }
-        val n = remember(changes) { desk.engine.moved().size }; val restricted = remember(changes) { desk.engine.moved().keys.count { it.startsWith("app:") } }
         part("back", list, "Dejar todo como antes de LR", depth = 2) {
             Say(if (n == 0) "LR no tiene nada cambiado." else "Hay $n ${if (n == 1) "ajuste distinto" else "ajustes distintos"} de como ${if (n == 1) "estaba" else "estaban"} antes de LR" + (if (restricted > 0) ", $restricted de ${if (restricted == 1) "una app" else "apps"}" else "") + ". El valor original de cada uno está guardado.", tint = Space.Titanium)
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.End) {

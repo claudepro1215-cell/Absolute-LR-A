@@ -84,9 +84,9 @@ class Machine(private val app: App) : Asks {
     private val vitals = Vitals(app)
     private val records = Records(app, keep, apps, life, teller)
     private val clearing = Clearing(apps, vitals, keep)
-    private val runner by lazy { Runner(app.engine, keep) { app.catalogue.top } }
-    private val pilot by lazy { Pilot(app, keep, apps, life, runner, clearing, scope) { deck.moods.value = it } }
-    private val clinic by lazy { Clinic(app, app.engine, app.grants, apps, vitals, life, teller, clearing, keep, { app.catalogue.top }, records) }
+    private val runner: Runner by lazy { Runner(app.engine, keep) { app.catalogue.top } }
+    private val pilot: Pilot by lazy { Pilot(app, keep, apps, life, runner, clearing, scope) { deck.moods.value = it } }
+    private val clinic: Clinic by lazy { Clinic(app, app.engine, app.grants, apps, vitals, life, teller, clearing, keep, { app.catalogue.top }, records) }
     private var watching: Job? = null
     /** One long thing at a time. */
     private val one = Mutex()
@@ -124,7 +124,7 @@ class Machine(private val app: App) : Asks {
     }
 
     /** The person moved [setting] in one of the pages: the profile leaves it alone. */
-    fun byHand(setting: String) = runner.byHand(setting)
+    fun byHand(setting: String) { runner.byHand(setting) }
 
     // ------------------------------------------------------------ by itself
 

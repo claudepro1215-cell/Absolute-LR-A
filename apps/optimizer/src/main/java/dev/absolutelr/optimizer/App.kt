@@ -35,10 +35,10 @@ class App : Application() {
     private val hands by lazy { PhoneHands(this) { grants.secure } }
     val catalogue by lazy { Catalogue(this, hands) }
     private val each by lazy { AppItems(this, hands) { machine.apps.vital(it) } }
-    val machine by lazy { Machine(this) }
+    val machine: Machine by lazy { Machine(this) }
     val frames = Frames()
 
-    val engine by lazy {
+    val engine: Engine by lazy {
         val seen by lazy { getSharedPreferences("phone", MODE_PRIVATE) }
         Engine(
             items = catalogue.items, grants = grants,
