@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import app.cash.paparazzi.DeviceConfig
@@ -32,6 +33,7 @@ import dev.absolutelr.optimizer.ui.Access
 import dev.absolutelr.optimizer.ui.Asks
 import dev.absolutelr.optimizer.ui.Deck
 import dev.absolutelr.optimizer.ui.Layer
+import dev.absolutelr.optimizer.ui.LocalPeek
 import dev.absolutelr.optimizer.ui.Outcome
 import dev.absolutelr.optimizer.ui.Page
 import dev.absolutelr.optimizer.ui.Shell
@@ -126,10 +128,9 @@ class ScreensTest {
         Box(Modifier.fillMaxSize()) { Shell(e, null, null, handset, art, deck, asks, null, null, stage, LazyListState(0, scroll), spin, born = true) }
     }
     private fun at(p: Page, depth: Float = 1f, from: Rect? = null, focus: String? = null) = Stage(scope, true).apply { layers += Layer(p, from, focus, depth) }
-    /** Whole pages, as long as they are: a phone that is three times as tall. */
-    private fun long(p: Page, focus: String? = null, deck: Deck = Invented.deck(), e: Engine = engine()) {
-        paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6.copy(screenWidth = 1220, screenHeight = 7600, xdpi = 446, ydpi = 446, density = Density.XXHIGH, nightMode = NightMode.NIGHT, softButtons = false))
-        paparazzi.snapshot { Phone(e, at(p, focus = focus), deck = deck) }
+    /** A page from its beginning to its end, one picture for each screen of it. */
+    private fun long(p: Page, focus: String? = null, deck: Deck = Invented.deck(), e: Engine = engine(), screens: Int = 3) {
+        for (i in 0 until screens) paparazzi.snapshot("$i") { CompositionLocalProvider(LocalPeek provides i * 2250) { Phone(e, at(p, focus = focus), deck = deck) } }
     }
     /** Nothing was given yet: no Shizuku, no permissions. */
     private val bare = Access()
@@ -137,23 +138,23 @@ class ScreensTest {
     @Test fun home() = engine().let { e -> paparazzi.snapshot { Phone(e) } }
     @Test fun home_bare() = engine(false, false).let { e -> paparazzi.snapshot { Phone(e, deck = Invented.deck(bare, null)) } }
     @Test fun home_hot() = engine().let { e -> paparazzi.snapshot { Phone(e, scroll = 714, deck = Invented.deck(hot = true, level = 9)) } }
-    @Test fun home_long() { paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6.copy(screenWidth = 1220, screenHeight = 7000, xdpi = 446, ydpi = 446, density = Density.XXHIGH, nightMode = NightMode.NIGHT, softButtons = false)); val e = engine(); paparazzi.snapshot { Phone(e) } }
+    @Test fun home_down() = engine().let { e -> for (i in 1..2) paparazzi.snapshot("$i") { Phone(e, scroll = 714 + i * 2000) } }
     @Test fun optimize() = long(Page.OPTIMIZE)
     @Test fun ram() = long(Page.RAM)
-    @Test fun ram_bare() = long(Page.RAM, deck = Invented.deck(bare, null))
+    @Test fun ram_bare() = long(screens = 2, p = Page.RAM, deck = Invented.deck(bare, null))
     @Test fun processes() = long(Page.PROCESSES)
     @Test fun services() = long(Page.SERVICES)
     @Test fun app() = long(Page.APP, "com.instagram.android")
-    @Test fun cpu() = long(Page.CPU)
-    @Test fun gpu() = long(Page.GPU)
-    @Test fun flow() = long(Page.FLOW)
+    @Test fun cpu() = long(screens = 2, p = Page.CPU)
+    @Test fun gpu() = long(screens = 2, p = Page.GPU)
+    @Test fun flow() = long(screens = 2, p = Page.FLOW)
     @Test fun battery() = long(Page.BATTERY)
     @Test fun storage() = long(Page.STORAGE)
     @Test fun auto() = long(Page.AUTO)
     @Test fun diagnosis() = long(Page.DIAGNOSIS)
-    @Test fun compare() = long(Page.COMPARE)
+    @Test fun compare() = long(screens = 2, p = Page.COMPARE)
     @Test fun advanced() = long(Page.ADVANCED)
-    @Test fun advanced_bare() = long(Page.ADVANCED, deck = Invented.deck(bare, null))
+    @Test fun advanced_bare() = long(screens = 2, p = Page.ADVANCED, deck = Invented.deck(bare, null))
     @Test fun history() = long(Page.HISTORY)
     @Test fun phone() = long(Page.PHONE)
     @Test fun screen() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.SCREEN)) } }

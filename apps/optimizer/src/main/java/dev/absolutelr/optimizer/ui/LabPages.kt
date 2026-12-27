@@ -128,7 +128,7 @@ fun AutoPage() {
             if (!a.rest) { if (a.autostart == false) Thin(); Go("Batería sin restricciones", "Sin esto, Android atrasa los registros", tag = "libre") { desk.ask(Permit.REST) } }
         }
         val mine = notes.filter { it.kind == Note.Kind.ENGINE || it.kind == Note.Kind.MEMORY || it.kind == Note.Kind.FAULT }.take(6)
-        if (mine.isNotEmpty()) part("did", list, "Lo último que hizo", depth = 4) { mine.forEachIndexed { i, n -> if (i > 0) Thin(); Line(ago(n.at).replaceFirstChar { it.titlecase(ES) }, n.text, if (n.kind == Note.Kind.FAULT) Space.Amber else Space.Titanium) } }
+        if (mine.isNotEmpty()) part("did", list, "Lo último que hizo", depth = 4) { mine.forEachIndexed { i, n -> if (i > 0) Thin(); Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { LrText("${ago(n.at).replaceFirstChar { it.titlecase(ES) }} · ${n.kind.title}", style = Lr.type.caption, color = if (n.kind == Note.Kind.FAULT) Space.Amber else Space.Dim); LrText(n.text, style = Lr.type.label, color = Space.Titanium) } } }
     }
 }
 
@@ -178,7 +178,7 @@ private fun Result(j: Judged) = Row(Modifier.fillMaxWidth().padding(horizontal =
     Column(Modifier.weight(1f)) {
         LrText(j.title, style = Lr.type.label)
         val a = j.before; val b = j.after
-        LrText(if (a == null || b == null) "Faltan registros" else "${num(a)} → ${num(b)} ${j.unit}", style = Lr.type.label, color = Space.Titanium)
+        LrText(if (a == null || b == null) "Faltan registros" else "${num(a, if (j.id == "off") 2 else 1)} → ${num(b, if (j.id == "off") 2 else 1)} ${j.unit}", style = Lr.type.label, color = Space.Titanium)
         LrText(if (j.id == "lost") "${j.n.first} h y ${j.n.second} h de registro" else "${j.n.first} y ${j.n.second} mediciones", style = Lr.type.caption, color = Space.Dim)
     }
     Spacer(Modifier.width(10.dp)); Tag(j.verdict.title, when (j.verdict) { Verdict.BETTER -> Space.Mint; Verdict.WORSE -> Space.Red; Verdict.SAME -> Space.Sky; Verdict.SHORT -> Space.Dim })

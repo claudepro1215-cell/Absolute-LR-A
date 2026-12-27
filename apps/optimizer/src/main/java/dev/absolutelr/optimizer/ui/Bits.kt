@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,9 +67,12 @@ import dev.absolutelr.design.space.SpaceIcons
 import dev.absolutelr.design.space.rememberPulse
 import dev.absolutelr.design.space.touchable
 
+/** How far down a page begins, in px. Only the pictures of the tests use it. */
+internal val LocalPeek = staticCompositionLocalOf { 0 }
+
 /** A page like any other: its bar over the horizon, its list under it, and its readings while it is in sight. */
 @Composable
-fun Sheaf(page: Page, focus: String? = null, title: String = page.title, list: LazyListState = rememberLazyListState(), end: @Composable RowScope.() -> Unit = {}, content: LazyListScope.(LazyListState) -> Unit) {
+fun Sheaf(page: Page, focus: String? = null, title: String = page.title, list: LazyListState = rememberLazyListState(0, LocalPeek.current), end: @Composable RowScope.() -> Unit = {}, content: LazyListScope.(LazyListState) -> Unit) {
     val desk = LocalDesk.current
     LaunchedEffect(page, focus) { desk.asks.look(page, focus) }
     Box(Modifier.fillMaxSize().testTag("pagina.${page.name.lowercase()}")) {
@@ -87,10 +93,14 @@ fun LazyListScope.part(key: String, list: LazyListState, title: String? = null, 
 
 @Composable
 internal fun Line(name: String, value: String, tint: Color = Space.Ice, about: String? = null) {
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { LrText(name, style = Lr.type.label, color = Space.Titanium); if (about != null) LrText(about, style = Lr.type.caption, color = Space.Dim) }
-        Spacer(Modifier.width(12.dp))
-        LrText(value, Modifier.weight(1f), style = Lr.type.label, color = tint, textAlign = TextAlign.End)
+    // the value takes what it needs, up to a bit more than half: what is left is for the name
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val most = maxWidth * 0.56f
+        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { LrText(name, style = Lr.type.label, color = Space.Titanium); if (about != null) LrText(about, style = Lr.type.caption, color = Space.Dim) }
+            Spacer(Modifier.width(12.dp))
+            LrText(value, Modifier.widthIn(max = most), style = Lr.type.label, color = tint, textAlign = TextAlign.End)
+        }
     }
 }
 

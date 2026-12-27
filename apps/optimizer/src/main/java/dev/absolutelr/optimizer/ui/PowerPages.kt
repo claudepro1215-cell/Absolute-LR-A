@@ -128,7 +128,7 @@ internal fun Session(frames: Frames?) {
 @Composable
 fun FlowPage(focus: String?, frames: Frames?) {
     val desk = LocalDesk.current
-    val at = rememberLazyListState(when (focus) { "flow.hold" -> 2; "flow.rate", "flow.blur", "flow.blurred" -> 3; else -> 0 })
+    val at = rememberLazyListState(when (focus) { "flow.hold" -> 2; "flow.rate", "flow.blur", "flow.blurred" -> 3; else -> 0 }, LocalPeek.current)
     Sheaf(Page.FLOW, focus, list = at) { list ->
         item("missing") { Missing(Permit.DEEP, "flow.window", Modifier.lens(list, "missing")) }
         part("moves", list, "Animaciones", depth = 1) { Items(listOf("flow.window", "flow.transition", "flow.animator"), focus); Thin(); Trial() }
@@ -175,7 +175,7 @@ fun BatteryPage(focus: String?) {
     val desk = LocalDesk.current; val deck = desk.deck
     val v by deck.vital.collectAsStateWithLifecycle(); val t by deck.trace.collectAsStateWithLifecycle(); val sensors by deck.sensors.collectAsStateWithLifecycle(); val spent by deck.spent.collectAsStateWithLifecycle(); val day by deck.day.collectAsStateWithLifecycle()
     val apps by deck.apps.collectAsStateWithLifecycle(); val samples by deck.samples.collectAsStateWithLifecycle(); val capacity by deck.capacity.collectAsStateWithLifecycle(); val traffic by deck.traffic.collectAsStateWithLifecycle()
-    val at = rememberLazyListState(when { focus == null -> 0; focus.startsWith("power.") -> 4; focus.startsWith("radio.") -> 5; else -> 6 })
+    val at = rememberLazyListState(when { focus == null -> 0; focus.startsWith("power.") -> 4; focus.startsWith("radio.") -> 5; else -> 6 }, LocalPeek.current)
     Sheaf(Page.BATTERY, focus, list = at) { list ->
         val b = v?.battery; val now = System.currentTimeMillis()
         part("now", list, depth = 1) {

@@ -136,10 +136,10 @@ private fun State(modifier: Modifier) {
     // what is happening right now comes before what the last diagnosis said
     val (headline, tint, why) = when {
         now == null -> Triple("Leyendo el teléfono…", Space.Dim, null)
-        (now.thermal.level.value ?: ThermalLevel.NONE) >= ThermalLevel.MODERATE || (now.celsius ?: 0f) >= 43f -> Triple("Está caliente", Space.Amber, "Lo está limitando el propio teléfono")
+        (now.thermal.level.value ?: ThermalLevel.NONE) >= ThermalLevel.MODERATE || (now.celsius ?: 0f) >= 43f -> Triple("Está caliente", Space.Amber, "El teléfono se está frenando")
         now.room == dev.absolutelr.adaptive.Room.LOW -> Triple("Memoria casi agotada", Space.Amber, null)
-        glance != null -> Triple(glance!!.headline, glance!!.worst.tint(), "Diagnóstico ${ago(glance!!.at)}" + if (glance!!.count > 0) " · ${glance!!.count} ${if (glance!!.count == 1) "cosa para ver" else "cosas para ver"}" else "")
-        else -> Triple("Funcionando", Space.Mint, "Todavía no hiciste un diagnóstico")
+        glance != null -> Triple(glance!!.headline, glance!!.worst.tint(), ago(glance!!.at).replaceFirstChar { it.titlecase(ES) } + if (glance!!.count > 0) " · ${glance!!.count} para ver" else " · nada para corregir")
+        else -> Triple("Funcionando", Space.Mint, "Sin diagnóstico todavía")
     }
     val profile = c.profile?.let { id -> Profiles.made.firstOrNull { it.id == id }?.title ?: "Personalizado" }
     val engine = when { moods.isNotEmpty() && c.adaptive -> moods.minBy { it.ordinal }.title; live -> "Motor en vivo"; c.adaptive -> "Motor cada 15 min"; else -> null }

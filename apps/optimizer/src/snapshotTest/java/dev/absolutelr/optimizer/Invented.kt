@@ -73,10 +73,12 @@ object Invented {
     private val used = mapOf("com.whatsapp" to 0.4f, "com.android.chrome" to 1.1f)
     private val day = Day(now - 24 * HOUR, now, names.mapIndexed { i, (p, _) -> p to Used(p, (110 - i * 9) * 60_000L, if (i == 8) 11 * HOUR else if (i == 3) 2 * HOUR else 0, now - (used[p] ?: (2f + i)).times(HOUR).toLong(), 5) }.toMap(), 5 * HOUR, 40, "com.miui.home")
 
+    /** µAh at each half hour of the day: it charges at dawn, rests until nine and is used until one. */
+    private fun left(h: Int): Long = if (h < 2) 600_000L - h * 130_000 else if (h < 18) 4_800_000L - (h - 8) * 17_000 else 4_630_000L - (h - 18) * 130_000
     /** Eight days: four without anything, and four with MAX, which gives a little and does not do miracles. */
     val samples: List<Sample> = (0 until 8 * 48).map { i ->
         val at = now - (8 * 48 - i) * HOUR / 2; val max = i >= 4 * 48; val hour = i / 2 % 24; val lit = hour in 9..23; val charge = hour in 1..3; val r = java.util.Random(i.toLong())
-        Sample(at, i * HOUR / 2, (2550 + (if (max) 260 else 0) + r.nextInt(520) - (if (lit) 350 else 0)), 7351, 300, 2300, 20 + (hour * 3) % 75, charge, if (charge) null else (4_300_000L - hour * 130_000L - (if (lit) 0 else 20_000)), 30f + r.nextFloat() * 3 + (if (lit) 2 else 0), 0, 70_000 - i * 20, 20, if (lit) 80 + r.nextInt(20) else 0, if (lit) r.nextInt(if (max) 2 else 3) else 0, 3, if (max) "max" else "")
+        Sample(at, i * HOUR / 2, (2550 + (if (max) 260 else 0) + r.nextInt(520) - (if (lit) 350 else 0)), 7351, 300, 2300, 20 + (hour * 3) % 75, charge, if (charge) null else left(i % 48), 30f + r.nextFloat() * 3 + (if (lit) 2 else 0), 0, 70_000 - i * 20, 20, if (lit) 80 + r.nextInt(20) else 0, if (lit) r.nextInt(if (max) 2 else 3) else 0, 3, if (max) "max" else "")
     }
 
     fun deck(access: Access = Access(LinkState.READY, true, true, true, true, true, true, true), profile: String? = "max", hot: Boolean = false, level: Int = 72): Deck = Deck().apply {

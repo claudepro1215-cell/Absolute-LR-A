@@ -11,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -311,7 +310,7 @@ private fun HoleView(art: HoleArt?, deck: Deck, spin: Spin, horizon: Horizon, bo
 
     // what is available, in the only place where no light comes from
     Box(
-        Modifier.fillMaxWidth().height(NUMBER).offset(y = horizon.line + HOLE_AT - 38.dp)
+        Modifier.fillMaxWidth().height(NUMBER).offset(y = horizon.line + HOLE_AT - NUMBER / 2)
             .graphicsLayer {
                 val c = fall()
                 alpha = lit.value * (1 - smooth(0f, 0.32f, c))
@@ -322,9 +321,10 @@ private fun HoleView(art: HoleArt?, deck: Deck, spin: Spin, horizon: Horizon, bo
         contentAlignment = Alignment.Center,
     ) {
         val m = v?.memory?.takeIf { it.known }
-        if (m != null) Column(Modifier.clearAndSetSemantics { contentDescription = "RAM: ${mem(m.available)} disponibles de ${mem(m.total)}" }, horizontalAlignment = Alignment.CenterHorizontally) {
-            LrText(num(m.available / 1_048_576f), style = Lr.type.display.copy(fontSize = 36.sp, lineHeight = 36.sp), maxLines = 1)
-            LrText("GB libres", style = Lr.type.caption, color = Space.Titanium, maxLines = 1)
+        if (m != null) Box(Modifier.semantics { contentDescription = "RAM: ${mem(m.available)} disponibles de ${mem(m.total)}" }, contentAlignment = Alignment.Center) {
+            LrText(num(m.available / 1_048_576f), Modifier.offset(y = (-8).dp).clearAndSetSemantics { }, style = Lr.type.display.copy(fontSize = 38.sp, lineHeight = 40.sp), maxLines = 1)
+            // below the disk, which crosses in front of the hole, there is another piece of dark
+            LrText("GB libres", Modifier.offset(y = 46.dp).clearAndSetSemantics { }, style = Lr.type.caption.copy(fontSize = 12.sp), color = Space.Titanium, maxLines = 1)
         }
     }
 }
@@ -332,7 +332,7 @@ private fun HoleView(art: HoleArt?, deck: Deck, spin: Spin, horizon: Horizon, bo
 /** How far the light of the line gets, up and down. */
 private val THREAD = 18.dp
 private val HOLE_AT = 118.dp
-private val NUMBER = 56.dp
+private val NUMBER = 72.dp
 private val UNIT = 21.5.dp
 
 /** For the moment before the real one, and for a phone that cannot draw it. */
