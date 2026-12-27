@@ -271,10 +271,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Once LR Optimizer is installed, the places where LR Center was pinned are its places. */
+    /** Once LR Optimizer is installed, the places where LR Center was pinned are its places; and the ones of its trial version, once the final one is there. */
     private fun inherit(now: List<AppEntry>) {
         val heir = LrApp.OPTIMIZER.among(now) { e -> e.packageName.takeIf { !e.isWorkProfile } }?.key ?: return
-        val old = { key: String -> key.substringBefore('/') == LrApp.CENTER }
+        val old = { key: String -> LrApp.isPast(key.substringBefore('/'), heir.substringBefore('/')) }
         homeStore.edit { it.replace(old, heir).takeIf { new -> new != it } }
         orgStore.update { it.replace(old, heir) }
     }

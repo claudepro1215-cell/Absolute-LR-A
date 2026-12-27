@@ -56,7 +56,7 @@ Desde la 2.3, **LR Optimizer ocupa el lugar de LR Center**, que quedó absorbido
   cuando están las dos, cuenta la definitiva y no aparece dos veces.
 - Donde LR Center estaba fijada (favoritos, carpeta, dock, columna flotante, sección, categoría), queda LR Optimizer en el mismo lugar
   (`HomeLayout.replace`, `Organization.replace`). Se hace recién cuando LR Optimizer está instalada, una sola vez, y sin repetirla si
-  ya estaba fijada.
+  ya estaba fijada. Lo mismo cuando se instala la definitiva y la que estaba fijada era la de prueba.
 - LR Center no se desinstala ni se esconde: si sigue instalada, aparece en la caja como cualquier otra app.
 - LR Gaming, la distribución y el estilo de las tarjetas no cambiaron.
 

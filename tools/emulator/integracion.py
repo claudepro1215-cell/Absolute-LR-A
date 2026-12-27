@@ -83,7 +83,7 @@ ok('LR Center' in ' '.join(w), 'la fijada sigue siendo LR Center hasta que haya 
 note('== LR Optimizer de prueba')
 install(TRIAL, 'LR Optimizer de prueba'); time.sleep(5); home(); w = all_said(); shot('con_optimizer')
 ok(sum(x == 'Abrir LR Optimizer' for x in w) == 1, 'una sola tarjeta de LR Optimizer', ' | '.join(w)[:300]); ok(not any('LR Center' in x for x in w), 'LR Center ya no está en el Inicio')
-l = layout(); ok('optimizer' in l and 'center' not in l and l.count('optimizer') == 1 and 'deskclock' in l, 'el lugar fijado pasó a LR Optimizer, una vez, y lo demás quedó', repr(l)); ok(l.index('deskclock') < l.index('optimizer') if 'optimizer' in l and 'deskclock' in l else False, 'en el mismo orden')
+l = layout(); pins = lambda l, what: sum(what in x for x in l.splitlines()); ok(pins(l, 'absolutelr.optimizer.prueba') == 1 and 'center' not in l and 'deskclock' in l, 'el lugar fijado pasó a LR Optimizer, una vez, y lo demás quedó', repr(l)); ok(l.index('deskclock') < l.index('optimizer') if 'optimizer' in l and 'deskclock' in l else False, 'en el mismo orden')
 def opens(label, pkg, what, exact=True):
     home(); e = find(label, exact)
     if not ok(e is not None, f'está: {label}'): return
@@ -95,7 +95,7 @@ if ok(e is not None, 'el favorito dice LR Optimizer'): tap(e, 1); ok(until(lambd
 home(); ok(front() == PKG, 'y se vuelve al Inicio')
 
 note('== La definitiva al lado de la de prueba')
-install(FINAL, 'LR Optimizer definitiva'); time.sleep(5); home(); w = all_said(); shot('con_las_dos'); ok(sum(x == 'Abrir LR Optimizer' for x in w) == 1, 'sigue habiendo una sola tarjeta'); opens('Abrir LR Optimizer', 'dev.absolutelr.optimizer', 'y abre la definitiva')
+install(FINAL, 'LR Optimizer definitiva'); time.sleep(5); home(); w = all_said(); shot('con_las_dos'); ok(sum(x == 'Abrir LR Optimizer' for x in w) == 1, 'sigue habiendo una sola tarjeta'); l = layout(); ok(pins(l, 'absolutelr.optimizer%2F') == 1 and 'prueba' not in l and 'deskclock' in l, 'el lugar fijado pasó de la de prueba a la definitiva', repr(l)); opens('Abrir LR Optimizer', 'dev.absolutelr.optimizer', 'y abre la definitiva')
 note('== Quitar y volver')
 adb('uninstall', 'dev.absolutelr.optimizer'); adb('uninstall', 'dev.absolutelr.optimizer.prueba'); time.sleep(4); home(); w = all_said(); shot('sin_ninguna'); ok(any('LR Optimizer, no instalada' == x for x in w) and front() == PKG, 'sin LR Optimizer el Inicio sigue en pie')
 sh('pm disable-user --user 0 dev.absolutelr.gaming'); time.sleep(3); home(); ok(any('LR Gaming, desactivada' == x for x in all_said()), 'LR Gaming desactivada se dice'); sh('pm enable dev.absolutelr.gaming'); time.sleep(3); opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'y al volver, abre')

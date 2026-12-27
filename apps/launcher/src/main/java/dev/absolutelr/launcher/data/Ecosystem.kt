@@ -14,6 +14,9 @@ enum class LrApp(val packageName: String, val title: String, /** The same app un
     companion object {
         /** LR Optimizer took its place: wherever it was pinned, LR Optimizer is now. */
         const val CENTER = "dev.absolutelr.center"
+
+        /** Whether the places of [pkg] are now of [heir], which is the LR Optimizer that is installed. */
+        fun isPast(pkg: String, heir: String): Boolean = pkg == CENTER || heir == OPTIMIZER.packageName && pkg == OPTIMIZER.trial
     }
 }
 

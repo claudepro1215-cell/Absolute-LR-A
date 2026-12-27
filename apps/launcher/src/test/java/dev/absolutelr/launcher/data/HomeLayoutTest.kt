@@ -123,6 +123,7 @@ class HomeLayoutTest {
     @Test fun the_final_one_goes_before_the_trial_one() {
         val all = listOf("x", "dev.absolutelr.optimizer.prueba", "dev.absolutelr.optimizer")
         assertEquals("dev.absolutelr.optimizer", LrApp.OPTIMIZER.among(all) { it }); assertEquals("dev.absolutelr.optimizer.prueba", LrApp.OPTIMIZER.among(all.dropLast(1)) { it })
+        assertTrue(LrApp.isPast("dev.absolutelr.center", all[1])); assertTrue(LrApp.isPast(all[1], all[2])); assertFalse("la definitiva no le deja su lugar a la de prueba", LrApp.isPast(all[2], all[1])); assertFalse(LrApp.isPast("dev.absolutelr.gaming", all[2])); assertFalse(LrApp.isPast(all[2], all[2]))
         assertNull(LrApp.OPTIMIZER.among(listOf("dev.absolutelr.center")) { it }); assertNull(LrApp.GAMING.among(all) { it }); assertEquals(listOf("dev.absolutelr.gaming", "dev.absolutelr.optimizer"), LrApp.entries.map { it.packageName })
     }
 }
