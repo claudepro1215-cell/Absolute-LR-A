@@ -101,7 +101,7 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
         if (back.isNotEmpty()) keep.note(Note.Kind.MEMORY, "${back.joinToString { apps.title(it) }} ${if (back.size == 1) "volvió sola" else "volvieron solas"} al rato: cerrarl${if (back.size == 1) "a" else "as"} no sirve.")
     } }
 
-    companion object { fun mb(kb: Long): String = if (kb >= 1_048_576) String.format(java.util.Locale("es", "AR"), "%.2f GB", kb / 1_048_576f) else "${kb / 1024} MB" }
+    companion object { fun mb(kb: Long): String = if (kb >= 1_048_576) String.format(java.util.Locale("es", "AR"), "%.2f GB", kb / 1_048_576f) else "${Math.round(kb / 1024f)} MB" }
 }
 
 /**

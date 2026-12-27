@@ -111,15 +111,20 @@ class ReadingTest {
 
     /** A core that sleeps for eight seconds in a row writes nothing down until it wakes up. It is not busy, and the sleep must not be counted twice. */
     @Test fun a_core_that_sleeps_is_not_a_core_that_works() {
-        val m = IdleMeter(); val s = 1_000_000L
-        m.push(longArrayOf(0), longArrayOf(1), 0)
-        assertEquals(0f, m.push(longArrayOf(0), longArrayOf(1), 2 * s)!!.total, 0f); assertEquals(0f, m.push(longArrayOf(0), longArrayOf(1), 4 * s)!!.total, 0f)
+        // the second core is the one that asks: it rests for a moment between one question and the next, and always writes something down
+        val m = IdleMeter(); val s = 1_000_000L; var n = 0L
+        fun first(rest: Long, count: Long, at: Long, fast: Boolean = false) = m.push(longArrayOf(rest, 0), longArrayOf(count, ++n), at) { fast }?.cores?.get(0)
+        assertNull(first(0, 1, 0))
+        assertEquals(0f, first(0, 1, 2 * s)!!, 0f); assertEquals(0f, first(0, 1, 4 * s)!!, 0f)
         // it woke up at 5 s, after five of rest, and has worked since then: four were already counted
-        assertEquals(50f, m.push(longArrayOf(5 * s), longArrayOf(2), 6 * s)!!.total, 0.1f)
+        assertEquals(50f, first(5 * s, 2, 6 * s)!!, 0.1f)
         // the same silence, with its group at full speed, is work
-        assertEquals(100f, m.push(longArrayOf(5 * s), longArrayOf(2), 8 * s) { true }!!.total, 0f)
-        assertEquals(75f, m.push(longArrayOf(5 * s + s / 2), longArrayOf(3), 10 * s)!!.total, 0.1f)
+        assertEquals(100f, first(5 * s, 2, 8 * s, true)!!, 0f)
+        assertEquals(75f, first(5 * s + s / 2, 3, 10 * s)!!, 0.1f)
     }
+
+    /** Android on a virtual machine has the files and never writes in them: that is not a phone at rest. */
+    @Test fun a_table_that_nobody_fills_in_is_not_a_reading() { val m = IdleMeter(); for (i in 0..5) assertNull(m.push(longArrayOf(0, 0), longArrayOf(0, 0), i * 2_000_000L)) }
 
     @Test fun census() {
         val a = Census.parse("1000\t100\n10\t10123\t0\t200000\t0\t500\t77\tcom.foo\n11\t10123\t905\t50000\t90000\t10\t80\tcom.foo:remote\n12\t0\t-1000\t9000\t0\t5\t1\t/system/bin/logd\nbroken line\n13\t10200\t930\t70000\t1000\t1\t99\tcom.bar")!!

@@ -48,6 +48,8 @@ class IdleMeter {
         before = rest; times = count; at = now
         if (given.size != rest.size) given = LongArray(rest.size)
         if (old.size != rest.size || rest.isEmpty() || span < 200_000) { given.fill(0); return null }
+        // whoever is asking has just run on one of them: if not a single one has ended a rest, this phone has the table and does not fill it in
+        if (count.contentEquals(seen)) return null
         val cores = rest.indices.map { i ->
             val counted = if (count[i] == seen[i]) { if (fast(i)) 0L else { given[i] += span; span } } else { val r = rest[i] - old[i] - given[i]; given[i] = 0; r.coerceIn(0, span) }
             (100f - counted.toFloat() * 100 / span).coerceIn(0f, 100f)

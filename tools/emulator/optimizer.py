@@ -192,7 +192,7 @@ if 'basico' in PARTS:
     page('flow'); before = glob('window_animation_scale'); stop('flow.window.control', 2, 6); time.sleep(1)
     ok(glob('window_animation_scale') == before and find('permiso.ir', scroll=False) is not None, 'sin permiso no cambia nada, y lo explica'); shot('permiso_fijo')
     touch('permiso.ir', scroll=False); time.sleep(1.5); ok(find('pagina.advanced', scroll=False) is not None, 'lleva a cómo se da'); shot('como_se_da')
-    page('processes', 3); touch('cuales.1', scroll=False); time.sleep(1.5); w = words(); shot('instaladas'); many = len(sh('pm list packages').splitlines()); own = len(sh('pm list packages -3').splitlines()); m = re.search(r'(\d+) las instalaste vos y (\d+) vinieron', w)
+    page('processes', 3); touch('cuales.1', scroll=False); time.sleep(1.5); w = words(); shot('instaladas'); many = len(sh('pm list packages').splitlines()); own = len(sh('pm list packages -3').splitlines()); m = re.search(r'(\d+) las? instalaste vos y (\d+) vinieron', w)
     ok(m is not None and abs(int(m.group(1)) + int(m.group(2)) - many) <= 1, 'todas las apps instaladas, sin ningún permiso', f'app {m.group() if m else w[:120]}; Android {many}, {own} de la persona')
     page(); time.sleep(3); p = pid(); u, w = spent(p, 30); note(f'inicio a la vista, quieto: {u:.2f} % de un núcleo, dibujando sin placa de video ({w})'); page('history'); p = pid(); u, w = spent(p, 20); note(f'una página quieta: {u:.2f} % ({w})')
     home(); time.sleep(5); p = pid(); a = cpu(p) or 0; time.sleep(20); b = (cpu(p) or a) if pid() == p else a; ok(b - a <= 2, 'fuera de la vista no gasta procesador', f'{(b - a) * 10} ms en 20 s')

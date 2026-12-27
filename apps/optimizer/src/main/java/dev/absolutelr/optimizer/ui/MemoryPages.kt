@@ -152,7 +152,7 @@ private val KINDS = listOf("Todas", "En espera", "Trabajando", "Tuyas", "Del sis
 /** Every app that there is, running or not: first the ones of the person. */
 private fun LazyListScope.installed(list: LazyListState, apps: Map<String, AppInfo>, loads: Loads?, kept: Set<String>) {
     val running = loads?.apps?.associateBy { it.pkg }.orEmpty(); val (system, own) = apps.values.partition { it.system }
-    item("sum") { Say("${own.size} las instalaste vos y ${system.size} vinieron con el teléfono.", Modifier.lens(list, "sum")) }
+    item("sum") { Say("${own.size} ${if (own.size == 1) "la instalaste" else "las instalaste"} vos y ${system.size} vinieron con el teléfono.", Modifier.lens(list, "sum")) }
     itemsIndexed(own + system, key = { _, a -> "i." + a.pkg }) { i, a -> Slab(Modifier.lens(list, "i." + a.pkg), depth = (i / 3 + 1).coerceAtMost(6)) {
         val r = running[a.pkg]
         UseRow(a.pkg, listOfNotNull(if (a.system) "Vino con el teléfono" else "La instalaste vos", "desactivada".takeIf { !a.enabled }, "protegida".takeIf { a.pkg in kept }, r?.weight?.title?.lowercase()).joinToString(" · "), r?.own?.takeIf { it > 0 }?.let(::mem))

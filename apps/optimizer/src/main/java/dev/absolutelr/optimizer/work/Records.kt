@@ -73,7 +73,7 @@ class Records(context: Context, private val keep: Keep, private val apps: Apps, 
         val (rest, _) = vitals.rest() ?: return null; val up = SystemClock.uptimeMillis(); val sum = rest.sum() / rest.size
         val p = keep.prefs; val wasUp = p.getLong("restUp", 0); val was = p.getLong("restSum", 0)
         p.edit().putLong("restUp", up).putLong("restSum", sum).apply()
-        return if (wasUp == 0L || up - wasUp < 30_000 || sum < was) null else (100 - (sum - was) / 10f / (up - wasUp)).roundToInt().coerceIn(0, 100)
+        return if (wasUp == 0L || up - wasUp < 30_000 || sum <= was) null else (100 - (sum - was) / 10f / (up - wasUp)).roundToInt().coerceIn(0, 100)
     }
 
     // ------------------------------------------------------------ what it costs
