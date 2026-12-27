@@ -185,7 +185,7 @@ class Machine(private val app: App) : Asks {
     /** The phone has just begun to slow down because of the heat. It is said once each time that it happens, not while it lasts. */
     private fun hot(celsius: Float?, front: String?) {
         apps.ready(); val on = front?.takeIf { it !in apps.home() && it != app.packageName }?.let(apps::title)
-        val text = listOfNotNull(celsius?.let { "Batería a ${String.format(Locale("es", "AR"), "%.1f", it)} °C" }, on?.let { "En pantalla: $it" }, "Dejalo descansar unos minutos, sin funda y sin cargar").joinToString(". ") + "."
+        val text = listOfNotNull(celsius?.takeIf { it >= 38 }?.let { "Batería a ${String.format(Locale("es", "AR"), "%.1f", it)} °C" } ?: "Android avisó que se está frenando", on?.let { "En pantalla: $it" }, "Dejalo descansar unos minutos, sin funda y sin cargar").joinToString(". ") + "."
         keep.note(Note.Kind.CHECK, "El teléfono se calentó. $text")
         if (app.grants.has(Permit.NOTIFY)) tell(3, "temperatura", "Temperatura", "Cuando el teléfono empieza a frenarse por el calor", "El teléfono está caliente", text, "battery")
     }
