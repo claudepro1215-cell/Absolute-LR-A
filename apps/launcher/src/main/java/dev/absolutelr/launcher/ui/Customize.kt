@@ -113,7 +113,6 @@ internal class CustomizeCallbacks(
     val snapshot: (String) -> Unit,
     val restore: (SettingsSnapshot) -> Unit,
     val deleteSnapshot: (SettingsSnapshot) -> Unit,
-    val copies: FileCopies = FileCopies(),
     val unhide: (AppEntry) -> Unit,
     val addCategory: (String) -> Unit,
     val renameCategory: (String, String) -> Unit,
@@ -125,6 +124,7 @@ internal class CustomizeCallbacks(
     val clearRecents: () -> Unit,
     val reset: () -> Unit,
     val close: () -> Unit,
+    val copies: FileCopies = FileCopies(),
 )
 
 @Composable

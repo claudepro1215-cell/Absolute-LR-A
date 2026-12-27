@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""LR Optimizer in the place of LR Center, on a real Android 15. First the Launcher of before, with LR Center pinned as a person would have it; then this one
-installed over it, with LR Gaming and LR Optimizer. Everything is touched on the screen, and what opened is asked to Android.
+"""LR Launcher on a real Android 15, as it is on the phone of whoever tries it: first the trial of before, that no build can update, then the beta beside it, its
+next version over it, LR Optimizer with its LR Settings, a copy in a file, and at last the final app over the final one of before. Everything is touched on the
+screen, and what opened is asked to Android.
 
-usage: integracion.py BEFORE.apk NOW.apk CENTER.apk GAMING.apk OPTIMIZER-TRIAL.apk OPTIMIZER-FINAL.apk OUTDIR
+usage: integracion.py OUTDIR, and in the folder apk/: huerfana conflicto beta-antes beta final-antes final center gaming optimizer-prueba optimizer-final (.apk)
 """
 import atexit, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from urllib.parse import quote_plus
 
-BEFORE, NOW, CENTER, GAMING, TRIAL, FINAL, OUT = sys.argv[1:8]
-PKG = 'dev.absolutelr.launcher.prueba'
+OUT = sys.argv[1]
+APK = lambda name: f'apk/{name}.apk'
+OLD, BETA, FINAL, OPT = 'dev.absolutelr.launcher.prueba', 'dev.absolutelr.launcher.beta', 'dev.absolutelr.launcher', 'dev.absolutelr.optimizer.prueba'
+PKG = BETA
 ADB = os.path.join(os.environ['ANDROID_HOME'], 'platform-tools', 'adb')
 os.makedirs(OUT, exist_ok=True)
 notes, bads, n = [], [], [0]
@@ -30,7 +33,7 @@ def shot(name): n[0] += 1; open(os.path.join(OUT, f'{n[0]:02d}_{name}.png'), 'wb
 @atexit.register
 def end():
     log = adb('logcat', '-d', '-b', 'crash', '-v', 'brief')
-    for p in (PKG, 'dev.absolutelr.optimizer'):
+    for p in (OLD, BETA, FINAL, 'dev.absolutelr.optimizer'):
         i = log.find(f'Process: {p}')
         if i >= 0: bads.append(f'{p} se cerró'); open(os.path.join(OUT, 'cierre.txt'), 'w').write(log[max(0, i - 300):][:8000])
     open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(bads)} problemas\n' + '\n'.join(bads))
@@ -46,15 +49,18 @@ def nodes():
     return []
 def said(e): return e.get('content-desc', '') or e.get('text', '')
 def all_said(): return [said(e) for e in nodes() if said(e)]
+def ids(): return {e.get('resource-id') for e in nodes() if e.get('resource-id')}
 def find(label, exact=True): return next((e for e in nodes() if (said(e) == label if exact else label in said(e))), None)
-def tap(e, wait=2.5): a, b, c, d = map(int, re.findall(r'-?\d+', e['bounds'])); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); time.sleep(wait)
+def mid(e): a, b, c, d = map(int, re.findall(r'-?\d+', e['bounds'])); return (a + c) // 2, (b + d) // 2
+def tap(e, wait=2.5): x, y = mid(e); sh(f'input tap {x} {y}'); time.sleep(wait)
+def hold(e, wait=2.0): x, y = mid(e); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(wait)
 def front(): m = re.search(r'topResumedActivity=.*? ([\w.]+)/([\w.$]+)', sh('dumpsys activity activities')); return m.group(1) if m else ''
 def home():
     sh('input keyevent 3'); time.sleep(2.5)
     # when a package changes, this Android sometimes forgets which one is the home and asks again. A person answers it once
     if front() == 'android':
         note('  Android volvió a preguntar cuál es el Inicio')
-        for label in ('LR Launcher prueba', 'Always'):
+        for label in ('LR Launcher beta' if PKG == BETA else 'LR Launcher', 'Always'):
             e = find(label); e and tap(e, 1.5)
         time.sleep(1.5)
 def until(f, sec=20):
@@ -63,46 +69,96 @@ def until(f, sec=20):
         if f(): return True
         time.sleep(0.6)
     return False
-def install(apk, what): r = adb('install', '-r', '-g', apk, timeout=240); return ok('Success' in r, f'instalar {what}', '' if 'Success' in r else r.strip()[-160:])
+def put(name): return adb('install', '-r', '-g', APK(name), timeout=240)
+def install(name, what): r = put(name); return ok('Success' in r, f'instalar {what}', '' if 'Success' in r else r.strip()[-160:])
+def has(pkg): return f'package:{pkg}' in sh('pm list packages').split()
+def version(pkg): m = re.search(r'versionCode=(\d+)', sh(f'dumpsys package {pkg}')); return int(m.group(1)) if m else 0
 def layout(): m = re.search(r'name="layout_v2">([^<]*)<', sh(f'cat /data/data/{PKG}/shared_prefs/lr_launcher.xml')); return m.group(1).replace('&#10;', '\n').strip() if m else ''
 def be_home():
-    sh(f'cmd role add-role-holder --user 0 android.app.role.HOME {PKG}; cmd package set-home-activity {PKG}/dev.absolutelr.launcher.MainActivity'); time.sleep(2); home()
-
-
-adb('root'); time.sleep(4); adb('wait-for-device')
-sh('settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1; svc power stayon true; input keyevent 82')
-
-note('== Como estaba: el Launcher de antes, con LR Center fijada')
-install(BEFORE, 'el Launcher anterior'); install(CENTER, 'LR Center'); install(GAMING, 'LR Gaming')
-be_home(); time.sleep(8); home(); ok(front() == PKG, 'es el inicio', front()); shot('antes')
+    sh(f'cmd role add-role-holder --user 0 android.app.role.HOME {PKG}; cmd package set-home-activity {PKG}/dev.absolutelr.launcher.LauncherActivity'); time.sleep(2); home()
 key = lambda p: sh(f'cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {p}').splitlines()[-1] + '#0'
-center, clock = key('dev.absolutelr.center'), key('com.google.android.deskclock')
-uid = sh(f'stat -c %u /data/data/{PKG}'); xml = f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"layout_v2\">" + '&#10;'.join('A|' + quote_plus(k) for k in (clock, center)) + '</string>\n</map>\n'
-open(os.path.join(OUT, 'lr_launcher.xml'), 'w').write(xml); sh(f'am force-stop {PKG}'); adb('push', os.path.join(OUT, 'lr_launcher.xml'), '/data/local/tmp/l.xml')
-P = f'/data/data/{PKG}/shared_prefs/lr_launcher.xml'; sh(f'mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/l.xml {P}; chown -R {uid}:{uid} /data/data/{PKG}/shared_prefs; chmod 660 {P}; restorecon -R /data/data/{PKG}/shared_prefs')
-home(); time.sleep(6); w = all_said(); shot('antes_con_center_fijada'); ok(sum('LR Center' in x for x in w) >= 2, 'LR Center está en su tarjeta y fijada en favoritos', ' | '.join(w)[:300]); note(f'  guardado: {layout()!r}')
-
-note('== El Launcher nuevo, encima. LR Optimizer todavía no está')
-install(NOW, 'el Launcher nuevo'); be_home(); time.sleep(8); home(); w = all_said(); shot('nuevo_sin_optimizer')
-ok(any('LR Optimizer, no instalada' == x for x in w), 'la tarjeta es de LR Optimizer, y dice que falta', ' | '.join(w)[:300]); ok(any(x == 'Abrir LR Gaming' for x in w), 'la de LR Gaming sigue')
-ok('LR Center' in ' '.join(w), 'la fijada sigue siendo LR Center hasta que haya con qué reemplazarla'); e = find('LR Optimizer, no instalada'); e and tap(e, 1.5); shot('explica_que_falta'); ok(front() == PKG, 'tocarla explica, y no rompe nada', front()); sh('input keyevent 4'); time.sleep(1)
-
-note('== LR Optimizer de prueba')
-install(TRIAL, 'LR Optimizer de prueba'); time.sleep(5); home(); w = all_said(); shot('con_optimizer')
-ok(sum(x == 'Abrir LR Optimizer' for x in w) == 1, 'una sola tarjeta de LR Optimizer', ' | '.join(w)[:300]); ok(not any('LR Center' in x for x in w), 'LR Center ya no está en el Inicio')
-l = layout(); pins = lambda l, what: sum(what in x for x in l.splitlines()); ok(pins(l, 'absolutelr.optimizer.prueba') == 1 and 'center' not in l and 'deskclock' in l, 'el lugar fijado pasó a LR Optimizer, una vez, y lo demás quedó', repr(l)); ok(l.index('deskclock') < l.index('optimizer') if 'optimizer' in l and 'deskclock' in l else False, 'en el mismo orden')
+def pin(keys):
+    """The favourites of a person, in the file of the app."""
+    uid = sh(f'stat -c %u /data/data/{PKG}'); xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"layout_v2\">" + '&#10;'.join('A|' + quote_plus(k) for k in keys) + '</string>\n</map>\n'
+    open(os.path.join(OUT, 'lr_launcher.xml'), 'w').write(xml); sh(f'am force-stop {PKG}'); adb('push', os.path.join(OUT, 'lr_launcher.xml'), '/data/local/tmp/l.xml')
+    P = f'/data/data/{PKG}/shared_prefs/lr_launcher.xml'; sh(f'mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/l.xml {P}; chown -R {uid}:{uid} /data/data/{PKG}/shared_prefs; chmod 660 {P}; restorecon -R /data/data/{PKG}/shared_prefs'); home(); time.sleep(6)
+def menu():
+    """The one of the start: holding down where there is nothing."""
+    home()
+    for x, y in ((300, 1180), (300, 1240), (200, 1100), (300, 100)):
+        sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1.8)
+        if find('Personalizar'): return True
+        sh('input keyevent 4'); time.sleep(1)
+    return ok(False, 'abrir el menú del Inicio')
 def opens(label, pkg, what, exact=True):
     home(); e = find(label, exact)
     if not ok(e is not None, f'está: {label}'): return
     tap(e, 1); ok(until(lambda: front() == pkg), what, front()); time.sleep(5); shot('abre_' + pkg.split('.')[-1])
-opens('Abrir LR Optimizer', 'dev.absolutelr.optimizer.prueba', 'la tarjeta abre LR Optimizer'); w = all_said(); ok(any('RAM' in x for x in w), 'y es la app de verdad', ' | '.join(w)[:200])
-opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'la tarjeta de LR Gaming abre LR Gaming')
-home(); e = next((e for e in nodes() if said(e) == 'LR Optimizer prueba'), None)
-if ok(e is not None, 'el favorito dice LR Optimizer'): tap(e, 1); ok(until(lambda: front() == 'dev.absolutelr.optimizer.prueba'), 'y también la abre', front())
-home(); ok(front() == PKG, 'y se vuelve al Inicio')
 
-note('== La definitiva al lado de la de prueba')
-install(FINAL, 'LR Optimizer definitiva'); time.sleep(5); home(); w = all_said(); shot('con_las_dos'); ok(sum(x == 'Abrir LR Optimizer' for x in w) == 1, 'sigue habiendo una sola tarjeta'); l = layout(); ok(pins(l, 'absolutelr.optimizer%2F') == 1 and 'prueba' not in l and 'deskclock' in l, 'el lugar fijado pasó de la de prueba a la definitiva', repr(l)); opens('Abrir LR Optimizer', 'dev.absolutelr.optimizer', 'y abre la definitiva')
-note('== Quitar y volver')
-adb('uninstall', 'dev.absolutelr.optimizer'); adb('uninstall', 'dev.absolutelr.optimizer.prueba'); time.sleep(4); home(); w = all_said(); shot('sin_ninguna'); ok(any('LR Optimizer, no instalada' == x for x in w) and front() == PKG, 'sin LR Optimizer el Inicio sigue en pie')
-sh('pm disable-user --user 0 dev.absolutelr.gaming'); time.sleep(3); home(); ok(any('LR Gaming, desactivada' == x for x in all_said()), 'LR Gaming desactivada se dice'); sh('pm enable dev.absolutelr.gaming'); time.sleep(3); opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'y al volver, abre')
+
+adb('root'); time.sleep(4); adb('wait-for-device')
+sh('settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1; svc power stayon true; input keyevent 82')
+clock = key('com.google.android.deskclock')
+
+note('== El conflicto de la captura')
+install('huerfana', 'la 2.2.0 de prueba, firmada con una clave que no se guardó'); r = put('conflicto'); m = re.search(r'INSTALL_\w+', r)
+ok('Success' not in r and m is not None and m.group() == 'INSTALL_FAILED_UPDATE_INCOMPATIBLE', 'la 2.3.0 b14 no se instala: mismo nombre y otra firma', r.strip()[-200:])
+
+note('== La beta, al lado; y su próxima versión, encima')
+install('beta-antes', 'la beta, sin desinstalar nada'); ok(has(OLD) and has(BETA), 'conviven'); be_home(); time.sleep(8); home(); ok(front() == PKG, 'es el inicio', front()); shot('beta'); pin([clock, key('com.android.chrome')]); had = layout(); v = version(PKG)
+install('beta', 'la beta siguiente encima, sin desinstalar'); ok(version(PKG) > v, 'Android la toma como una actualización', f'{v} → {version(PKG)}'); be_home(); time.sleep(8); home(); ok(layout() == had and front() == PKG, 'y los favoritos siguen', repr(layout())); shot('beta_actualizada')
+if menu():
+    shot('menu'); w = all_said(); ok('LR Settings' not in w, 'sin LR Optimizer, no hay un LR Settings que no abra nada'); e = find('Quitar LR Launcher prueba, la versión anterior')
+    if ok(e is not None, 'ofrece quitar la versión anterior', ' | '.join(w)[:300]):
+        tap(e, 2.5); shot('android_pregunta'); e = find('OK') or find('Uninstall'); ok(has(OLD) and e is not None, 'Android pregunta antes'); e and tap(e, 1); ok(until(lambda: not has(OLD), 30), 'y la quita'); time.sleep(3)
+    if menu(): ok(not any('versión anterior' in x for x in all_said()), 'quitada, ya no lo ofrece'); sh('input keyevent 4'); time.sleep(1)
+
+note('== LR Optimizer y LR Settings desde el Inicio')
+home(); w = all_said(); ok('LR Optimizer, no instalada' in w, 'la tarjeta dice que falta', ' | '.join(w)[:300]); e = find('LR Optimizer, no instalada'); e and tap(e, 1.5); ok(front() == PKG, 'tocarla explica, y no rompe nada', front()); sh('input keyevent 4'); time.sleep(1)
+install('gaming', 'LR Gaming'); install('optimizer-prueba', 'LR Optimizer'); time.sleep(5); home(); w = all_said(); shot('con_optimizer'); ok(w.count('Abrir LR Optimizer') == 1 and 'Abrir LR Gaming' in w, 'las dos tarjetas, una vez cada una', ' | '.join(w)[:300])
+opens('Abrir LR Optimizer', OPT, 'la tarjeta abre LR Optimizer'); ok('inicio' in ids(), 'en su inicio')
+opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'la tarjeta de LR Gaming abre LR Gaming')
+for name, page in (('LR Settings', 'settings'), ('RAM', 'ram'), ('Diagnóstico', 'diagnosis'), ('Optimización', 'optimize')):
+    home(); e = find('Abrir LR Optimizer'); e and hold(e); page == 'settings' and shot('mantener_la_tarjeta'); e = find(name)
+    if ok(e is not None, f'mantener la tarjeta muestra «{name}»'): tap(e, 1); ok(until(lambda: front() == OPT and f'pagina.{page}' in ids(), 25), f'y abre {name}', front()); page == 'settings' and shot('lr_settings_desde_la_tarjeta')
+if menu():
+    shot('menu_con_lr_settings'); e = find('LR Settings')
+    if ok(e is not None, 'LR Settings está en el menú del Inicio'): tap(e, 1); ok(until(lambda: front() == OPT and 'pagina.settings' in ids(), 25), 'y abre la página, adentro de LR Optimizer', front())
+    home(); ok(front() == PKG, 'el botón de Inicio vuelve')
+
+note('== Una copia en un archivo, para otra instalación')
+def copies():
+    if not menu(): return False
+    tap(find('Personalizar'), 3)
+    for _ in range(9):
+        e = find('Copias')
+        if e: tap(e, 1.5); return True
+        y = mid(find('Inicio') or find('Movimiento') or find('Gestos') or find('Reloj'))[1]; sh(f'input swipe 520 {y} 120 {y} 300'); time.sleep(1)
+    return ok(False, 'encontrar Copias')
+had = layout(); sh('rm -f /sdcard/Download/LR-Launcher-copia*')
+def press(label, wait=3):
+    for _ in range(3):
+        e = find(label)
+        if e: tap(e, wait); return True
+        sh('input swipe 300 1200 300 800 300'); time.sleep(1)
+    return ok(False, f'encontrar «{label}»')
+if copies():
+    shot('copias'); press('Guardar todo en un archivo'); shot('donde_guardar'); e = find('SAVE') or find('Save'); ok(e is not None, 'Android pregunta dónde'); e and tap(e, 3); f = sh('cat /sdcard/Download/LR-Launcher-copia.txt'); ok(f.startswith('LR Launcher · copia 1'), 'el archivo está en Descargas', f[:120]); home()
+    sh(f'pm clear {PKG}'); time.sleep(2); be_home(); time.sleep(8); home(); ok(layout() == '', 'como una instalación nueva, vacía', repr(layout()))
+    if copies():
+        press('Traer todo de un archivo', 4); e = find('LR-Launcher-copia.txt', False)
+        if e is None: # it opens on what was used last
+            e = find('Show roots'); e and tap(e, 2); e = next((x for x in nodes() if said(x) == 'Downloads'), None); e and tap(e, 3); e = find('LR-Launcher-copia.txt', False)
+        shot('cual_traer')
+        if ok(e is not None, 'se elige el archivo'): tap(e, 4); ok(until(lambda: layout() == had, 10), 'vuelve todo como estaba', f'{had!r} → {layout()!r}'); shot('traida'); press('Volver a como estaba antes de traerlo'); ok(until(lambda: layout() == '', 10), 'y se puede deshacer', repr(layout()))
+    home(); shot('despues_de_la_copia')
+
+note('== La definitiva: de la 2.2.0, con LR Center fijada, a esta')
+PKG = FINAL; adb('uninstall', OPT)
+install('final-antes', 'la 2.2.0 definitiva'); install('center', 'LR Center'); be_home(); time.sleep(8); pin([clock, key('dev.absolutelr.center')]); w = all_said(); shot('definitiva_antes'); ok(sum('LR Center' in x for x in w) >= 2, 'LR Center en su tarjeta y fijada', ' | '.join(w)[:300])
+install('final', 'esta, encima'); be_home(); time.sleep(8); home(); w = all_said(); ok('LR Center' in ' '.join(w) and 'LR Optimizer, no instalada' in w, 'la fijada espera hasta que haya con qué reemplazarla', ' | '.join(w)[:300])
+pins = lambda l, what: sum(what in x for x in l.splitlines())
+install('optimizer-prueba', 'LR Optimizer de prueba'); time.sleep(5); home(); l = layout(); ok(pins(l, 'absolutelr.optimizer.prueba') == 1 and 'center' not in l and 'deskclock' in l, 'el lugar fijado pasó a LR Optimizer, una vez', repr(l))
+install('optimizer-final', 'LR Optimizer definitiva'); time.sleep(5); home(); w = all_said(); shot('con_las_dos'); ok(w.count('Abrir LR Optimizer') == 1, 'con las dos instaladas, una sola tarjeta'); l = layout(); ok(pins(l, 'absolutelr.optimizer%2F') == 1 and 'prueba' not in l and 'deskclock' in l, 'el lugar fijado pasó a la definitiva', repr(l)); opens('Abrir LR Optimizer', 'dev.absolutelr.optimizer', 'y abre la definitiva')
+adb('uninstall', 'dev.absolutelr.optimizer'); adb('uninstall', OPT); time.sleep(4); home(); w = all_said(); ok('LR Optimizer, no instalada' in w and front() == PKG, 'sin LR Optimizer el Inicio sigue en pie')
+sh('pm disable-user --user 0 dev.absolutelr.gaming'); time.sleep(3); home(); ok('LR Gaming, desactivada' in all_said(), 'LR Gaming desactivada se dice'); sh('pm enable dev.absolutelr.gaming'); time.sleep(3); opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'y al volver, abre')

@@ -101,7 +101,7 @@ jobs:
           (cd emu && zip -qr fluido.zip fluido)
           gh release create "launcher-emulador-$GITHUB_RUN_NUMBER" emu/fluido.zip --draft --title "Launcher, emulador $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
           grep -q '^0 problemas' emu/fluido/resumen.txt
-  # the whole of it on a real Android 15: the version before with LR Center pinned, and then this one with LR Gaming and LR Optimizer
+  # the whole of it on a real Android 15: the installation that failed, the beta and its next version, LR Optimizer with LR Settings, a copy in a file, and the final app
   integracion:
     needs: borrador
     if: contains(github.event.head_commit.message, '[integracion]')
@@ -112,9 +112,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      ANTES: launcher-5
+      ANTES: launcher-5 # 2.2.0
+      CONFLICTO: launcher-14 # 2.3.0, the one that Android did not install
+      BETA_ANTES: launcher-16 # the beta of before
       GAMING: gaming-2
-      OPTIMIZER: optimizer-31 # the draft of LR Optimizer that is tried
+      OPTIMIZER: optimizer-34 # the draft of LR Optimizer that is tried
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -125,32 +127,30 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.lr-gradle
           key: gradle-launcher-${{ hashFiles('gradle/libs.versions.toml') }}
-      # the same debug key for every trial of the Launcher, so that each one installs over the one before
-      - uses: actions/cache@v4
-        with: { path: ~/.android/debug.keystore, key: lr-launcher-depuracion-1 }
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
+      # what is only for this machine is signed with keys of this machine: one for the final apps, and another for the trial that nobody can update any more
+      - name: Las apps de antes y las de ahora
+        run: |
+          mkdir -p apk; BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          new() { keytool -genkeypair -noprompt -keystore "$1.p12" -storetype PKCS12 -storepass android -keypass android -alias a -keyalg RSA -keysize 2048 -validity 30 -dname "CN=$1" 2>/dev/null; }
+          sign() { "$BT/zipalign" -f -p 4 "$2" "$3.a" && "$BT/apksigner" sign --ks "$1.p12" --ks-pass pass:android --out "$3" "$3.a" && rm -f "$3.a" "$3.idsig"; }
+          new huerfana; new definitiva
+          gh release download "$ANTES" -p '*SIN-FIRMA.apk' -D antes; gh release download "$CONFLICTO" -p '*-PRUEBA.apk' -O apk/conflicto.apk; gh release download "$BETA_ANTES" -p '*-beta.apk' -O apk/beta-antes.apk
+          gh release download "launcher-$GITHUB_RUN_NUMBER" -p '*-beta.apk' -O apk/beta.apk # the same file that is delivered
+          gh release download "$OPTIMIZER" -p '*.apk' -D opt; cp opt/*-prueba.apk apk/optimizer-prueba.apk
+          sign huerfana antes/*-PRUEBA-SIN-FIRMA.apk apk/huerfana.apk; sign definitiva "$(ls antes/*SIN-FIRMA.apk | grep -v PRUEBA)" apk/final-antes.apk
+          sign definitiva "$(ls out/*-SIN-FIRMA.apk | grep -v beta)" apk/final.apk; sign definitiva opt/*-sin-firmar.apk apk/optimizer-final.apk
       - name: LR Gaming y LR Center, compiladas de su código
         run: |
-          K=~/.android/debug.keystore; mkdir -p ~/.android emu
-          [ -f "$K" ] || keytool -genkeypair -noprompt -keystore "$K" -storetype PKCS12 -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
           G=$(ls -d ~/.lr-gradle/gradle-*/bin/gradle | tail -1)
           git fetch -q --depth 1 origin "$GAMING" && git worktree add -q ../gaming FETCH_HEAD
-          (cd ../gaming && "$G" --no-daemon --console=plain -q :apps:gaming:assembleDebug) && cp ../gaming/apps/gaming/build/outputs/apk/debug/*.apk emu/gaming.apk
-          "$G" --no-daemon --console=plain -q :apps:center:assembleDebug && cp apps/center/build/outputs/apk/debug/*.apk emu/center.apk
-      - name: APK de prueba, con la clave de depuración
-        run: |
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          sign() { "$BT/zipalign" -f -p 4 "$1" "$2.a" && "$BT/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --out "$2" "$2.a" && rm -f "$2.a" "$2.idsig"; }
-          gh release download "$ANTES" -p '*PRUEBA-SIN-FIRMA.apk' -D antes; gh release download "$OPTIMIZER" -p '*.apk' -D opt
-          P=$(ls out/LR-Launcher-*-PRUEBA-SIN-FIRMA.apk); T="${P%-SIN-FIRMA.apk}.apk"
-          sign "$P" "$T"; sign antes/*.apk emu/antes.apk; sign opt/*-sin-firmar.apk emu/final.apk; cp opt/*-prueba.apk emu/prueba.apk
-          "$BT/apksigner" verify --print-certs "$T" | head -2; sha256sum "$T"; gh release upload "launcher-$GITHUB_RUN_NUMBER" "$T" --clobber
-          echo "NUEVO=$T" >> "$GITHUB_ENV"
-      - name: LR Launcher abre LR Optimizer
+          (cd ../gaming && "$G" --no-daemon --console=plain -q :apps:gaming:assembleDebug) && cp ../gaming/apps/gaming/build/outputs/apk/debug/*.apk apk/gaming.apk
+          "$G" --no-daemon --console=plain -q :apps:center:assembleDebug && cp apps/center/build/outputs/apk/debug/*.apk apk/center.apk
+      - name: LR Launcher en Android 15
         env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect }
         run: |
           timeout 900 tools/emulator/boot.sh 35
-          timeout 1500 python3 tools/emulator/integracion.py emu/antes.apk "$NUEVO" emu/center.apk emu/gaming.apk emu/prueba.apk emu/final.apk integracion || true
+          timeout 2100 python3 tools/emulator/integracion.py integracion || true
           zip -qr integracion.zip integracion; gh release upload "launcher-$GITHUB_RUN_NUMBER" integracion.zip --clobber
           grep -q '^0 problemas' integracion/resumen.txt
