@@ -1,0 +1,96 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: com.google.android.settings.intelligence
+    Historical Process Exit for uid=10140
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:13:37.149 pid=3047 realUid=10140 packageUid=10140 definingUid=10140 user=0
+          process=com.google.android.settings.intelligence reason=15 (STATE CHANGE) subreason=0 (UNKNOWN) status=0
+          importance=230 pss=0.00 rss=0.00 description=change com.google.android.settings.intelligence state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-27 07:13:19.849 pid=2532 realUid=10140 packageUid=10140 definingUid=10140 user=0
+          process=com.google.android.settings.intelligence reason=15 (STATE CHANGE) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=change com.google.android.settings.intelligence state=empty trace=null
+  package: com.android.settings
+    Historical Process Exit for uid=1000
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:14:27.115 pid=1163 realUid=1000 packageUid=1000 definingUid=1000 user=0
+          process=com.android.settings reason=13 (OTHER KILLS BY SYSTEM) subreason=0 (UNKNOWN) status=0
+          importance=230 pss=0.00 rss=0.00 description=unstable content provider state=empty trace=null
+  package: com.google.android.healthconnect.controller
+    Historical Process Exit for uid=10205
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:13:21.388 pid=2996 realUid=10205 packageUid=10205 definingUid=10205 user=0
+          process=com.google.android.healthconnect.controller reason=15 (STATE CHANGE) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=change com.google.android.healthconnect.controller state=empty trace=null
+  package: com.google.android.contacts
+    Historical Process Exit for uid=10161
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:15:35.794 pid=3820 realUid=10161 packageUid=10161 definingUid=10161 user=0
+          process=com.google.android.contacts reason=10 (USER REQUESTED) subreason=24 (KILL BACKGROUND) status=0
+          importance=400 pss=0.00 rss=0.00 description=kill background state=empty trace=null
+  package: com.google.android.apps.maps
+    Historical Process Exit for uid=10152
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:14:31.824 pid=5449 realUid=10152 packageUid=10152 definingUid=10152 user=0
+          process=com.google.android.apps.maps:server_recovery_process reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-27 07:14:31.066 pid=5409 realUid=10152 packageUid=10152 definingUid=10152 user=0
+          process=com.google.android.apps.maps:server_recovery_process reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-27 07:14:29.843 pid=5379 realUid=10152 packageUid=10152 definingUid=10152 user=0
+          process=com.google.android.apps.maps:server_recovery_process reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-27 07:14:12.885 pid=4917 realUid=10152 packageUid=10152 definingUid=10152 user=0
+          process=com.google.android.apps.maps:server_recovery_process reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-27 07:14:12.496 pid=4901 realUid=10152 packageUid=10152 definingUid=10152 user=0
+          process=com.google.android.apps.maps:server_recovery_process reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-27 07:14:12.323 pid=4872 realUid=10152 packageUid=10152 definingUid=10152 user=0
+          process=com.google.android.apps.maps:server_recovery_process reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-27 07:14:11.882 pid=4467 realUid=10152 packageUid=10152 definingUid=10152 user=0
+          process=com.google.android.apps.maps:server_recovery_process reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0
+          importance=300 pss=0.00 rss=0.00 description=null state=empty trace=null
+  package: com.google.android.devicelockcontroller
+    Historical Process Exit for uid=10195
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:13:19.337 pid=2260 realUid=10195 packageUid=10195 definingUid=10195 user=0
+          process=com.google.android.devicelockcontroller reason=15 (STATE CHANGE) subreason=0 (UNKNOWN) status=0
+          importance=200 pss=0.00 rss=0.00 description=change com.google.android.devicelockcontroller state=empty trace=null
+  package: com.google.android.apps.wellbeing
+    Historical Process Exit for uid=10142
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:15:35.759 pid=1430 realUid=10142 packageUid=10142 definingUid=10142 user=0
+          process=com.google.android.apps.wellbeing reason=10 (USER REQUESTED) subreason=24 (KILL BACKGROUND) status=0
+          importance=400 pss=0.00 rss=0.00 description=kill background state=empty trace=null
+  package: com.google.android.gm
+    Historical Process Exit for uid=10159
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:14:06.494 pid=4532 realUid=10159 packageUid=10159 definingUid=10159 user=0
+          process=com.google.android.gm reason=15 (STATE CHANGE) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=change com.google.android.gm state=empty trace=null
+  package: com.android.nfc
+    Historical Process Exit for uid=1027
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:13:20.089 pid=2872 realUid=1027 packageUid=1027 definingUid=1027 user=0
+          process=com.android.nfc reason=15 (STATE CHANGE) subreason=0 (UNKNOWN) status=0
+          importance=400 pss=0.00 rss=0.00 description=change com.android.nfc state=empty trace=null
+  package: android
+    Historical Process Exit for uid=1037
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:13:03.842 pid=1012 realUid=1037 packageUid=1000 definingUid=1000 user=0
+          process=WebViewLoader-x86_64 reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+  package: com.google.android.ext.services
+    Historical Process Exit for uid=10191
+        ApplicationExitInfo #0:
+          timestamp=2026-12-27 07:13:19.247 pid=1429 realUid=10191 packageUid=10191 definingUid=10191 user=0
+          process=com.google.android.ext.services reason=15 (STATE CHANGE) subreason=0 (UNKNOWN) status=0
+          importance=400 pss=0.00 rss=0.00 description=change com.google.android.ext.services state=empty trace=null

@@ -1,0 +1,169 @@
+Dexopt state:
+  [android]
+  [android.auto_generated_characteristics_rro]
+  [android.auto_generated_rro_product__]
+    path: /product/overlay/framework-res__sdk_gphone64_x86_64__auto_generated_rro_product.apk
+      x86_64: [status=unknown] [reason=unknown] [primary-abi]
+        [location is none]
+  [android.auto_generated_rro_vendor__]
+    path: /vendor/overlay/framework-res__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk
+      x86_64: [status=unknown] [reason=unknown] [primary-abi]
+        [location is none]
+  [com.android.DeviceAsWebcam]
+    path: /system/priv-app/DeviceAsWebcam/DeviceAsWebcam.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/DeviceAsWebcam/oat/x86_64/DeviceAsWebcam.odex]
+  [com.android.backupconfirm]
+    path: /system/priv-app/BackupRestoreConfirmation/BackupRestoreConfirmation.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/BackupRestoreConfirmation/oat/x86_64/BackupRestoreConfirmation.odex]
+  [com.android.bips]
+    path: /system/priv-app/BuiltInPrintService/BuiltInPrintService.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/BuiltInPrintService/oat/x86_64/BuiltInPrintService.odex]
+  [com.android.bips.auto_generated_rro_product__]
+    path: /product/overlay/BuiltInPrintService__sdk_gphone64_x86_64__auto_generated_rro_product.apk
+      x86_64: [status=unknown] [reason=unknown] [primary-abi]
+        [location is none]
+  [com.android.bluetooth]
+    path: /system/app/GoogleBluetoothLegacyMigration/GoogleBluetoothLegacyMigration.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/GoogleBluetoothLegacyMigration/oat/x86_64/GoogleBluetoothLegacyMigration.odex]
+  [com.android.bluetoothmidiservice]
+    path: /system/app/BluetoothMidiService/BluetoothMidiService.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/BluetoothMidiService/oat/x86_64/BluetoothMidiService.odex]
+  [com.android.bookmarkprovider]
+    path: /system/app/BookmarkProvider/BookmarkProvider.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/BookmarkProvider/oat/x86_64/BookmarkProvider.odex]
+  [com.android.calllogbackup]
+    path: /system/priv-app/CallLogBackup/CallLogBackup.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/CallLogBackup/oat/x86_64/CallLogBackup.odex]
+  [com.android.camera2]
+    path: /product/app/Camera2/Camera2.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /product/app/Camera2/oat/x86_64/Camera2.odex]
+  [com.android.cameraextensions]
+    path: /system/app/CameraExtensionsProxy/CameraExtensionsProxy.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/CameraExtensionsProxy/oat/x86_64/CameraExtensionsProxy.odex]
+  [com.android.carrierconfig]
+    path: /system_ext/priv-app/CarrierConfig/CarrierConfig.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system_ext/priv-app/CarrierConfig/oat/x86_64/CarrierConfig.odex]
+  [com.android.carrierconfig.auto_generated_rro_product__]
+    path: /product/overlay/CarrierConfig__sdk_gphone64_x86_64__auto_generated_rro_product.apk
+      x86_64: [status=unknown] [reason=unknown] [primary-abi]
+        [location is none]
+  [com.android.carrierconfig.auto_generated_rro_vendor__]
+    path: /vendor/overlay/CarrierConfig__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk
+      x86_64: [status=unknown] [reason=unknown] [primary-abi]
+        [location is none]
+  [com.android.carrierdefaultapp]
+    path: /system/app/CarrierDefaultApp/CarrierDefaultApp.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/CarrierDefaultApp/oat/x86_64/CarrierDefaultApp.odex]
+  [com.android.cellbroadcastreceiver]
+    path: /system/priv-app/CellBroadcastLegacyApp/CellBroadcastLegacyApp.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/CellBroadcastLegacyApp/oat/x86_64/CellBroadcastLegacyApp.odex]
+  [com.android.certinstaller]
+    path: /system/app/CertInstaller/CertInstaller.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/CertInstaller/oat/x86_64/CertInstaller.odex]
+  [com.android.chrome]
+    path: /data/app/~~1_3EiGmSnR4ThMohgu5RFQ==/com.android.chrome-lGN0YaiZq-EXnAlf8S9RKA==/Chrome.apk
+      x86_64: [status=verify] [reason=first-boot] [primary-abi]
+        [location is /data/app/~~1_3EiGmSnR4ThMohgu5RFQ==/com.android.chrome-lGN0YaiZq-EXnAlf8S9RKA==/oat/x86_64/Chrome.odex]
+  [com.android.companiondevicemanager]
+    path: /system/app/CompanionDeviceManager/CompanionDeviceManager.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/CompanionDeviceManager/oat/x86_64/CompanionDeviceManager.odex]
+  [com.android.companiondevicemanager.auto_generated_characteristics_rro]
+  [com.android.compos.payload]
+  [com.android.credentialmanager]
+    path: /system/priv-app/CredentialManager/CredentialManager.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/CredentialManager/oat/x86_64/CredentialManager.odex]
+  [com.android.cts.ctsshim]
+  [com.android.cts.priv.ctsshim]
+  [com.android.devicediagnostics]
+    path: /system/priv-app/DeviceDiagnostics/DeviceDiagnostics.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/DeviceDiagnostics/oat/x86_64/DeviceDiagnostics.odex]
+  [com.android.devicediagnostics.auto_generated_rro_product__]
+    path: /product/overlay/DeviceDiagnostics__sdk_gphone64_x86_64__auto_generated_rro_product.apk
+      x86_64: [status=unknown] [reason=unknown] [primary-abi]
+        [location is none]
+  [com.android.dreams.basic]
+    path: /system/app/BasicDreams/BasicDreams.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/BasicDreams/oat/x86_64/BasicDreams.odex]
+  [com.android.dynsystem]
+    path: /system/priv-app/DynamicSystemInstallationService/DynamicSystemInstallationService.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/DynamicSystemInstallationService/oat/x86_64/DynamicSystemInstallationService.odex]
+  [com.android.egg]
+    path: /system/app/EasterEgg/EasterEgg.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/EasterEgg/oat/x86_64/EasterEgg.odex]
+  [com.android.emergency]
+    path: /system_ext/app/EmergencyInfoGoogleNoUi/EmergencyInfoGoogleNoUi.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system_ext/app/EmergencyInfoGoogleNoUi/oat/x86_64/EmergencyInfoGoogleNoUi.odex]
+  [com.android.emulator.multidisplay]
+    path: /system_ext/priv-app/MultiDisplayProvider/MultiDisplayProvider.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system_ext/priv-app/MultiDisplayProvider/oat/x86_64/MultiDisplayProvider.odex]
+  [com.android.emulator.radio.config]
+    path: /system_ext/priv-app/EmulatorRadioConfig/EmulatorRadioConfig.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system_ext/priv-app/EmulatorRadioConfig/oat/x86_64/EmulatorRadioConfig.odex]
+  [com.android.externalstorage]
+    path: /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/ExternalStorageProvider/oat/x86_64/ExternalStorageProvider.odex]
+  [com.android.htmlviewer]
+    path: /system/app/HTMLViewer/HTMLViewer.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/app/HTMLViewer/oat/x86_64/HTMLViewer.odex]
+  [com.android.imsserviceentitlement]
+    path: /product/priv-app/ImsServiceEntitlement/ImsServiceEntitlement.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /product/priv-app/ImsServiceEntitlement/oat/x86_64/ImsServiceEntitlement.odex]
+  [com.android.inputdevices]
+    path: /system/priv-app/InputDevices/InputDevices.apk
+      x86_64: [status=speed] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/InputDevices/oat/x86_64/InputDevices.odex]
+  [com.android.intentresolver]
+    path: /system/priv-app/IntentResolver/IntentResolver.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /system/priv-app/IntentResolver/oat/x86_64/IntentResolver.odex]
+  [com.android.internal.display.cutout.emulation.corner]
+  [com.android.internal.display.cutout.emulation.double]
+  [com.android.internal.display.cutout.emulation.emu01]
+  [com.android.internal.display.cutout.emulation.hole]
+  [com.android.internal.display.cutout.emulation.tall]
+  [com.android.internal.display.cutout.emulation.waterfall]
+  [com.android.internal.emulation.pixel_2_xl]
+  [com.android.internal.emulation.pixel_3]
+  [com.android.internal.emulation.pixel_3_xl]
+  [com.android.internal.emulation.pixel_3a]
+  [com.android.internal.emulation.pixel_3a_xl]
+  [com.android.internal.emulation.pixel_4]
+  [com.android.internal.emulation.pixel_4_xl]
+  [com.android.internal.emulation.pixel_4a]
+  [com.android.internal.emulation.pixel_5]
+  [com.android.internal.emulation.pixel_6]
+  [com.android.internal.emulation.pixel_6_pro]
+  [com.android.internal.emulation.pixel_6a]
+  [com.android.internal.emulation.pixel_7]
+  [com.android.internal.emulation.pixel_7_pro]
+  [com.google.android.youtube]
+    path: /product/app/YouTube/YouTube.apk
+      x86_64: [status=verify] [reason=prebuilt] [primary-abi]
+        [location is /product/app/YouTube/oat/x86_64/YouTube.odex]
+    known secondary dex files:
+      /data/user/0/com.google.android.youtube/cache/1708042440713.jar (removed)

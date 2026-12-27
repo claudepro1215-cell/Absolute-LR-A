@@ -1,0 +1,4 @@
+ Used RAM: 2,049,003K (1,605,107K used pss +   443,896K kernel)
+ Lost RAM:    39,898K
+     ZRAM:   209,292K physical used for   605,696K in swap (2,623,364K total swap)
+   Tuning: 192 (large 576), oom   322,560K, restore limit   107,520K (high-end-gfx)

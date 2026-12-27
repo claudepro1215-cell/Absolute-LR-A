@@ -1,0 +1,98 @@
+package dev.absolutelr.adaptive
+
+/** One thing that a profile wants in a certain way. [value]: as the history keeps it; [TOP] is the most that this phone gives. [why]: what it is for, said to the person. */
+class Wish(val setting: String, val value: String, val why: String) { companion object { const val TOP = "@max" } }
+
+/**
+ * A way of having the phone. A profile only names what it moves: whatever it does not name goes back to how the person had it. [room]: from what point of
+ * memory the engine may close apps that are doing nothing, if the person turned that on.
+ */
+class Profile(val id: String, val title: String, val about: String, val wishes: List<Wish>, val room: Room)
+
+object Profiles {
+    private const val SHORT = "Las ventanas tardan la mitad en abrirse y cerrarse"
+    private const val STEPS = "Pasar de una pantalla a otra tarda la mitad"
+    private const val SCAN = "El teléfono deja de buscar redes con el Wi‑Fi apagado"
+    private const val BEACON = "El teléfono deja de buscar dispositivos con el Bluetooth apagado"
+    private const val CELL = "Con Wi‑Fi, la antena descansa. Al salir de casa, los datos tardan uno o dos segundos más"
+    private const val LEARN = "Android aprende qué apps usás poco y las deja trabajar menos"
+    private const val WAIT = "Las apps que no usás esperan su turno para trabajar de fondo"
+
+    val MAX = Profile("max", "MAX", "Respuesta rápida, memoria para lo que usás y nada trabajando de más.", listOf(
+        Wish("flow.window", "0.5", SHORT), Wish("flow.transition", "0.5", STEPS), Wish("flow.animator", "0.75", "Los movimientos dentro de las apps son un poco más cortos"),
+        Wish("flow.hold", "350", "Mantener apretado responde antes"), Wish("flow.rate", Wish.TOP, "La pantalla puede llegar a su máximo cuando hay movimiento"),
+        Wish("power.saver", "0", "El ahorro baja la frecuencia y frena al procesador"), Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT),
+        Wish("radio.wifi", "0", SCAN), Wish("radio.ble", "0", BEACON), Wish("radio.data", "0", CELL),
+    ), Room.TIGHT)
+
+    val BALANCED = Profile("balanced", "Equilibrado", "Un poco más ágil que de fábrica, sin apurar nada.", listOf(
+        Wish("flow.window", "0.75", "Ventanas un poco más rápidas"), Wish("flow.transition", "0.75", "Cambios de pantalla un poco más rápidos"), Wish("flow.animator", "1.0", "Las apps se mueven como fueron pensadas"),
+        Wish("power.saver", "0", "Sin límites de ahorro"), Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT),
+    ), Room.LOW)
+
+    val SAVER = Profile("saver", "Ahorro", "Que la batería dure. Se nota en la pantalla y en lo que trabaja de fondo.", listOf(
+        Wish("flow.window", "0.5", SHORT), Wish("flow.transition", "0.5", STEPS), Wish("flow.rate", "60", "La pantalla es de lo que más gasta: a 60 Hz gasta menos"),
+        Wish("flow.blur", "0", "Desenfocar lo de atrás es trabajo para la placa de video"), Wish("power.saver", "1", "El ahorro del teléfono: frena el fondo y al procesador"),
+        Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT), Wish("radio.wifi", "0", SCAN), Wish("radio.ble", "0", BEACON), Wish("radio.data", "0", CELL),
+        Wish("screen.timeout", "30000", "La pantalla se apaga a los 30 segundos"), Wish("screen.auto", "1", "El brillo sigue a la luz que hay"),
+    ), Room.TIGHT)
+
+    val GAMING = Profile("gaming", "Gaming", "Menos interferencias mientras jugás. Los FPS y el juego en sí los maneja LR Gaming.", listOf(
+        Wish("flow.window", "0.5", SHORT), Wish("flow.transition", "0.5", STEPS), Wish("flow.animator", "1.0", "Los juegos se mueven como fueron pensados"),
+        Wish("flow.rate", Wish.TOP, "La pantalla puede llegar a su máximo"), Wish("power.saver", "0", "El ahorro limita al procesador"),
+        Wish("power.fast", "1", "El modo rendimiento de HyperOS. Calienta y gasta más: por eso solo está acá"),
+        Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT),
+    ), Room.TIGHT)
+
+    const val CUSTOM = "custom"
+    val made = listOf(MAX, BALANCED, SAVER, GAMING)
+
+    /** Everything that a profile can move, in the order in which it is shown, with what each thing is for when nobody says it better. */
+    val levers: List<String> = listOf("flow.window", "flow.transition", "flow.animator", "flow.hold", "flow.rate", "flow.blur", "power.saver", "power.fast", "power.adaptive", "power.standby", "radio.wifi", "radio.ble", "radio.data", "screen.timeout", "screen.auto")
+
+    fun custom(values: Map<String, String>, room: Room) = Profile(CUSTOM, "Personalizado", "Lo que vos elijas, pieza por pieza.", levers.mapNotNull { l -> values[l]?.let { Wish(l, it, "Lo elegiste vos") } }, room)
+    fun of(id: String?, custom: () -> Profile): Profile? = if (id == CUSTOM) custom() else made.firstOrNull { it.id == id }
+}
+
+/**
+ * How things were before LR moved them ([base]), and what the person moved by hand afterwards ([own]): that is respected, and nothing touches it again until
+ * another profile is chosen.
+ */
+data class Board(val base: Map<String, String> = emptyMap(), val own: Set<String> = emptySet()) {
+    fun write(): String = (base.map { "=${it.key}\t${it.value}" } + own.map { "!$it" }).joinToString("\n")
+    companion object {
+        fun read(t: String?): Board {
+            val l = t.orEmpty().split('\n')
+            return Board(l.filter { it.startsWith("=") && '\t' in it }.associate { it.drop(1).substringBefore('\t') to it.substringAfter('\t') }, l.filter { it.startsWith("!") }.map { it.drop(1) }.toSet())
+        }
+    }
+}
+
+/** A move that is missing. [back]: it returns to how it was. */
+class Step(val setting: String, val value: String, val why: String, val back: Boolean)
+
+object Plan {
+    /** What the phone should be like: the profile, and over it what the moment asks for, the most urgent thing last. */
+    fun target(p: Profile?, moods: Collection<Mood>): Map<String, Pair<String, String>> {
+        val out = LinkedHashMap<String, Pair<String, String>>()
+        p?.wishes?.forEach { out[it.setting] = it.value to p.title }
+        moods.sortedByDescending { it.ordinal }.forEach { m -> m.asks.forEach { (s, v) -> out[s] = v to m.title } }
+        return out
+    }
+
+    /** From how it is ([now]) to how it should be. Nothing is moved that is already in its place, nor what the person moved by hand. */
+    fun steps(p: Profile?, moods: Collection<Mood>, board: Board, now: (String) -> String?, resolve: (String, String) -> String? = { _, v -> v }, same: (String, String, String) -> Boolean = { _, a, b -> a == b }): List<Step> {
+        val target = target(p, moods)
+        val go = target.mapNotNull { (s, v) ->
+            val want = resolve(s, v.first) ?: return@mapNotNull null; val is_ = now(s) ?: return@mapNotNull null
+            if (s in board.own || same(s, is_, want)) null else Step(s, want, v.second, false)
+        }
+        val back = board.base.filter { (s, _) -> s !in target && s !in board.own }.map { (s, v) -> Step(s, v, "Como estaba", true) }
+        return go + back
+    }
+
+    /** What is left written down after moving [s]. [before]: how it was. */
+    fun moved(b: Board, s: Step, before: String?): Board = if (s.back) b.copy(base = b.base - s.setting) else if (s.setting in b.base || before == null) b else b.copy(base = b.base + (s.setting to before))
+    /** The person moved it by hand: from now on it is theirs. */
+    fun byHand(b: Board, setting: String): Board = if (setting !in Profiles.levers) b else Board(b.base - setting, b.own + setting)
+}

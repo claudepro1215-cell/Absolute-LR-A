@@ -1,0 +1,244 @@
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{9529097 u0 com.google.android.apps.messaging/com.google.android.ims.service.JibeService c:com.google.android.apps.messaging}
+    intent={act=com.google.android.ims.rcs.engine.IRcsEngineTemporaryController cmp=com.google.android.apps.messaging/com.google.android.ims.service.JibeService}
+    packageName=com.google.android.apps.messaging
+    processName=com.google.android.apps.messaging:rcs
+    targetSdkVersion=35
+    baseDir=/product/priv-app/PrebuiltBugle/PrebuiltBugle.apk
+    dataDir=/data/user/0/com.google.android.apps.messaging
+    app=ProcessRecord{259f33 3497:com.google.android.apps.messaging:rcs/u0a136}
+    useNewWiuLogic_forCapabilities()=true
+    useNewWiuLogic_forStart()=true
+    useNewBfslLogic()=true
+    mAllowWiu_noBinding=DENIED
+    mAllowWiu_inBindService=PROC_STATE_TOP
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=PROC_STATE_TOP
+    getFgsAllowWiu_new=DENIED
+    getFgsAllowWiu_forStart=DENIED
+    getFgsAllowWiu_forCapabilities=DENIED
+    allowUiJobScheduling=false
+    recentCallingPackage=com.google.android.apps.messaging
+    recentCallingUid=10136
+    mAllowStart_noBinding=PROC_STATE_BFGS
+    mAllowStart_inBindService=BACKGROUND_FGS_PERMISSION
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=PROC_STATE_BFGS
+    getFgsAllowStart_new=PROC_STATE_BFGS
+    getFgsAllowStart=PROC_STATE_BFGS
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: com.google.android.apps.messaging; callingUid: 10136; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.apps.messaging/com.google.android.ims.service.JibeService }; code:P
+    createTime=-1m34s753ms startingBgTimeout=--
+    lastActivity=-29s592ms restartTime=-1m34s95ms createdFromFg=false
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=2
+ startCommandResult=1
+    Bindings:
+    * IntentBindRecord{815c6a4}:
+      intent={act=com.google.android.ims.rcs.engine.IRcsEngineTemporaryController cmp=com.google.android.apps.messaging/com.google.android.ims.service.JibeService}
+      binder=android.os.BinderProxy@aa3bc0d
+      requested=true received=true hasBound=false doRebind=false
+
+  * ServiceRecord{5b5e3a6 u0 com.google.android.networkstack.tethering/com.android.networkstack.tethering.TetheringService c:android}
+    intent={act=android.net.ITetheringConnector cmp=com.google.android.networkstack.tethering/com.android.networkstack.tethering.TetheringService}
+    packageName=com.google.android.networkstack.tethering
+    processName=com.android.networkstack.process
+    targetSdkVersion=35
+    permission=android.permission.MAINLINE_NETWORK_STACK
+    baseDir=/apex/com.android.tethering/priv-app/TetheringGoogle@350820300/TetheringGoogle.apk
+    dataDir=/data/user_de/0/com.google.android.networkstack.tethering
+    app=ProcessRecord{9ac6991 1090:com.android.networkstack.process/1073}
+    useNewWiuLogic_forCapabilities()=true
+    useNewWiuLogic_forStart()=true
+    useNewBfslLogic()=true
+    mAllowWiu_noBinding=DENIED
+    mAllowWiu_inBindService=PROC_STATE_PERSISTENT
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=PROC_STATE_PERSISTENT
+    getFgsAllowWiu_new=DENIED
+    getFgsAllowWiu_forStart=DENIED
+    getFgsAllowWiu_forCapabilities=DENIED
+    allowUiJobScheduling=false
+    recentCallingPackage=android
+    recentCallingUid=1000
+    mAllowStart_noBinding=DENIED
+    mAllowStart_inBindService=PROC_STATE_PERSISTENT
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=PROC_STATE_PERSISTENT
+    getFgsAllowStart_new=DENIED
+    getFgsAllowStart=DENIED
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: android; callingUid: 1000; uidState: PER ; uidBFSL: [BFSL]; intent: Intent { act=android.net.ITetheringConnector cmp=com.google.android.networkstack.tethering/com.android.networkstack.tethering.
+    createTime=-1m59s723ms startingBgTimeout=--
+    lastActivity=-1m59s591ms restartTime=-1m59s591ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{a1137c2 CREATE}:
+      intent={act=android.net.ITetheringConnector cmp=com.google.android.networkstack.tethering/com.android.networkstack.tethering.TetheringService}
+      binder=android.os.BinderProxy@a5e09d3
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{d3aa910 ProcessRecord{839920f 579:system/1000}}
+        Per-process Connections:
+          ConnectionRecord{c29d901 u0 CR IMP com.google.android.networkstack.tethering/com.android.networkstack.tethering.TetheringService:@2e72ee8 flags=0x41}
+    All Connections:
+      ConnectionRecord{c29d901 u0 CR IMP com.google.android.networkstack.tethering/com.android.networkstack.tethering.TetheringService:@2e72ee8 flags=0x41}
+
+  * ServiceRecord{9b4b1dc u0 com.google.android.gms/.nearby.sharing.ReceiveSurfaceService c:com.google.android.gms}
+    intent={cmp=com.google.android.gms/.nearby.sharing.ReceiveSurfaceService}
+    packageName=com.google.android.gms
+    processName=com.google.android.gms.persistent
+    targetSdkVersion=34
+    baseDir=/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk
+    dataDir=/data/user/0/com.google.android.gms
+    app=ProcessRecord{1203348 1291:com.google.android.gms.persistent/u0a143}
+    useNewWiuLogic_forCapabilities()=false
+    useNewWiuLogic_forStart()=false
+    useNewBfslLogic()=false
+    mAllowWiu_noBinding=BACKGROUND_ACTIVITY_PERMISSION
+    mAllowWiu_inBindService=DENIED
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowWiu_new=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowWiu_forStart=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowWiu_forCapabilities=BACKGROUND_ACTIVITY_PERMISSION
+    allowUiJobScheduling=false
+    recentCallingPackage=com.google.android.gms
+    recentCallingUid=10143
+    mAllowStart_noBinding=BACKGROUND_ACTIVITY_PERMISSION
+    mAllowStart_inBindService=DENIED
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowStart_new=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowStart=BACKGROUND_ACTIVITY_PERMISSION
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: com.google.android.gms; callingUid: 10143; uidState: BTOP; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.gms/.nearby.sharing.ReceiveSurfaceService }; code:BACKGROUND_ACTIVITY_PERMISSI
+    createTime=-1m50s992ms startingBgTimeout=--
+    lastActivity=-11s251ms restartTime=-1m50s990ms createdFromFg=true
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=11
+ startCommandResult=1
+
+  * ServiceRecord{784df1b u0 com.google.android.as.oss/com.google.android.apps.miphone.astrea.grpc.AstreaGrpcService c:com.google.android.as}
+    intent={act=grpc.io.action.BIND cmp=com.google.android.as.oss/com.google.android.apps.miphone.astrea.grpc.AstreaGrpcService}
+    packageName=com.google.android.as.oss
+    processName=com.google.android.as.oss
+    targetSdkVersion=34
+    baseDir=/product/priv-app/DeviceIntelligenceNetworkPrebuilt-astrea_20240329.00_RC02/DeviceIntelligenceNetworkPrebuilt-astrea_20240329.00_RC02.apk
+    dataDir=/data/user/0/com.google.android.as.oss
+    app=ProcessRecord{96f68b8 1911:com.google.android.as.oss/u0a130}
+    useNewWiuLogic_forCapabilities()=false
+    useNewWiuLogic_forStart()=false
+    useNewBfslLogic()=false
+    mAllowWiu_noBinding=DENIED
+    mAllowWiu_inBindService=BACKGROUND_ACTIVITY_PERMISSION
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowWiu_new=DENIED
+    getFgsAllowWiu_forStart=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowWiu_forCapabilities=BACKGROUND_ACTIVITY_PERMISSION
+    allowUiJobScheduling=false
+    recentCallingPackage=com.google.android.as
+    recentCallingUid=10138
+    mAllowStart_noBinding=DENIED
+    mAllowStart_inBindService=BACKGROUND_ACTIVITY_PERMISSION
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowStart_new=DENIED
+    getFgsAllowStart=BACKGROUND_ACTIVITY_PERMISSION
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: com.google.android.as; callingUid: 10138; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { act=grpc.io.action.BIND cmp=com.google.android.as.oss/com.google.android.apps.miphone.astrea.grpc.Astr
+    createTime=-1m54s625ms startingBgTimeout=--
+    lastActivity=-1m53s767ms restartTime=-1m53s767ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{3dd0c09 CREATE}:
+      intent={act=grpc.io.action.BIND cmp=com.google.android.as.oss/com.google.android.apps.miphone.astrea.grpc.AstreaGrpcService}
+      binder=android.os.BinderProxy@6bf0e0e
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{275702f ProcessRecord{e060efa 1498:com.google.android.as/u0a138}}
+        Per-process Connections:
+          ConnectionRecord{134752a u0 CR com.google.android.as.oss/com.google.android.apps.miphone.astrea.grpc.AstreaGrpcService:@5116e15 flags=0x1}
+    All Connections:
+      ConnectionRecord{134752a u0 CR com.google.android.as.oss/com.google.android.apps.miphone.astrea.grpc.AstreaGrpcService:@5116e15 flags=0x1}
+
+  * ServiceRecord{1d56ff4 u0 com.google.android.gms/.chimera.GmsInternalApiService c:com.google.android.gms}
+    intent={act=com.google.android.chimera.BoundService.START dat=chimera-action:com.google.android.gms.ocr.service.internal.START cmp=com.google.android.gms/.chimera.GmsInternalApiService}
+    packageName=com.google.android.gms
+    processName=com.google.android.gms
+    targetSdkVersion=34
+    baseDir=/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk
+    dataDir=/data/user/0/com.google.android.gms
+    app=ProcessRecord{84d2474 1512:com.google.android.gms/u0a143}
+    useNewWiuLogic_forCapabilities()=false
+    useNewWiuLogic_forStart()=false
+    useNewBfslLogic()=false
+    mAllowWiu_noBinding=DENIED
+    mAllowWiu_inBindService=BACKGROUND_ACTIVITY_PERMISSION
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowWiu_new=DENIED
+    getFgsAllowWiu_forStart=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowWiu_forCapabilities=BACKGROUND_ACTIVITY_PERMISSION
+    allowUiJobScheduling=false
+    recentCallingPackage=com.google.android.gms
+    recentCallingUid=10143
+    mAllowStart_noBinding=DENIED
+    mAllowStart_inBindService=BACKGROUND_ACTIVITY_PERMISSION
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=BACKGROUND_ACTIVITY_PERMISSION
+    getFgsAllowStart_new=DENIED
+    getFgsAllowStart=BACKGROUND_ACTIVITY_PERMISSION
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: com.google.android.gms; callingUid: 10143; uidState: BTOP; uidBFSL: [BFSL]; intent: Intent { act=com.google.android.chimera.BoundService.START dat=chimera-action: cmp=com.google.android.gms/.chi
+    createTime=-24s414ms startingBgTimeout=--
+    lastActivity=-24s414ms restartTime=-24s414ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{789463c CREATE}:
+      intent={act=com.google.android.chimera.BoundService.START dat=chimera-action:com.google.android.gms.ocr.service.internal.START cmp=com.google.android.gms/.chimera.GmsInternalApiService}
+      binder=android.os.BinderProxy@7415fc5
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{961fd1a ProcessRecord{84d2474 1512:com.google.android.gms/u0a143}}
+        Per-process Connections:
+          ConnectionRecord{2c5cdc7 u0 CR WACT CAPS com.google.android.gms/.chimera.GmsInternalApiService:@f368306 flags=0x1081}
+    All Connections:
+      ConnectionRecord{2c5cdc7 u0 CR WACT CAPS com.google.android.gms/.chimera.GmsInternalApiService:@f368306 flags=0x1081}
+
+  * ServiceRecord{1b25fd8 u0 com.android.systemui/.keyguard.KeyguardService c:android}
+    intent={cmp=com.android.systemui/.keyguard.KeyguardService}
+    packageName=com.android.systemui
+    processName=com.android.systemui
+    targetSdkVersion=35
+    baseDir=/system_ext/priv-app/SystemUIGoogle/SystemUIGoogle.apk
+    dataDir=/data/user_de/0/com.android.systemui
+    app=ProcessRecord{6633de1 982:com.android.systemui/u0a181}
+    useNewWiuLogic_forCapabilities()=true
+    useNewWiuLogic_forStart()=true
+    useNewBfslLogic()=true
+    mAllowWiu_noBinding=DENIED
+    mAllowWiu_inBindService=PROC_STATE_PERSISTENT
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=PROC_STATE_PERSISTENT
+    getFgsAllowWiu_new=DENIED
+    getFgsAllowWiu_forStart=DENIED
+    getFgsAllowWiu_forCapabilities=DENIED
+    allowUiJobScheduling=false
+    recentCallingPackage=android
+    recentCallingUid=1000
+    mAllowStart_noBinding=DENIED
+    mAllowStart_inBindService=PROC_STATE_PERSISTENT
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=PROC_STATE_PERSISTENT
+    getFgsAllowStart_new=DENIED
+    getFgsAllowStart=DENIED
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: android; callingUid: 1000; uidState: PER ; uidBFSL: [BFSL]; intent: Intent { flg=0x100 cmp=com.android.systemui/.keyguard.KeyguardService }; code:PROC_STATE_PERSISTENT; tempAllowListReason:<null
+    createTime=-1m59s273ms startingBgTimeout=--
+    lastActivity=-1m58s869ms restartTime=-1m58s869ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{5f2e04b CREATE}:
+      intent={flg=0x100 cmp=com.android.systemui/.keyguard.KeyguardService}
+      binder=android.os.BinderProxy@dc28a28
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{4dd3341 ProcessRecord{839920f 579:system/1000}}
+        Per-process Connections:
+          ConnectionRecord{8eabebb u0 CR com.android.systemui/.keyguard.KeyguardService:@d4d8f4a flags=0x1}
+    All Connections:
+      ConnectionRecord{8eabebb u0 CR com.android.systemui/.keyguard.KeyguardService:@d4d8f4a flags=0x1}
+
