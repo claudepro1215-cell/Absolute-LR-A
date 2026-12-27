@@ -119,7 +119,7 @@ adb shell pm grant dev.absolutelr.optimizer android.permission.PACKAGE_USAGE_STA
 
 ## Qué se probó, y qué dio
 
-Compilación 31. Los emuladores tienen Android 15 real (la imagen de Google) y ninguna placa de video: los tiempos valen uno contra otro, no como tiempo del teléfono.
+Compilación 32. Los emuladores tienen Android 15 real (la imagen de Google) y ninguna placa de video: los tiempos valen uno contra otro, no como tiempo del teléfono.
 **En el 12T Pro todavía no se probó nada.**
 
 | Prueba | Resultado |
@@ -132,15 +132,15 @@ Compilación 31. Los emuladores tienen Android 15 real (la imagen de Google) y n
 | LR Launcher anterior con LR Center fijada → el nuevo, con LR Gaming y LR Optimizer (`launcher-14`) | 32 comprobaciones, 0 problemas |
 
 **Lo que hace MAX.** 25 vueltas en orden mezclado, mediana, hasta que la app está a la vista y quieta: Reloj 622 → 547 ms, Ajustes 705 → 643, Calendario 811 → 749
-(p < 0,03 en los tres). Pasar de una pantalla a otra: 522–541 → 274–296 ms, 24 veces de cada lado en siete corridas. La RAM disponible no cambia por poner un perfil.
+(p < 0,03 en los tres). Pasar de una pantalla a otra: 522–550 → 274–296 ms, 24 veces de cada lado en ocho corridas. La RAM disponible no cambia por poner un perfil.
 Hasta esa medición MAX también ponía `animator_duration_scale` en 0,75, y Calendario abría en 740 ms en vez de 630 (17 vueltas, p = 0,001): por eso ya no lo toca.
 
-**Lo que hace cada acción de memoria**, en RAM disponible según el núcleo, de 3,3 GB: compactar una app recién dejada, entre +26 y +96 MB sin cerrarla (cinco corridas);
-compactar dos o tres en espera, entre nada y +65 (cinco); compactar todo desde el inicio, +43 con 27 apps (una); cerrar tres o cuatro en espera, entre +10 y +81 (siete);
-detener Maps, entre +41 y +96 (seis). Preparar Maps o Fotos no cambió su apertura.
+**Lo que hace cada acción de memoria**, en RAM disponible según el núcleo, de 3,3 GB: compactar una app recién dejada, entre +26 y +96 MB sin cerrarla (seis corridas);
+compactar dos o tres en espera, entre nada y +65 (seis); compactar todo desde el inicio, unos +20 y +43 (dos, con 30 y 27 apps); cerrar tres o cuatro en espera, entre +10 y +81 (ocho);
+detener Maps, entre +41 y +96 (siete). Preparar Maps o Fotos no cambió su apertura.
 
-**Lo que gasta LR.** Motor en vivo con la app cerrada: entre 0,011 y 0,028 % de un núcleo, y de 35 a 38 MB (ocho corridas). Con la pantalla apagada: 10 ms o menos en dos minutos.
-Fuera de la vista y sin motor: 0 ms en 20 s, ningún servicio. Quince minutos abriéndola 23 veces: 2,1 a 2,8 % de un núcleo, y entre 3 y 7 MB más al final. Cada registro: 0,01 a 0,05 s.
+**Lo que gasta LR.** Motor en vivo con la app cerrada: entre 0,011 y 0,028 % de un núcleo, y de 35 a 38 MB (nueve corridas). Con la pantalla apagada: 10 ms o menos en dos minutos.
+Fuera de la vista y sin motor: 0 ms en 20 s, ningún servicio. Quince minutos abriéndola 23 veces: 2,1 a 2,8 % de un núcleo, y entre 1 y 7 MB más al final. Cada registro: 0,01 a 0,05 s.
 
 **Falta comprobar en el 12T Pro:** 120 Hz y 60 Hz con los perfiles, los modos de HyperOS, «Inicio automático», CPU sin Shizuku y Adreno con él, los registros durante una
 noche, el gasto real, qué apps arrancan solas sin que se usen (hacen falta 14 días de historia, que un emulador no tiene), y dos días de cada lado en *Antes y después*.
@@ -152,3 +152,5 @@ cada empuje a `optimizer-*` y después usa la app en cuatro emuladores de Androi
 desde afuera, con ADB, lo que cada cosa hizo. Un commit con `[sin emulador]`, `[compilar]` o `[telefono N]` hace solo esa parte.
 
 **Firma:** la clave de LR no está en el repositorio ni en el CI. El definitivo sale sin firmar, en un borrador, y se firma donde está la clave.
+La versión de prueba lleva una clave de depuración propia, siempre la misma, para que cada una se instale encima de la anterior: GitHub la guarda entre compilaciones, y hay
+una copia en el borrador `optimizer-clave-de-prueba`. La compilación comprueba que sea esa.

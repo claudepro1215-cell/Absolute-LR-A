@@ -43,9 +43,13 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.lr-gradle
           key: gradle-optimizer-${{ hashFiles('gradle/libs.versions.toml') }}
-      # the same debug key for every build, so that each one installs over the one before. If GitHub forgets it, another one is made
+      # the same debug key for every build, so that each one installs over the one before. GitHub forgets what nobody uses for a week: there is a copy in a draft
       - uses: actions/cache@v4
         with: { path: ~/.android/debug.keystore, key: lr-optimizer-depuracion-1 }
+      - name: La clave de prueba, si GitHub la olvidó
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          [ -f ~/.android/debug.keystore ] || gh release download optimizer-clave-de-prueba -p debug.keystore -D ~/.android || echo "no hay copia: se hace una"
       - name: Pruebas, APK y capturas
         env: { LR_OUT: "${{ github.workspace }}/ci-out" }
         run: tools/ci/optimizer.sh
@@ -55,7 +59,10 @@ jobs:
       # a draft, that only the owner sees and that does not expire; what comes out of the phone is added to it later
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
-        run: gh release create "optimizer-$GITHUB_RUN_NUMBER" ci-out/* --draft --title "LR Optimizer $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+        run: |
+          gh release create "optimizer-$GITHUB_RUN_NUMBER" ci-out/* --draft --title "LR Optimizer $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+          # it is not the key of LR: it only signs the trial version
+          gh release view optimizer-clave-de-prueba >/dev/null 2>&1 || gh release create optimizer-clave-de-prueba ~/.android/debug.keystore --draft --title "LR Optimizer: clave de la versión de prueba" --notes "Firma solo la versión de prueba. No borrar: sin ella, la próxima no se instala encima."
   # four phones at once, each one with its part: one after another they took more than an hour. A commit that says [telefono 2] only uses the second one
   telefono:
     name: telefono ${{ matrix.cual }}
