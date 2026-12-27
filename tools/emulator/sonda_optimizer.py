@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What each thing of the profile MAX does to the opening of an app from nothing, one by one and in a shuffled order. No LR here: only the settings of Android.
+"""The profiles as they are now, against the phone as it comes. What each thing does to the opening of an app from nothing, one by one and in a shuffled order. No LR here: only the settings of Android.
 usage: sonda_optimizer.py OUTDIR"""
 import itertools, json, math, os, random, re, subprocess, sys, time
 OUT = sys.argv[1]; LIMIT = 2000
@@ -10,7 +10,7 @@ def sh(c, t=60):
     except subprocess.TimeoutExpired: return ''
 APPS = {'calendar': 'com.google.android.calendar', 'settings': 'com.android.settings', 'deskclock': 'com.google.android.deskclock'}
 KEYS = ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale', 'hold', 'ble_scan_always_enabled', 'mobile_data_always_on')
-WAYS = {'base': (1, 1, 1, 400, 1, 1), 'ventanas': (.5, 1, 1, 400, 1, 1), 'transiciones': (1, .5, 1, 400, 1, 1), 'animador': (1, 1, .75, 400, 1, 1), 'antenas': (1, 1, 1, 400, 0, 0), 'max': (.5, .5, .75, 350, 0, 0)}
+WAYS = {'base': (1, 1, 1, 400, 1, 1), 'max': (.5, .5, 1, 350, 0, 0), 'equilibrado': (.75, .75, 1, 400, 1, 1), 'todo a 0,5': (.5, .5, .5, 400, 1, 1)}
 def put(way):
     v = dict(zip(KEYS, WAYS[way]))
     sh('; '.join(f"settings put {'secure long_press_timeout' if k == 'hold' else 'global ' + k} {x}" for k, x in v.items()) + f"; cmd wifi set-scan-always-available {'enabled' if v['ble_scan_always_enabled'] else 'disabled'}"); time.sleep(3)
