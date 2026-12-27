@@ -105,7 +105,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       ANTES: launcher-5
       GAMING: gaming-2
-      OPTIMIZER: optimizer-17 # the draft of LR Optimizer that is tried
+      OPTIMIZER: optimizer-20 # the draft of LR Optimizer that is tried
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
