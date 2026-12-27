@@ -212,3 +212,9 @@ Android que un tramo del centro no es de ella. Ahí decide la ventana de abajo, 
 
 Si el modo cambia los límites del procesador, qué camino acepta su HyperOS para rendimiento, si respeta el desenfoque por cuadro, el
 costo del agujero en su GPU y la fluidez. Todo eso lo contesta la app: Teléfono › Medir y después Copiar informe.
+
+## LR Optimizer y LR Settings en el panel (0.2.7)
+
+Dos botones nuevos en el lugar de LR Center (`Tile.optimizer`): LR Optimizer abre la app y LR Settings abre esa página (`dev.absolutelr.optimizer.OPEN`, `page=settings`).
+A quien viene de 0.2.6 le aparecen una sola vez y el resto queda en su orden; si los saca, no vuelven. Cuenta la definitiva o, si no está, la de prueba. Sin LR Optimizer
+instalada no se dibujan, igual que el de LR Center sin LR Center. `[ecosistema]` lo prueba en Android 15 abriendo el panel con el dedo (`tools/emulator/ecosistema.py`).

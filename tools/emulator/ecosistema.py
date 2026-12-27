@@ -53,5 +53,5 @@ give(); ok(until(healthy, 40) is not None, 'el panel está conectado', f'sin ser
 if 'LR Optimizer' in d and 'LR Settings' in d:
     ok(press('lr_optimizer', d['LR Optimizer']), 'LR Optimizer se abre desde el panel', f'no se abrió: {front()}'); time.sleep(4); shot('abre_lr_optimizer'); ids = [e.get('resource-id') for e in nodes()]; ok('inicio' in ids and 'pagina.settings' not in ids, 'en su inicio', str([i for i in ids if i][:8]))
     ok(press('lr_settings', d['LR Settings']), 'LR Settings se abre desde el panel', f'no se abrió: {front()}'); time.sleep(4); shot('abre_lr_settings'); ids = [e.get('resource-id') for e in nodes()]; ok('pagina.settings' in ids, 'directo en su página, adentro de LR Optimizer', str([i for i in ids if i][:8]))
-adb('uninstall', OPT); time.sleep(2); now = tiles(drawn()); ok(now == was, 'si LR Optimizer se desinstala, sus botones se van y vuelven con ella', f'botones: {now}')
+take(); time.sleep(2); adb('uninstall', OPT); time.sleep(2); now = tiles(drawn()); ok(now == was, 'si LR Optimizer se desinstala, sus botones se van y vuelven con ella', f'botones: {now}')
 crash = sh('logcat -d -b crash'); open(os.path.join(OUT, 'crash.txt'), 'w').write(crash); ok(PKG not in crash and OPT not in crash, 'ningún error', 'hubo errores: crash.txt')
