@@ -26,7 +26,7 @@ apps/optimizer ─► core/designsystem (space/)      colores, letra, agujero, c
 | Qué se puede cerrar y qué no | `Closing` (regla por regla, con pruebas), `Orders.vital` del lado de ADB |
 | Perfiles, y volver a como estaba | `Profiles`, `Plan`, `Board`; los aplica `work/Runner` |
 | Estados del teléfono (calor, batería, juego, carga, multitarea, uso prolongado) | `Mind`: entra después de un rato y sale con otro límite, para no ir y venir |
-| Diagnóstico | `Doctor`: problema, evidencia, causa, gravedad, solución, si se corrige sola, y después si se corrigió |
+| Diagnóstico (LR System Diagnostics) | `Doctor`: problema, evidencia, causa, gravedad, solución, si se corrige sola, y después si se corrigió |
 | Antes y después | `Samples`, `Compare`: mediana y prueba de Mann‑Whitney; sin diferencia clara, lo dice |
 | Archivos que quedaron | `Litter` (solo por nombre y lugar), `phone/Papers` (papelera de Android, 30 días) |
 
@@ -52,7 +52,9 @@ datos (las cachés sí: las apps las vuelven a crear) ni que toque telefonía, c
 
 - **La RAM libre no es la meta.** Con lugar de sobra, LR propone y no elige nada, y lo que vuelve solo no se cierra más. *Compactar* solo se ofrece si a las apps
   les queda memoria suelta: Android 15 comprime solo las que esperan, y repetirlo no ganaba nada (entre −48 y +3 MB en cinco pruebas). Cada acción se mide y dice
-  lo que pasó, también si no ganó.
+  lo que pasó, también si no ganó. Si *Hacer lugar* no sirvió, espera cada vez más para insistir: 10 minutos, 30, 90, y nunca más de tres horas.
+- **Lo que quedó de una app que ya no está se le pregunta a Android en el momento**, al buscarlo y al mandarlo a la papelera. Una archivada, o desinstalada sin borrar
+  sus datos, cuenta como presente.
 - **Un perfil rápido pone techos, no valores.** Si ya tenías algo más rápido que MAX, queda como estaba.
 - **Cada pieza de un perfil se midió por separado.** MAX acortaba también las animaciones de adentro de las apps: con eso abrían más lento, así que ya no.
 - **Lo último que eligió la persona es lo que cuenta.** El motor y la revisión al reiniciar miran qué perfil hay cuando les toca, no cuando empezaron. Android 15
@@ -72,7 +74,7 @@ S: necesita Shizuku en marcha. F: necesita los permisos fijos. Sin nada, funcion
 
 | Sección | Funciones |
 |---|---|
-| Inicio | RAM disponible, estado general, perfil, motor, seis medidores en vivo, último cambio con *Deshacer*, automatizaciones encendidas, buscador |
+| Inicio | RAM disponible, estado general, perfil, motor, seis medidores en vivo, último cambio con *Deshacer*, automatizaciones encendidas, buscador. Acciones rápidas: poner o sacar MAX, hacer lugar, compactar (S), liberar cachés (S) |
 | Optimización | MAX, Equilibrado, Ahorro, Gaming, Personalizado y LR Adaptativo. Muestra cada cambio antes de hacerlo y lo comprueba después |
 | RAM | Reparto real, ZRAM y compresión, historia; quién la ocupa, compactar, cerrar lo que está en espera, pérdidas de memoria (S) |
 | Procesos y ficha de cada app | En marcha con memoria y procesador (S), instaladas, uso de 24 h. Proteger; batería, segundo plano, inicio automático, desactivar, preparar, detener, medir apertura y cuadros (S) |
@@ -82,7 +84,7 @@ S: necesita Shizuku en marcha. F: necesita los permisos fijos. Sin nada, funcion
 | Batería y temperatura | Vatios, autonomía medida, gasto por app (F), sensores (F), margen térmico, modos y antenas |
 | Almacenamiento | Qué ocupa y qué creció; cachés (S); instaladores viejos, descargas a medias, carpetas de apps que ya no están e informes, con papelera de 30 días |
 | Automatizaciones | Motor en vivo, hacer lugar, gaming al jugar, revisar al reiniciar, registros, diagnóstico diario, aviso de temperatura, y lo que gasta LR |
-| Diagnóstico | 19 revisiones: problema, evidencia, causa, gravedad, solución, si se corrige sola y si quedó corregida |
+| Diagnóstico | 21 revisiones, también qué arranca solo sin que lo uses y qué ajustes no obedece este teléfono: problema, evidencia, causa, gravedad, solución, si se corrige sola y si quedó corregida |
 | Antes y después | Dos perfiles comparados con los registros propios; sin diferencia clara, lo dice |
 | Ajustes avanzados | Permisos fijos y Shizuku, qué se puede y qué no, restaurar todo |
 | Historial | Cada cambio y cada suceso; se deshace uno, un perfil entero o todo |
@@ -115,10 +117,38 @@ adb shell pm grant dev.absolutelr.optimizer android.permission.PACKAGE_USAGE_STA
 
 4. En *Automatizaciones*, «Inicio automático» y «Batería sin restricciones», para que HyperOS no frene los registros.
 
+## Qué se probó, y qué dio
+
+Compilación 31. Los emuladores tienen Android 15 real (la imagen de Google) y ninguna placa de video: los tiempos valen uno contra otro, no como tiempo del teléfono.
+**En el 12T Pro todavía no se probó nada.**
+
+| Prueba | Resultado |
+|---|---|
+| Unitarias | 157, sin fallas |
+| Emulador 1: sin permisos, archivos que quedaron, permisos fijos, y cada automatización con lo que la dispara (un juego, la memoria llena, batería baja) | 111 comprobaciones, 0 problemas |
+| Emulador 2: con Shizuku. Cerrar, compactar, restringir, desactivar, preparar, medir | 67 comprobaciones, 0 problemas |
+| Emulador 3: el motor solo, 15 minutos de uso, actualizar encima, reiniciar, restaurar | 34 comprobaciones, 0 problemas |
+| Emulador 4: todo lo de LR Settings, y cada manera de deshacer | 70 comprobaciones, 0 problemas |
+| LR Launcher anterior con LR Center fijada → el nuevo, con LR Gaming y LR Optimizer (`launcher-14`) | 32 comprobaciones, 0 problemas |
+
+**Lo que hace MAX.** 25 vueltas en orden mezclado, mediana, hasta que la app está a la vista y quieta: Reloj 622 → 547 ms, Ajustes 705 → 643, Calendario 811 → 749
+(p < 0,03 en los tres). Pasar de una pantalla a otra: 522–541 → 274–296 ms, 24 veces de cada lado en siete corridas. La RAM disponible no cambia por poner un perfil.
+Hasta esa medición MAX también ponía `animator_duration_scale` en 0,75, y Calendario abría en 740 ms en vez de 630 (17 vueltas, p = 0,001): por eso ya no lo toca.
+
+**Lo que hace cada acción de memoria**, en RAM disponible según el núcleo, de 3,3 GB: compactar una app recién dejada, entre +26 y +96 MB sin cerrarla (cinco corridas);
+compactar dos o tres en espera, entre nada y +65 (cinco); compactar todo desde el inicio, +43 con 27 apps (una); cerrar tres o cuatro en espera, entre +10 y +81 (siete);
+detener Maps, entre +41 y +96 (seis). Preparar Maps o Fotos no cambió su apertura.
+
+**Lo que gasta LR.** Motor en vivo con la app cerrada: entre 0,011 y 0,028 % de un núcleo, y de 35 a 38 MB (ocho corridas). Con la pantalla apagada: 10 ms o menos en dos minutos.
+Fuera de la vista y sin motor: 0 ms en 20 s, ningún servicio. Quince minutos abriéndola 23 veces: 2,1 a 2,8 % de un núcleo, y entre 3 y 7 MB más al final. Cada registro: 0,01 a 0,05 s.
+
+**Falta comprobar en el 12T Pro:** 120 Hz y 60 Hz con los perfiles, los modos de HyperOS, «Inicio automático», CPU sin Shizuku y Adreno con él, los registros durante una
+noche, el gasto real, qué apps arrancan solas sin que se usen (hacen falta 14 días de historia, que un emulador no tiene), y dos días de cada lado en *Antes y después*.
+
 ## Compilar y probar
 
 `tools/ci/optimizer.sh` prueba, compila los dos APK (de prueba y definitivo sin firmar) y dibuja las pantallas. `.github/workflows/optimizer.yml` lo corre con
-cada empuje a `optimizer-*` y después usa la app en tres emuladores de Android 15: `tools/emulator/optimizer.py` toca la pantalla como una persona y comprueba
+cada empuje a `optimizer-*` y después usa la app en cuatro emuladores de Android 15: `tools/emulator/optimizer.py` toca la pantalla como una persona y comprueba
 desde afuera, con ADB, lo que cada cosa hizo. Un commit con `[sin emulador]`, `[compilar]` o `[telefono N]` hace solo esa parte.
 
 **Firma:** la clave de LR no está en el repositorio ni en el CI. El definitivo sale sin firmar, en un borrador, y se firma donde está la clave.
