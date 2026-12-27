@@ -65,6 +65,7 @@ import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRepository
 import dev.absolutelr.launcher.data.Category
 import dev.absolutelr.launcher.data.HomeItem
+import dev.absolutelr.launcher.data.LrApp
 import dev.absolutelr.launcher.data.LrAppState
 import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.Section
@@ -252,6 +253,7 @@ internal fun ColumnScope.PickAppContent(title: String, apps: List<AppEntry>, rep
 @Composable
 internal fun ColumnScope.HomeMenuContent(
     onCustomize: () -> Unit, onWallpaper: () -> Unit, onWidget: () -> Unit, lrApps: List<LrSlot>, repo: AppRepository, onOpenLr: (LrSlot) -> Unit, onSystemSettings: () -> Unit,
+    onLrSettings: (LrSlot) -> Unit = {}, orphan: AppEntry? = null, onRemoveOrphan: (AppEntry) -> Unit = {},
 ) {
     SheetHeader("LR Launcher")
     LrActionRow("Personalizar", LrIcons.Sliders, onCustomize, tone = LrTone.Accent)
@@ -267,7 +269,10 @@ internal fun ColumnScope.HomeMenuContent(
             LrText(slot.label, style = Lr.type.body, maxLines = 1)
         }
     }
+    // a page of LR Optimizer, one touch away
+    lrApps.firstOrNull { it.app == LrApp.OPTIMIZER && it.state is LrAppState.Ready }?.let { slot -> LrActionRow(LrApp.SETTINGS_TITLE, LrIcons.Sliders, { onLrSettings(slot) }) }
     LrActionRow("Ajustes del sistema", LrIcons.Chip, onSystemSettings)
+    orphan?.let { e -> LrActionRow("Quitar ${e.label}, la versión anterior", LrIcons.Trash, { onRemoveOrphan(e) }, tone = LrTone.Muted) }
 }
 
 @Composable

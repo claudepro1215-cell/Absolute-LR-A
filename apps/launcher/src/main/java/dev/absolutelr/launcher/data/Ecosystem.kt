@@ -15,6 +15,15 @@ enum class LrApp(val packageName: String, val title: String, /** The same app un
         /** LR Optimizer took its place: wherever it was pinned, LR Optimizer is now. */
         const val CENTER = "dev.absolutelr.center"
 
+        /** Its settings, as a page of LR Optimizer: LR Settings is no longer an app. */
+        const val SETTINGS_TITLE = "LR Settings"
+        const val SETTINGS_PAGE = "settings"
+        /** The door that LR Optimizer leaves open for the rest of LR (its manifest). */
+        const val OPEN_OPTIMIZER = "dev.absolutelr.optimizer.OPEN"
+
+        /** Trial versions of this Launcher that no other version can update: they were signed with a key that was not kept. */
+        val ORPHANS = setOf("dev.absolutelr.launcher.prueba")
+
         /** Whether the places of [pkg] are now of [heir], which is the LR Optimizer that is installed. */
         fun isPast(pkg: String, heir: String): Boolean = pkg == CENTER || heir == OPTIMIZER.packageName && pkg == OPTIMIZER.trial
     }

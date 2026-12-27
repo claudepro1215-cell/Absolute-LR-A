@@ -153,7 +153,7 @@ internal fun HomeContent(
                     val presence = LocalPresence.current
                     if (settings.eco == EcoStyle.CARDS) {
                         Spacer(Modifier.height(18.dp))
-                        LrCards(lrApps, repo, onOpenLr, Modifier.arrive(0, presence).padding(start = 6.dp, end = 12.dp))
+                        LrCards(lrApps, repo, onOpenLr, onAppMenu, Modifier.arrive(0, presence).padding(start = 6.dp, end = 12.dp))
                     }
                     if (settings.showWidgets && widgets != null && !preview) {
                         Spacer(Modifier.height(LrSpacing.m))
@@ -164,7 +164,7 @@ internal fun HomeContent(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                         if (floating && settings.floatingSide == FloatingSide.LEFT) FloatingColumn(home.floating, home.ready, repo, settings, onOpen, onAppMenu)
                         Column(Modifier.weight(1f)) {
-                            if (settings.eco == EcoStyle.ROWS) LrRows(lrApps, repo, listIcon(settings), settings.showFavoriteIcons, onOpenLr)
+                            if (settings.eco == EcoStyle.ROWS) LrRows(lrApps, repo, listIcon(settings), settings.showFavoriteIcons, onOpenLr, onAppMenu)
                             when (settings.homeStyle) {
                                 HomeStyle.LIST -> FavoritesList(home.favorites, home.untouched, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)
                                 HomeStyle.GRID -> FavoritesGrid(home.favorites, settings, repo, onOpen, onAppMenu, onOpenFolder, onFolderMenu)

@@ -103,6 +103,9 @@ internal enum class CustomizeTab(val label: String, val showsDrawer: Boolean = f
     MOTION("Movimiento"), ACCESS("Accesibilidad"), BACKUPS("Copias"),
 }
 
+/** A copy of everything, in a file of the person. [undo]: null when no file was brought. */
+internal class FileCopies(val save: () -> Unit = {}, val bring: () -> Unit = {}, val undo: (() -> Unit)? = null)
+
 internal class CustomizeCallbacks(
     val update: ((LauncherSettings) -> LauncherSettings) -> Unit,
     val askText: (title: String, initial: String, onDone: (String) -> Unit) -> Unit,
@@ -110,6 +113,7 @@ internal class CustomizeCallbacks(
     val snapshot: (String) -> Unit,
     val restore: (SettingsSnapshot) -> Unit,
     val deleteSnapshot: (SettingsSnapshot) -> Unit,
+    val copies: FileCopies = FileCopies(),
     val unhide: (AppEntry) -> Unit,
     val addCategory: (String) -> Unit,
     val renameCategory: (String, String) -> Unit,
@@ -333,6 +337,11 @@ internal fun CustomizeScreen(
                     Caption("Al salir de Personalizar se guarda una copia automática si cambiaste algo.")
                     LrButton("Volver a los valores de fábrica", cb.reset, style = LrButtonStyle.Quiet)
                     Caption("Antes de restablecer se guarda una copia. Favoritos, carpetas y categorías no se tocan.")
+                    Spacer(Modifier.height(LrSpacing.m))
+                    LrButton("Guardar todo en un archivo", cb.copies.save, Modifier.fillMaxWidth().padding(vertical = LrSpacing.xs))
+                    LrButton("Traer todo de un archivo", cb.copies.bring, Modifier.fillMaxWidth().padding(vertical = LrSpacing.xs))
+                    Caption("Configuración, favoritos, carpetas, secciones y apps ocultas. Sirve para pasar a otro teléfono o a otra versión del Launcher. Los widgets no: Android los ata a cada instalación.")
+                    cb.copies.undo?.let { LrButton("Volver a como estaba antes de traerlo", it, style = LrButtonStyle.Quiet) }
                     snapshots.forEach { s ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {

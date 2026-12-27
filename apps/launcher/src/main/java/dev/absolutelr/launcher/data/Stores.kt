@@ -60,6 +60,18 @@ class SettingsStore(context: Context) {
         update { snap.settings }
     }
 
+    /** What a file brought: its configuration, and its copies in the place of the ones that were here. */
+    fun bring(s: LauncherSettings, snaps: List<SettingsSnapshot>) {
+        _snapshots.value = snaps
+        prefs.edit().putString(SNAPS, SettingsSnapshot.encodeAll(snaps)).apply()
+        update { s }
+    }
+
+    /** What there was before the last file was brought, to be able to go back. */
+    var before: String?
+        get() = prefs.getString(BEFORE, null)
+        set(v) = prefs.edit().putString(BEFORE, v).apply()
+
     fun deleteSnapshot(snap: SettingsSnapshot) {
         val list = _snapshots.value - snap
         _snapshots.value = list
@@ -91,6 +103,7 @@ class SettingsStore(context: Context) {
     private companion object {
         const val KEY = "settings_v2"
         const val SNAPS = "snapshots"
+        const val BEFORE = "before_import"
     }
 }
 

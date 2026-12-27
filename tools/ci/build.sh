@@ -77,11 +77,11 @@ if [ ${#FAKE[@]} -gt 0 ]; then cp tools/fakemiui/build/outputs/apk/debug/fakemiu
   (cd "$OUT" && sha256sum "$APK_NAME.apk")
 } | tee -a "$SUMMARY"
 
-# ---- the same Launcher under another name, to try it next to the one that is installed (never signed here: it is not the app)
+# ---- the same Launcher under another name, to try it next to the one that is installed (it is not the app: trial.sh signs it, with the trial key)
 if [ "$WHAT" = launcher ]; then
   if (unset LR_KEYSTORE_PATH; gradle -Pprueba=1 ":apps:launcher:assembleRelease") >> "$LOG" 2>&1; then
-    cp apps/launcher/build/outputs/apk/release/launcher-release-unsigned.apk "$OUT/$NAME-$VERSION-b$NUMBER-PRUEBA-SIN-FIRMA.apk"
-    echo "de prueba: $("$BT/aapt2" dump badging "$OUT/$NAME-$VERSION-b$NUMBER-PRUEBA-SIN-FIRMA.apk" | head -1)"
+    cp apps/launcher/build/outputs/apk/release/launcher-release-unsigned.apk "$OUT/$NAME-$VERSION-b$NUMBER-beta-SIN-FIRMA.apk"
+    echo "de prueba: $("$BT/aapt2" dump badging "$OUT/$NAME-$VERSION-b$NUMBER-beta-SIN-FIRMA.apk" | head -1)"
   else echo "de prueba: falló, ver el registro"; fi | tee -a "$SUMMARY"
 fi
 

@@ -58,6 +58,8 @@ import dev.absolutelr.launcher.data.LrAppState
 import dev.absolutelr.launcher.data.LrSlot
 
 private fun LrSlot.note(): String? = when (state) { LrAppState.Missing -> "No instalada"; LrAppState.Off -> "Desactivada"; else -> null }
+/** Held down, the same menu as any other app: its own shortcuts (LR Settings, RAM…) first. */
+private fun LrSlot.menu(open: (AppEntry) -> Unit): (() -> Unit)? = (state as? LrAppState.Ready)?.entry?.let { e -> { open(e) } }
 private fun LrSlot.spoken(): String = when (state) { LrAppState.Missing -> "$label, no instalada"; LrAppState.Off -> "$label, desactivada"; else -> "Abrir $label" }
 
 /**
@@ -85,16 +87,16 @@ internal fun LrAppIcon(slot: LrSlot, repo: AppRepository, size: Dp) {
 
 /** LR Gaming and LR Optimizer side by side, below the clock. They open the apps; if one cannot be opened, they say why. */
 @Composable
-internal fun LrCards(slots: List<LrSlot>, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, modifier: Modifier = Modifier) {
+internal fun LrCards(slots: List<LrSlot>, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        slots.forEach { LrCard(it, repo, onOpen, Modifier.weight(1f)) }
+        slots.forEach { LrCard(it, repo, onOpen, onMenu, Modifier.weight(1f)) }
     }
 }
 
 private val CardShape = RoundedCornerShape(19.dp)
 
 @Composable
-private fun LrCard(slot: LrSlot, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, modifier: Modifier) {
+private fun LrCard(slot: LrSlot, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit, modifier: Modifier) {
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val solid = LocalFeel.current.solid
     val surface = Lr.colors.surface
@@ -103,7 +105,7 @@ private fun LrCard(slot: LrSlot, repo: AppRepository, onOpen: (LrSlot, Rect?) ->
     Row(
         modifier
             .onPlaced { coords[0] = it }
-            .lrPressable(role = Role.Button) { onOpen(slot, coords[0]?.toRect()) }
+            .lrPressable(role = Role.Button, onLongClick = slot.menu(onMenu)) { onOpen(slot, coords[0]?.toRect()) }
             .semantics(mergeDescendants = true) { contentDescription = slot.spoken() }
             .clip(CardShape)
             .drawBehind {
@@ -127,7 +129,7 @@ private fun LrCard(slot: LrSlot, repo: AppRepository, onOpen: (LrSlot, Rect?) ->
 
 /** The same two, as rows of the list of favourites. */
 @Composable
-internal fun LrRows(slots: List<LrSlot>, repo: AppRepository, iconSize: Dp, showIcon: Boolean, onOpen: (LrSlot, Rect?) -> Unit) {
+internal fun LrRows(slots: List<LrSlot>, repo: AppRepository, iconSize: Dp, showIcon: Boolean, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit) {
     val list = LocalListStyle.current
     slots.forEach { slot ->
         val coords = remember(slot.app) { arrayOfNulls<LayoutCoordinates>(1) }
@@ -135,7 +137,7 @@ internal fun LrRows(slots: List<LrSlot>, repo: AppRepository, iconSize: Dp, show
             Modifier
                 .fillMaxWidth()
                 .onPlaced { coords[0] = it }
-                .lrPressable(role = Role.Button) { onOpen(slot, coords[0]?.toRect()) }
+                .lrPressable(role = Role.Button, onLongClick = slot.menu(onMenu)) { onOpen(slot, coords[0]?.toRect()) }
                 .semantics(mergeDescendants = true) { contentDescription = slot.spoken() }
                 .padding(horizontal = 16.dp, vertical = list.rowPad),
             verticalAlignment = Alignment.CenterVertically,

@@ -15,7 +15,7 @@ android {
         minSdk = 33
         targetSdk = 35
         versionCode = 5 // the real one: minutes since 2026, in the root build file
-        versionName = "2.3.0"
+        versionName = "2.4.0"
     }
 
     buildTypes {
@@ -25,9 +25,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
-    // -Pprueba: the same app under another name, to try it next to the one that is installed, without touching it
+    // -Pprueba: the same app under another name, to try it next to the one that is installed, without touching it. It was ".prueba" until 2.3: that one was signed
+    // once with a key that nobody kept, so Android refuses any other build with that name (docs/CI.md, «Versión de prueba»). This name has one key, and only one.
     if (providers.gradleProperty("prueba").isPresent) {
-        buildTypes.getByName("release") { applicationIdSuffix = ".prueba"; versionNameSuffix = "-prueba" }
+        buildTypes.getByName("release") { applicationIdSuffix = ".beta"; versionNameSuffix = "-beta" }
         sourceSets.getByName("release").res.srcDir("src/prueba/res")
     }
     compileOptions {

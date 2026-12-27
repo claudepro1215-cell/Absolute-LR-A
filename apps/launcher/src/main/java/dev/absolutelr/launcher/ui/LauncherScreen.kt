@@ -72,6 +72,7 @@ import dev.absolutelr.launcher.LauncherViewModel
 import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRow
 import dev.absolutelr.launcher.data.Backdrop
+import dev.absolutelr.launcher.data.Backup
 import dev.absolutelr.launcher.data.BoxTransition
 import dev.absolutelr.launcher.data.DrawerStyle
 import dev.absolutelr.launcher.data.GestureAction
@@ -116,6 +117,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     val letters by vm.letters.collectAsStateWithLifecycle()
     val org by vm.organization.collectAsStateWithLifecycle()
     val widgetIds by vm.widgetIds.collectAsStateWithLifecycle()
+    val orphan by vm.orphan.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -269,6 +271,10 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             widgets.release(id)
         }
     }
+    val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(vm::saveCopy) }
+    val bringCopy = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::bringCopy) }
+    fun ask(open: () -> Unit) { try { open() } catch (e: Exception) { vm.toast("Este sistema no ofrece el selector de archivos") } }
+
     fun addWidget() {
         closeSheet()
         val id = widgets.allocate()
@@ -489,6 +495,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             val apps by vm.apps.collectAsStateWithLifecycle()
             val hidden by vm.hiddenApps.collectAsStateWithLifecycle()
             val snapshots by vm.snapshots.collectAsStateWithLifecycle()
+            val canUndoBring by vm.canUndoBring.collectAsStateWithLifecycle()
             CustomizeScreen(
                 first = customizeTab, settings = settings, home = home, apps = apps, letters = letters, hidden = hidden, lrApps = lrApps, hole = hole, box = box,
                 customCategories = org.customCategories, snapshots = snapshots, widgetIds = widgetIds, widgets = widgets,
@@ -500,6 +507,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     snapshot = vm::snapshot,
                     restore = vm::restore,
                     deleteSnapshot = vm::deleteSnapshot,
+                    copies = FileCopies({ ask { saveCopy.launch(Backup.FILE) } }, { ask { bringCopy.launch(arrayOf("text/plain", "application/octet-stream")) } }, if (canUndoBring) vm::undoBring else null),
                     unhide = { e -> vm.setHidden(e, false) },
                     addCategory = { vm.addCategory(it) },
                     renameCategory = vm::renameCategory,
@@ -599,6 +607,8 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     onWidget = ::addWidget,
                     lrApps = lrApps, repo = vm.repo, onOpenLr = { closeSheet(); openLr(it, null) },
                     onSystemSettings = { closeSheet(); safeStart(context, Intent(Settings.ACTION_SETTINGS)) },
+                    onLrSettings = { closeSheet(); if (vm.openLrSettings(it)) hole.pulse(0.8f) },
+                    orphan = orphan, onRemoveOrphan = { closeSheet(); vm.uninstall(it) },
                 )
                 is LauncherSheet.LrTrouble -> LrTroubleContent(
                     problem = s.problem, repo = vm.repo,

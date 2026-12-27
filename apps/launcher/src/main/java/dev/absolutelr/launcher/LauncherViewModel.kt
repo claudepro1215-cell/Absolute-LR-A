@@ -17,6 +17,7 @@ import dev.absolutelr.launcher.data.AppRepository
 import dev.absolutelr.launcher.data.AppSearch
 import dev.absolutelr.launcher.data.AppSort
 import dev.absolutelr.launcher.data.Backdrop
+import dev.absolutelr.launcher.data.Backup
 import dev.absolutelr.launcher.data.Category
 import dev.absolutelr.launcher.data.DrawerIndex
 import dev.absolutelr.launcher.data.DrawerModel
@@ -55,6 +56,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface LauncherEvent {
     /** Home pressed while already home: animate everything closed. */
@@ -247,6 +249,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, LrApp.entries.map { LrSlot(it, LrAppState.Reading) })
 
+    /** The trial of before, while it is still there. */
+    val orphan: StateFlow<AppEntry?> = allApps.map { l -> l.firstOrNull { it.packageName in LrApp.ORPHANS && it.packageName != app.packageName } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private val _events = MutableSharedFlow<LauncherEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<LauncherEvent> = _events.asSharedFlow()
 
@@ -318,6 +323,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         _lrProblem.tryEmit(LrProblem(slot.app, when (repo.enabled(pkg)) { null -> LrAppState.Missing; false -> LrAppState.Off; true -> slot.state }))
         return false
     }
+
+    /** LR Settings: a page of LR Optimizer. With an LR Optimizer of before, that does not know it, its start opens. */
+    fun openLrSettings(slot: LrSlot): Boolean =
+        repo.start(Intent(LrApp.OPEN_OPTIMIZER).setPackage(slot.packageName).putExtra("page", LrApp.SETTINGS_PAGE)) || openLr(slot, null, null)
 
     fun openLrInfo(app: LrApp) { if (!repo.openPackageInfo(app.packageName)) toast("No se pudo abrir la información de ${app.title}") }
 
@@ -424,6 +433,49 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun snapshot(name: String) = settingsStore.snapshot(name)
     fun restore(s: SettingsSnapshot) = settingsStore.restore(s)
     fun deleteSnapshot(s: SettingsSnapshot) = settingsStore.deleteSnapshot(s)
+
+    // ---------------------------------------------------------- a copy in a file
+
+    private val _canUndoBring = MutableStateFlow(settingsStore.before != null)
+    val canUndoBring: StateFlow<Boolean> = _canUndoBring.asStateFlow()
+
+    private fun backup() = Backup(settings.value, layout.value, organization.value, usage.value, snapshots.value)
+
+    private fun put(b: Backup) {
+        settingsStore.bring(b.settings, b.snapshots)
+        homeStore.edit { b.layout }
+        orgStore.update { b.organization }
+        usageStore.update { b.usage }
+        inherit(allApps.value) // the copy may be from when LR Center was pinned
+    }
+
+    fun saveCopy(to: Uri) {
+        val text = backup().encode()
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { try { getApplication<Application>().contentResolver.openOutputStream(to, "wt")!!.use { it.write(text.toByteArray()) }; true } catch (e: Exception) { false } }
+            toast(if (ok) "Copia guardada" else "No se pudo guardar en ese lugar")
+        }
+    }
+
+    fun bringCopy(from: Uri) {
+        viewModelScope.launch {
+            val b = withContext(Dispatchers.IO) {
+                try { getApplication<Application>().contentResolver.openInputStream(from)!!.use { s -> val all = s.readNBytes(Backup.LIMIT + 1); if (all.size > Backup.LIMIT) null else Backup.decode(String(all)) } } catch (e: Exception) { null }
+            }
+            if (b == null) { toast("Ese archivo no es una copia de LR Launcher, o está cortado"); return@launch }
+            settingsStore.before = backup().encode()
+            _canUndoBring.value = true
+            put(b)
+            toast("Listo: quedó como en la copia")
+        }
+    }
+
+    fun undoBring() {
+        settingsStore.before?.let(Backup::decode)?.let(::put)
+        settingsStore.before = null
+        _canUndoBring.value = false
+        toast("Quedó como estaba")
+    }
 
     // ---------------------------------------------------------- widgets
 

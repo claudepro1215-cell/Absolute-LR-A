@@ -57,8 +57,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
+      - name: La versión beta, firmada para instalarse encima de la anterior
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          B=$(ls out/*-beta-SIN-FIRMA.apk)
+          A=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[]|select(.tag_name|test("^launcher-[0-9]+$"))|.assets[]|select(.name|endswith("-beta.apk"))]|sort_by(.created_at)|last|.id // empty')
+          if [ -n "$A" ]; then gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$A" > anterior.apk; fi
+          tools/ci/trial.sh "$B" "${B%-SIN-FIRMA.apk}.apk" ${A:+anterior.apk} | tee out/LR-Launcher-beta-firma.txt
+          (cd out && sha256sum ./*-beta.apk | tee -a LR-Launcher-beta-firma.txt); rm "$B"
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -80,7 +89,7 @@ jobs:
         with: { path: out, merge-multiple: true }
       - name: APK de prueba, con una clave descartable que no sale de esta máquina
         run: |
-          mkdir -p emu; cp out/antes.apk emu/antes.apk; cp $(ls out/LR-Launcher-*.apk | grep -v PRUEBA | head -1) emu/ahora.apk
+          mkdir -p emu; cp out/antes.apk emu/antes.apk; cp $(ls out/LR-Launcher-*.apk | grep -v beta | head -1) emu/ahora.apk
           keytool -genkeypair -noprompt -keystore emu/prueba.jks -storepass emulador -alias p -keyalg RSA -validity 2 -dname CN=prueba 2>/dev/null
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for f in antes ahora; do "$BT/zipalign" -f -p 4 emu/$f.apk emu/$f-a.apk; "$BT/apksigner" sign --ks emu/prueba.jks --ks-pass pass:emulador emu/$f-a.apk; done
