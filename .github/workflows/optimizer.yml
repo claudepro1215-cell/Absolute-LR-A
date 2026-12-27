@@ -63,7 +63,7 @@ jobs:
           gh release create "optimizer-$GITHUB_RUN_NUMBER" ci-out/* --draft --title "LR Optimizer $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
           # it is not the key of LR: it only signs the trial version
           gh release view optimizer-clave-de-prueba >/dev/null 2>&1 || gh release create optimizer-clave-de-prueba ~/.android/debug.keystore --draft --title "LR Optimizer: clave de la versión de prueba" --notes "Firma solo la versión de prueba. No borrar: sin ella, la próxima no se instala encima."
-  # four phones at once, each one with its part: one after another they took more than an hour. A commit that says [telefono 2] only uses the second one
+  # five phones at once, each one with its part: one after another they took more than an hour. A commit that says [telefono 2] only uses the second one
   telefono:
     name: telefono ${{ matrix.cual }}
     needs: build
@@ -80,6 +80,7 @@ jobs:
           - { cual: 2, partes: shizuku medir }
           - { cual: 3, partes: solo largo reinicio }
           - { cual: 4, partes: ajustes }
+          - { cual: 5, partes: ecosistema }
     env:
       VA: ${{ !contains(github.event.head_commit.message, '[telefono ') || contains(github.event.head_commit.message, format('[telefono {0}]', matrix.cual)) }}
     steps:
@@ -89,10 +90,15 @@ jobs:
       - name: La app real en Android 15 (${{ matrix.partes }})
         if: env.VA == 'true'
         # half the size of the screen of the 12T Pro, with the same width in dp
-        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect, GH_TOKEN: "${{ github.token }}" }
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect, GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |
           python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
           gh release download v13.6.0 -R RikkaApps/Shizuku -p '*.apk' -D shizuku
+          # the last one that was delivered, and LR Settings when it was an app
+          if [ ${{ matrix.cual }} = 5 ]; then
+            gh release download optimizer-32 -p '*-prueba.apk' -O antes.apk; gh release download settings-5 -p '*.apk' -O settings.apk
+            export LR_ANTES=antes.apk LR_SETTINGS=settings.apk
+          fi
           timeout 900 tools/emulator/boot.sh 35
           timeout 2400 python3 tools/emulator/optimizer.py out/LR-Optimizer-*-prueba.apk shizuku/*.apk emu ${{ matrix.partes }} || true
           cp emulator.log emu/ || true

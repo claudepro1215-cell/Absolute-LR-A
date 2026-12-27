@@ -1,6 +1,7 @@
 """LR Optimizer used as a person would, on an Android 15: first with nothing given, then with the permissions that are given once, then with the real Shizuku.
 Each thing is touched in the app and what happened is read from outside, with ADB: what the app says about itself is not a proof.
-Arguments: LR-OPTIMIZER.apk SHIZUKU.apk OUTDIR [part…]   parts: basico archivos fijo ajustes automatico shizuku medir solo largo reinicio (all of them, if none is named)"""
+Arguments: LR-OPTIMIZER.apk SHIZUKU.apk OUTDIR [part…]   parts: basico archivos fijo ajustes automatico shizuku medir solo largo reinicio (all of them, if none is named)
+and ecosistema, on a phone of its own: the version before (LR_ANTES) and LR Settings when it was an app (LR_SETTINGS)"""
 import atexit, os, re, subprocess, sys, tempfile, time
 from glob import glob as files
 import xml.etree.ElementTree as ET
@@ -162,11 +163,14 @@ def worth(k, v): return 1.0 if k in ON and v in ('null', '') else number(v)
 def apart(a, b): return {k: (a[k], b[k]) for k in a if a[k] != b[k] and not (a[k] in ('null', '') and b[k] in ('null', '')) and worth(k, a[k]) != worth(k, b[k])}
 
 adb('root'); time.sleep(4); adb('wait-for-device') # only to look at its files and to prepare things: the app never has it
+if 'ecosistema' in PARTS:
+    part('Encima de la versión anterior')
+    r = adb('install', '-r', os.environ['LR_ANTES'], timeout=180); ok('Success' in r, 'la anterior', r.strip()[-80:]); sh(f'appops set {PKG} WRITE_SETTINGS allow; settings put system screen_off_timeout 60000'); page('screen', 6); stop('screen.timeout.control', 4, 6); ok(until(lambda: system('screen_off_timeout') == '300000'), 'un cambio hecho con ella'); home(); kept = file('historial')
 r = adb('install', '-r', APK, timeout=180); ok('Success' in r, 'instalar', r.strip()[-80:])
 sh('settings put system screen_off_timeout 1800000; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put global animator_duration_scale 1; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1; settings put secure long_press_timeout 400; settings put global hide_error_dialogs 1; svc power stayon false; svc power stayon true; cmd wifi set-scan-always-available enabled')
 BEFORE = picture(); note(f'de fábrica: {BEFORE}'); sh('logcat -c')
 
-PAGES = ['optimize', 'ram', 'processes', 'services', 'cpu', 'gpu', 'flow', 'battery', 'storage', 'auto', 'diagnosis', 'compare', 'advanced', 'history', 'screen', 'sound', 'phone', 'search']
+PAGES = ['settings', 'optimize', 'ram', 'processes', 'services', 'cpu', 'gpu', 'flow', 'battery', 'storage', 'auto', 'diagnosis', 'compare', 'advanced', 'history', 'screen', 'sound', 'phone', 'search']
 def tour(tag, wait=3.0):
     for p in PAGES:
         page(p, wait)
@@ -556,6 +560,68 @@ if 'largo' in PARTS:
     ok(q == p, 'el mismo proceso todo el tiempo', f'{p} → {q}'); note(f'{rounds} vueltas en {mins:.0f} min: {((b - a) / (mins * 60)) if q == p else 0:.2f} % de un núcleo, abriendo la app {rounds} veces · memoria {m0} → {m1} MB'); ok(m1 is None or m0 is None or m1 < m0 + 90, 'no pierde memoria', f'{m0} → {m1} MB')
     s = [l.split('\t') for l in file('muestras').splitlines()]; ok(len(s) >= rounds, 'los registros se guardaron', f'{len(s)}'); page('ram', 6); shot('ram_despues_de_un_rato'); page('compare', 4); shot('antes_y_despues'); note('  ' + all_words(6)[:800])
     note('  sucesos:\n' + '\n'.join('    ' + l[14:] for l in file('sucesos').splitlines()[-10:]))
+
+# ================================================================ LR Settings, as a part of LR Optimizer and not as an app
+# everything that the app of before had (branch settings-1, Catalogue.kt), except «settings», which is the button at the end
+OLD_ONES = {'screen': 'brightness auto timeout font rotation dark rate night saver more size hdr', 'sound': 'media ring notice alarm call mode quiet tone.ring tone.notice tone.alarm touch more output'}
+OLD_DOORS = {'network': 'wifi bluetooth data usage nfc plane hotspot vpn cast', 'battery': 'saver apps', 'apps': 'default notices unknown', 'privacy': 'location usage overlay write listener accessibility', 'system': 'update storage files language keyboard date accounts developer'}
+ACTIONS = {'network.nfc': 'NFC_SETTINGS', 'network.usage': 'DATA_USAGE_SETTINGS'}
+def tags(times=9):
+    """The names of everything that a page has, from its beginning to its end."""
+    seen = set()
+    for _ in range(times):
+        now = {k.id for k in look() if k.id}
+        if now <= seen: break
+        seen |= now; sh('input swipe 305 1050 305 480 260'); time.sleep(0.8)
+    return seen
+def at(name, sec=10): return until(lambda: find(f'pagina.{name}', scroll=False) is not None, sec)
+if 'ecosistema' in PARTS:
+    ok(bool(kept) and file('historial').startswith(kept), 'se instaló encima sin desinstalar, y el historial sigue', f'{len(kept.splitlines())} cambios antes'); page(None, 5); shot('inicio'); ok('Apagar la pantalla' in all_words(4), 'el inicio muestra el cambio hecho con la versión anterior')
+
+    part('LR Settings, a la vista y siempre en el mismo lugar')
+    sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1'); page(None, 5); k = find('fijo.settings', scroll=False); ok(k is not None and 'LR Settings' in ' '.join(k.words + [k.text, k.said]), 'el botón está al abrir, sin bajar nada'); a = k.box if k else None
+    for _ in range(3): sh('input swipe 305 1000 305 300 200'); time.sleep(0.6)
+    k = find('fijo.settings', scroll=False); ok(k is not None and k.box == a, 'y no se mueve al bajar'); shot('boton_fijo'); touch('fijo.settings', scroll=False); ok(at('settings') and here(), 'abre LR Settings adentro de la app'); time.sleep(1); shot('lr_settings')
+    page(None, 4); touch('ir.settings'); ok(at('settings'), 'también desde su tarjeta en el inicio')
+    for p in ('screen', 'sound', 'flow', 'battery'): page(None, 3); touch(f'atajo.{p}'); ok(at(p), f'y directo a {p}')
+    page('ram', 4); touch('a.settings', scroll=False); ok(at('settings'), 'desde cualquier otra página, el mismo botón arriba'); touch('ir.battery'); ok(at('battery'), 'se pasa a Batería'); touch('a.settings', scroll=False); ok(at('settings'), 'y se vuelve a LR Settings'); back(); ok(at('ram') and here(), 'sin alargar el camino de vuelta')
+
+    part('Los controles, en la misma página')
+    sh('settings put system screen_brightness 100; settings put system screen_brightness_mode 0; cmd media_session volume --stream 3 --set 5; cmd audio set-ringer-mode NORMAL')
+    page('settings', 4); slide('screen.brightness.control', 0.9, 0.62); v = number(system('screen_brightness')); ok(v is not None and v > 120, 'brillo', f'100 → {v}'); a = volume(3); slide('sound.media.control', 0.9, 5 / 15); ok((volume(3) or 0) > (a or 0), 'volumen multimedia', f'{a} → {volume(3)}')
+    k = find('sound.mode.control'); k and tap(k, 0.5); ok(until(lambda: glob('mode_ringer') == '1'), 'vibrar', glob('mode_ringer')); k = find('sound.mode.control'); k and tap(k, 0.15); ok(until(lambda: glob('mode_ringer') == '2'), 'y sonido', glob('mode_ringer')); page('history', 4); ok('Multimedia' in all_words(4), 'quedan en el historial de siempre')
+    sh(f'appops set {PKG} WRITE_SETTINGS deny'); page('settings', 4); shot('lr_settings_sin_permiso'); ok(find('falta', scroll=False) is not None, 'sin el permiso, lo dice y lleva a darlo'); sh(f'appops set {PKG} WRITE_SETTINGS allow')
+
+    part('Todo lo que tenía la app LR Settings, encontrado con el dedo desde esta página')
+    page('settings', 5); absent = []; page('phone', 4); gone_ = all_words(12)
+    for p, names in OLD_ONES.items():
+        page('settings', 3); touch(f'ir.{p}'); at(p); t = tags(); lost = [f'{p}.{x}' for x in names.split() if f'{p}.{x}' not in t]; absent += lost; note(f'  {p}: {len(names.split()) - len(lost)} de {len(names.split())}' + (f', no están {lost}' if lost else ''))
+    for p, names in OLD_DOORS.items():
+        page('settings', 3); touch(f'lugar.{p}'); time.sleep(1); find(p); t = {k.id for k in look()} | set()
+        for x in names.split():
+            if f'{p}.{x}' not in t and find(f'{p}.{x}', times=1) is None: sh('input swipe 305 500 305 1000 260'); time.sleep(0.8); t |= {k.id for k in look()}
+        lost = [f'{p}.{x}' for x in names.split() if f'{p}.{x}' not in t] + ([] if p in t else [p]); absent += lost; p == 'network' and shot('conectividad'); note(f'  {p}: {len(names.split()) + 1 - len(lost)} de {len(names.split()) + 1}' + (f', no están {lost}' if lost else ''))
+    line = re.search(r'No están en este teléfono \| ([^|]*)', gone_); said_ = line.group(1) if line else ''; note(f'  «Este teléfono» dice que acá no existen: {said_ or "ninguna"}')
+    NAMES = {'network.hotspot': 'Zona Wi', 'network.nfc': 'NFC', 'network.cast': 'Transmitir', 'system.files': 'Archivos grandes', 'system.update': 'Actualización', 'screen.night': 'Luz nocturna', 'screen.rate': 'Frecuencia', 'network.usage': 'Uso de datos', 'screen.saver': 'rotector', 'apps.notices': 'Notificaciones', 'network.data': 'Datos móviles', 'screen.dark': 'Modo oscuro', 'system.storage': 'Almacenamiento', 'network.vpn': 'VPN'}
+    lost = [a for a in absent if not (a in NAMES and NAMES[a] in said_)]; ok(not lost, 'está todo lo que este teléfono tiene', f'faltan {lost}' if lost else f'{44 - 1 - len(absent)} de 43; las otras no existen en este Android: {absent}')
+    for tag, place, app in (('network.wifi', 'network', 'com.android.settings'), ('apps.default', 'apps', 'com.android.permissioncontroller'), ('privacy.accessibility', 'privacy', 'com.android.settings'), ('system.language', 'system', 'com.android.settings'), ('system.date', 'system', 'com.android.settings')):
+        page('settings', 3); touch(f'lugar.{place}'); time.sleep(0.8); touch(tag); ok(until(lambda: front() not in (PKG, '')), f'{tag} abre su pantalla', front()); back(); ok(until(here) and at('settings'), 'y al volver, LR Settings está donde estaba')
+    page('settings', 3); touch('originales'); ok(until(lambda: front() == 'com.android.settings'), 'y los ajustes del teléfono, enteros'); back()
+    page(None, 3); touch('buscar', scroll=False); time.sleep(1); write('settings'); ok('ir.settings' in [k.id for k in look()], 'buscarla por su nombre la encuentra')
+
+    part('Desde afuera: el ícono, el panel de Android, las otras apps de LR')
+    t = sh(f'dumpsys shortcut {PKG}'); t = t[t.find(f'Package: {PKG}'):]; got = re.findall(r'ShortcutInfo \{id=(\w+)', t); ok(set(got) >= {'settings', 'optimize', 'ram', 'diagnosis'}, 'los cuatro atajos del ícono', str(got)); ok(f'cmp={PKG}/' in t and 'cmp=dev.absolutelr.optimizer/' not in t, 'apuntan a esta app y no a otra')
+    tile = f'{PKG}/dev.absolutelr.optimizer.phone.SettingsTile'; home(); sh(f'cmd statusbar add-tile {tile}'); time.sleep(4); ok(tile in sh('settings get secure sysui_qs_tiles'), 'el botón entra al panel de Android'); sh(f'am force-stop {PKG}'); time.sleep(1)
+    sh('cmd statusbar expand-settings'); time.sleep(3); shot('panel_de_android'); ok(pid() == '', 'abrir el panel no despierta a la app'); sh(f'cmd statusbar click-tile {tile}'); ok(until(lambda: here(), 15) and at('settings'), 'tocarlo abre LR Settings', front()); shot('desde_el_panel'); home(); time.sleep(3); ok('SettingsTile' not in sh(f'dumpsys activity services {PKG}') or 'app=null' in sh(f'dumpsys activity services {PKG}'), 'y no deja un servicio andando', sh(f'dumpsys activity services {PKG}')[-300:])
+    sh(f'cmd statusbar remove-tile {tile}'); time.sleep(3); page('settings', 4); touch('panel'); time.sleep(3); shot('android_pregunta_por_el_boton'); k = find(text='Add tile', scroll=False) or find(text='Add Tile', scroll=False)
+    if ok(k is not None, 'desde LR Settings, Android pregunta si agregarlo', words()[:200]): tap(k); o = outcome(15); ok(o is not None and 'Listo' in o and tile in sh('settings get secure sysui_qs_tiles'), 'y lo agrega', str(o)); done(); touch('panel'); o = outcome(15); ok(o is not None and 'Ya estaba' in o, 'la segunda vez dice que ya está', str(o)); done()
+    sh('am start -a dev.absolutelr.optimizer.OPEN -p ' + PKG + ' --es page sound'); ok(at('sound'), 'las otras apps de LR abren una página por su nombre')
+
+    part('La app LR Settings que ya no hace falta')
+    page('settings', 3); ok(find('anterior') is None, 'sin ella, no se ofrece nada'); r = adb('install', '-r', os.environ['LR_SETTINGS'], timeout=120); ok('Success' in r, 'instalada la de antes', r.strip()[-80:]); time.sleep(3); page('settings', 5); k = find('anterior'); ok(k is not None, 'con ella, ofrece quitarla'); shot('la_de_antes')
+    if k:
+        touch('anterior.quitar'); time.sleep(2); shot('android_pregunta_por_la_de_antes'); q = find(text='OK', scroll=False) or find(text='Uninstall', scroll=False); ok(q is not None and 'dev.absolutelr.settings.prueba' in sh('pm list packages'), 'Android pregunta antes'); q and tap(q); ok(until(lambda: 'dev.absolutelr.settings.prueba' not in sh('pm list packages'), 20), 'y la quita'); time.sleep(3); here() or page('settings', 3); ok(find('anterior') is None, 'y deja de ofrecerlo')
+    tour('lr')
 
 # ================================================================ turning it off and on
 if 'reinicio' in PARTS:
