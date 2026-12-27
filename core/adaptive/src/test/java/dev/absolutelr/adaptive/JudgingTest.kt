@@ -98,7 +98,7 @@ class JudgingTest {
     @Test fun doctor_respectsWhatThePersonDecided() {
         val busy = listOf(Behind("com.foo", 14f, 2f, 420f, 20f))
         assertEquals(emptyList<String>(), titles(Facts(0, behind = busy, rules = mapOf("com.foo" to Rule.PROTECTED)))); assertEquals(emptyList<String>(), titles(Facts(0, behind = busy, limited = setOf("com.foo"))))
-        assertEquals(emptyList<String>(), titles(Facts(0, scales = listOf(1f, 1f, 1f), hz = 60, top = 120, saver = true, scales = listOf(1f, 1f, 1f)))) // the saver is what lowers it: it is not a fault
+        assertEquals(emptyList<String>(), titles(Facts(0, hz = 60, top = 120, saver = true, scales = listOf(1f, 1f, 1f)))) // the saver is what lowers it: it is not a fault
     }
 
     @Test fun doctor_reloads() {
