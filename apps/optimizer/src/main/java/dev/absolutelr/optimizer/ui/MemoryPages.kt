@@ -103,25 +103,30 @@ private fun Making(loads: Loads?, linked: Boolean, room: Room?) {
         return
     }
     val can = loads.choices.filter { it.spare == null }.map { it.app }
-    var off by remember { mutableStateOf(setOf<String>()) }
-    val go = can.filter { it.pkg !in off }
-    Say(if (room == Room.WIDE || room == Room.NORMAL) "Hay lugar de sobra: no hace falta cerrar nada. Una app en espera no gasta procesador, y volver a ella es más rápido que abrirla de nuevo." else "Estas no están haciendo nada, ocupan bastante y no las usaste en las últimas horas.", tint = Space.Titanium)
+    val short = room == Room.TIGHT || room == Room.LOW
+    // with room to spare nothing is chosen beforehand: closing them would only make them open again from nothing
+    var flipped by remember(short) { mutableStateOf(setOf<String>()) }
+    fun chosen(p: String) = short != (p in flipped)
+    val go = can.filter { chosen(it.pkg) }
+    Say(if (!short) "Hay lugar de sobra: no hace falta cerrar nada. Una app en espera no gasta procesador, y volver a ella es más rápido que abrirla de nuevo. Si igual querés, elegí cuáles." else "Estas no están haciendo nada, ocupan bastante y no las usaste en las últimas horas.", tint = Space.Titanium)
     if (can.isEmpty()) Say("No hay ninguna que convenga cerrar ahora.")
     can.take(12).forEach { a ->
-        Row(Modifier.fillMaxWidth().testTag("cerrar.${a.pkg}").touchable(role = Role.Switch) { off = if (a.pkg in off) off - a.pkg else off + a.pkg }.semantics(mergeDescendants = true) { toggleableState = ToggleableState(a.pkg !in off) }.heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(a.pkg, 32.dp); Spacer(Modifier.width(12.dp)); LrText(name(a.pkg), Modifier.weight(1f), style = Lr.type.label, maxLines = 1); LrText(mem(a.own), style = Lr.type.numeric, color = Space.Titanium); Spacer(Modifier.width(12.dp)); HoleSwitch(a.pkg !in off)
+        Row(Modifier.fillMaxWidth().testTag("cerrar.${a.pkg}").touchable(role = Role.Switch) { flipped = if (a.pkg in flipped) flipped - a.pkg else flipped + a.pkg }.semantics(mergeDescendants = true) { toggleableState = ToggleableState(chosen(a.pkg)) }.heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(a.pkg, 32.dp); Spacer(Modifier.width(12.dp)); LrText(name(a.pkg), Modifier.weight(1f), style = Lr.type.label, maxLines = 1); LrText(mem(a.own), style = Lr.type.numeric, color = Space.Titanium); Spacer(Modifier.width(12.dp)); HoleSwitch(chosen(a.pkg))
         }
     }
     if (can.isNotEmpty()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             WordButton("Compactar", Modifier.weight(1f).testTag("compactar"), enabled = go.isNotEmpty()) { desk.asks.pack(go.map { it.pkg }) }
-            WordButton("Cerrar ${go.size}", Modifier.weight(1f).testTag("cerrar"), strong = true, enabled = go.isNotEmpty()) { desk.asks.close(go.map { it.pkg }) }
+            WordButton(if (go.isEmpty()) "Cerrar" else "Cerrar ${go.size}", Modifier.weight(1f).testTag("cerrar"), strong = true, enabled = go.isNotEmpty()) { desk.asks.close(go.map { it.pkg }) }
         }
         Say("Compactar las deja abiertas y comprime lo que no usan. Cerrar las termina. En los dos casos mido la memoria antes y después, y te digo cuánto cambió.")
     }
     val kept = loads.choices.filter { it.spare != null && it.spare != Spare.VITAL && it.spare != Spare.SMALL }.groupBy { it.spare!! }
-    if (kept.isNotEmpty()) Fold("Las que dejo en paz", kept.entries.joinToString(" · ") { "${it.value.size} ${it.key.title.lowercase()}" }, tag = "dejo") { kept.forEach { (s, l) -> Say("${s.title}: ${l.map { name(it.app.pkg) }.joinToString()}.") } }
+    if (kept.isNotEmpty()) Fold("Las que dejo en paz", kept.entries.joinToString(" · ") { "${it.value.size} ${many(it.key)}" }, tag = "dejo") { kept.forEach { (s, l) -> Say("${s.title}: ${l.map { name(it.app.pkg) }.joinToString()}.") } }
 }
+
+private fun many(s: Spare) = when (s) { Spare.VITAL -> "del teléfono"; Spare.PROTECTED -> "protegidas"; Spare.BUSY -> "haciendo algo"; Spare.RECENT -> "usadas hace poco"; Spare.SMALL -> "muy chicas"; Spare.STUBBORN -> "que vuelven solas" }
 
 @Composable
 internal fun AppRow(a: AppLoad, exact: Boolean, cpu: Boolean = false) {

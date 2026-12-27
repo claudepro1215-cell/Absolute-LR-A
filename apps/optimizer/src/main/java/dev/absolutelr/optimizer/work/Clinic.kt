@@ -13,6 +13,7 @@ import dev.absolutelr.adaptive.Exit
 import dev.absolutelr.adaptive.Facts
 import dev.absolutelr.adaptive.Filling
 import dev.absolutelr.adaptive.Keeper
+import dev.absolutelr.adaptive.Odd
 import dev.absolutelr.adaptive.Reloads
 import dev.absolutelr.adaptive.Report
 import dev.absolutelr.adaptive.Rule
@@ -50,7 +51,7 @@ class Clinic(context: Context, private val engine: Engine, private val grants: P
             Behind(a.pkg, (d.apps[a.pkg]?.behind ?: 0) / 3_600_000f, (d.apps[a.pkg]?.front ?: 0) / 60_000f, traffic?.get(a.uid)?.takeIf { alone }?.let { it.behind / 1_048_576f }, spent?.second?.firstOrNull { it.uid == a.uid }?.takeIf { alone && given > 200 }?.let { it.behind * 100 / given })
         } }
         tell("Almacenamiento y batería"); val samples = keep.samples(); val c = keep.choices.value
-        val rest = Sum(samples.filter { it.at > now - 7 * 86_400_000L }, capacity(v.battery.chargeMah.value, v.level)).off
+        val full = capacity(v.battery.chargeMah.value, v.level); val rest = Sum(samples.filter { it.at > now - 7 * 86_400_000L }, full).off
         tell("Pantalla y apps"); val prepared = teller.ask("package", "dexopt", ms = 20_000)?.let(Dexopt::parse)?.filter { p -> all[p.pkg].let { it != null && !it.system && it.enabled && it.opens } }
         val saver = engine.packed("power.saver") == "1"; val hz = engine.packed("flow.rate")?.toIntOrNull()?.takeIf { it > 0 }
         return Doctor.look(Facts(
@@ -59,7 +60,7 @@ class Clinic(context: Context, private val engine: Engine, private val grants: P
             finish = quietly { Settings.Global.getInt(r, Settings.Global.ALWAYS_FINISH_ACTIVITIES, 0) != 0 },
             behind = behind, rules = c.protected.associateWith { Rule.PROTECTED }, limited = limited,
             storage = if (v.size > 0) v.free / 1_048_576 to v.size / 1_048_576 else null, caches = null, filling = Filling.perDay(samples.filter { it.at > now - 14 * 86_400_000L }),
-            celsius = v.celsius, thermal = v.thermal.level.value?.ordinal, health = v.battery.health.value, resting = rest, saver = saver,
+            celsius = v.celsius, thermal = v.thermal.level.value?.ordinal, health = v.battery.health.value, resting = rest, saver = saver, odd = Odd.look(samples, full, now),
             hz = hz, top = top(), scales = listOf(Settings.Global.WINDOW_ANIMATION_SCALE, Settings.Global.TRANSITION_ANIMATION_SCALE, Settings.Global.ANIMATOR_DURATION_SCALE).map { k -> quietly { Settings.Global.getFloat(r, k, 1f) } ?: 1f }, debug = tools(),
             prepared = prepared,
             profile = c.profile, live = c.live, watch = c.watch, turns = records.turns(now), free = grants.has(dev.absolutelr.capabilities.Permit.REST), autostart = AppItems.autostart(app, app.applicationInfo.uid, app.packageName), fault = records.fault(now), needs = needs(c), link = Link.state.value.about,

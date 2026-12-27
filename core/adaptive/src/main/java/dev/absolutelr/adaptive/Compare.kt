@@ -63,3 +63,22 @@ object Judge {
             if (a == null || b == null || before.hours < 48 || after.hours < 48) Verdict.SHORT else if (abs(a - b) < maxOf(3f, a * 0.3f)) Verdict.SAME else if (b < a) Verdict.BETTER else Verdict.WORSE, false) } },
     )
 }
+
+/**
+ * What is not usual in this phone. There is no table of what is normal: each phone is measured against its own last days, so what counts as strange is
+ * different in each one and changes with the life of whoever carries it.
+ */
+object Odd {
+    private const val DAY = 86_400_000L
+    /** How far from the usual something has to be, on top of not being chance. */
+    private val FAR = mapOf("room" to 8f, "on" to 3f, "off" to 0.6f, "celsius" to 3f, "idle" to 8f)
+
+    /** The last day against the ones before it, up to two weeks. Null: there are not enough days to know what is usual. */
+    fun look(all: List<Sample>, capacity: Long?, now: Long): List<Judged>? {
+        val last = all.filter { it.at > now - DAY }; val before = all.filter { it.at in now - 15 * DAY..now - DAY }
+        if (before.isEmpty() || before.last().at - before.first().at < 2 * DAY || last.size < Judge.FEW) return null
+        val idle = Judge.of("idle", "Procesador con la pantalla apagada", "%", idle(before), idle(last), false, 0f, 8)
+        return (Judge.all(Sum(before, capacity), Sum(last, capacity)) + idle).filter { j -> j.verdict == Verdict.WORSE && FAR[j.id]?.let { abs(j.after!! - j.before!!) >= it } == true }
+    }
+    private fun idle(l: List<Sample>) = l.filter { (it.screen ?: 100) <= 5 && !it.charging }.mapNotNull { it.cpu?.toFloat() }
+}

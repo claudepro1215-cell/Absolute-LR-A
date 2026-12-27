@@ -142,7 +142,7 @@ private fun State(modifier: Modifier) {
         else -> Triple("Funcionando", Space.Mint, "Sin diagnóstico todavía")
     }
     val profile = c.profile?.let { id -> Profiles.made.firstOrNull { it.id == id }?.title ?: "Personalizado" }
-    val engine = when { moods.isNotEmpty() && c.adaptive -> moods.minBy { it.ordinal }.title; live -> "Motor en vivo"; c.adaptive -> "Motor cada 15 min"; else -> null }
+    val engine = when { moods.isNotEmpty() && c.adaptive -> moods.minBy { it.ordinal }.title; live -> "Motor en vivo"; c.adaptive -> "Motor cada ${c.every} min"; else -> null }
     val spot = remember { Spot() }
     Slab(modifier.spot(spot).testTag("estado"), depth = 0) {
         Row(Modifier.fillMaxWidth().touchable(said = "Ver el diagnóstico") { desk.go(Page.DIAGNOSIS, spot.rect(), null) }.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {

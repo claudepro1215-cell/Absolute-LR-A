@@ -221,6 +221,10 @@ class EngineTest {
         given += Permit.WRITE; obeys = { }; val r = engine.put("b", "120", "Motor"); assertEquals(Got.REFUSED, r.got); assertNotNull(r.why); assertTrue(changes().single().let { !it.ok && it.by == "Motor" }); assertTrue(origins.all().isEmpty())
     }
 
+    @Test fun when_it_is_known_why_it_is_said() = runBlocking {
+        obeys = { throw Refused("Falta activar algo.") }; assertEquals("Falta activar algo.", engine.put("b", "120", "Motor").why); assertEquals("Falta activar algo.", changes().single().why)
+    }
+
     @Test fun everything_can_go_back_to_before_LR() = runBlocking {
         engine.put("b", "120", "MAX"); engine.put("b", "90", "Ahorro"); engine.put("t", "1", "Ahorro"); assertEquals(mapOf("b" to "40", "t" to "0"), engine.moved())
         assertEquals(engine.moved(), Origins(firsts).all())

@@ -25,6 +25,7 @@ data class Choices(
     val watch: Boolean = true, /** Closes what waits when there is no room. */ val room: Boolean = false, /** Gaming while there is a game in sight. */ val games: Boolean = false,
     /** A diagnosis a day, and a notice if there is something important. */ val daily: Boolean = false, /** Looks at the profile again after a restart. */ val boot: Boolean = true,
     val custom: Map<String, String> = emptyMap(), val customRoom: Room = Room.LOW, val protected: Set<String> = emptySet(),
+    /** s between one look and the next of the live engine. */ val pace: Int = 30, /** min between one record and the next. Android does not take less than 15. */ val every: Int = 15,
 )
 
 /**
@@ -46,7 +47,7 @@ class Keep(context: Context) {
         val c = how(_choices.value); if (c == _choices.value) return c
         prefs.edit().apply {
             putString("profile", c.profile); putLong("since", c.since); putBoolean("adaptive", c.adaptive); putBoolean("live", c.live); putBoolean("watch", c.watch); putBoolean("room", c.room); putBoolean("games", c.games)
-            putBoolean("daily", c.daily); putBoolean("boot", c.boot); putStringSet("custom", c.custom.map { "${it.key}\t${it.value}" }.toSet()); putString("customRoom", c.customRoom.name); putStringSet("protected", c.protected)
+            putBoolean("daily", c.daily); putBoolean("boot", c.boot); putStringSet("custom", c.custom.map { "${it.key}\t${it.value}" }.toSet()); putString("customRoom", c.customRoom.name); putStringSet("protected", c.protected); putInt("pace", c.pace); putInt("every", c.every)
         }.apply()
         _choices.value = c
         return c
@@ -54,7 +55,7 @@ class Keep(context: Context) {
     private fun read(): Choices { val d = Choices(); return Choices(
         prefs.getString("profile", null), prefs.getLong("since", 0), prefs.getBoolean("adaptive", d.adaptive), prefs.getBoolean("live", d.live), prefs.getBoolean("watch", d.watch), prefs.getBoolean("room", d.room), prefs.getBoolean("games", d.games),
         prefs.getBoolean("daily", d.daily), prefs.getBoolean("boot", d.boot), prefs.getStringSet("custom", null).orEmpty().mapNotNull { it.split('\t').takeIf { p -> p.size == 2 }?.let { (k, v) -> k to v } }.toMap(),
-        Room.entries.firstOrNull { it.name == prefs.getString("customRoom", null) } ?: d.customRoom, prefs.getStringSet("protected", null).orEmpty().toSet(),
+        Room.entries.firstOrNull { it.name == prefs.getString("customRoom", null) } ?: d.customRoom, prefs.getStringSet("protected", null).orEmpty().toSet(), prefs.getInt("pace", d.pace).coerceIn(15, 300), prefs.getInt("every", d.every).coerceIn(15, 240),
     ) }
 
     // ------------------------------------------------------------ the engine

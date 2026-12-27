@@ -254,7 +254,7 @@ class Machine(private val app: App) : Asks {
     override fun choose(how: (Choices) -> Choices) {
         val old = keep.choices.value; val c = keep.choose(how); if (c == old) return
         scope.launch(io) {
-            if (c.watch != old.watch) records.schedule(c.watch)
+            if (c.watch != old.watch || c.every != old.every) records.schedule(c.watch)
             if (c.live != old.live) try { LiveService.set(app, c.live) } catch (e: Exception) { keep.note(Note.Kind.FAULT, "Android no dejó iniciar el motor en vivo: ${e.message}") }
             if (c.adaptive != old.adaptive || c.games != old.games) pilot.look()
             if (c.protected != old.protected) loads()

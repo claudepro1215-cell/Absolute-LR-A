@@ -56,6 +56,9 @@ class Code<T : Any>(val pack: (T) -> String, val open: (String) -> T?) {
     }
 }
 
+/** The phone said no and it is known why: the message is for the person. */
+class Refused(message: String) : Exception(message)
+
 /** Something that LR changes by itself. */
 class Setting<T : Any>(
     override val id: String,

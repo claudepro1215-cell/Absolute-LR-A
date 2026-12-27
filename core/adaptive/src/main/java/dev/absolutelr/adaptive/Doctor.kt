@@ -48,6 +48,7 @@ class Facts(
     val storage: Pair<Long, Long>? = null, val caches: Long? = null, /** MB per day that go away, less than 0 */ val filling: Float? = null,
     // battery and heat
     val celsius: Float? = null, val thermal: Int? = null, val health: String? = null, val resting: List<Float>? = null, val wear: Float? = null, val saver: Boolean? = null,
+    /** What has got worse in the last day against the ones before. Null: it is not known yet what is usual. */ val odd: List<Judged>? = null,
     // screen
     val hz: Int? = null, val top: Int? = null, val scales: List<Float>? = null, val debug: List<String>? = null,
     // how the apps are prepared: only the ones of the person
@@ -137,6 +138,13 @@ object Doctor {
         }
         check("Salud de la batería", if (f.health != null) null else "El teléfono no la informa") {
             listOf(if (f.health == "Buena" || f.health == "Desconocido") null else Finding("batt.health", "La batería informa un problema", "Estado: ${f.health!!.lowercase()}.", "Lo dice el propio controlador de la batería.", Grade.URGENT, "No la exijas ni la dejes cargando sin mirar. Conviene que la vea un servicio técnico."))
+        }
+        check("Cambios respecto de lo habitual", if (f.odd != null) null else "Hacen falta tres días de registro") {
+            f.odd!!.map { j -> val d = if (j.id == "off") 2 else 1; Finding(
+                "odd.${j.id}", when (j.id) { "room" -> "Hay menos memoria que de costumbre"; "on" -> "La batería dura menos con la pantalla encendida"; "off" -> "La batería baja más de lo habitual en reposo"; "celsius" -> "El teléfono está más caliente que de costumbre"; else -> "El procesador trabaja más con la pantalla apagada" },
+                "${j.title}: ${n(j.after!!, d)} ${j.unit} en las últimas 24 h; lo habitual acá es ${n(j.before!!, d)} (${j.n.second} y ${j.n.first} mediciones).", "Algo cambió en el último día: una app nueva o actualizada, otro uso, mala señal o más calor.",
+                Grade.MILD, "Fijate qué se instaló o se actualizó, y qué está trabajando de fondo.", if (j.id == "celsius") Fix.Page("battery", "Ver la temperatura") else Fix.Page("processes", "Ver las apps"),
+            ) }
         }
         check("Pantalla y animaciones", if (f.scales != null) null else "El teléfono no lo informa") {
             val s = f.scales!!

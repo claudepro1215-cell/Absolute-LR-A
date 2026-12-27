@@ -78,6 +78,7 @@ fun CpuPage() {
                 }
             }
         }
+        if (t.mhz.count { it.isFinite() } > 2) part("prime", list, depth = 3) { Column(Modifier.padding(16.dp)) { Graph("Velocidad del núcleo más rápido", dots(t.mhz, v?.at ?: 0), "MHz", low = 0f, high = groups.lastOrNull()?.maxMhz?.toFloat(), short = true) } }
         val l = loads
         part("who", list, "Quién la usa ahora", depth = 4) {
             val busy = l?.takeIf { it.exact }?.apps?.filter { (it.cpu ?: 0f) >= 0.5f }?.sortedByDescending { it.cpu }?.take(8)
@@ -194,7 +195,8 @@ fun BatteryPage(focus: String?) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { Graph("Batería, estos minutos", dots(t.celsius, v?.at ?: 0), "°C", digits = 1, short = true) }
             v?.thermal?.headroom?.value?.let { h -> Thin(); Line("Qué tan cerca está del límite", "${(h * 100).roundToInt()} %", if (h >= 0.9f) Space.Amber else Space.Ice, about = "100 % es cuando el teléfono baja la velocidad con fuerza. Es el pronóstico de Android a 10 segundos") }
             sensors?.takeIf { it.isNotEmpty() }?.let { l -> Thin(); Fold("Sensores del fabricante", l.maxByOrNull { it.celsius }?.let { "El más alto: ${it.what}, ${num(it.celsius)} °C" }, "${l.size}", tag = "sensores") { l.forEach { s -> Line(s.what, "${num(s.celsius)} °C", about = s.name + (s.severe?.let { " · límite ${num(it, 0)} °C" } ?: "")) } } }
-            Say("LR no toca los límites térmicos de Xiaomi ni intenta evitarlos: están para que no se dañe.")
+            v?.thermal?.zones?.value?.takeIf { sensors.isNullOrEmpty() && it.isNotEmpty() }?.let { l -> Thin(); Fold("Zonas térmicas", null, "${l.size}", tag = "zonas") { l.forEach { z -> Line(z.name, "${num(z.tempC)} °C") } } }
+            Say("LR no toca los límites térmicos del teléfono ni intenta evitarlos: están para que no se dañe.")
         }
         part("life", list, "Cuánto dura", depth = 3) {
             val sum = remember(samples, capacity) { Sum(samples.filter { it.at > now - 7 * 86_400_000L }, capacity) }
@@ -242,7 +244,7 @@ fun StoragePage() {
             Go("Cachés de las apps", if (cache == null) "Archivos que cada app puede volver a crear" else "${bytes(cache)} que las apps pueden volver a crear", tag = "caches") {
                 if (!access.linked) desk.ask(Permit.LINK) else desk.sure(Sure("¿Liberar las cachés?", "Android borra los archivos temporales de todas las apps. No se pierden cuentas, chats, fotos ni partidas. Las apps van a tardar un poco más la próxima vez que abras cada una, y parte de ese lugar se vuelve a ocupar: sirve cuando falta espacio, no para que el teléfono ande más rápido.", "Liberar") { desk.asks.trim() })
             }
-            Thin(); Items(listOf("system.storage"))
+            Thin(); Items(listOf("system.files", "system.storage"))
             Say("LR no borra fotos, videos ni descargas: eso se elige mirando, y el limpiador del teléfono ya los agrupa por tamaño.")
         }
         grown?.takeIf { it.second.isNotEmpty() }?.let { (since, g) -> part("grown", list, "Lo que más creció", depth = 2) { g.entries.sortedByDescending { it.value }.take(6).forEachIndexed { i, (p, mb) -> if (i > 0) Thin(66.dp); UseRow(p, "desde ${ago(since)}", "+${mem(mb * 1024)}") } } }

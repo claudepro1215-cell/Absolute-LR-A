@@ -211,7 +211,7 @@ class Engine(
     private suspend fun <T : Any> carry(s: Setting<T>, want: T, before: T?, undoes: Long? = null, by: String = "", group: Long = 0): Boolean {
         quietly { s.text(want) }?.let { t -> if (!overtaken(s)) flow(s).update { it.copy(text = t) } }
         var why: String? = null
-        try { s.write(want) } catch (_: SecurityException) { why = "Android no permitió este cambio." } catch (e: Exception) { why = "Android rechazó el cambio (${e.javaClass.simpleName})." }
+        try { s.write(want) } catch (e: Refused) { why = e.message } catch (_: SecurityException) { why = "Android no permitió este cambio." } catch (e: Exception) { why = "Android rechazó el cambio (${e.javaClass.simpleName})." }
         var ok = why == null && settled(s, want)
         if (!ok && why == null) why = "El teléfono no aceptó el cambio: sigue como estaba."
         if (ok) proofs.note(s.id, true, clock()) else if (undoes == null) proofs.note(s.id, false, clock())

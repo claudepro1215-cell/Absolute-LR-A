@@ -322,9 +322,9 @@ private fun HoleView(art: HoleArt?, deck: Deck, spin: Spin, horizon: Horizon, bo
     ) {
         val m = v?.memory?.takeIf { it.known }
         if (m != null) Box(Modifier.semantics { contentDescription = "RAM: ${mem(m.available)} disponibles de ${mem(m.total)}" }, contentAlignment = Alignment.Center) {
-            LrText(num(m.available / 1_048_576f), Modifier.offset(y = (-8).dp).clearAndSetSemantics { }, style = Lr.type.display.copy(fontSize = 38.sp, lineHeight = 40.sp), maxLines = 1)
+            LrText(num(m.available / 1_048_576f), Modifier.offset(y = (-11).dp).clearAndSetSemantics { }, style = Lr.type.display.copy(fontSize = 38.sp, lineHeight = 40.sp), maxLines = 1)
             // below the disk, which crosses in front of the hole, there is another piece of dark
-            LrText("GB libres", Modifier.offset(y = 46.dp).clearAndSetSemantics { }, style = Lr.type.caption.copy(fontSize = 12.sp), color = Space.Titanium, maxLines = 1)
+            LrText("GB libres", Modifier.offset(y = 43.dp).clearAndSetSemantics { }, style = Lr.type.caption.copy(fontSize = 12.sp), color = Space.Titanium, maxLines = 1)
         }
     }
 }

@@ -54,7 +54,7 @@ fun DiagnosisPage() {
                     Row(verticalAlignment = Alignment.CenterVertically) { Pip(if (x == null) Space.Dim else x.worst.tint()); Spacer(Modifier.width(10.dp)); LrText(x?.headline ?: "Mirando…", style = Lr.type.title) }
                     LrText(if (x == null) busy?.step.orEmpty() else "${x.checks.count { it.missing == null }} revisiones, ${ago(x.at)}", Modifier.padding(start = 18.dp), style = Lr.type.caption, color = Space.Titanium)
                 }
-                WordButton("Mirar de nuevo", Modifier.testTag("mirar"), enabled = busy == null) { desk.asks.diagnose() }
+                WordButton("Repetir", Modifier.testTag("mirar"), enabled = busy == null) { desk.asks.diagnose() }
             }
         }
         if (x != null) {
@@ -107,13 +107,15 @@ fun AutoPage() {
     Sheaf(Page.AUTO) { list ->
         part("engine", list, "Motor", depth = 1) {
             Flip("LR Adaptativo", "Ajusta el perfil a la temperatura, la batería, la memoria y la carga", c.adaptive, "auto.adaptar") { on -> asks.choose { it.copy(adaptive = on) } }; Thin()
-            Flip("Motor en vivo", "Mira cada 30 segundos mientras la pantalla está encendida y responde enseguida al calor. Android pide mostrar un aviso. Con la pantalla apagada no hace nada", c.live, "auto.vivo") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(live = on, adaptive = it.adaptive || on) } }; Thin()
+            Flip("Motor en vivo", "Mira seguido mientras la pantalla está encendida y responde enseguida al calor. Android pide mostrar un aviso. Con la pantalla apagada no hace nada", c.live, "auto.vivo") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(live = on, adaptive = it.adaptive || on) } }
+            if (c.live) Pace("Mira cada", listOf(15 to "15 s", 30 to "30 s", 60 to "1 min"), c.pace, "ritmo") { v -> asks.choose { it.copy(pace = v) } }; Thin()
             Flip("Hacer lugar", "Si falta memoria, cierra lo mínimo entre lo que no hace nada. Nunca mientras vas y venís entre apps ni en un juego", c.room, "auto.lugar") { on -> if (on && !a.linked) desk.ask(Permit.LINK); asks.choose { it.copy(room = on, adaptive = it.adaptive || on) } }; Thin()
             Flip("Gaming al jugar", "Pone el perfil Gaming mientras haya un juego en pantalla y vuelve al salir. Necesita el motor en vivo para darse cuenta enseguida", c.games, "auto.juegos") { on -> if (on && !a.usage) desk.ask(Permit.USAGE); asks.choose { it.copy(games = on) } }; Thin()
             Flip("Revisar después de reiniciar", "Si hay un perfil puesto, comprueba que siga todo en su lugar", c.boot, "auto.reinicio") { on -> asks.choose { it.copy(boot = on) } }
         }
         part("look", list, "Mirar", depth = 2) {
-            Flip("Registro cada 15 minutos", "Una línea con memoria, batería y temperatura. Es lo que permite comparar antes y después", c.watch, "auto.registro") { on -> asks.choose { it.copy(watch = on) } }; Thin()
+            Flip("Registro", "Una línea con memoria, batería y temperatura. Es lo que permite comparar antes y después", c.watch, "auto.registro") { on -> asks.choose { it.copy(watch = on) } }
+            if (c.watch) Pace("Una cada", listOf(15 to "15 min", 30 to "30 min", 60 to "1 h"), c.every, "cada") { v -> asks.choose { it.copy(every = v) } }; Thin()
             Flip("Diagnóstico diario", "Una vez por día, y solo avisa si encuentra algo importante", c.daily, "auto.diario") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(daily = on) } }
         }
         val o = own
@@ -130,6 +132,11 @@ fun AutoPage() {
         val mine = notes.filter { it.kind == Note.Kind.ENGINE || it.kind == Note.Kind.MEMORY || it.kind == Note.Kind.FAULT }.take(6)
         if (mine.isNotEmpty()) part("did", list, "Lo último que hizo", depth = 4) { mine.forEachIndexed { i, n -> if (i > 0) Thin(); Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { LrText("${ago(n.at).replaceFirstChar { it.titlecase(ES) }} · ${n.kind.title}", style = Lr.type.caption, color = if (n.kind == Note.Kind.FAULT) Space.Amber else Space.Dim); LrText(n.text, style = Lr.type.label, color = Space.Titanium) } } }
     }
+}
+
+@Composable
+private fun Pace(title: String, all: List<Pair<Int, String>>, now: Int, tag: String, onChoose: (Int) -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    LrText(title, style = Lr.type.caption, color = Space.Titanium); Spacer(Modifier.width(12.dp)); Chips(all.map { it.second }, all.indexOfFirst { it.first == now }, tag = tag) { onChoose(all[it].first) }
 }
 
 // ---------------------------------------------------------------- before and after

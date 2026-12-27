@@ -143,7 +143,7 @@ class LiveService : Service() {
 
     private fun tick() {
         clock?.cancel()
-        clock = scope.launch { while (true) { val t = machine.live(this@LiveService); delay(if (t != null && (Mood.HEAVY in t.moods || Mood.LONG in t.moods || Mood.HOT in t.moods)) 15_000 else 30_000) } }
+        clock = scope.launch { while (true) { val t = machine.live(this@LiveService); val pace = machine.keep.choices.value.pace * 1_000L; delay(if (t != null && (Mood.HEAVY in t.moods || Mood.LONG in t.moods || Mood.HOT in t.moods)) minOf(pace, 15_000) else pace) } }
     }
 
     private var said = ""

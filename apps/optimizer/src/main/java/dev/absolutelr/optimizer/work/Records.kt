@@ -40,10 +40,10 @@ class Records(context: Context, private val keep: Keep, private val apps: Apps, 
     private val jobs = app.getSystemService(JobScheduler::class.java)
 
     fun schedule(on: Boolean) {
-        val there = jobs.getPendingJob(JOB) != null
-        if (!on) { if (there) jobs.cancel(JOB); keep.prefs.edit().remove("watching").apply(); return }
+        val there = jobs.getPendingJob(JOB); val every = keep.choices.value.every * 60_000L
+        if (!on) { if (there != null) jobs.cancel(JOB); keep.prefs.edit().remove("watching").apply(); return }
         if (!keep.prefs.contains("watching")) keep.prefs.edit().putLong("watching", System.currentTimeMillis()).apply()
-        if (!there) jobs.schedule(JobInfo.Builder(JOB, ComponentName(app, RecordJob::class.java)).setPeriodic(QUARTER).setPersisted(true).build())
+        if (there?.intervalMillis != every) jobs.schedule(JobInfo.Builder(JOB, ComponentName(app, RecordJob::class.java)).setPeriodic(every).setPersisted(true).build())
     }
 
     @Synchronized
@@ -82,11 +82,11 @@ class Records(context: Context, private val keep: Keep, private val apps: Apps, 
     private fun spend(ms: Long) { val l = keep.prefs.getString("spent", null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }.takeLast(47) + ms.toInt(); keep.prefs.edit().putString("spent", l.joinToString(",")).apply() }
     val each: Float? get() = keep.prefs.getString("spent", null)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.isNotEmpty() }?.sorted()?.let { it[it.size / 2] }
 
-    /** How many were made in the last day and how many there should have been: one for each quarter of an hour with the screen on, because asleep Android makes them wait. */
+    /** How many were made in the last day and how many there should have been: one for each stretch with the screen on, because asleep Android makes them wait. */
     fun turns(now: Long): Pair<Int, Int>? {
         val since = maxOf(keep.prefs.getLong("watching", 0).takeIf { it > 0 } ?: return null, now - 24 * Life.HOUR)
         val lit = life.day(24, apps.home(), now)?.lit?.coerceAtMost(now - since) ?: ((now - since) / 3)
-        return keep.samples().count { it.at >= since } to (lit / QUARTER).toInt()
+        return keep.samples().count { it.at >= since } to (lit / (keep.choices.value.every * 60_000L)).toInt()
     }
 
     /** The last time that LR itself failed, in the words of Android, if it was in these days and with this version. */
@@ -96,7 +96,7 @@ class Records(context: Context, private val keep: Keep, private val apps: Apps, 
             ?.let { (if (it.reason == ApplicationExitInfo.REASON_ANR) "No respondió" else "Se cerró") + (it.description?.let { d -> ": ${d.take(160)}" } ?: "") + "." }
     } catch (_: Exception) { null }
 
-    companion object { const val QUARTER = 15 * 60_000L; private const val JOB = 21 }
+    companion object { private const val JOB = 21 }
 }
 
 /** What Android wakes up. It takes less than a second, and the process may go afterwards. */

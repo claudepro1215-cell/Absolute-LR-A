@@ -3,6 +3,7 @@ package dev.absolutelr.engine.phone
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.storage.StorageManager
 import android.provider.Settings
 import dev.absolutelr.engine.Door
 import dev.absolutelr.engine.Item
@@ -50,6 +51,7 @@ class Catalogue(context: Context, hands: Hands) {
         door("system", "Sistema", Place.SYSTEM, "acerca del teléfono información versión android hyperos", Settings.ACTION_DEVICE_INFO_SETTINGS, Settings.ACTION_SETTINGS),
         door("system.update", "Actualización del sistema", Place.SYSTEM, "versión ota hyperos descargar", "android.settings.SYSTEM_UPDATE_SETTINGS"),
         door("system.storage", "Almacenamiento", Place.SYSTEM, "espacio memoria lugar archivos liberar", Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
+        door("system.files", "Archivos grandes y duplicados", Place.SYSTEM, "liberar espacio limpiar descargas videos fotos", StorageManager.ACTION_MANAGE_STORAGE),
         door("system.language", "Idioma", Place.SYSTEM, "lenguaje español región", Settings.ACTION_LOCALE_SETTINGS),
         door("system.keyboard", "Teclado", Place.SYSTEM, "escritura gboard entrada", Settings.ACTION_INPUT_METHOD_SETTINGS),
         door("system.date", "Fecha y hora", Place.SYSTEM, "reloj zona horaria", Settings.ACTION_DATE_SETTINGS),

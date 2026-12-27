@@ -64,7 +64,7 @@ fun OptimizePage() {
         part("engine", list, "LR Adaptativo", depth = 2) {
             Flip("Adaptar solo", "Mira temperatura, batería, memoria y carga, y ajusta el perfil mientras haga falta. Cuando pasa, todo vuelve.", c.adaptive, "adaptar") { on -> desk.asks.choose { it.copy(adaptive = on) } }
             if (c.adaptive) {
-                Thin(); Say(if (live) "Mirando en vivo, solo con la pantalla encendida." else "Mira cada 15 minutos, cuando Android lo despierta. Para que responda en segundos, activá el motor en vivo en Automatizaciones.")
+                Thin(); Say(if (live) "Mirando en vivo, solo con la pantalla encendida." else "Mira cada ${c.every} minutos, cuando Android lo despierta. Para que responda en segundos, activá el motor en vivo en Automatizaciones.")
                 Mood.entries.forEach { m -> Thin(); State(m, m in moods) }
             }
             Thin(); Go("Automatizaciones", "Todo lo que LR puede hacer solo, y qué cuesta", Page.AUTO.icon, tag = "ir.auto") { desk.go(Page.AUTO, it.rect(), null) }

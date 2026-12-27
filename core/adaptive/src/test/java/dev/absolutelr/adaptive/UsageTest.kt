@@ -84,4 +84,21 @@ class UsageTest {
         assertNull(Filling.perDay((0..40).map { s(it / 40f, 50_000 - it * 250) }))
         val f = Doctor.look(Facts(0, storage = 20_000L to 100_000L, filling = v)).findings.single { it.id == "store.fast" }; assertNotNull(f); assertTrue(f.evidence, "20 días" in f.evidence)
     }
+
+    // ------------------------------------------------------------ what is not usual
+
+    /** A life of [days], one record each quarter of an hour, with the phone resting at night. [last]: how the last day is. */
+    private fun life(days: Int, last: (Sample) -> Sample = { it }): List<Sample> { val r = java.util.Random(4); val n = days * 96
+        return (0 until n).map { i -> val night = i % 96 < 32; val s = Sample(i * 900_000L, i * 900_000L, 3000 + r.nextInt(500) - (if (night) 0 else 400), 7400, level = 60, charging = false, celsius = 29f + r.nextFloat() * 3 + (if (night) 0 else 3), cpu = (if (night) 2 else 18) + r.nextInt(5), screen = if (night) 0 else 80); if (i >= n - 96) last(s) else s }
+    }
+    private val end = 6 * 86_400_000L
+
+    @Test fun a_normal_day_is_not_strange() { assertTrue(Odd.look(life(6), null, end)!!.isEmpty()); assertNull("un día solo no dice qué es lo habitual", Odd.look(life(2), null, 2 * 86_400_000L)) }
+
+    @Test fun a_day_that_is_not_like_the_others() {
+        val o = Odd.look(life(6) { it.copy(available = it.available - 900, cpu = if (it.screen == 0) 31 else it.cpu) }, null, end)!!
+        assertEquals(listOf("room", "idle"), o.map { it.id })
+        val f = Doctor.look(Facts(0, odd = o)); assertEquals(2, f.findings.size); assertTrue(f.findings[0].evidence, "lo habitual acá es" in f.findings[0].evidence)
+        assertTrue("un poco peor no alcanza", Odd.look(life(6) { it.copy(available = it.available - 250) }, null, end)!!.isEmpty())
+    }
 }
