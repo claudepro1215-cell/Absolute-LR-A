@@ -57,6 +57,15 @@ class LinkService() : ILink.Stub() {
         return out
     }
 
+    /** All of it is done here: with another app in sight, Android may freeze LR, and does not let it come back to the front by itself. */
+    override fun openings(part: String, times: Int, back: String): String {
+        val open = arrayOf("am", "start", "-W", "-S", "-n", part); val home = arrayOf("am", "start", "--activity-reorder-to-front", "-n", back)
+        if (!Orders.accepts(open.asList()) || !Orders.accepts(home.asList())) return ""
+        val said = StringBuilder()
+        try { repeat(times.coerceIn(1, 5)) { said.append(run(open, 25_000).substringAfter('\n', "")).append("\n\n"); Thread.sleep(1_500) } } finally { run(home, 10_000) }
+        return said.toString()
+    }
+
     override fun read(path: String): String = if (!Orders.reads(path)) "" else try { File(path).readText().take(60_000) } catch (_: Exception) { "" }
 
     private val page = ByteArray(4096)

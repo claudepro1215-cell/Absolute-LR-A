@@ -35,7 +35,8 @@ class PowerItems(private val app: Context, private val hands: Hands) {
 
     private val saver = flag(
         "power.saver", "Ahorro de batería", Place.BATTERY, "Frena el fondo, el procesador y algunos efectos", listOf("economizar", "bajo consumo"), Signal.POWER, if (Build.MANUFACTURER.equals("Xiaomi", true)) Permit.LINK else Permit.DEEP, battery, patience = 3000,
-        read = { if (native) mode(SAVE) else power.isPowerSaveMode },
+        // with the cable in, Android keeps the switch on and does not save: what is written counts too, or it would come back when it is unplugged
+        read = { if (native) mode(SAVE) else power.isPowerSaveMode || Settings.Global.getString(r, "low_power") == "1" },
         write = { want ->
             if (native) {
                 hands.put(Hands.Table.SYSTEM, SAVE, if (want) "1" else "0")

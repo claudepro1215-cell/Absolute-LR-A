@@ -210,8 +210,8 @@ fun AdvancedPage() {
             if (a.secure && a.dump) Say("Ya están dados. No hace falta Shizuku para lo que cambian los perfiles, salvo la frecuencia de pantalla y los modos de HyperOS.", tint = Space.Titanium)
             else {
                 if (a.linked) { Say("Shizuku está en marcha: LR se los puede dar solo, ahora.", tint = Space.Titanium); Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) { WordButton("Darlos", Modifier.testTag("fijar"), strong = true) { asks.settle() } } }
-                val lines = listOf("WRITE_SECURE_SETTINGS", "DUMP").map { "adb shell pm grant $pkg android.permission.$it" }
-                Fold("Con una computadora", "Dos líneas, una sola vez, por cable", tag = "computadora", start = !a.linked) {
+                val lines = listOf("WRITE_SECURE_SETTINGS", "DUMP", "PACKAGE_USAGE_STATS").map { "adb shell pm grant $pkg android.permission.$it" }
+                Fold("Con una computadora", "Tres líneas, una sola vez, por cable", tag = "computadora", start = !a.linked) {
                     lines.forEach { Say(it, tint = Space.Ice) }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) { WordButton("Copiar", Modifier.testTag("copiar.adb")) { asks.copy(lines.joinToString("\n")) } }
                     Say("En Xiaomi hay que activar antes «Depuración USB (ajustes de seguridad)», en Opciones de desarrollador.")

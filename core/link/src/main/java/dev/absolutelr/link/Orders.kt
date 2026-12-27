@@ -9,6 +9,7 @@ object Orders {
     private val NUMBER = Regex("-?[0-9]{1,9}(\\.[0-9]{1,4})?")
     private val PART = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+/[A-Za-z0-9_.$]+")
     private val SELF = Regex("dev\\.absolutelr\\.optimizer(\\.prueba)?")
+    private val HOME = Regex("dev\\.absolutelr\\.optimizer(\\.prueba)?/dev\\.absolutelr\\.optimizer\\.MainActivity")
     private val PROP = Regex("[a-z][A-Za-z0-9_.]{2,80}")
 
     /** The settings that can be written, by table. Any other one is refused. */
@@ -65,7 +66,7 @@ object Orders {
                 "kill", "force-stop" -> o.size == 5 && p(2) == "--user" && p(3) == "0" && free(4)
                 "compact" -> o.size == 4 && p(2) == "full" && Regex("[1-9][0-9]{1,8}").matches(p(3))
                 "get-standby-bucket" -> o.size == 2 || o.size == 3 && app(2)
-                "start" -> o.size == 6 && p(2) == "-W" && p(3) == "-S" && p(4) == "-n" && PART.matches(p(5)) && !vital(p(5).substringBefore('/'))
+                "start" -> o.size == 6 && p(2) == "-W" && p(3) == "-S" && p(4) == "-n" && PART.matches(p(5)) && !vital(p(5).substringBefore('/')) || o.size == 5 && p(2) == "--activity-reorder-to-front" && p(3) == "-n" && HOME.matches(p(4))
                 else -> false
             }
             "pm" -> when (p(1)) {

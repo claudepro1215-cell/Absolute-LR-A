@@ -196,7 +196,7 @@ internal fun Missing(p: Permit, id: String, modifier: Modifier = Modifier) {
 fun BatteryPage(focus: String?) {
     val desk = LocalDesk.current; val deck = desk.deck
     val v by deck.vital.collectAsStateWithLifecycle(); val t by deck.trace.collectAsStateWithLifecycle(); val sensors by deck.sensors.collectAsStateWithLifecycle(); val spent by deck.spent.collectAsStateWithLifecycle(); val day by deck.day.collectAsStateWithLifecycle()
-    val apps by deck.apps.collectAsStateWithLifecycle(); val samples by deck.samples.collectAsStateWithLifecycle(); val capacity by deck.capacity.collectAsStateWithLifecycle(); val traffic by deck.traffic.collectAsStateWithLifecycle()
+    val apps by deck.apps.collectAsStateWithLifecycle(); val samples by deck.samples.collectAsStateWithLifecycle(); val capacity by deck.capacity.collectAsStateWithLifecycle(); val traffic by deck.traffic.collectAsStateWithLifecycle(); val access by deck.access.collectAsStateWithLifecycle()
     val at = rememberLazyListState(when { focus == null -> 0; focus.startsWith("power.") -> 4; focus.startsWith("radio.") -> 5; else -> 6 }, LocalPeek.current)
     Sheaf(Page.BATTERY, focus, list = at) { list ->
         val b = v?.battery; val now = System.currentTimeMillis()
@@ -235,7 +235,7 @@ fun BatteryPage(focus: String?) {
             } else if (day != null) {
                 val l = day!!.apps.values.filter { it.behind > 5 * 60_000 && apps.containsKey(it.pkg) }.sortedByDescending { it.behind }.take(8)
                 if (l.isEmpty()) Say("Nada trabajó de fondo por mucho tiempo hoy.") else l.forEachIndexed { i, u -> if (i > 0) Thin(66.dp); UseRow(u.pkg, "de fondo hoy" + (apps[u.pkg]?.uid?.let { traffic?.get(it) }?.behind?.takeIf { it > 1_048_576 }?.let { " · ${bytes(it)} de datos" } ?: ""), clock(u.behind)) }
-                Say("Cuánto gastó cada app solo se lo dice Android a quien tiene el permiso de informes.")
+                Say(if (access.told) "Android todavía no calculó cuánto gastó cada app: aparece después de usarlo un rato sin cargar." else "Cuánto gastó cada app solo se lo dice Android a quien tiene el permiso de informes.")
             } else Need("Falta un permiso", "Con el acceso a datos de uso se ve qué trabaja mientras no mirás.", Permit.USAGE)
         }
         part("modes", list, "Modos", depth = 4) { Items(listOf("power.saver", "power.fast", "power.adaptive", "power.standby"), focus) }

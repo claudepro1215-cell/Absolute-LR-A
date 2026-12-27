@@ -55,6 +55,10 @@ class Clearing(private val apps: Apps, private val vitals: Vitals, private val k
     companion object {
         /** Less than this comes and goes by itself: it is not a result. kB. */
         const val NOISE = 25_000L
-        fun words(r: Cleared, mb: (Long) -> String): String = if (abs(r.gained) < NOISE) "Casi no cambió: ${mb(r.before)} → ${mb(r.after)} disponibles." else "Disponible: ${mb(r.before)} → ${mb(r.after)} (${if (r.gained > 0) "+" else "−"}${mb(abs(r.gained))})."
+        fun words(r: Cleared, mb: (Long) -> String): String = when {
+            abs(r.gained) < NOISE -> "Casi no cambió: ${mb(r.before)} → ${mb(r.after)} disponibles."
+            r.gained > 0 -> "Disponible: ${mb(r.before)} → ${mb(r.after)} (+${mb(r.gained)})."
+            else -> "No se ganó lugar: ${mb(r.before)} → ${mb(r.after)} disponibles. En ese rato el teléfono pidió más de lo que se soltó."
+        }
     }
 }

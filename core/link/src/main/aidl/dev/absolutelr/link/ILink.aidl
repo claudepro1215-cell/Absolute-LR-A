@@ -14,4 +14,7 @@ interface ILink {
     String census() = 4;
     /** One of the files that Orders.reads. Empty if this phone does not let it be read. */
     String read(String path) = 5;
+
+    /** Opens an app from nothing some times, one after another, and comes back to LR. What Android said of each one, one under the other. */
+    String openings(String part, int times, String back) = 6;
 }

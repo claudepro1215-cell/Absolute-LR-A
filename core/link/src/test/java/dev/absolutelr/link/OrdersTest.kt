@@ -16,6 +16,7 @@ class OrdersTest {
         yes("pm disable-user --user 0 com.foo.bar"); yes("pm enable --user 0 com.foo.bar"); yes("pm grant dev.absolutelr.optimizer android.permission.DUMP"); yes("pm grant dev.absolutelr.optimizer.prueba android.permission.WRITE_SECURE_SETTINGS"); yes("pm trim-caches 999G")
         yes("dumpsys activity exit-info"); yes("dumpsys -t 20 meminfo -c"); yes("dumpsys gfxinfo com.foo.bar reset"); yes("dumpsys batterystats --usage"); yes("getprop")
         yes("cmd appops set dev.absolutelr.optimizer GET_USAGE_STATS allow")
+        yes("am start --activity-reorder-to-front -n dev.absolutelr.optimizer.prueba/dev.absolutelr.optimizer.MainActivity"); no("am start --activity-reorder-to-front -n com.foo.bar/com.foo.bar.Main"); no("am start --activity-reorder-to-front -n dev.absolutelr.optimizer/.work.Boot")
     }
 
     @Test fun nothingElse() {

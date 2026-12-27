@@ -177,7 +177,7 @@ fun ProcessesPage() {
                 Chips(KINDS, kind, tag = "tipo") { kind = it }
                 if (l.exact) { Spacer(Modifier.height(8.dp)); Chips(listOf("Por memoria", "Por procesador"), order, tag = "orden") { order = it } }
             } }
-            item("sum") { Say("${shown.size} ${if (shown.size == 1) "app" else "apps"} · ${shown.sumOf { it.procs.size }} procesos · ${mem(shown.sumOf { it.own })}" + if (l.exact) "" else ". Promedio de las últimas horas: sin Shizuku en marcha, Android no dice lo de ahora.", Modifier.lens(list, "sum")) }
+            item("sum") { Say("${shown.size} ${if (shown.size == 1) "app" else "apps"} · ${shown.sumOf { it.procs.size }} procesos · ${mem(shown.sumOf { it.own })}" + if (l.exact) ", contando lo que está comprimido en la zram." else ". Promedio de las últimas horas: sin Shizuku en marcha, Android no dice lo de ahora.", Modifier.lens(list, "sum")) }
             itemsIndexed(shown, key = { _, a -> a.pkg }) { i, a -> Slab(Modifier.lens(list, a.pkg), depth = (i / 3 + 1).coerceAtMost(6)) { AppRow(a, l.exact, cpu = order == 1) } }
             item("what") { Say("«En espera» no gasta procesador: Android las congela y las cierra solo cuando necesita el lugar, empezando por la más vieja.", Modifier.lens(list, "what")) }
         } else if (whole == 1) {

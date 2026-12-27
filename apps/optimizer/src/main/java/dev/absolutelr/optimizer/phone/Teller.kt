@@ -8,12 +8,13 @@ import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /**
- * What Android tells whoever has DUMP. That permission can be given to LR once, with ADB, and it stays: then LR asks by itself, also after a restart, when
+ * What Android tells whoever has DUMP and the usage data. Those permissions can be given to LR once, with ADB, and they stay: then LR asks by itself, also after a restart, when
  * the bridge is not there. Without it, the bridge asks. Null: nobody can, or Android said nothing.
  */
 class Teller(context: Context) {
     private val app = context.applicationContext
-    val own: Boolean get() = app.checkSelfPermission(Manifest.permission.DUMP) == PackageManager.PERMISSION_GRANTED
+    /** Android asks for both: with DUMP alone, what matters here answers that it is not allowed. */
+    val own: Boolean get() = listOf(Manifest.permission.DUMP, Manifest.permission.PACKAGE_USAGE_STATS).all { app.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     val any: Boolean get() = own || Link.usable
 
     /** Blocks: never from the main thread. */

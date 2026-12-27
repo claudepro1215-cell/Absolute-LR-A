@@ -141,6 +141,7 @@ def outcome(sec=60):
     if not until(there, sec, 0.8): return None
     return (' '.join(k['resultado.titulo'].words) + ' · ' + ' '.join(k['resultado.texto'].words)) if 'resultado.texto' in k else ' '.join(k['resultado.titulo'].words)
 def done(): touch('resultado.listo', scroll=False); time.sleep(0.6)
+GIVE = ' '.join(f'pm grant {PKG} android.permission.{p};' for p in ('WRITE_SECURE_SETTINGS', 'DUMP', 'PACKAGE_USAGE_STATS')) # the three lines that the page shows
 def file(name): return sh(f'cat /data/data/{PKG}/files/{name} 2>/dev/null')
 def lr_files(): return sh(f'ls -l /data/data/{PKG}/files')
 
@@ -161,7 +162,7 @@ def apart(a, b): return {k: (a[k], b[k]) for k in a if a[k] != b[k] and not (a[k
 
 adb('root'); time.sleep(4); adb('wait-for-device') # only to look at its files and to prepare things: the app never has it
 r = adb('install', '-r', APK, timeout=180); ok('Success' in r, 'instalar', r.strip()[-80:])
-sh('settings put system screen_off_timeout 1800000; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put global animator_duration_scale 1; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1; settings put secure long_press_timeout 400; settings put global hide_error_dialogs 1; svc power stayon false; svc power stayon true')
+sh('settings put system screen_off_timeout 1800000; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put global animator_duration_scale 1; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1; settings put secure long_press_timeout 400; settings put global hide_error_dialogs 1; svc power stayon false; svc power stayon true; cmd wifi set-scan-always-available enabled')
 BEFORE = picture(); note(f'de fábrica: {BEFORE}'); sh('logcat -c')
 
 PAGES = ['optimize', 'ram', 'processes', 'services', 'cpu', 'gpu', 'flow', 'battery', 'storage', 'auto', 'diagnosis', 'compare', 'advanced', 'history', 'screen', 'sound', 'phone', 'search']
@@ -227,7 +228,7 @@ if 'fijo' in PARTS:
     sh(f'appops set {PKG} GET_USAGE_STATS allow; appops set {PKG} WRITE_SETTINGS allow'); fill()
     page('processes', 5); shot('procesos_por_uso'); w = words(); ok('a la vista' in w, 'sin acceso avanzado, los muestra por uso', w[:160])
     page('storage', 4); ok(until(lambda: 'datos' in all_words(3), 40), 'cuánto ocupa cada app'); shot('almacenamiento')
-    sh(f'pm grant {PKG} android.permission.WRITE_SECURE_SETTINGS; pm grant {PKG} android.permission.DUMP')
+    page('advanced', 4); w = all_words(4); ok(all(f'pm grant {PKG} android.permission.{p}' in w for p in ('WRITE_SECURE_SETTINGS', 'DUMP', 'PACKAGE_USAGE_STATS')), 'la página muestra las tres líneas'); sh(GIVE)
     page('services', 6); w = words(); shot('servicios'); ok('servicios en marcha' in w, 'con DUMP propio lee los servicios, sin Shizuku', re.search(r'\d+ servicios en marcha, de \d+ apps', w).group() if 'servicios en marcha' in w else w[:200])
     page('processes', 6); w = words(); shot('procesos_promedio'); ok('Promedio de las últimas horas' in w, 'y quién está en marcha', w[:200])
     page('flow'); stop('flow.window.control', 2, 6); ok(until(lambda: number(glob('window_animation_scale')) == 0.5), 'animación de ventanas, con el dedo', glob('window_animation_scale')); shot('fluidez')
@@ -244,7 +245,7 @@ if 'fijo' in PARTS:
     now = picture(); ok(o is not None and 'MAX' in o, 'el perfil MAX dice qué hizo')
     want = {'window_animation_scale': 0.5, 'transition_animation_scale': 0.5, 'animator_duration_scale': 0.75, 'long_press_timeout': 350, 'ble_scan_always_enabled': 0, 'mobile_data_always_on': 0}
     bad = {k: now[k] for k, v in want.items() if number(now[k]) != v}; ok(not bad, 'y Android tiene cada valor', str(bad or {k: now[k] for k in want}))
-    ok('Falta' in words(), 'lo que no pudo hacer, lo dice'); done()
+    w = words(); shot('perfil_max_falta'); ok('Falta' in w, 'lo que no pudo hacer, lo dice', w[:400]); done()
     page('flow'); stop('flow.transition.control', 4, 6); ok(until(lambda: number(glob('transition_animation_scale')) == 1.0), 'la persona mueve una a mano', glob('transition_animation_scale'))
     page('optimize'); touch('perfil.balanced'); time.sleep(1.5); touch('aplicar.balanced'); o = outcome(); done(); now = picture()
     ok(number(now['window_animation_scale']) == 0.75 and number(now['transition_animation_scale']) == 0.75, 'EQUILIBRADO', f"{now['window_animation_scale']} {now['transition_animation_scale']}")
@@ -271,7 +272,7 @@ def start_shizuku():
 if 'shizuku' in PARTS:
     part('Con Shizuku de verdad')
     note('Shizuku: ' + adb('install', '-r', SHI_APK).strip().split('\n')[-1]); ok(start_shizuku(), 'Shizuku corre como ADB')
-    sh(f'pm revoke {PKG} android.permission.WRITE_SECURE_SETTINGS; pm revoke {PKG} android.permission.DUMP; appops set {PKG} GET_USAGE_STATS allow'); time.sleep(1)
+    sh(f'pm revoke {PKG} android.permission.WRITE_SECURE_SETTINGS; pm revoke {PKG} android.permission.DUMP; pm revoke {PKG} android.permission.PACKAGE_USAGE_STATS; appops set {PKG} GET_USAGE_STATS allow'); time.sleep(1)
     page('advanced', 4); shot('shizuku_sin_permiso'); touch('shizuku.permiso'); time.sleep(3); shot('shizuku_dialogo')
     k = next((k for t in ('Allow all the time', 'Permitir siempre') for k in [find(text=t, scroll=False)] if k), None); tap(k) if k else ok(False, 'el diálogo de Shizuku'); time.sleep(2)
     page('advanced', 4); ok('Listo' in all_words(5), 'LR tiene permiso de Shizuku'); page('advanced', 3); touch('fijar'); o = outcome(); shot('fijados'); note(f'  {o}'); done()
@@ -314,7 +315,7 @@ if 'shizuku' in PARTS:
     s0 = state(); page(f'app:{A}', 5); touch('app.preparar'); o = outcome(260); shot('preparada'); s1 = state(); note(f'  {o}'); done(); ok(s1 is not None and s1.group(1) == 'speed', 'preparar una app', f'{s0.group(1) if s0 else None} → {s1.group(1) if s1 else None}')
     touch('app.medir'); time.sleep(0.5); touch('seguro.si', scroll=False); o = outcome(90); shot('apertura'); note(f'  {o}'); ok(o is not None and 'ms' in o and here(), 'medir la apertura, y volver a LR'); done()
     touch('app.detener'); time.sleep(0.5); touch('seguro.si', scroll=False); o = outcome(30); note(f'  {o}'); ok(pid(A) == '', 'detener'); done()
-    touch('proteger'); time.sleep(1); ok(A in sh(f'cat /data/data/{PKG}/shared_prefs/optimizer.xml'), 'proteger'); touch('proteger', scroll=False)
+    touch('proteger'); time.sleep(1); ok(f'<string>{A}</string>' in sh(f'cat /data/data/{PKG}/shared_prefs/optimizer.xml'), 'proteger'); touch('proteger', scroll=False)
     page('app:com.android.systemui', 5); shot('app_vital'); w = all_words(6); ok('proteger' not in w and 'segundo plano' not in w.lower() and 'para funcionar' in w, 'a una parte del teléfono no le ofrece nada')
     page('storage', 9); a = sh('df /data | tail -1').split()[3]; touch('caches'); time.sleep(0.5); shot('caches_seguro'); touch('seguro.si', scroll=False); o = outcome(120); note(f'  {o} · desde afuera {int(a) // 1024} → {int(sh("df /data | tail -1").split()[3]) // 1024} MB libres'); ok(o is not None, 'liberar cachés'); done()
     page('battery', 5); touch('radio.wifi'); s = sh('cmd wifi status'); note('  búsqueda con Wi‑Fi apagado: ' + ' '.join(l for l in s.splitlines() if 'scan' in l.lower())[:160]); shot('antenas')
@@ -327,29 +328,42 @@ def cold(p):
     """ms until the first screen of an app that was not there, as Android counts them."""
     c = sh(f'cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {p}').splitlines()[-1]; sh(f'am force-stop {p}'); time.sleep(1.5)
     m = re.search(r'TotalTime: (\d+)', sh(f'am start -W -n {c}', timeout=60)); time.sleep(2.5); home(); return int(m.group(1)) if m else None
+def moves():
+    """ms that each change of screen was in motion, as the window manager counts them."""
+    out = []
+    for l in adb('logcat', '-d', '-v', 'raw', '-s', 'WindowManager:V').splitlines():
+        if 'Finish Transition' in l and (a := re.search(r' sent=([\d.]+)ms', l)) and (b := re.search(r' finished=([\d.]+)ms', l)): out.append(round(float(b.group(1)) - float(a.group(1))))
+    return out
+def without(): page('optimize'); find('perfil.sacar', scroll=False) and (touch('perfil.sacar'), outcome(), done())
+def using_max(): page('optimize'); touch('perfil.max'); time.sleep(1.5); k = find('aplicar.max'); k and k.enabled and (tap(k), outcome(), done())
 if 'medir' in PARTS:
     part('Antes y después, medido desde afuera (emulador sin placa de video: vale uno contra otro, no como tiempo del teléfono)')
     if 'shizuku_server' not in sh('ps -A -o NAME'): note('Shizuku: ' + adb('install', '-r', SHI_APK).strip().split('\n')[-1]); start_shizuku()
-    sh(f'pm grant {PKG} moe.shizuku.manager.permission.API_V23; pm grant {PKG} android.permission.WRITE_SECURE_SETTINGS; pm grant {PKG} android.permission.DUMP; appops set {PKG} GET_USAGE_STATS allow; appops set {PKG} WRITE_SETTINGS allow')
-    some = ['com.google.android.deskclock', 'com.google.android.calendar', 'com.android.settings']; got = {}
-    for name in ('sin perfil', 'max', 'sin perfil', 'max'):
-        page('optimize')
-        if name == 'max': touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done()
-        elif find('perfil.sacar', scroll=False): touch('perfil.sacar'); outcome(); done()
-        home(); w = re.findall(r'm(?:Window|Transition|Animator)\w*Setting=([\d.]+)', sh('dumpsys window | grep -i "AnimationScaleSetting"'))
-        for p in some: got.setdefault(name, {}).setdefault(p, []).extend([cold(p), cold(p)])
-        note(f'  {name}: el gestor de ventanas usa {w}, RAM disponible {meminfo() // 1024} MB')
-    for p in some: note(f"  abrir {p.split('.')[-1]} desde cero: sin perfil {median(got['sin perfil'][p])} ms, MAX {median(got['max'][p])} ms ({got['sin perfil'][p]} / {got['max'][p]})")
-    note('  (los tiempos de apertura dependen del procesador y no de las animaciones: que no cambien es lo esperable. Lo que MAX acorta es el movimiento)')
-    A = 'com.google.android.apps.maps'; sh(f'cmd package compile --reset {A}', timeout=90); raw = [cold(A) for _ in range(4)]
-    page(f'app:{A}', 5); touch('app.preparar'); o = outcome(260); done(); ready = [cold(A) for _ in range(4)]; note(f'  abrir Maps desde cero: sin preparar {median(raw)} ms {raw}, preparada por LR {median(ready)} ms {ready}')
-    page('optimize'); find('perfil.sacar', scroll=False) and (touch('perfil.sacar'), outcome(), done())
+    sh(GIVE + f'pm grant {PKG} moe.shizuku.manager.permission.API_V23; appops set {PKG} GET_USAGE_STATS allow; appops set {PKG} WRITE_SETTINGS allow')
+    some = ['com.google.android.deskclock', 'com.google.android.calendar', 'com.android.settings']; got, moved, room = {}, {}, {}
+    for turn in range(4):
+        for name, go in (('sin perfil', without), ('max', using_max)):
+            go(); home(); sh(f'am force-stop {PKG}'); time.sleep(3) # LR itself is not part of what is measured
+            room.setdefault(name, []).append(meminfo() // 1024)
+            for p in some: got.setdefault(name, {}).setdefault(p, []).extend([cold(p), cold(p)])
+            sh('am start -W -a android.settings.SETTINGS'); time.sleep(2); sh('logcat -c')
+            for a in ('DISPLAY', 'SOUND', 'DISPLAY'): sh(f'am start -W -a android.settings.{a}_SETTINGS'); time.sleep(1.6); sh('input keyevent 4'); time.sleep(1.6)
+            moved.setdefault(name, []).extend(moves()); home()
+    scale = [number(glob(k)) for k in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale')]; note(f'  con MAX puesto, las escalas de Android son {scale}')
+    for name in moved: note(f'  pasar de una pantalla a otra, {name}: {median(moved[name])} ms de movimiento (mediana de {len(moved[name])}: {sorted(moved[name])})')
+    a, b = median(moved.get('sin perfil', [])), median(moved.get('max', [])); ok(a is not None and b is not None and b < a * 0.75, 'con MAX, cada cambio de pantalla se mueve menos tiempo', f'{a} → {b} ms')
+    for p in some: note(f"  abrir {p.split('.')[-1]} desde cero, {len(got['max'][p])} veces de cada lado: sin perfil {median(got['sin perfil'][p])} ms, MAX {median(got['max'][p])} ms ({got['sin perfil'][p]} / {got['max'][p]})")
+    note(f'  RAM disponible, en MB: {room}')
+    for A in ('com.google.android.youtube', 'com.google.android.apps.photos'):
+        sh(f'cmd package compile --reset {A}', timeout=120); raw = [cold(A) for _ in range(6)]; page(f'app:{A}', 5); touch('app.preparar'); o = outcome(400); done(); home(); sh(f'am force-stop {PKG}'); time.sleep(3)
+        ready = [cold(A) for _ in range(6)]; note(f"  abrir {A.split('.')[-1]} desde cero: sin preparar {median(raw)} ms {raw}, preparada por LR {median(ready)} ms {ready} · {o}")
+    without()
 
 # ================================================================ by itself
 def level(l, plugged): sh('dumpsys battery ' + ('reset' if plugged else 'unplug')); sh(f'dumpsys battery set level {l}'); sh('dumpsys battery set ac 1' if plugged else 'dumpsys battery set ac 0')
 if 'solo' in PARTS:
     part('El motor, solo')
-    sh(f'pm grant {PKG} android.permission.WRITE_SECURE_SETTINGS; pm grant {PKG} android.permission.DUMP; appops set {PKG} GET_USAGE_STATS allow; pm grant {PKG} android.permission.POST_NOTIFICATIONS; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1')
+    sh(GIVE + f'appops set {PKG} GET_USAGE_STATS allow; pm grant {PKG} android.permission.POST_NOTIFICATIONS; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1')
     level(80, True); page('optimize'); touch('perfil.balanced'); time.sleep(1.5); touch('aplicar.balanced'); outcome(); done()
     page('auto', 4); touch('auto.vivo'); time.sleep(3); touch('auto.calor'); time.sleep(1); shot('automatizaciones')
     ok('LiveService' in sh(f'dumpsys activity services {PKG}') and 'isForeground=true' in sh(f'dumpsys activity services {PKG}'), 'el motor en vivo está en marcha, con su aviso'); note('  aviso: ' + ' '.join(re.findall(r'android\.(?:title|text)=\S+ \(([^)]*)\)', sh(f'dumpsys notification --noredact | grep -A60 "pkg={PKG}"')))[:200])

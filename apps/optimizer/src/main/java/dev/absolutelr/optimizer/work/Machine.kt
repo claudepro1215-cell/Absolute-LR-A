@@ -386,9 +386,8 @@ class Machine(private val app: App) : Asks {
     override fun time(pkg: String) = long("Midiendo la apertura") {
         if (!Link.usable) { deck.wanted.value = Permit.LINK; return@long null }
         val c = app.packageManager.getLaunchIntentForPackage(pkg)?.component ?: return@long Outcome("No se puede abrir", "Esta app no tiene pantalla propia.", good = false)
-        val all = mutableListOf<Int>()
-        for (i in 0 until 3) { deck.busy.value = Busy("Midiendo la apertura", "Vez ${i + 1} de 3", i, 3); Opening.parse(Link.run("am", "start", "-W", "-S", "-n", "${c.packageName}/${c.className}", ms = 25_000).text)?.takeIf { it.cold }?.let { all += it.ms }; delay(1_500) }
-        app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        deck.busy.value = Busy("Midiendo la apertura", "Tres veces")
+        val all = Link.openings("${c.packageName}/${c.className}", 3, "${app.packageName}/${MainActivity::class.java.name}").mapNotNull { Opening.parse(it)?.takeIf { o -> o.cold }?.ms }
         if (all.isEmpty()) return@long Outcome("No se pudo medir", "Android no informó cuánto tardó.", good = false)
         val ms = all.sorted()[all.size / 2]; val key = "open.$pkg"; val old = keep.prefs.getString(key, null)?.split('\t')
         keep.prefs.edit().putString(key, "${System.currentTimeMillis()}\t$ms").apply()

@@ -36,7 +36,8 @@ class Papers(context: Context, private val apps: Apps) {
         val gone = File(root, "Android/media").list().orEmpty().filter { !apps.all.containsKey(it) }
         val like = Litter.INSTALLERS.map { "%.$it" } + Litter.DUMPS.map { "%.$it" } + Litter.LANDING.flatMap { d -> Litter.HALVES.map { "$root/$d/%.$it" } } + "$root/MIUI/debug_log/%" + "%/bugreport%" + gone.map { "$root/Android/media/$it/%" }
         val found = like.chunked(200).flatMap { l -> ask(l.joinToString(" OR ") { "$DATA LIKE ?" }, l.toTypedArray(), MediaStore.MATCH_EXCLUDE) ?: return null }.map { it.first }
-        return Litter.sort(found, root, { apps.all.containsKey(it) }, now).filter { s -> s.papers.any { File(it.path).isFile } }
+        // the index has the folders too, and may still have what is not there any more: a folder in the bin would take its files with it
+        return Litter.sort(found.filter { File(it.path).isFile }, root, { apps.all.containsKey(it) }, now)
     }
 
     /** What an installer installs, against what there is. Some tens of ms for each one. */
@@ -66,8 +67,11 @@ class Papers(context: Context, private val apps: Apps) {
     /** For good. Only what is in the bin and was sent there by LR. */
     fun drop(l: List<Binned>): List<Binned> {
         val mine = bin(l); mine.forEach { b -> try { r.delete(ContentUris.withAppendedId(files, b.id), all()) } catch (_: Exception) { } }
-        val still = bin(mine).map { it.id }.toSet(); return mine.filter { it.id !in still }
+        val still = bin(mine).map { it.id }.toSet(); hollow(); return mine.filter { it.id !in still }
     }
+
+    /** The folders of apps that are gone, once they are empty. A folder with something inside cannot be deleted like this. */
+    private fun hollow() { File(root, "Android/media").listFiles().orEmpty().filter { it.isDirectory && !apps.all.containsKey(it.name) }.forEach { d -> d.walkBottomUp().filter { it.isDirectory }.forEach { it.delete() } } }
 
     private fun turn(id: Long, on: Int) { try { r.update(ContentUris.withAppendedId(files, id), ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, on) }, all()) } catch (_: Exception) { } }
     private fun all() = Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE) }

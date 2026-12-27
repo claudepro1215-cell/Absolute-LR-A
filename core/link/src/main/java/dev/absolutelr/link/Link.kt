@@ -125,6 +125,8 @@ object Link {
     }
     /** For what says a lot. Null: there is no bridge, or it said nothing. */
     fun text(vararg order: String, ms: Int = 12_000): String? = through { l -> l.say(arrayOf(*order), ms)?.let { ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().use { r -> r.readText() } } }?.takeIf { it.isNotBlank() }
+    /** Opens [part] from nothing [times] times and brings [back] to the front again. What was said of each time. */
+    fun openings(part: String, times: Int, back: String): List<String> = through { it.openings(part, times, back) }?.split("\n\n")?.filter { it.isNotBlank() }.orEmpty()
     fun census(): String? = through { it.census() }?.takeIf { it.isNotEmpty() }
     fun file(path: String): String? = through { it.read(path) }?.takeIf { it.isNotEmpty() }
 }
