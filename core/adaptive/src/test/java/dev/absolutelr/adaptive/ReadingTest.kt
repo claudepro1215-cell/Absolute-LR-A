@@ -103,10 +103,22 @@ class ReadingTest {
     @Test fun cpu_threeWays() {
         val s = StatMeter(); assertNull(s.push(real("proc_stat"))); val l = s.push("cpu  9157 7359 13555 6820 1154 833 496 10372 0 0\ncpu0 2651 1819 3383 1594 189 271 28 2470 0 0\ncpu1 1687 2113 3095 2206 437 152 168 2631 0 0")!!
         assertEquals(25f, l.total, 0.1f); assertEquals(100f, l.cores[0], 0.1f); assertEquals(0f, l.cores[1], 0.1f)
-        val i = IdleMeter(); assertNull(i.push(longArrayOf(0, 0), 0)); val k = i.push(longArrayOf(1_000_000, 250_000), 1_000_000)!!; assertEquals(37.5f, k.total, 0.1f); assertEquals(75f, k.cores[1], 0.1f)
-        assertNull(i.push(longArrayOf(1), 9_000_000))
+        val i = IdleMeter(); assertNull(i.push(longArrayOf(0, 0), longArrayOf(0, 0), 0)); val k = i.push(longArrayOf(1_000_000, 250_000), longArrayOf(9, 9), 1_000_000)!!; assertEquals(37.5f, k.total, 0.1f); assertEquals(75f, k.cores[1], 0.1f)
+        assertNull(i.push(longArrayOf(1), longArrayOf(1), 9_000_000))
         val a = Speeds.parse("300000 100\n1200000 0\n2000000 0")!!; val b = Speeds.parse("300000 150\n1200000 0\n2000000 50")!!
         assertEquals((300 + 2000) / 2f / 2000, b.since(a)!!.effort, 0.01f); assertEquals(0.5f, b.since(a)!!.thirds()[2], 0.01f); assertNull(a.since(a))
+    }
+
+    /** A core that sleeps for eight seconds in a row writes nothing down until it wakes up. It is not busy, and the sleep must not be counted twice. */
+    @Test fun a_core_that_sleeps_is_not_a_core_that_works() {
+        val m = IdleMeter(); val s = 1_000_000L
+        m.push(longArrayOf(0), longArrayOf(1), 0)
+        assertEquals(0f, m.push(longArrayOf(0), longArrayOf(1), 2 * s)!!.total, 0f); assertEquals(0f, m.push(longArrayOf(0), longArrayOf(1), 4 * s)!!.total, 0f)
+        // it woke up at 5 s, after five of rest, and has worked since then: four were already counted
+        assertEquals(50f, m.push(longArrayOf(5 * s), longArrayOf(2), 6 * s)!!.total, 0.1f)
+        // the same silence, with its group at full speed, is work
+        assertEquals(100f, m.push(longArrayOf(5 * s), longArrayOf(2), 8 * s) { true }!!.total, 0f)
+        assertEquals(75f, m.push(longArrayOf(5 * s + s / 2), longArrayOf(3), 10 * s)!!.total, 0.1f)
     }
 
     @Test fun census() {

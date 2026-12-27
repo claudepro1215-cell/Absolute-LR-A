@@ -32,9 +32,9 @@ class Limits(val battery: Int = 20, val batteryOut: Int = 30, val hot: Float = 4
  * LR Adaptive. It looks, and it nearly never does anything: a mood has to last to begin, and has to be well over to end. It keeps no secrets: each change
  * says what caused it.
  */
-class Mind(private val limits: Limits = Limits()) {
+class Mind(private val limits: Limits = Limits(), /** What was going on when it was last looked at: the process may have ended in between. */ start: Set<Mood> = emptySet()) {
     private class Clock(var asking: Long? = null, var easing: Long? = null, var on: Boolean = false)
-    private val clocks = Mood.entries.associateWith { Clock() }
+    private val clocks = Mood.entries.associateWith { Clock(on = it in start) }
     private var last: Pulse? = null
     private var awake: Long? = null
     private var dark: Long? = null

@@ -11,6 +11,81 @@ concurrency:
   group: optimizer-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # a commit that says [compilar] only finds out whether it compiles
+  compilar:
+    if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[compilar]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.lr-gradle
+          key: gradle-optimizer-${{ hashFiles('gradle/libs.versions.toml') }}
+      - run: tools/ci/optimizer.sh compilar
+  build:
+    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[compilar]') && !contains(github.event.head_commit.message, '[sonda]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.lr-gradle
+          key: gradle-optimizer-${{ hashFiles('gradle/libs.versions.toml') }}
+      # the same debug key for every build, so that each one installs over the one before. If GitHub forgets it, another one is made
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: lr-optimizer-depuracion-1 }
+      - name: Pruebas, APK y capturas
+        env: { LR_OUT: "${{ github.workspace }}/ci-out" }
+        run: tools/ci/optimizer.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: LR-Optimizer, path: ci-out, retention-days: 90 }
+  telefono:
+    needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[sin emulador]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: LR-Optimizer, path: out }
+      - name: La app real en Android 15, sin Shizuku y con Shizuku
+        # half the size of the screen of the 12T Pro, with the same width in dp
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect, GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
+          gh release download v13.6.0 -R RikkaApps/Shizuku -p '*.apk' -D shizuku
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 3300 python3 tools/emulator/optimizer.py out/LR-Optimizer-*-prueba.apk shizuku/*.apk emu || true
+          cp emulator.log emu/ || true
+          grep -q '^0 problemas' emu/resumen.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: LR-Optimizer-android15, path: emu, retention-days: 90 }
+  borrador:
+    needs: [build, telefono]
+    if: ${{ always() && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      - env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          if [ -d all/LR-Optimizer-android15 ]; then (cd all && zip -qr LR-Optimizer/android15.zip LR-Optimizer-android15); fi
+          gh release create "optimizer-$GITHUB_RUN_NUMBER" all/LR-Optimizer/* --draft --title "LR Optimizer $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
   sonda:
     if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[sonda]') }}
     runs-on: ubuntu-latest

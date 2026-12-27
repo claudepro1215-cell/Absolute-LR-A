@@ -8,13 +8,17 @@ import dev.absolutelr.capabilities.PhoneGrants
 import dev.absolutelr.capabilities.Proofs
 import dev.absolutelr.design.space.HoleArt
 import dev.absolutelr.engine.Engine
+import dev.absolutelr.engine.phone.AppItems
 import dev.absolutelr.engine.phone.Catalogue
 import dev.absolutelr.engine.phone.Doorman
 import dev.absolutelr.engine.phone.Watcher
-import dev.absolutelr.optimizer.phone.Battery
+import dev.absolutelr.link.Link
 import dev.absolutelr.optimizer.phone.Frames
+import dev.absolutelr.optimizer.phone.PhoneHands
+import dev.absolutelr.optimizer.work.Machine
 import dev.absolutelr.settingsdata.FileDisk
 import dev.absolutelr.settingsdata.Journal
+import dev.absolutelr.settingsdata.Origins
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,37 +27,45 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 
-/** Puts the pieces together. There is no service, no alarm and no job: with the app out of sight, nothing of it runs. */
+/** Puts the pieces together. Each one is made when it is needed: the process also begins to write down one record and go, and then nearly nothing is. */
 class App : Application() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    lateinit var grants: PhoneGrants; private set
-    lateinit var doorman: Doorman; private set
-    lateinit var engine: Engine; private set
-    lateinit var watcher: Watcher; private set
-    lateinit var battery: Battery; private set
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val grants by lazy { PhoneGrants(this) { Link.usable } }
+    val doorman by lazy { Doorman(this) }
+    private val hands by lazy { PhoneHands(this) { grants.secure } }
+    val catalogue by lazy { Catalogue(this, hands) }
+    private val each by lazy { AppItems(this, hands) { machine.apps.vital(it) } }
+    val machine by lazy { Machine(this) }
     val frames = Frames()
+
+    val engine by lazy {
+        val seen by lazy { getSharedPreferences("phone", MODE_PRIVATE) }
+        Engine(
+            items = catalogue.items, grants = grants,
+            proofs = Proofs(Build.FINGERPRINT, { seen.getString("proofs", null) }, { seen.edit().putString("proofs", it).apply() }),
+            journal = Journal(FileDisk(File(filesDir, "historial")), limit = 400),
+            scope = scope, work = Dispatchers.IO.limitedParallelism(4), find = doorman::find,
+            origins = Origins(FileDisk(File(filesDir, "origen"))), dynamic = each::of, onHand = { machine.byHand(it) },
+        )
+    }
+    val watcher by lazy { Watcher(this, engine) }
 
     private val _handset = MutableStateFlow(Handset.quick())
     val handset: StateFlow<Handset> = _handset
     private val _art = MutableStateFlow<HoleArt?>(null)
     /** Null for the first moments, while it is worked out, and on a phone that cannot draw it. */
     val art: StateFlow<HoleArt?> = _art
+    private var shown = false
 
     override fun onCreate() {
         super.onCreate()
+        Link.init(this, BuildConfig.VERSION_CODE, BuildConfig.DEBUG)
+    }
+
+    /** Only when there is somebody to look at it. */
+    fun show() {
+        if (shown) return; shown = true
         scope.launch(Dispatchers.Default) { _art.value = HoleArt.make() }
-        grants = PhoneGrants(this)
-        doorman = Doorman(this)
-        val seen by lazy { getSharedPreferences("phone", MODE_PRIVATE) }
-        engine = Engine(
-            items = Catalogue(this).items, grants = grants,
-            proofs = Proofs(Build.FINGERPRINT, { seen.getString("proofs", null) }, { seen.edit().putString("proofs", it).apply() }),
-            journal = Journal(FileDisk(File(filesDir, "historial"))),
-            scope = scope, work = Dispatchers.IO.limitedParallelism(4), find = doorman::find,
-        )
-        watcher = Watcher(this, engine)
-        battery = Battery(this, scope)
-        engine.refresh()
         scope.launch(Dispatchers.IO) { _handset.value = Handset.full() }
     }
 

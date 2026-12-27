@@ -42,7 +42,7 @@ class HolePose {
 }
 
 /**
- * The black hole of LR Settings. The bend of the light is real: a photon around a hole that does not turn stays in a plane, so where it goes only
+ * The black hole of LR Optimizer. The bend of the light is real: a photon around a hole that does not turn stays in a plane, so where it goes only
  * depends on how far from the centre it was aimed and on the angle it has gone round. That table is worked out once, in a few milliseconds, and each
  * pixel asks it where its light comes from. It is the idea of the live hole of LR Launcher (core/hole, Lens), in one small pass that is drawn with
  * the interface, in the same frame, and that costs nothing while nothing moves.
@@ -212,9 +212,9 @@ half4 disk(float2 at, float r, float beam, float order) {
     float heat = pow(INNER / r, 1.55) * soft(INNER * 0.96, INNER * 1.22, r) * 1.75;
     float g = clamp(beam, 0.35, 1.9);
     float t = clamp(heat * g * (0.8 + 0.35 * n.r) * (0.92 + 0.35 * energy), 0.0, 1.5);
-    half3 c = mix(half3(0.012, 0.022, 0.20), half3(0.085, 0.13, 0.95), half(soft(0.02, 0.38, t)));
-    c = mix(c, half3(0.30, 0.50, 1.0), half(soft(0.36, 0.88, t)));
-    c = mix(c, half3(0.82, 0.91, 1.0), half(soft(0.86, 1.45, t)));
+    half3 c = mix(half3(0.004, 0.050, 0.085), half3(0.016, 0.40, 0.58), half(soft(0.02, 0.38, t)));
+    c = mix(c, half3(0.12, 0.80, 0.86), half(soft(0.36, 0.88, t)));
+    c = mix(c, half3(0.84, 1.0, 0.98), half(soft(0.86, 1.45, t)));
     float fade = soft(outer, outer * 0.42, r) * soft(INNER * 0.95, INNER * 1.05, r);
     float e = matter * fade * g * g * (0.55 + 0.75 * t) * (0.8 + 0.5 * energy);
     e *= soft(0.0, 0.3, lit * 1.3 - (r - INNER) / (outer - INNER)) * mix(1.0, 0.45, order);
@@ -270,14 +270,14 @@ half4 main(float2 at) {
         float x = max(edgePx - 0.2 * w, 0.0);
         float core = exp(-x * x / (w * w)) * soft(-1.2, 0.2, edgePx);
         float halo = exp(-max(edgePx, 0.0) / (5.0 * px)) * soft(-1.2, 0.2, edgePx);
-        half3 ring = mix(half3(0.20, 0.27, 0.80), half3(0.96, 0.98, 1.0), half(on));
-        col += (ring * half(core * (0.34 + 0.93 * on)) + half3(0.22, 0.36, 1.0) * half(halo * 0.42 * around)) * half(soft(0.05, 0.5, lit)) * mix(0.75, 1.0, through);
+        half3 ring = mix(half3(0.06, 0.34, 0.42), half3(0.94, 1.0, 1.0), half(on));
+        col += (ring * half(core * (0.34 + 0.93 * on)) + half3(0.08, 0.66, 0.74) * half(halo * 0.42 * around)) * half(soft(0.05, 0.5, lit)) * mix(0.75, 1.0, through);
         hide = half(gone);
         col *= half(stay);
     }
     // the glow around it, wide and weak
     float far = length(d * float2(1.0, 1.55)) / (unit * 5.2);
-    col += half3(0.030, 0.050, 0.30) * half(exp(-far * far * 1.1) * (1.0 - gone * 0.96) * lit * (0.55 + 0.6 * energy) * stay);
+    col += half3(0.006, 0.075, 0.105) * half(exp(-far * far * 1.1) * (1.0 - gone * 0.96) * lit * (0.55 + 0.6 * energy) * stay);
     // what is left when it falls: a thread of light from side to side, brighter where the hole was
     if (line > 0.0) {
         float x = abs(d.x) / (0.5 * width);
@@ -286,7 +286,7 @@ half4 main(float2 at) {
         float run = soft(1.0, 0.0, x / max(show, 0.05)) ;
         float thread = exp(-y * y * 2.2);
         float glow = exp(-y / 5.0) * 0.16;
-        half3 c = mix(half3(0.16, 0.22, 1.0), half3(0.92, 0.95, 1.0), half(run * run * run));
+        half3 c = mix(half3(0.04, 0.50, 0.60), half3(0.90, 1.0, 1.0), half(run * run * run));
         col += c * half((thread * 0.95 + glow * run) * run * show * lit);
     }
     col = col / (1.0 + col * 0.42);

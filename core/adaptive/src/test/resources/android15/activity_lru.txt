@@ -1,0 +1,76 @@
+ACTIVITY MANAGER LRU PROCESSES (dumpsys activity lru)
+  Activities:
+  #72: fg     TOP  LCMNFUA 1249:com.google.android.apps.nexuslauncher/u0a179 act:activities|recents
+  #71: prcp   BFGS ----F-- 3162:com.google.android.apps.messaging/u0a136 act:activities|recents
+  #70: cch    CAC  ------- 3929:com.google.android.dialer/u0a131 act:activities|recents
+  #69: svc    SVC  ------- 1512:com.google.android.gms/u0a143 act:client
+  #68: vis    BFGS ---NFU- 1291:com.google.android.gms.persistent/u0a143 act:client
+  #67: cch+10 CAC  ------- 3077:com.android.chrome/u0a145 act:activities|recents|client
+  #66: cch+20 CACC ------- 4289:com.android.chrome:privileged_process0/u0a145 act:client
+  #65: cch+30 CACC ------- 4274:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a145i-9000 act:client
+  #64: cch+40 CAC  ------- 2658:com.google.android.documentsui/u0a96 act:activities|recents
+  #63: cch    CAC  ------- 983:com.google.android.permissioncontroller/u0a185 act:activities
+  #62: cch+50 CAC  ------- 4967:com.google.android.youtube/u0a167 act:activities|recents
+  #61: cch+60 CAC  ------- 4623:com.google.android.gm/u0a159 act:activities|recents
+  #60: cch+ 5 SVC  ------- 4355:com.google.android.apps.maps/u0a152 act:activities|recents
+  #59: cch+70 CAC  ------- 4120:com.google.android.deskclock/u0a148 act:activities|recents
+  #58: cch    CAC  ------- 3994:com.google.android.apps.photos/u0a168 act:activities|recents
+  #57: prev   LAST ------- 3820:com.google.android.contacts/u0a161 act:activities|recents
+  #56: vis    BTOP ---NFU- 1591:com.google.android.googlequicksearchbox:search/u0a144 act:client
+  Other:
+  #55: cch+ 5 CEM  ------- 3168:com.google.android.gms.ui/u0a143
+  #54: cch+35 CEM  ------- 2152:com.google.android.gms.unstable/u0a143
+  #53: vis    BFGS LCMNFUA 3632:com.google.android.ext.services/u0a191
+  #52: prcp   BFGS ---NFU- 3497:com.google.android.apps.messaging:rcs/u0a136
+  #51: prev   LAST ------- 1844:android.process.acore/u0a91
+  #50: psvc   PER  LCMNFUA 1133:com.google.android.bluetooth/1002
+  #49: vis    BTOP LCMNFUA 1537:com.google.android.googlequicksearchbox:interactor/u0a144
+  #48: prev   LAST ------- 1430:com.google.android.apps.wellbeing/u0a142
+  #47: prcp   IMPB ------- 1399:com.google.android.inputmethod.latin/u0a153
+  #46: cch+ 5 CEM  ------- 4728:com.google.android.calendar/u0a163
+  #45: vis    BTOP ---NFU- 3353:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a144i0
+  #44: cch+ 5 CEM  ------- 5158:com.google.android.apps.docs/u0a158
+  #43: cch+15 CEM  ------- 3166:com.google.android.apps.safetyhub/u0a129
+  #42: cch+25 CEM  ------- 3684:com.google.android.settings.intelligence/u0a140
+  #41: cch+25 CEM  ------- 5342:com.android.settings/1000
+  #40: cch+35 CEM  ------- 2566:com.google.android.rkpdapp/u0a187
+  #39: psvc   PER  LCMNFUA 1509:com.google.android.providers.media.module/u0a208
+  #38: cch+45 CEM  ------- 1760:android.process.media/u0a94
+  #37: cch+45 CEM  ------- 2377:com.google.android.apps.wallpaper/u0a176
+  #36: cch+55 CEM  ------- 2490:com.android.externalstorage/u0a104
+  #35: cch+55 CEM  ------- 3196:com.google.android.marvin.talkback/u0a166
+  #34: cch+65 CEM  ------- 1936:com.google.android.partnersetup/u0a132
+  #33: vis    BFGS LCMNFUA 1498:com.google.android.as/u0a138
+  #32: cch+65 CEM  ------- 3344:com.google.android.webview:webview_service/u0a151
+  #31: vis    BFGS ---NFU- 1911:com.google.android.as.oss/u0a130
+  #30: cch+75 CEM  ------- 2235:com.google.android.tts/u0a165
+  #29: prev   LAST ------- 2601:com.android.providers.calendar/u0a101
+  #28: cch+75 CEM  ------- 2942:com.google.android.configupdater/u0a135
+  #27: cch+85 CEM  ------- 3188:com.google.android.healthconnect.controller/u0a205
+  #26: cch+85 CEM  ------- 2156:com.google.android.cellbroadcastreceiver/u0a207
+  #25: cch+95 CEM  ------- 2710:com.android.traceur/u0a127
+  #24: cch+95 CEM  ------- 3411:com.google.android.webview:webview_apk/u0a151
+  #23: cch+99 CEM  ------- 2453:com.android.imsserviceentitlement/u0a137
+  #22: cch+99 CEM  ------- 2760:com.android.carrierdefaultapp/u0a111
+  #21: cch+99 CEM  ------- 3028:com.google.android.packageinstaller/u0a100
+  #20: cch+99 CEM  ------- 3014:com.google.android.ondevicepersonalization.services/u0a198
+  #19: cch+99 CEM  ------- 2973:com.google.android.federatedcompute/u0a199
+  #18: cch+99 CEM  ------- 2914:com.android.shell/2000
+  #17: cch+99 CEM  ------- 2870:com.android.dynsystem:dynsystem/1000
+  #16: cch+99 CEM  ------- 2829:com.android.dynsystem/1000
+  #15: cch+99 CEM  ------- 2780:com.android.camera2/u0a156
+  #14: cch+99 CEM  ------- 1827:com.android.carrierconfig/u0a178
+  #13: cch+99 CEM  ------- 2328:com.android.managedprovisioning/u0a102
+  #12: cch+99 CEM  ------- 2745:com.google.android.onetimeinitializer/u0a128
+  #11: cch+99 CEM  ------- 2193:com.android.cellbroadcastreceiver/u0a108
+  #10: cch+99 CEM  ------- 1616:com.google.android.googlesdksetup/u0a171
+  # 9: cch+99 CEM  ------- 1711:com.android.keychain/1000
+  # 8: cch+99 CEM  ------- 2053:com.android.localtransport/1000
+  # 7: cch+99 CEM  ------- 1540:com.android.printspooler/u0a126
+  # 6: cch+99 CEM  ------- 1183:com.android.bluetooth/1002
+  # 5: pers   PER  LCMNFUA 1567:com.android.emulator.multidisplay/1000
+  # 4: pers   PER  LCMNFUA 1158:com.android.phone/1001
+  # 3: pers   PER  LCMNFUA 1146:com.android.se/1068
+  # 2: pers   PER  LCMNFUA 1090:com.android.networkstack.process/1073
+  # 1: pers   PER  LCMNFUA 982:com.android.systemui/u0a181
+  # 0: sys    PER  LCMNFUA 579:system/1000

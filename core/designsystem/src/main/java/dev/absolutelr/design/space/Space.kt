@@ -23,29 +23,29 @@ import dev.absolutelr.design.LrTheme
 import dev.absolutelr.design.R
 
 /**
- * The colours of ABSOLUTE LR: the dark, by how deep it is, and the light of the hole. They are the ones of LR Launcher, LR System and LR Gaming, which
- * keep a copy of their own each; this is where the next app takes them from.
+ * The colours of LR Optimizer: the dark of ABSOLUTE LR, by how deep it is, and the light of its hole, which here is cyan and turquoise. LR Launcher, LR System
+ * and LR Gaming keep the ultramarine that they have, each one in a copy of its own.
  */
 object Space {
     // the dark: the lower, the closer to the eye
-    val Void = Color(0xFF02030B)
-    val Abyss = Color(0xFF040612)
-    val Deep = Color(0xFF080C22)
-    val Marine = Color(0xFF0D1434)
-    val MarineHigh = Color(0xFF141E58)
+    val Void = Color(0xFF010407)
+    val Abyss = Color(0xFF02080C)
+    val Deep = Color(0xFF06131A)
+    val Marine = Color(0xFF0A1D26)
+    val MarineHigh = Color(0xFF10333F)
 
-    // the light. Ultramarine only marks what is on or being touched
-    val Ultramarine = Color(0xFF2A35FF)
-    val Beam = Color(0xFF6C86FF)
-    val Sky = Color(0xFF8FC6FF)
-    val Ice = Color(0xFFF2F5FF)
+    // the light. The first one only fills what is on or being touched
+    val Ultramarine = Color(0xFF0A7588)
+    val Beam = Color(0xFF2FCBD6)
+    val Sky = Color(0xFF86EBE6)
+    val Ice = Color(0xFFF0FBFC)
 
     // what is written
-    val Titanium = Color(0xFFB4BEDC)
-    val Dim = Color(0xFF8A96BD)
-    val Line = Color(0x248FA2FF)
+    val Titanium = Color(0xFFACC6CD)
+    val Dim = Color(0xFF7F9BA4)
+    val Line = Color(0x2466D3DC)
     val Amber = Color(0xFFFFC36B)
-    val Mint = Color(0xFF7BE0B8)
+    val Mint = Color(0xFF9BE58F)
     val Red = Color(0xFFFF6B7A)
 }
 
@@ -63,7 +63,7 @@ private val SpaceType = DefaultLrTypography.run {
 
 private val SpaceColors = DarkLrColors.copy(
     background = Space.Abyss, surface = Space.Marine, surfaceRaised = Space.MarineHigh, outline = Space.Line, accent = Space.Beam, accentContainer = Space.Ultramarine,
-    positive = Space.Mint, warning = Space.Amber, critical = Space.Red, textPrimary = Space.Ice, textSecondary = Space.Titanium, textTertiary = Space.Dim, scrim = Color(0xE602030B),
+    positive = Space.Mint, warning = Space.Amber, critical = Space.Red, textPrimary = Space.Ice, textSecondary = Space.Titanium, textTertiary = Space.Dim, scrim = Color(0xE6010407),
 )
 
 /** The person asked the phone for no animations: things change without moving. */

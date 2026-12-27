@@ -27,4 +27,14 @@ class StageTest {
     @Test fun a_place_with_no_size_is_no_place() { stage.open(Page.SOUND, Rect.Zero); assertNull(stage.top?.from) }
 
     @Test fun the_curve_starts_and_ends_still() { assertEquals(0f, smooth(0.2f, 0.8f, 0.1f)); assertEquals(1f, smooth(0.2f, 0.8f, 0.9f)); assertEquals(0.5f, smooth(0f, 1f, 0.5f)) }
+
+    @Test fun each_app_is_a_page_of_its_own() {
+        stage.open(Page.APP, null, "com.foo"); stage.open(Page.APP, null, "com.foo"); stage.open(Page.APP, null, "com.bar")
+        assertEquals(listOf("com.foo", "com.bar"), stage.layers.map { it.focus })
+    }
+
+    @Test fun pages_are_found_by_the_name_that_the_diagnosis_uses() {
+        for (n in listOf("ram", "processes", "storage", "battery", "flow", "auto", "phone", "advanced", "diagnosis", "history", "screen")) assertEquals(n, Page.of(n)!!.first.name.lowercase())
+        assertEquals(Page.APP to "com.foo", Page.of("app:com.foo")); assertNull(Page.of("app")); assertNull(Page.of("nada"))
+    }
 }

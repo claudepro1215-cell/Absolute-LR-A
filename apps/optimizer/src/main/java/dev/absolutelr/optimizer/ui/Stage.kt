@@ -28,7 +28,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlin.math.exp
 
-enum class Page(val title: String) { SCREEN("Pantalla"), SOUND("Sonido"), HISTORY("Historial"), PHONE("Este teléfono"), SEARCH("Buscar") }
+
 
 /** A page that was opened. It comes out of [from], the place that was touched, and goes back into it. [focus]: what to point at inside. */
 @Stable
@@ -43,12 +43,12 @@ class Layer(val page: Page, val from: Rect?, val focus: String?, deep: Float) {
  * movement, and any of them can be interrupted.
  */
 @Stable
-class Stage(private val scope: CoroutineScope, private val still: Boolean, pages: List<Page> = emptyList()) {
-    val layers = mutableStateListOf<Layer>().apply { pages.forEach { add(Layer(it, null, null, 1f)) } }
+class Stage(private val scope: CoroutineScope, private val still: Boolean, pages: List<Pair<Page, String?>> = emptyList()) {
+    val layers = mutableStateListOf<Layer>().apply { pages.forEach { (p, f) -> add(Layer(p, null, f, 1f)) } }
     val top: Layer? get() = layers.lastOrNull { !it.leaving }
 
     fun open(page: Page, from: Rect? = null, focus: String? = null) {
-        if (top?.page == page) return
+        if (top?.page == page && (page != Page.APP || top?.focus == focus)) return
         val l = Layer(page, from?.takeIf { it.width > 1f && it.height > 1f }, focus, 0f)
         layers += l
         scope.launch { if (still) l.depth.snapTo(1f) else l.depth.animateTo(1f, Gravity.fall()) }
@@ -64,7 +64,7 @@ class Stage(private val scope: CoroutineScope, private val still: Boolean, pages
     fun stay(l: Layer) { scope.launch { l.depth.animateTo(1f, Gravity.fall()) } }
 
     companion object {
-        fun saver(scope: CoroutineScope, still: Boolean): Saver<Stage, Any> = listSaver({ s -> s.layers.filter { !it.leaving }.map { it.page.name } }, { l -> Stage(scope, still, l.mapNotNull { n -> Page.entries.firstOrNull { it.name == n } }) })
+        fun saver(scope: CoroutineScope, still: Boolean): Saver<Stage, Any> = listSaver({ s -> s.layers.filter { !it.leaving }.map { if (it.page == Page.APP) "app:${it.focus}" else it.page.name } }, { l -> Stage(scope, still, l.mapNotNull { Page.of(it) }) })
     }
 }
 

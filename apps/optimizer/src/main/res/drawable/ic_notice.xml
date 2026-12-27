@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the same mark, for the bar of the notices, where the margin of an icon would make it tiny -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:pathData="M5.6,18.4 A9,9 0 1,1 19.8,7.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round"/>
+  <path android:pathData="M7.4,12 a4.6,4.6 0 1,0 9.2,0 a4.6,4.6 0 1,0 -9.2,0 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6"/>
+</vector>

@@ -72,8 +72,11 @@ fun SearchPage(layer: Layer) {
     val focus = remember { FocusRequester() }
     val keys = LocalSoftwareKeyboardController.current
     val routes by desk.engine.routes.collectAsStateWithLifecycle()
-    val finder = remember(routes) { Finder(desk.engine.items.filter { it !is Door || routes?.containsKey(it.id) != false }) }
-    val found by remember(finder) { derivedStateOf { finder.find(text.text.toString()) } }
+    val apps by desk.deck.apps.collectAsStateWithLifecycle()
+    // the sections of LR are looked for as if they were doors
+    val finder = remember(routes) { Finder(Page.all.map { Door("page.${it.name}", it.title, Place.SYSTEM, it.words.split(' ') + it.about, emptyList()) } + desk.engine.items.filter { (it !is Door || routes?.containsKey(it.id) != false) && (it !is Setting<*> || desk.engine.live(it).value.here) }) }
+    val found by remember(finder) { derivedStateOf { finder.find(text.text.toString(), 18) } }
+    val people by remember(apps) { derivedStateOf { val q = Finder.normalize(text.text.toString()); if (q.length < 2) emptyList() else apps.values.map { it to Finder.score(q, Finder.normalize(it.title), typos = false) + (if (it.system) 0 else 30) }.filter { it.second > 400 }.sortedByDescending { it.second }.take(5).map { it.first } } }
     val empty by remember { derivedStateOf { text.text.isBlank() } }
     val past by desk.engine.journal.all.collectAsStateWithLifecycle()
     // with nothing written: what was changed lately, and what is changed the most
@@ -91,12 +94,14 @@ fun SearchPage(layer: Layer) {
                     itemsIndexed(shown, key = { _, i -> i.id }) { n, i ->
                         val spot = remember { Spot() }
                         Slab(Modifier.spot(spot).animateItem(), depth = n) {
-                            val page = when (i.place) { Place.SCREEN -> Page.SCREEN; Place.SOUND -> Page.SOUND; else -> null }
-                            ItemRow(i, where = true, onTitle = if (page != null && i is Setting<*>) ({ keys?.hide(); desk.go(page, spot.rect(), i.id) }) else null)
+                            val page = Page.of(i.place)
+                            if (i.id.startsWith("page.")) { val p = Page.valueOf(i.id.removePrefix("page.")); Go(p.title, p.about, p.icon, tag = "ir.${p.name.lowercase()}") { keys?.hide(); desk.go(p, spot.rect(), null) } }
+                            else ItemRow(i, where = true, onTitle = if (page != null && i is Setting<*>) ({ keys?.hide(); desk.go(page, spot.rect(), i.id) }) else null)
                         }
                     }
+                    if (people.isNotEmpty()) { itemsIndexed(people, key = { _, a -> "app ${a.pkg}" }) { n, a -> Slab(Modifier.animateItem(), depth = (n + 2).coerceAtMost(6)) { UseRow(a.pkg, a.pkg, null) } } }
                     if (empty && usual.isNotEmpty()) item("usual") { Heading("Lo que más se cambia") }
-                    if (!empty && found.isEmpty()) item("nothing") {
+                    if (!empty && found.isEmpty() && people.isEmpty()) item("nothing") {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             LrText("Nada con ese nombre", style = Lr.type.headline)
                             Spacer(Modifier.height(4.dp))
@@ -120,7 +125,7 @@ fun SearchPage(layer: Layer) {
                 BasicTextField(
                     text, Modifier.weight(1f).focusRequester(focus).testTag("escribir"), textStyle = Lr.type.body.copy(color = Space.Ice), cursorBrush = SolidColor(Space.Sky), lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), onKeyboardAction = { keys?.hide() },
-                    decorator = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (text.text.isEmpty()) LrText("Brillo, volumen, Wi‑Fi…", color = Space.Dim, maxLines = 1); inner() } },
+                    decorator = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (text.text.isEmpty()) LrText("Memoria, WhatsApp, brillo…", color = Space.Dim, maxLines = 1); inner() } },
                 )
                 if (!empty) IconSpot(LrIcons.Close, "Borrar") { text.clearText() }
             }

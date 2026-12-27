@@ -24,12 +24,14 @@ include(
     ":core:capabilities",
     ":core:settingsdata",
     ":core:engine",
+    ":core:adaptive",
+    ":core:link",
     ":apps:launcher",
     ":apps:center",
     ":apps:cameraprobe",
     ":apps:camera",
     ":apps:system",
-    ":apps:settings",
+    ":apps:optimizer",
 )
 
 // Only for the emulator tests of LR System.

@@ -1,0 +1,81 @@
+AGGREGATED OVER LAST 1 HOURS:
+  * com.android.systemui / u0a181 / v35:
+         TOTAL: 90% (125MB-125MB-125MB/90MB-91MB-91MB/289MB-290MB-290MB over 3)
+    Persistent: 90% (125MB-125MB-125MB/90MB-91MB-91MB/289MB-290MB-290MB over 3)
+  * com.android.networkstack.process / 1073 / v350820300:
+         TOTAL: 90% (11MB-11MB-11MB/7.8MB-7.8MB-7.8MB/106MB-106MB-106MB over 3)
+    Persistent: 90% (11MB-11MB-11MB/7.8MB-7.8MB-7.8MB/106MB-106MB-106MB over 3)
+  * com.android.se / 1068 / v35:
+         TOTAL: 90% (4.4MB-4.4MB-4.4MB/2.1MB-2.1MB-2.1MB/81MB-81MB-81MB over 3)
+    Persistent: 90% (4.4MB-4.4MB-4.4MB/2.1MB-2.1MB-2.1MB/81MB-81MB-81MB over 3)
+  * com.android.phone / 1001 / v35:
+         TOTAL: 90% (24MB-24MB-24MB/15MB-15MB-15MB/124MB-124MB-124MB over 3)
+    Persistent: 90% (24MB-24MB-24MB/15MB-15MB-15MB/124MB-124MB-124MB over 3)
+  * com.google.android.bluetooth / 1002 / v34:
+         TOTAL: 90% (15MB-15MB-15MB/9.4MB-9.4MB-9.4MB/108MB-108MB-108MB over 3)
+    Persistent: 90% (15MB-15MB-15MB/9.4MB-9.4MB-9.4MB/108MB-108MB-108MB over 3)
+  * com.google.android.apps.nexuslauncher / u0a179 / v907:
+         TOTAL: 89% (87MB-87MB-87MB/42MB-42MB-42MB/266MB-266MB-266MB over 3)
+           Top: 86% (87MB-87MB-87MB/42MB-42MB-42MB/266MB-266MB-266MB over 3)
+       Bnd Fgs: 3.1%
+  * com.android.emulator.multidisplay / 1000 / v35:
+         TOTAL: 87% (4.5MB-4.5MB-4.5MB/2.1MB-2.1MB-2.1MB/83MB-83MB-83MB over 3)
+    Persistent: 87% (4.5MB-4.5MB-4.5MB/2.1MB-2.1MB-2.1MB/83MB-83MB-83MB over 3)
+  * com.google.android.inputmethod.latin / u0a153 / v143544272:
+         TOTAL: 87% (99MB-99MB-99MB/83MB-83MB-83MB/221MB-221MB-221MB over 3)
+           Fgs: 8.2%
+        Imp Bg: 79% (99MB-99MB-99MB/83MB-83MB-83MB/221MB-221MB-221MB over 3)
+  * com.google.android.googlequicksearchbox:interactor / u0a144 / v301351415:
+         TOTAL: 87% (58MB-58MB-58MB/21MB-21MB-21MB/190MB-190MB-190MB over 3)
+       Bnd Top: 84% (58MB-58MB-58MB/21MB-21MB-21MB/190MB-190MB-190MB over 3)
+       Bnd Fgs: 2.7%
+  * com.google.android.providers.media.module / u0a208 / v35:
+         TOTAL: 87% (19MB-19MB-19MB/15MB-15MB-15MB/113MB-113MB-113MB over 3)
+    Persistent: 87% (19MB-19MB-19MB/15MB-15MB-15MB/113MB-113MB-113MB over 3)
+  * com.google.android.googlequicksearchbox:search / u0a144 / v301351415:
+         TOTAL: 87% (134MB-134MB-134MB/80MB-80MB-80MB/322MB-322MB-322MB over 3)
+       Bnd Top: 75% (134MB-134MB-134MB/80MB-80MB-80MB/322MB-322MB-322MB over 3)
+       Bnd Fgs: 1.7%
+        Imp Fg: 0.06%
+        Imp Bg: 9.3%
+      Receiver: 0.79%
+  * com.google.android.gms / u0a143 / v242335041:
+         TOTAL: 87% (77MB-80MB-86MB/53MB-55MB-59MB/256MB-252MB-256MB over 3)
+       Bnd Top: 74%
+       Bnd Fgs: 8.0% (77MB-80MB-86MB/53MB-55MB-59MB/256MB-252MB-256MB over 3)
+       Service: 4.3%
+    Service Rs: 0.14%
+  * com.google.android.gms.persistent / u0a143 / v242335041:
+         TOTAL: 87% (84MB-84MB-84MB/60MB-60MB-60MB/255MB-255MB-255MB over 3)
+       Bnd Top: 75%
+       Bnd Fgs: 12% (84MB-84MB-84MB/60MB-60MB-60MB/255MB-255MB-255MB over 3)
+  * com.google.android.as / u0a138 / v12692945:
+         TOTAL: 86% (51MB-51MB-51MB/42MB-42MB-42MB/156MB-156MB-156MB over 3)
+       Bnd Fgs: 86% (51MB-51MB-51MB/42MB-42MB-42MB/156MB-156MB-156MB over 3)
+  * com.google.android.as.oss / u0a130 / v55113:
+         TOTAL: 86% (18MB-18MB-18MB/15MB-15MB-15MB/103MB-103MB-103MB over 3)
+       Bnd Fgs: 86% (18MB-18MB-18MB/15MB-15MB-15MB/103MB-103MB-103MB over 3)
+  * com.google.android.permissioncontroller / u0a185 / v350820360:
+         TOTAL: 80%
+           Top: 30%
+       Bnd Top: 3.0%
+        Imp Fg: 47%
+       Service: 0.16%
+  * com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 / u0a144 / v636771938:
+         TOTAL: 75% (4.9MB-4.9MB-4.9MB/2.9MB-2.9MB-2.9MB/82MB-82MB-82MB over 3)
+       Bnd Top: 65% (4.9MB-4.9MB-4.9MB/2.9MB-2.9MB-2.9MB/82MB-82MB-82MB over 3)
+        Imp Bg: 9.3%
+      Receiver: 0.73%
+  * com.google.android.apps.messaging:rcs / u0a136 / v235003880:
+         TOTAL: 71% (36MB-36MB-36MB/17MB-17MB-17MB/151MB-151MB-151MB over 3)
+       Bnd Top: 0.10%
+       Bnd Fgs: 71% (36MB-36MB-36MB/17MB-17MB-17MB/151MB-151MB-151MB over 3)
+  * com.google.android.apps.messaging / u0a136 / v235003880:
+         TOTAL: 69% (115MB-118MB-121MB/86MB-89MB-91MB/300MB-300MB-303MB over 3)
+           Top: 4.2%
+       Bnd Fgs: 41% (115MB-118MB-121MB/86MB-89MB-91MB/300MB-300MB-303MB over 3)
+           Fgs: 1.2%
+        Imp Bg: 21%
+       Service: 0.01%
+      Receiver: 2.3%
+Failed to write while dumping service procstats: Broken pipe

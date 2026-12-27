@@ -29,17 +29,29 @@ class StatMeter {
     }
 }
 
-/** How long each core has rested since the phone started, in µs: /sys/devices/system/cpu/cpuN/cpuidle, which the phones of Qualcomm show to any app. */
+/**
+ * How long each core has rested, and how many times, since the phone started: /sys/devices/system/cpu/cpuN/cpuidle, which any app may read.
+ *
+ * The core only writes a rest down when it ends. One that has slept through the whole stretch says nothing at all, just as one that never stopped: they are
+ * told apart by the speed of its group, because a core that never stops makes it go up. What was counted for a sleep that had not ended is not counted again
+ * when it does.
+ */
 class IdleMeter {
     private var at = 0L
     private var before = LongArray(0)
+    private var times = LongArray(0)
+    private var given = LongArray(0)
 
-    /** [rest]: µs of rest of each core. [now] in µs, of a clock that does not stop while the phone sleeps. */
-    fun push(rest: LongArray, now: Long): CpuLoad? {
-        val old = before; val span = now - at
-        before = rest; at = now
-        if (old.size != rest.size || rest.isEmpty() || span < 200_000) return null
-        val cores = rest.indices.map { i -> (100f - (rest[i] - old[i]).toFloat() * 100 / span).coerceIn(0f, 100f) }
+    /** [rest]: µs of rest of each core. [count]: rests that ended. [now]: µs, of a clock that stops while the phone sleeps. [fast]: the group of that core is near its highest speed. */
+    fun push(rest: LongArray, count: LongArray, now: Long, fast: (Int) -> Boolean = { false }): CpuLoad? {
+        val old = before; val seen = times; val span = now - at
+        before = rest; times = count; at = now
+        if (given.size != rest.size) given = LongArray(rest.size)
+        if (old.size != rest.size || rest.isEmpty() || span < 200_000) { given.fill(0); return null }
+        val cores = rest.indices.map { i ->
+            val counted = if (count[i] == seen[i]) { if (fast(i)) 0L else { given[i] += span; span } } else { val r = rest[i] - old[i] - given[i]; given[i] = 0; r.coerceIn(0, span) }
+            (100f - counted.toFloat() * 100 / span).coerceIn(0f, 100f)
+        }
         return CpuLoad(CpuWay.IDLE, cores.average().toFloat(), cores)
     }
 }

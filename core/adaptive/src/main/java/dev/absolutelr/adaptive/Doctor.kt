@@ -45,7 +45,7 @@ class Facts(
     // what works behind
     val behind: List<Behind>? = null, val rules: Map<String, Rule> = emptyMap(), val limited: kotlin.collections.Set<String> = emptySet(),
     // storage, MB
-    val storage: Pair<Long, Long>? = null, val caches: Long? = null,
+    val storage: Pair<Long, Long>? = null, val caches: Long? = null, /** MB per day that go away, less than 0 */ val filling: Float? = null,
     // battery and heat
     val celsius: Float? = null, val thermal: Int? = null, val health: String? = null, val resting: List<Float>? = null, val wear: Float? = null, val saver: Boolean? = null,
     // screen
@@ -121,7 +121,10 @@ object Doctor {
             listOf(if (share >= 10) null else Finding(
                 "store.low", if (share < 5) "El almacenamiento está casi lleno" else "Queda poco almacenamiento", "${n(free / 1024f)} GB libres, el ${n(share)} %." + (f.caches?.takeIf { it > 1024 }?.let { " Las cachés de las apps ocupan ${n(it / 1024f)} GB." } ?: ""),
                 "Con tan poco lugar, escribir se vuelve lento y se nota en todo el teléfono.", if (share < 5) Grade.URGENT else Grade.STRONG, "Empezá por las apps y los archivos más grandes.", Fix.Page("storage", "Ver qué ocupa"),
-            ))
+            ),
+                f.filling?.takeIf { it < -700 && free / -it < 45 && share >= 10 }?.let { Finding(
+                    "store.fast", "El almacenamiento se llena rápido", "Baja unos ${n(-it / 1024f)} GB por día. A este ritmo quedan ${(free / -it).roundToInt()} días.", "Descargas, videos o una app que guarda y no borra.", Grade.MILD, "Mirá qué apps crecieron.", Fix.Page("storage", "Ver qué creció")) },
+            )
         }
         check("Temperatura", if (f.thermal != null || f.celsius != null) null else "El teléfono no la informa") {
             val hot = (f.thermal ?: 0) >= 2 || (f.celsius ?: 0f) >= 43

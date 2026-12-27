@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.LrSettings" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.LrOptimizer" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/abyss</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -9,5 +9,5 @@
         <item name="android:windowSplashScreenBackground">@color/abyss</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_mark</item>
     </style>
-    <color name="abyss">#040612</color>
+    <color name="abyss">#02080C</color>
 </resources>

@@ -28,8 +28,11 @@ import dev.absolutelr.engine.Place
 import dev.absolutelr.engine.Route
 import dev.absolutelr.engine.Setting
 import dev.absolutelr.engine.Signal
-import dev.absolutelr.optimizer.phone.Power
+import dev.absolutelr.optimizer.ui.Access
+import dev.absolutelr.optimizer.ui.Asks
+import dev.absolutelr.optimizer.ui.Deck
 import dev.absolutelr.optimizer.ui.Layer
+import dev.absolutelr.optimizer.ui.Outcome
 import dev.absolutelr.optimizer.ui.Page
 import dev.absolutelr.optimizer.ui.Shell
 import dev.absolutelr.optimizer.ui.Spin
@@ -42,7 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
 
-/** Draws the real screens with an invented phone (-Psnapshots :apps:settings:recordPaparazziDebug). */
+/** Draws the real screens with an invented phone (-Psnapshots :apps:optimizer:recordPaparazziDebug). */
 class ScreensTest {
     @get:Rule
     val paparazzi = Paparazzi(
@@ -80,6 +83,11 @@ class ScreensTest {
         pick("sound.mode", "Modo", Place.SOUND, false, 1, Code.WHOLE, null, 2 to "Sonido", 1 to "Vibrar", 0 to "Silencio"), flag("sound.quiet", "No molestar", Place.SOUND, false, Permit.QUIET),
         tone("sound.tone.ring", "Tono de llamada", "Mi"), tone("sound.tone.notice", "Tono de notificación", "Gota"), tone("sound.tone.alarm", "Tono de alarma", "Amanecer"), flag("sound.touch", "Sonidos al tocar", Place.SOUND, true),
         door("sound.more", "Todo lo demás de Sonido", Place.SOUND), Fact("sound.output", "Salida de audio", Place.SOUND, emptyList(), setOf(Signal.OUTPUT), { "Parlantes" }),
+        pick("flow.window", "Ventanas", Place.FLOW, true, 0.5f, Code.REAL, Permit.DEEP, 0f to "Sin animación", 0.5f to "0,5×", 0.75f to "0,75×", 1f to "1×"), pick("flow.transition", "Cambios de pantalla", Place.FLOW, true, 0.5f, Code.REAL, Permit.DEEP, 0f to "Sin animación", 0.5f to "0,5×", 0.75f to "0,75×", 1f to "1×"),
+        pick("flow.animator", "Dentro de las apps", Place.FLOW, true, 0.75f, Code.REAL, Permit.DEEP, 0f to "Sin animación", 0.5f to "0,5×", 0.75f to "0,75×", 1f to "1×"), pick("flow.hold", "Mantener apretado", Place.FLOW, true, 350, Code.WHOLE, Permit.DEEP, 250 to "250 ms", 350 to "350 ms", 400 to "400 ms", 500 to "500 ms"),
+        pick("flow.rate", "Frecuencia máxima", Place.FLOW, true, 120, Code.WHOLE, Permit.LINK, 60 to "60 Hz", 90 to "90 Hz", 120 to "120 Hz"), flag("flow.blur", "Desenfoque de fondo", Place.FLOW, true, Permit.DEEP), Fact("flow.blurred", "Desenfoque ahora", Place.FLOW, emptyList(), setOf(Signal.FLOW), { "Funcionando" }),
+        flag("power.saver", "Ahorro de batería", Place.BATTERY, false, Permit.LINK), flag("power.fast", "Modo rendimiento de HyperOS", Place.BATTERY, false, Permit.LINK), flag("power.adaptive", "Batería adaptable", Place.BATTERY, true, Permit.DEEP), flag("power.standby", "Espera de apps", Place.BATTERY, true, Permit.DEEP),
+        flag("radio.wifi", "Buscar Wi‑Fi estando apagado", Place.NETWORK, false, Permit.LINK), flag("radio.ble", "Buscar Bluetooth estando apagado", Place.NETWORK, false, Permit.DEEP), flag("radio.data", "Datos móviles siempre listos", Place.NETWORK, false, Permit.DEEP),
         door("network", "Conectividad", Place.NETWORK), door("battery", "Batería", Place.BATTERY), door("apps", "Aplicaciones", Place.APPS), door("privacy", "Privacidad y seguridad", Place.PRIVACY), door("system", "Sistema", Place.SYSTEM), door("settings", "Ajustes del teléfono", Place.SYSTEM),
     )
 
@@ -87,6 +95,12 @@ class ScreensTest {
     private val now = System.currentTimeMillis()
     private fun change(id: String, t: String, was: String, now: String, ago: Long, ok: Boolean = true, undone: Boolean = false, undoes: Long? = null) =
         Change(0, id, t, was, now, was, now, this.now - ago, ok, if (ok) null else "El teléfono no aceptó el cambio: sigue como estaba.", undoes, undone)
+    /** Settings of one app, as the real catalogue makes them when they are asked for. */
+    private val made = java.util.concurrent.ConcurrentHashMap<String, Item>()
+    private fun app(id: String): Item? = if (!id.startsWith("app:")) null else made.getOrPut(id) {
+        val (t, on) = when (id.substringAfterLast(':')) { "back" -> "segundo plano" to true; "auto" -> "inicio automático" to false; "doze" -> "batería sin restricciones" to false; else -> "app activada" to true }
+        Setting(id, "Instagram · $t", Place.APPS, emptyList(), Control.Switch, setOf(Signal.APPS), Code.FLAG, { on }, { }, text = { if (it) "Permitido" else "No permitido" }, always = Permit.LINK, official = here, note = if (id.endsWith("back")) "Restringida, no trabaja hasta que la abras: puede retrasar sus avisos" else null)
+    }
     private fun engine(given: Boolean = true, past: Boolean = true): Engine {
         val j = Journal(Memory())
         if (past) listOf(
@@ -95,8 +109,9 @@ class ScreensTest {
             change("screen.timeout", "Apagar la pantalla", "1 min", "10 min", 20 * minute, undone = true), change("screen.timeout", "Apagar la pantalla", "10 min", "1 min", 12 * minute, undoes = 5), change("screen.brightness", "Brillo", "38 %", "79 %", 2 * minute),
         ).forEach(j::add) else j.load()
         val proofs = Proofs("x", { null }, { }).apply { note("screen.brightness", true, now - 2 * minute); note("sound.media", true, now - 34 * minute); note("sound.quiet", false, now - 50 * minute) }
-        val e = Engine(items, Grants { given }, proofs, j, scope, Dispatchers.IO, { it.firstOrNull() })
+        val e = Engine(items, Grants { given }, proofs, j, scope, Dispatchers.IO, { it.firstOrNull() }, dynamic = ::app)
         e.refresh()
+        for (w in listOf("back", "auto", "doze", "live")) (e.item("app:com.instagram.android:$w") as? Setting<*>)?.let(e::refresh)
         val end = System.currentTimeMillis() + 8000
         while (System.currentTimeMillis() < end && (e.routes.value == null || items.any { it is Setting<*> && e.live(it).value.text == null } || e.said(items[6]).value == null)) Thread.sleep(5)
         return e
@@ -107,23 +122,47 @@ class ScreensTest {
     private val spin = Spin()
 
     @Composable
-    private fun Phone(e: Engine, stage: Stage = Stage(scope, true), scroll: Int = 0, level: Int = 72) = SpaceTheme {
-        Box(Modifier.fillMaxSize()) { Shell(e, null, null, handset, art, Power(level, false, 2.4f, 31.2f), null, null, stage, LazyListState(0, scroll), spin, born = true) }
+    private fun Phone(e: Engine, stage: Stage = Stage(scope, true), scroll: Int = 0, deck: Deck = Invented.deck(), asks: Asks = Invented.asks) = SpaceTheme {
+        Box(Modifier.fillMaxSize()) { Shell(e, null, null, handset, art, deck, asks, null, null, stage, LazyListState(0, scroll), spin, born = true) }
     }
     private fun at(p: Page, depth: Float = 1f, from: Rect? = null, focus: String? = null) = Stage(scope, true).apply { layers += Layer(p, from, focus, depth) }
+    /** Whole pages, as long as they are: a phone that is three times as tall. */
+    private fun long(p: Page, focus: String? = null, deck: Deck = Invented.deck(), e: Engine = engine()) {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6.copy(screenWidth = 1220, screenHeight = 7600, xdpi = 446, ydpi = 446, density = Density.XXHIGH, nightMode = NightMode.NIGHT, softButtons = false))
+        paparazzi.snapshot { Phone(e, at(p, focus = focus), deck = deck) }
+    }
+    /** Nothing was given yet: no Shizuku, no permissions. */
+    private val bare = Access()
 
     @Test fun home() = engine().let { e -> paparazzi.snapshot { Phone(e) } }
-    @Test fun home_low_battery() = engine(past = false).let { e -> paparazzi.snapshot { Phone(e, level = 9) } }
-    @Test fun home_down() = engine().let { e -> paparazzi.snapshot { Phone(e, scroll = 714) } }
+    @Test fun home_bare() = engine(false, false).let { e -> paparazzi.snapshot { Phone(e, deck = Invented.deck(bare, null)) } }
+    @Test fun home_hot() = engine().let { e -> paparazzi.snapshot { Phone(e, scroll = 714, deck = Invented.deck(hot = true, level = 9)) } }
+    @Test fun home_long() { paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6.copy(screenWidth = 1220, screenHeight = 7000, xdpi = 446, ydpi = 446, density = Density.XXHIGH, nightMode = NightMode.NIGHT, softButtons = false)); val e = engine(); paparazzi.snapshot { Phone(e) } }
+    @Test fun optimize() = long(Page.OPTIMIZE)
+    @Test fun ram() = long(Page.RAM)
+    @Test fun ram_bare() = long(Page.RAM, deck = Invented.deck(bare, null))
+    @Test fun processes() = long(Page.PROCESSES)
+    @Test fun services() = long(Page.SERVICES)
+    @Test fun app() = long(Page.APP, "com.instagram.android")
+    @Test fun cpu() = long(Page.CPU)
+    @Test fun gpu() = long(Page.GPU)
+    @Test fun flow() = long(Page.FLOW)
+    @Test fun battery() = long(Page.BATTERY)
+    @Test fun storage() = long(Page.STORAGE)
+    @Test fun auto() = long(Page.AUTO)
+    @Test fun diagnosis() = long(Page.DIAGNOSIS)
+    @Test fun compare() = long(Page.COMPARE)
+    @Test fun advanced() = long(Page.ADVANCED)
+    @Test fun advanced_bare() = long(Page.ADVANCED, deck = Invented.deck(bare, null))
+    @Test fun history() = long(Page.HISTORY)
+    @Test fun phone() = long(Page.PHONE)
     @Test fun screen() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.SCREEN)) } }
     @Test fun screen_without_permission() = engine(given = false).let { e -> paparazzi.snapshot { Phone(e, at(Page.SCREEN)) } }
     @Test fun sound() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.SOUND)) } }
-    @Test fun history() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.HISTORY)) } }
-    @Test fun history_empty() = engine(past = false).let { e -> paparazzi.snapshot { Phone(e, at(Page.HISTORY)) } }
     @Test fun search() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.SEARCH)) } }
-    @Test fun phone() = engine().let { e -> paparazzi.snapshot { Phone(e, at(Page.PHONE)) } }
+    @Test fun outcome() = engine().let { e -> val d = Invented.deck().apply { outcome.value = Outcome("3 apps cerradas", "Disponible: 1,92 GB → 2,31 GB (+399 MB).", listOf(Triple("Antes", "1,92 GB", true), Triple("Después", "2,31 GB", true))) }; paparazzi.snapshot { Phone(e, at(Page.RAM), deck = d) } }
 
-    /** The two movements, picture by picture: going down, and going into Pantalla and coming back. */
-    @Test fun film_scroll() { val e = engine(); for (i in 0..36) { spin.nudge(0.03f); paparazzi.snapshot("%02d".format(i)) { Phone(e, scroll = 714 * i / 36) } } }
-    @Test fun film_fall() { val e = engine(); val from = Rect(42f, 924f, 1178f, 1200f); for (i in 0..36) { spin.nudge(0.03f); paparazzi.snapshot("%02d".format(i)) { Phone(e, at(Page.SCREEN, i / 36f, from)) } } }
+    /** The two movements, picture by picture: going down, and going into a page and coming back. */
+    @Test fun film_scroll() { val e = engine(); val d = Invented.deck(); for (i in 0..12) { spin.nudge(0.03f); paparazzi.snapshot("%02d".format(i)) { Phone(e, scroll = 714 * i / 12, deck = d) } } }
+    @Test fun film_fall() { val e = engine(); val d = Invented.deck(); val from = Rect(42f, 924f, 1178f, 1200f); for (i in 0..12) { spin.nudge(0.03f); paparazzi.snapshot("%02d".format(i)) { Phone(e, at(Page.RAM, i / 12f, from), deck = d) } } }
 }

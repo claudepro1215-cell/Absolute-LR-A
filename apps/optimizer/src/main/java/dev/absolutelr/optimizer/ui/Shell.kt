@@ -11,7 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.util.lerp
 import dev.absolutelr.capabilities.Handset
 import dev.absolutelr.capabilities.Permit
@@ -78,7 +79,6 @@ import dev.absolutelr.engine.Route
 import dev.absolutelr.engine.Setting
 import dev.absolutelr.engine.phone.Doorman
 import dev.absolutelr.optimizer.phone.Frames
-import dev.absolutelr.optimizer.phone.Power
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.pow
 
@@ -93,7 +93,19 @@ class Desk(
     val tones: (Setting<String>) -> Unit,
     val go: (Page, Rect?, String?) -> Unit,
     val back: () -> Unit,
-)
+    /** What is known of the phone, and what can be asked for. */
+    val deck: Deck, val asks: Asks,
+    /** Asks before something that is noticed or that cannot be undone. */
+    val sure: (Sure) -> Unit,
+    /** Who the permissions are asked to. */
+    val grants: PhoneGrants?,
+) {
+    /** What LR did, or noticed, that is not a setting. */
+    val notes get() = deck.notes
+}
+
+/** A question before doing something: what happens, in words, and what the button says. */
+class Sure(val title: String, val text: String, val yes: String, val go: () -> Unit)
 
 val LocalDesk = staticCompositionLocalOf<Desk> { error("sin mesa") }
 
@@ -129,22 +141,25 @@ private fun horizon(): Horizon {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Shell(
-    engine: Engine, doorman: Doorman?, grants: PhoneGrants?, handset: Handset, art: HoleArt?, power: Power?, frames: Frames?, asked: Page?,
+    engine: Engine, doorman: Doorman?, grants: PhoneGrants?, handset: Handset, art: HoleArt?, deck: Deck, asks: Asks, frames: Frames?, asked: Pair<Page, String?>?,
     stage: Stage = run { val s = rememberCoroutineScope(); val still = LocalStillness.current; rememberSaveable(saver = Stage.saver(s, still)) { Stage(s, still) } },
-    list: LazyListState = rememberLazyListState(), spin: Spin = remember { Spin() }, born: Boolean = false, onAsked: () -> Unit = {},
+    list: LazyListState = rememberLazyListState(), spin: Spin = remember { Spin() }, born: Boolean = false, onNotices: () -> Unit = {}, onAsked: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var permit by remember { mutableStateOf<Permit?>(null) }
     var tone by remember { mutableStateOf<Setting<String>?>(null) }
+    var sure by remember { mutableStateOf<Sure?>(null) }
     val desk = remember(engine, handset.settings) {
-        Desk(engine, handset.settings, open = { r -> if (doorman?.open(context, r) == false) say(context, "Este teléfono no tiene esa pantalla.") }, ask = { permit = it }, tones = { tone = it }, go = stage::open, back = { stage.close() })
+        Desk(engine, handset.settings, open = { r -> if (doorman?.open(context, r) == false) say(context, "Este teléfono no tiene esa pantalla.") }, ask = { permit = it }, tones = { tone = it }, go = stage::open, back = { stage.close() }, deck, asks, { sure = it }, grants)
     }
     val still = LocalStillness.current
     val horizon = horizon()
     val range = with(LocalDensity.current) { horizon.run.toPx() }
     val fall = remember(list, range) { derivedStateOf { if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / range).coerceIn(0f, 1f) } }
 
-    LaunchedEffect(asked) { if (asked != null) { stage.open(asked); onAsked() } }
+    LaunchedEffect(asked) { if (asked != null) { stage.open(asked.first, null, asked.second); onAsked() } }
+    // something that was asked for came back saying that a permission is missing
+    LaunchedEffect(deck) { deck.wanted.collect { if (it != null) { permit = it; deck.wanted.value = null } } }
     LaunchedEffect(stage.layers.size) { spin.kick(1.4f) }
     if (!still) LaunchedEffect(spin) { spin.run() }
 
@@ -165,17 +180,34 @@ fun Shell(
                         Over(layer) {
                             when (layer.page) {
                                 Page.SCREEN, Page.SOUND -> PlacePage(layer)
+                                Page.OPTIMIZE -> OptimizePage()
+                                Page.RAM -> RamPage()
+                                Page.PROCESSES -> ProcessesPage()
+                                Page.SERVICES -> ServicesPage()
+                                Page.APP -> AppPage(layer.focus.orEmpty())
+                                Page.CPU -> CpuPage()
+                                Page.GPU -> GpuPage(frames)
+                                Page.FLOW -> FlowPage(layer.focus, frames)
+                                Page.BATTERY -> BatteryPage(layer.focus)
+                                Page.STORAGE -> StoragePage()
+                                Page.AUTO -> AutoPage()
+                                Page.DIAGNOSIS -> DiagnosisPage()
+                                Page.COMPARE -> ComparePage()
+                                Page.ADVANCED -> AdvancedPage()
                                 Page.HISTORY -> HistoryPage()
-                                Page.PHONE -> PhonePage(handset, grants, frames, power)
+                                Page.PHONE -> PhonePage(handset, frames)
                                 Page.SEARCH -> SearchPage(layer)
                             }
                         }
                     }
                 }
             }
-            HoleView(art, power, spin, horizon, born) { maxOf(fall.value, stage.layers.firstOrNull()?.depth?.value ?: 0f).coerceIn(0f, 1f) }
-            PermitSheet(permit, grants) { permit = null }
+            HoleView(art, deck, spin, horizon, born) { maxOf(fall.value, stage.layers.firstOrNull()?.depth?.value ?: 0f).coerceIn(0f, 1f) }
+            BusyStrip()
+            PermitSheet(permit, onNotices) { permit = null }
             ToneSheet(tone) { tone = null }
+            SureSheet(sure) { sure = null }
+            OutcomeSheet()
         }
     }
 }
@@ -237,17 +269,19 @@ private fun Over(layer: Layer, content: @Composable () -> Unit) {
 // ---------------------------------------------------------------- the hole
 
 /**
- * The hole and the horizon are one thing, drawn over every page. At the start it is whole: the lit part of its ring is the charge of the battery, and the
- * light of its disk, what the phone is spending. Going down, or into a page, the camera drops to the plane of the disk, the hole falls into it and what is
- * left is the line.
+ * The hole and the horizon are one thing, drawn over every page. At the start it is whole: the lit part of its ring is the memory that is available, and the
+ * light of its disk, how much the processor is working. Going down, or into a page, the camera drops to the plane of the disk, the hole falls into it and what
+ * is left is the line.
  */
 @Composable
-private fun HoleView(art: HoleArt?, power: Power?, spin: Spin, horizon: Horizon, born: Boolean, fall: () -> Float) {
+private fun HoleView(art: HoleArt?, deck: Deck, spin: Spin, horizon: Horizon, born: Boolean, fall: () -> Float) {
     val still = LocalStillness.current
+    val v by deck.vital.collectAsStateWithLifecycle()
+    val room = v?.memory?.takeIf { it.known }?.let { it.available.toFloat() / it.total }
     val lit = remember { Animatable(if (still || born) 1f else 0f) }
     LaunchedEffect(art) { if (art != null && lit.value < 1f) { spin.kick(3.2f); lit.animateTo(1f, tween(1100)) } }
-    val level by animateFloatAsState(((power?.level ?: 0) / 100f), tween(if (born) 0 else 900), label = "level")
-    val energy by animateFloatAsState(((power?.watts ?: 1.5f) / 7f).coerceIn(0f, 1f) * 0.7f, tween(if (born) 0 else 900), label = "energy")
+    val level by animateFloatAsState(room ?: 0f, tween(if (born) 0 else 900), label = "level")
+    val energy by animateFloatAsState(((v?.cpu?.total ?: 25f) / 100f).coerceIn(0f, 1f) * 0.8f, tween(if (born) 0 else 900), label = "energy")
     val pose = remember { HolePose() }
 
     // Fallen, it is a still picture: it is drawn once, on a layer of its own, and what moves under it does not make it be drawn again.
@@ -275,9 +309,9 @@ private fun HoleView(art: HoleArt?, power: Power?, spin: Spin, horizon: Horizon,
         if (art != null) drawIntoCanvas { art.draw(it.nativeCanvas, size.width, top, bottom, pose) } else if (lit.value > 0f) plain(pose)
     }
 
-    // the charge, in the only place where no light comes from
+    // what is available, in the only place where no light comes from
     Box(
-        Modifier.fillMaxWidth().height(NUMBER).offset(y = horizon.line + HOLE_AT - 44.dp)
+        Modifier.fillMaxWidth().height(NUMBER).offset(y = horizon.line + HOLE_AT - 38.dp)
             .graphicsLayer {
                 val c = fall()
                 alpha = lit.value * (1 - smooth(0f, 0.32f, c))
@@ -287,9 +321,10 @@ private fun HoleView(art: HoleArt?, power: Power?, spin: Spin, horizon: Horizon,
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (power != null) Row(Modifier.clearAndSetSemantics { contentDescription = "Batería ${power.level} %" }, verticalAlignment = Alignment.Bottom) {
-            LrText("${power.level}", style = Lr.type.display.copy(fontSize = 38.sp, lineHeight = 40.sp), maxLines = 1)
-            LrText(" %", Modifier.offset(y = (-5).dp), style = Lr.type.label, color = Space.Titanium, maxLines = 1)
+        val m = v?.memory?.takeIf { it.known }
+        if (m != null) Column(Modifier.clearAndSetSemantics { contentDescription = "RAM: ${mem(m.available)} disponibles de ${mem(m.total)}" }, horizontalAlignment = Alignment.CenterHorizontally) {
+            LrText(num(m.available / 1_048_576f), style = Lr.type.display.copy(fontSize = 36.sp, lineHeight = 36.sp), maxLines = 1)
+            LrText("GB libres", style = Lr.type.caption, color = Space.Titanium, maxLines = 1)
         }
     }
 }
@@ -297,7 +332,7 @@ private fun HoleView(art: HoleArt?, power: Power?, spin: Spin, horizon: Horizon,
 /** How far the light of the line gets, up and down. */
 private val THREAD = 18.dp
 private val HOLE_AT = 118.dp
-private val NUMBER = 48.dp
+private val NUMBER = 56.dp
 private val UNIT = 21.5.dp
 
 /** For the moment before the real one, and for a phone that cannot draw it. */

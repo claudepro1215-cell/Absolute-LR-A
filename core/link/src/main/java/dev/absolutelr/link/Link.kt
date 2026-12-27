@@ -80,6 +80,9 @@ object Link {
     private fun granted() = try { !Shizuku.isPreV11() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Throwable) { false }
     private fun installed() = try { app!!.packageManager.getPackageInfo(SHIZUKU, 0); true } catch (_: Exception) { false }
 
+    /** Waits a moment for Shizuku to introduce itself, if it is installed. */
+    suspend fun await(ms: Long) { if (_state.value == LinkState.STOPPED) withTimeoutOrNull(ms) { state.first { it != LinkState.STOPPED } } }
+
     fun ask() { try { Shizuku.requestPermission(7) } catch (_: Throwable) { refresh() } }
 
     /** Shizuku was started by root, and not by ADB. */

@@ -73,4 +73,24 @@ object SpaceIcons {
     val Look by lazy { icon("look") { circle(10.6f, 10.6f, 6.4f); moveTo(15.4f, 15.4f); lineTo(20f, 20f) } }
     val Map by lazy { icon("map") { circle(12f, 12f, 2.6f); moveTo(12f, 3f); lineTo(12f, 6.4f); moveTo(12f, 17.6f); lineTo(12f, 21f); moveTo(3f, 12f); lineTo(6.4f, 12f); moveTo(17.6f, 12f); lineTo(21f, 12f); circle(12f, 12f, 6.6f) } }
     val Play by lazy { icon("play") { moveTo(9f, 6.4f); lineTo(17.6f, 12f); lineTo(9f, 17.6f); close() } }
+    val Gear by lazy {
+        icon("gear") {
+            circle(12f, 12f, 3.2f); circle(12f, 12f, 6.8f)
+            moveTo(12f, 2.8f); lineTo(12f, 5.2f); moveTo(12f, 18.8f); lineTo(12f, 21.2f); moveTo(2.8f, 12f); lineTo(5.2f, 12f); moveTo(18.8f, 12f); lineTo(21.2f, 12f)
+            moveTo(5.5f, 5.5f); lineTo(7.2f, 7.2f); moveTo(16.8f, 16.8f); lineTo(18.5f, 18.5f); moveTo(5.5f, 18.5f); lineTo(7.2f, 16.8f); moveTo(16.8f, 7.2f); lineTo(18.5f, 5.5f)
+        }
+    }
+    /** What draws: light that goes in white and comes out in parts. */
+    val Prism by lazy { icon("prism") { moveTo(12f, 4.4f); lineTo(19.4f, 17.6f); lineTo(4.6f, 17.6f); close(); moveTo(2.8f, 13.4f); lineTo(8.6f, 10.8f); moveTo(15.2f, 10.4f); lineTo(21.2f, 9f); moveTo(16.4f, 12.6f); lineTo(21.2f, 12.6f) } }
+    val Wave by lazy { icon("wave") { moveTo(2.8f, 12f); curveTo(5f, 5.4f, 7.6f, 5.4f, 9.8f, 12f); curveTo(12f, 18.6f, 14.4f, 18.6f, 16.4f, 12f); curveTo(17.8f, 7.6f, 19.6f, 7.2f, 21.2f, 10.4f) } }
+    val Disk by lazy {
+        icon("disk") {
+            moveTo(4.4f, 6.4f); curveTo(4.4f, 3.4f, 19.6f, 3.4f, 19.6f, 6.4f); curveTo(19.6f, 9.4f, 4.4f, 9.4f, 4.4f, 6.4f); close()
+            moveTo(4.4f, 6.4f); lineTo(4.4f, 17.6f); curveTo(4.4f, 20.6f, 19.6f, 20.6f, 19.6f, 17.6f); lineTo(19.6f, 6.4f); moveTo(4.4f, 12f); curveTo(4.4f, 15f, 19.6f, 15f, 19.6f, 12f)
+        }
+    }
+    val Loop by lazy { icon("loop") { moveTo(19.6f, 12f); arcTo(7.6f, 7.6f, 0f, false, true, 6f, 16.7f); moveTo(4.4f, 12f); arcTo(7.6f, 7.6f, 0f, false, true, 18f, 7.3f); moveTo(18.4f, 3.6f); lineTo(18.2f, 7.6f); lineTo(14.4f, 7.4f); moveTo(5.6f, 20.4f); lineTo(5.8f, 16.4f); lineTo(9.6f, 16.6f) } }
+    val Scales by lazy { icon("scales") { moveTo(4.4f, 19.6f); lineTo(4.4f, 12.4f); moveTo(8.6f, 19.6f); lineTo(8.6f, 8.6f); moveTo(15.4f, 19.6f); lineTo(15.4f, 6.4f); moveTo(19.6f, 19.6f); lineTo(19.6f, 3.6f); moveTo(12f, 3.6f); lineTo(12f, 5.4f); moveTo(12f, 9f); lineTo(12f, 10.8f); moveTo(12f, 14.4f); lineTo(12f, 16.2f) } }
+    val Lock by lazy { icon("lock") { moveTo(6.4f, 10.8f); lineTo(17.6f, 10.8f); lineTo(17.6f, 19.8f); lineTo(6.4f, 19.8f); close(); moveTo(8.6f, 10.8f); lineTo(8.6f, 8f); arcTo(3.4f, 3.4f, 0f, false, true, 15.4f, 8f); lineTo(15.4f, 10.8f) } }
+    val Down by lazy { icon("down") { moveTo(6f, 9.4f); lineTo(12f, 15.4f); lineTo(18f, 9.4f) } }
 }

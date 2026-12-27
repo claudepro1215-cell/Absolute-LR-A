@@ -17,7 +17,7 @@ android {
         // the one that the person turned on somewhere else
         targetSdk = 34
         versionCode = 1 // the real one: the number of the build, in the root build file
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
     buildTypes {
         release {
@@ -66,6 +66,8 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:engine")) // and with it, what this phone allows and what is remembered
     implementation(project(":core:sysinfo"))
+    implementation(project(":core:adaptive"))
+    implementation(project(":core:link")) // optional: without Shizuku everything else works the same
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

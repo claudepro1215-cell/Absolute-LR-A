@@ -54,12 +54,12 @@ import dev.absolutelr.engine.Setting
  * only its value. [where]: says which page it belongs to, for the search. [lit]: points at it when it comes from there.
  */
 @Composable
-fun ItemRow(i: Item, modifier: Modifier = Modifier, where: Boolean = false, lit: Boolean = false, onTitle: (() -> Unit)? = null) {
+fun ItemRow(i: Item, modifier: Modifier = Modifier, where: Boolean = false, lit: Boolean = false, /** in place of its own */ name: String? = null, /** what has to be known before turning it off */ sure: String? = null, onTitle: (() -> Unit)? = null) {
     val m = modifier.then(if (lit) Modifier.pointed() else Modifier).testTag(i.id)
     @Suppress("UNCHECKED_CAST")
     when (i) {
         is Setting<*> -> when (i.control) {
-            is Control.Switch -> SwitchRow(i as Setting<Boolean>, m, where, onTitle)
+            is Control.Switch -> SwitchRow(i as Setting<Boolean>, m, where, name, sure)
             is Control.Slide -> SlideRow(i as Setting<Int>, m, where, onTitle)
             is Control.Pick<*> -> PickRow(i as Setting<Any>, m, where, onTitle)
             is Control.Tone -> ToneRow(i as Setting<String>, m, where)
@@ -89,10 +89,10 @@ private fun Modifier.pointed(): Modifier {
 }
 
 @Composable
-private fun Head(i: Item, value: String?, where: Boolean, modifier: Modifier = Modifier, live: Live<*>? = null, dim: Boolean = false) {
+private fun Head(i: Item, value: String?, where: Boolean, modifier: Modifier = Modifier, live: Live<*>? = null, dim: Boolean = false, name: String? = null) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            LrText(i.title, style = Lr.type.body, color = if (dim) Space.Titanium else Space.Ice)
+            LrText(name ?: i.title, style = Lr.type.body, color = if (dim) Space.Titanium else Space.Ice)
             val under = live?.trouble ?: if (where) i.place.title else (i as? Setting<*>)?.note
             if (under != null) LrText(under, style = Lr.type.caption, color = if (live?.trouble != null) Space.Amber else Space.Dim)
         }
@@ -101,19 +101,20 @@ private fun Head(i: Item, value: String?, where: Boolean, modifier: Modifier = M
 }
 
 @Composable
-private fun SwitchRow(s: Setting<Boolean>, modifier: Modifier, where: Boolean, onTitle: (() -> Unit)?) {
+private fun SwitchRow(s: Setting<Boolean>, modifier: Modifier, where: Boolean, name: String? = null, sure: String? = null) {
     val desk = LocalDesk.current
     val pulse = rememberPulse()
     val live by remember(s) { desk.engine.live(s) }.collectAsStateWithLifecycle()
     val on = live.value == true
-    fun flip() { val miss = desk.engine.change(s, !on); if (miss != null) { pulse.no(); desk.ask(miss) } else pulse.flip(!on) }
+    fun now() { val miss = desk.engine.change(s, !on); if (miss != null) { pulse.no(); desk.ask(miss) } else pulse.flip(!on) }
+    fun flip() { if (sure != null && on && live.missing == null) desk.sure(Sure("¿Apagar «${name ?: s.title}»?", sure, "Apagar", ::now)) else now() }
     Row(
         modifier.fillMaxWidth().touchable(role = Role.Switch, onHold = { desk.open(s.official) }, holdSaid = "Abrir en ${desk.settings}", onClick = ::flip)
             .semantics(mergeDescendants = true) { toggleableState = ToggleableState(on); stateDescription = live.text.orEmpty() }
             .heightIn(min = 62.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Head(s, null, where, Modifier.weight(1f), live)
+        Head(s, null, where, Modifier.weight(1f), live, name = name)
         Spacer(Modifier.width(12.dp))
         HoleSwitch(on, enabled = live.value != null && live.missing == null)
     }
@@ -191,4 +192,19 @@ private fun FactRow(f: Fact, modifier: Modifier, where: Boolean) {
         Spacer(Modifier.width(12.dp))
         LrText(said ?: "No lo informa", Modifier.weight(1.2f), style = Lr.type.label, color = if (said != null) Space.Ice else Space.Dim, textAlign = TextAlign.End)
     }
+}
+
+/** The ones that this phone really has. Until it is known, all of them. */
+@Composable
+internal fun here(all: List<Item>): List<Item> {
+    val desk = LocalDesk.current
+    val routes by desk.engine.routes.collectAsStateWithLifecycle()
+    return all.filter { i -> when (i) { is Setting<*> -> remember(i) { desk.engine.live(i) }.collectAsStateWithLifecycle().value.here; is Door -> routes?.containsKey(i.id) != false; is Fact -> true } }
+}
+
+/** Some of the catalogue, one under the other. */
+@Composable
+internal fun Items(ids: List<String>, focus: String? = null) {
+    val desk = LocalDesk.current
+    here(ids.mapNotNull(desk.engine::item)).forEachIndexed { n, i -> if (n > 0) dev.absolutelr.design.space.Seam(Modifier.padding(horizontal = 16.dp)); ItemRow(i, lit = i.id == focus) }
 }

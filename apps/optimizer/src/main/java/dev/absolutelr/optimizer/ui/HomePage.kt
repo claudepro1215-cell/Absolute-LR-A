@@ -1,6 +1,7 @@
 package dev.absolutelr.optimizer.ui
 
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -33,25 +35,30 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.absolutelr.adaptive.Mood
+import dev.absolutelr.adaptive.Profiles
 import dev.absolutelr.capabilities.Handset
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrIcon
+import dev.absolutelr.design.LrIcons
 import dev.absolutelr.design.LrText
-import dev.absolutelr.design.space.Orbit
 import dev.absolutelr.design.space.Seam
 import dev.absolutelr.design.space.Slab
 import dev.absolutelr.design.space.Space
 import dev.absolutelr.design.space.SpaceIcons
 import dev.absolutelr.design.space.touchable
 import dev.absolutelr.engine.Place
-import dev.absolutelr.engine.Setting
+import dev.absolutelr.optimizer.phone.Vital
+import dev.absolutelr.sysinfo.ThermalLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlin.math.roundToInt
 
-/** The start: the hole, what LR changes by itself, the last thing that was changed, and the doors to the rest of the phone. */
+/** The start: how the phone is, what LR is doing with it, and the way to everything else. Every number on it was read a moment ago. */
 @Composable
 fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
     val desk = LocalDesk.current
@@ -76,15 +83,16 @@ fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
     Box(Modifier.fillMaxSize().nestedScroll(drag).testTag("inicio")) {
         PageList(list, more = 104.dp) {
             item("hole") { Spacer(Modifier.height(h.run)) }
-            item("screen") { Big("screen", SpaceIcons.Sun, Page.SCREEN, Modifier.lens(list, "screen"), 0, listOf("screen.brightness", "screen.timeout", "screen.rotation"), listOf(null, null, "Gira" to "Fija")) }
-            item("sound") { Big("sound", SpaceIcons.Speaker, Page.SOUND, Modifier.lens(list, "sound"), 1, listOf("sound.media", "sound.mode", "sound.quiet"), listOf("Multimedia", null, "No molestar" to null)) }
+            item("state") { State(Modifier.lens(list, "state")) }
+            item("dials") { Dials(Modifier.lens(list, "dials")) }
+            item("quick") { Quick(Modifier.lens(list, "quick")) }
             val change = last?.firstOrNull { it.ok && !it.undone && it.undoes == null }
             if (change != null) item("last") {
                 Slab(Modifier.lens(list, "last"), depth = 2) {
                     val spot = remember { Spot() }
                     Row(Modifier.fillMaxWidth().spot(spot).touchable(said = "Ver el historial") { desk.go(Page.HISTORY, spot.rect(), null) }.heightIn(min = 64.dp).padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp).testTag("ultimo"), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            LrText("Último cambio", style = Lr.type.caption, color = Space.Dim)
+                            LrText("Último cambio" + change.by.takeIf { it.isNotEmpty() }?.let { " · $it" }.orEmpty(), style = Lr.type.caption, color = Space.Dim, maxLines = 1)
                             LrText("${change.title}: ${change.was} → ${change.now}", style = Lr.type.label, maxLines = 2)
                         }
                         Spacer(Modifier.width(8.dp))
@@ -92,75 +100,125 @@ fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
                     }
                 }
             }
+            section(list, "work", "Optimizar", listOf(Page.OPTIMIZE, Page.DIAGNOSIS, Page.AUTO, Page.COMPARE))
+            section(list, "apps", "Apps", listOf(Page.PROCESSES, Page.SERVICES))
+            section(list, "set", "Ajustes", listOf(Page.FLOW, Page.SCREEN, Page.SOUND, Page.ADVANCED))
             item("rest") {
                 Column(Modifier.lens(list, "rest")) {
-                    Heading("En ${desk.settings}")
-                    Spacer(Modifier.height(6.dp))
-                    Slab(depth = 4) {
-                        DOORS.forEachIndexed { i, (place, icon) ->
-                            if (i > 0) Seam(Modifier.padding(start = 66.dp, end = 16.dp))
-                            Way(place, icon)
-                        }
-                    }
+                    Heading("En ${desk.settings}"); Spacer(Modifier.height(6.dp))
+                    Slab(depth = 5) { DOORS.forEachIndexed { i, (place, icon) -> if (i > 0) Seam(Modifier.padding(start = 66.dp, end = 16.dp)); Way(place, icon) } }
                 }
             }
-            item("phone") {
-                Slab(Modifier.lens(list, "phone"), depth = 5) {
-                    val spot = remember { Spot() }
-                    Row(Modifier.fillMaxWidth().spot(spot).touchable { desk.go(Page.PHONE, spot.rect(), null) }.heightIn(min = 66.dp).padding(horizontal = 14.dp, vertical = 10.dp).testTag("telefono"), verticalAlignment = Alignment.CenterVertically) {
-                        Orbit(SpaceIcons.Map, size = 40.dp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            LrText("Este teléfono", style = Lr.type.body)
-                            LrText("Qué se puede cambiar, permisos y pruebas", style = Lr.type.caption, color = Space.Dim)
-                        }
-                    }
-                }
-            }
-            item("all") {
-                Box(Modifier.fillMaxWidth().lens(list, "all").padding(top = 4.dp), contentAlignment = Alignment.Center) {
-                    WordButton("Abrir ${desk.settings}", Modifier.testTag("originales")) { desk.engine.item("settings")?.let { desk.open(it.official) } }
-                }
-            }
+            section(list, "about", null, listOf(Page.HISTORY, Page.PHONE))
+            item("all") { Box(Modifier.fillMaxWidth().lens(list, "all").padding(top = 4.dp), contentAlignment = Alignment.Center) { WordButton("Abrir ${desk.settings}", Modifier.testTag("originales")) { desk.engine.item("settings")?.let { desk.open(it.official) } } } }
         }
-        Bar("LR Settings", null, solid = false) {
+        Bar("LR Optimizer", null, solid = false) {
             val spot = remember { Spot() }
-            IconSpot(SpaceIcons.Trail, "Historial de cambios", Modifier.spot(spot), "historial") { desk.go(Page.HISTORY, spot.rect(), null) }
+            IconSpot(SpaceIcons.Trail, "Historial", Modifier.spot(spot), "historial") { desk.go(Page.HISTORY, spot.rect(), null) }
         }
         SearchPill(Modifier.align(Alignment.BottomCenter))
     }
 }
 
-private val DOORS: List<Pair<Place, ImageVector>> = listOf(Place.NETWORK to SpaceIcons.Waves, Place.BATTERY to SpaceIcons.Cell, Place.APPS to SpaceIcons.Squares, Place.PRIVACY to SpaceIcons.Shield, Place.SYSTEM to SpaceIcons.Handset)
-
-/** One of the pages of LR, with how it is right now. [names]: a word before the value, or what to say when it is on and off. */
-@Composable
-private fun Big(id: String, icon: ImageVector, page: Page, modifier: Modifier, depth: Int, shown: List<String>, names: List<Any?>) {
+private fun androidx.compose.foundation.lazy.LazyListScope.section(list: LazyListState, key: String, title: String?, pages: List<Page>) = part(key, list, title, depth = 3) {
     val desk = LocalDesk.current
+    pages.forEachIndexed { i, p -> if (i > 0) Seam(Modifier.padding(start = 66.dp, end = 16.dp)); Go(p.title, p.about, p.icon, tag = "ir.${p.name.lowercase()}") { desk.go(p, it.rect(), null) } }
+}
+
+private val DOORS: List<Pair<Place, ImageVector>> = listOf(Place.NETWORK to SpaceIcons.Waves, Place.APPS to SpaceIcons.Squares, Place.PRIVACY to SpaceIcons.Shield, Place.SYSTEM to SpaceIcons.Handset)
+
+/** What the phone is like, in a sentence, and what LR is doing about it. */
+@Composable
+private fun State(modifier: Modifier) {
+    val desk = LocalDesk.current
+    val v by desk.deck.vital.collectAsStateWithLifecycle(); val glance by desk.deck.glance.collectAsStateWithLifecycle(); val c by desk.deck.choices.collectAsStateWithLifecycle(); val moods by desk.deck.moods.collectAsStateWithLifecycle(); val live by desk.deck.live.collectAsStateWithLifecycle()
+    val now = v
+    // what is happening right now comes before what the last diagnosis said
+    val (headline, tint, why) = when {
+        now == null -> Triple("Leyendo el teléfono…", Space.Dim, null)
+        (now.thermal.level.value ?: ThermalLevel.NONE) >= ThermalLevel.MODERATE || (now.celsius ?: 0f) >= 43f -> Triple("Está caliente", Space.Amber, "Lo está limitando el propio teléfono")
+        now.room == dev.absolutelr.adaptive.Room.LOW -> Triple("Memoria casi agotada", Space.Amber, null)
+        glance != null -> Triple(glance!!.headline, glance!!.worst.tint(), "Diagnóstico ${ago(glance!!.at)}" + if (glance!!.count > 0) " · ${glance!!.count} ${if (glance!!.count == 1) "cosa para ver" else "cosas para ver"}" else "")
+        else -> Triple("Funcionando", Space.Mint, "Todavía no hiciste un diagnóstico")
+    }
+    val profile = c.profile?.let { id -> Profiles.made.firstOrNull { it.id == id }?.title ?: "Personalizado" }
+    val engine = when { moods.isNotEmpty() && c.adaptive -> moods.minBy { it.ordinal }.title; live -> "Motor en vivo"; c.adaptive -> "Motor cada 15 min"; else -> null }
     val spot = remember { Spot() }
-    Slab(modifier.spot(spot), depth) {
-        Row(Modifier.fillMaxWidth().touchable { desk.go(page, spot.rect(), null) }.heightIn(min = 92.dp).padding(horizontal = 16.dp, vertical = 14.dp).testTag("ir.$id"), verticalAlignment = Alignment.CenterVertically) {
-            Orbit(icon, size = 50.dp)
-            Spacer(Modifier.width(16.dp))
+    Slab(modifier.spot(spot).testTag("estado"), depth = 0) {
+        Row(Modifier.fillMaxWidth().touchable(said = "Ver el diagnóstico") { desk.go(Page.DIAGNOSIS, spot.rect(), null) }.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                LrText(page.title, style = Lr.type.headline)
-                val said = shown.mapIndexedNotNull { i, n -> now(n, names[i]) }
-                LrText(said.joinToString("  ·  ").ifEmpty { " " }, style = Lr.type.caption, color = Space.Titanium, maxLines = 2)
+                Row(verticalAlignment = Alignment.CenterVertically) { Pip(tint); Spacer(Modifier.width(9.dp)); LrText(headline, style = Lr.type.headline, maxLines = 1) }
+                if (why != null) LrText(why, Modifier.padding(start = 17.dp), style = Lr.type.caption, color = Space.Titanium, maxLines = 1)
             }
+            Spacer(Modifier.width(10.dp))
+            WordButton("Diagnosticar", Modifier.testTag("diagnosticar"), strong = true) { desk.go(Page.DIAGNOSIS, spot.rect(), null); desk.asks.diagnose() }
+        }
+        Thin()
+        val at = remember { Spot() }
+        Row(Modifier.fillMaxWidth().spot(at).testTag("perfil").touchable(said = "Ver los perfiles") { desk.go(Page.OPTIMIZE, at.rect(), null) }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LrText(if (profile == null) "Sin perfil" else "Perfil $profile", Modifier.weight(1f), style = Lr.type.label, color = if (profile == null) Space.Titanium else Space.Ice, maxLines = 1)
+            Tag(engine ?: if (profile == null) "El teléfono está como vos lo tenés" else "Motor apagado", if (engine == null) Space.Dim else if (moods.any { it <= Mood.BATTERY } && c.adaptive) Space.Amber else Space.Beam)
         }
     }
 }
 
+@Composable internal fun Pip(tint: Color) = Box(Modifier.width(8.dp).height(8.dp).drawBehind { drawCircle(tint.copy(alpha = 0.25f), size.width * 0.95f); drawCircle(tint) })
+
+// ---------------------------------------------------------------- dials
+
+/** The numbers, two by two. Each one is the door to its page. */
 @Composable
-private fun now(id: String, name: Any?): String? {
+private fun Dials(modifier: Modifier) {
     val desk = LocalDesk.current
-    val s = remember(id) { desk.engine.item(id) as? Setting<*> } ?: return null
-    val live by remember(s) { desk.engine.live(s) }.collectAsStateWithLifecycle()
-    val text = live.text ?: return null
-    return when (name) {
-        is Pair<*, *> -> (if (live.value == true) name.first else name.second) as String?
-        is String -> "$name $text"
-        else -> text
+    val v by desk.deck.vital.collectAsStateWithLifecycle(); val t by desk.deck.trace.collectAsStateWithLifecycle()
+    val n: Vital? = v
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Pair2({
+            val m = n?.memory?.takeIf { it.known }
+            Dial(Page.RAM, LrIcons.Memory, "RAM", m?.let { "${(it.available * 100f / it.total).roundToInt()} %" }, n?.let { "disponible · ${it.room.title.lowercase()}" }, t.room, it, low = 0f, high = 100f)
+        }, {
+            Dial(Page.CPU, LrIcons.Chip, "CPU", n?.cpu?.let { "${it.total.roundToInt()} %" }, n?.let { it.clusters.mapNotNull { c -> c.curMhz }.maxOrNull()?.let { m -> "hasta ${num(m / 1000f)} GHz" } ?: "No se deja leer" }, t.cpu, it, low = 0f, high = 100f)
+        })
+        Pair2({
+            val g = n?.gpu
+            Dial(Page.GPU, SpaceIcons.Prism, "GPU", g?.busy?.let { "$it %" } ?: g?.mhz?.let { "$it MHz" } ?: n?.let { "${it.hz} Hz" }, if (g?.busy != null && g.mhz != null) "${g.mhz} MHz" else if (g != null) "carga reservada" else "pantalla · carga reservada", t.gpu, it)
+        }, {
+            Dial(Page.BATTERY, LrIcons.Thermometer, "Temperatura", n?.celsius?.let { "${num(it)} °C" }, n?.thermal?.level?.value?.let { "estado ${it.label.lowercase()}" }, t.celsius, it)
+        })
+        Pair2({
+            Dial(Page.BATTERY, SpaceIcons.Cell, "Batería", n?.level?.let { "$it %" }, n?.watts?.let { w -> "${if (n.plugged) "entran" else "gasta"} ≈ ${num(w)} W" } ?: n?.battery?.status?.value?.lowercase(), t.watts, it, tag = "battery.level")
+        }, {
+            Dial(Page.STORAGE, SpaceIcons.Disk, "Almacenamiento", n?.takeIf { it.size > 0 }?.let { "${((it.size - it.free) * 100f / it.size).roundToInt()} %" }, n?.takeIf { it.size > 0 }?.let { "${bytes(it.free)} libres" }, emptyList(), it, share = n?.takeIf { it.size > 0 }?.let { (it.size - it.free).toFloat() / it.size })
+        })
+    }
+}
+
+@Composable
+private fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
+
+@Composable
+private fun Dial(page: Page, icon: ImageVector, name: String, value: String?, about: String?, points: List<Float>, modifier: Modifier, low: Float? = null, high: Float? = null, share: Float? = null, tag: String = page.name.lowercase()) {
+    val desk = LocalDesk.current; val spot = remember { Spot() }
+    Slab(modifier.spot(spot), depth = 1) {
+        Column(Modifier.fillMaxWidth().touchable { desk.go(page, spot.rect(), null) }.semantics(mergeDescendants = true) { }.testTag("dial.$tag").padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { LrIcon(icon, tint = Space.Sky, size = 17.dp); Spacer(Modifier.width(7.dp)); LrText(name, style = Lr.type.caption, color = Space.Titanium, maxLines = 1) }
+            Spacer(Modifier.height(4.dp))
+            LrText(value ?: "—", style = Lr.type.title, maxLines = 1)
+            LrText(about ?: " ", style = Lr.type.caption, color = Space.Dim, maxLines = 1)
+            Spacer(Modifier.height(6.dp))
+            if (share != null) Box(Modifier.height(26.dp), contentAlignment = Alignment.Center) { Meter(share, tint = if (share > 0.95f) Space.Red else if (share > 0.9f) Space.Amber else Space.Beam) }
+            else Spark(points, Modifier.fillMaxWidth().height(26.dp), low, high)
+        }
+    }
+}
+
+/** What is done the most. */
+@Composable
+private fun Quick(modifier: Modifier) {
+    val desk = LocalDesk.current; val a = remember { Spot() }; val b = remember { Spot() }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        WordButton("Hacer lugar en la RAM", Modifier.weight(1f).spot(a).testTag("rapido.ram")) { desk.go(Page.RAM, a.rect(), null) }
+        WordButton("Elegir un perfil", Modifier.weight(1f).spot(b).testTag("rapido.perfil")) { desk.go(Page.OPTIMIZE, b.rect(), null) }
     }
 }
 
@@ -168,12 +226,7 @@ private fun now(id: String, name: Any?): String? {
 private fun Way(place: Place, icon: ImageVector) {
     val desk = LocalDesk.current
     val door = remember(place) { desk.engine.item(place.name.lowercase()) } ?: return
-    Row(Modifier.fillMaxWidth().touchable(said = "Abrir en ${desk.settings}") { desk.open(door.official) }.heightIn(min = 58.dp).padding(start = 14.dp, end = 12.dp).testTag("puerta.${door.id}"), verticalAlignment = Alignment.CenterVertically) {
-        Orbit(icon, lit = false, size = 38.dp)
-        Spacer(Modifier.width(14.dp))
-        LrText(place.title, Modifier.weight(1f), style = Lr.type.body, color = Space.Titanium, maxLines = 1)
-        LrIcon(SpaceIcons.Out, tint = Space.Dim, size = 22.dp)
-    }
+    Go(place.title, null, icon, out = true, tag = "puerta.${door.id}") { desk.open(door.official) }
 }
 
 /** The search, where the thumb is. */
@@ -188,12 +241,12 @@ private fun SearchPill(modifier: Modifier) {
                 drawRect(Space.Marine)
                 val w = 1.dp.toPx()
                 drawRoundRect(Brush.horizontalGradient(listOf(Space.Line, Space.Beam.copy(alpha = 0.55f), Space.Line)), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(size.height / 2), style = Stroke(w))
-            }.touchable(said = "Buscar un ajuste") { desk.go(Page.SEARCH, spot.rect(), null) }.padding(horizontal = 18.dp).testTag("buscar"),
+            }.touchable(said = "Buscar") { desk.go(Page.SEARCH, spot.rect(), null) }.padding(horizontal = 18.dp).testTag("buscar"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LrIcon(SpaceIcons.Look, tint = Space.Sky, size = 21.dp)
             Spacer(Modifier.width(12.dp))
-            LrText("Buscar un ajuste", style = Lr.type.body, color = Space.Titanium, maxLines = 1)
+            LrText("Buscar una app, una sección o un ajuste", style = Lr.type.body, color = Space.Titanium, maxLines = 1)
         }
     }
 }
