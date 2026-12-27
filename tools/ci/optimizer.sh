@@ -18,9 +18,11 @@ export ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
 unset LR_KEYSTORE_PATH LR_KEYSTORE_B64 LR_KEYSTORE_PASSWORD LR_KEY_ALIAS LR_KEY_PASSWORD
 
 # ---- a debug key, the usual one of Android. If it is kept between builds, each APK installs over the one before
-K="$HOME/.android/debug.keystore"
+# The machines of GitHub keep the settings of Android somewhere else (~/.config/.android): without saying where, Gradle made another key there each time
+export ANDROID_USER_HOME="$HOME/.android"
+K="$ANDROID_USER_HOME/debug.keystore"
 if [ ! -f "$K" ]; then
-  mkdir -p "$HOME/.android"
+  mkdir -p "$ANDROID_USER_HOME"
   keytool -genkeypair -noprompt -keystore "$K" -storetype PKCS12 -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
   echo "clave de depuración nueva"
 fi
@@ -68,6 +70,10 @@ BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V 
   done
   echo; "$BT/aapt2" dump permissions "$OUT/$NAME-sin-firmar.apk" || true
 } | tee -a "$SUMMARY"
+# with another key the trial would not install over the one that is on the phone, and whoever has to uninstall it loses its history
+HAS=$("$BT/apksigner" verify --print-certs "$OUT/$NAME-prueba.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+KEPT=$(keytool -exportcert -keystore "$K" -storepass android -alias androiddebugkey 2>/dev/null | sha256sum | cut -d' ' -f1)
+if [ "$HAS" = "$KEPT" ]; then echo "clave de prueba: la que se guarda entre una compilación y otra"; else echo "clave de prueba: es otra ($HAS y no $KEPT), no se instalaría encima de la anterior"; exit 1; fi | tee -a "$SUMMARY"
 
 # ---- the screens, drawn with example data. If they fail, the APKs are still good
 if [ -z "${LR_SIN_CAPTURAS:-}" ]; then
