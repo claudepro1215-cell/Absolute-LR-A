@@ -42,14 +42,23 @@ octavo del tamaño. No hay texturas del tamaño de la pantalla, y moverse o acer
 - Si el teléfono no puede, queda una imagen fija. Si el Launcher se cerrara dos veces seguidas al arrancar, el agujero se apaga
   (`StartGuard`).
 
-## LR Gaming y LR Center
+## LR Gaming y LR Optimizer
 
-`LrApp` tiene los paquetes: `dev.absolutelr.gaming` y `dev.absolutelr.center`. El nombre y el ícono son los que declara la app
+`LrApp` tiene los paquetes: `dev.absolutelr.gaming` y `dev.absolutelr.optimizer`. El nombre y el ícono son los que declara la app
 instalada, así que no pueden quedar viejos. Android avisa cuando se instala, actualiza o quita una app: no hay consultas repetidas.
 
 Estados: lista, desactivada, no instalada, o Android rechazó la apertura. Los tres últimos abren un panel con la explicación y la salida
-real. El ícono de respaldo de LR Gaming (`lr_gaming_mark`, `lr_gaming_ground`) es el de `LR-Gaming-ci19.apk`; sus trazos se compararon con
-los del APK.
+real. Los íconos de respaldo (`lr_gaming_mark`, `lr_gaming_ground`, `lr_optimizer_mark`, `lr_optimizer_ground`) son los de cada app.
+
+Desde la 2.3, **LR Optimizer ocupa el lugar de LR Center**, que quedó absorbido por ella:
+
+- La tarjeta del Inicio abre `dev.absolutelr.optimizer`. Si solo está la versión de prueba (`dev.absolutelr.optimizer.prueba`), abre esa;
+  cuando están las dos, cuenta la definitiva y no aparece dos veces.
+- Donde LR Center estaba fijada (favoritos, carpeta, dock, columna flotante, sección, categoría), queda LR Optimizer en el mismo lugar
+  (`HomeLayout.replace`, `Organization.replace`). Se hace recién cuando LR Optimizer está instalada, una sola vez, y sin repetirla si
+  ya estaba fijada.
+- LR Center no se desinstala ni se esconde: si sigue instalada, aparece en la caja como cualquier otra app.
+- LR Gaming, la distribución y el estilo de las tarjetas no cambiaron.
 
 ## Límites de Android
 
