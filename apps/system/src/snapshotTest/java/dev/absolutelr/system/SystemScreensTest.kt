@@ -61,7 +61,7 @@ class SystemScreensTest {
         override fun play() = Unit; override fun next() = Unit; override fun previous() = Unit; override fun openPlayer() = Unit
         override fun original() = Unit; override fun customize() = Unit; override fun settings() = Unit
         override fun slide(dx: Float, width: Float) = Unit; override fun turn(notices: Boolean, velocity: Float) = Unit; override fun origin() = null
-        override fun notice(key: String) = Unit; override fun noticeAct(key: String, act: NoticeAct) = Unit; override fun dismiss(keys: List<String>) = Unit; override fun clearNotices() = Unit; override fun originalNotices() = Unit
+        override fun notice(key: String) = Unit; override fun noticeAct(key: String, act: NoticeAct) = Unit; override fun dismiss(keys: List<String>) = Unit; override fun clearNotices() = Unit; override fun moveNotice(kind: String, away: Boolean) = Unit; override fun originalNotices() = Unit
         override fun noticeSettings(packageName: String) = Unit; override fun noticeApps() = Unit; override fun noticeAccess() = Unit
     }
 
@@ -70,7 +70,7 @@ class SystemScreensTest {
         private val closing = !opening
         private val m = Motion(Stage.PIECES).apply { if (!opening) jump(1f); send(if (opening) 1f else 0f, 0f); repeat(ms * 240 / 1000) { step(1 / 240f) } }
         override fun lead() = m.lead; override fun at(piece: Int) = m.at(piece); override fun side() = side; override fun wave() = wave
-        override fun fall() = if (closing) Motion.fallen(m.lead) else 0f; override fun stay() = if (closing) 1f else m.lead
+        override fun fall() = if (closing) Motion.fallen(m.lead) else Motion.unborn(m.lead)
     }
     private val open = At(3000)
 
@@ -104,10 +104,12 @@ class SystemScreensTest {
     @Test fun panel_half_way() = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), null, Look(), emptySet(), null, clock, true, bars, At(90, wave = 0.1f), Nothing) } } }
 
     /** One picture for each moment of the way in and out. */
-    private fun moment(ms: Int, opening: Boolean) = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), Playing("Interstellar Main Theme", "Hans Zimmer", true, null, "Spotify", ""), Look(), emptySet(), null, clock, true, bars, At(ms, opening, wave = if (opening) ms / 850f else -1f), Nothing) } } }
+    private fun moment(ms: Int, opening: Boolean) = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), Playing("Interstellar Main Theme", "Hans Zimmer", true, null, "Spotify", ""), Look(), emptySet(), null, clock, true, bars, At(ms, opening, wave = if (opening) ms / 1100f else -1f), Nothing) } } }
     @Test fun move_open_050() = moment(50, true)
     @Test fun move_open_130() = moment(130, true)
     @Test fun move_open_200() = moment(200, true)
+    @Test fun move_open_300() = moment(300, true)
+    @Test fun move_open_420() = moment(420, true)
     @Test fun move_close_080() = moment(80, false)
     @Test fun move_close_150() = moment(150, false)
 
@@ -122,6 +124,12 @@ class SystemScreensTest {
     ) }
     private fun notices(all: List<Stack>, flow: Flowing, door: Door = Door.OPEN) = paparazzi.snapshot { Behind { SystemTheme(Accent.ULTRAMARINE) { PanelScreen(now(How.DIRECT), null, Look(), setOf("saver", "wifi"), null, clock, true, bars, flow, Nothing, notices = all, door = door) } } }
     @Test fun notices() = notices(some(), At(3000, side = 1f))
+    /** What HyperOS hands over besides: it is kept at the end. */
+    private fun behind() = listOf("Mi Connect" to "Networking", "Xiaomi Earbuds" to "Xiaomi Earbuds se está ejecutando", "Sistema Android" to "LR System se muestra sobre otras apps").mapIndexed { i, (a, t) ->
+        Stack(a, "s$i", listOf(Notice("s$i", a, "s$i", t, "", "", System.currentTimeMillis() - 300 * minute, null, null, clearable = false, quiet = true)), quiet = true)
+    }
+    @Test fun notices_and_the_system() = notices(some() + behind(), At(3000, side = 1f))
+    @Test fun notices_only_the_system() = notices(behind(), At(3000, side = 1f))
     @Test fun notices_none() = notices(emptyList(), At(3000, side = 1f))
     @Test fun notices_not_connected() = notices(emptyList(), At(3000, side = 1f), Door.SHUT)
     @Test fun notices_between() = notices(some(), At(3000, side = 0.45f))

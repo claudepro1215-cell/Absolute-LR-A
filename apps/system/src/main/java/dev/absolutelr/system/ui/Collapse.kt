@@ -7,13 +7,16 @@ import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.asComposeRenderEffect
 
 /**
- * The way out of the hole: its own light winds up, falls into the centre and ends in a point. It is done over the picture that is
- * already there, the live one or the still one, in the same frame as the panel: nothing has to be drawn again by the engine, which
- * rests while the panel moves. It only exists while the panel closes.
+ * The way out of the hole: its own light winds up, falls into the centre and ends in a point. And the way in, which is the same one
+ * backwards: a point of light that unwinds until it is the whole hole. It is done over the picture that is already there, the live one or
+ * the still one, in the same frame as the panel: nothing has to be drawn again by the engine, which rests while the panel moves. It
+ * only exists while the panel moves.
  */
 internal class Collapse {
     // a fault here would close the app, and the service with it: without the shader it just gets smaller
     private val shader = try { RuntimeShader(SOURCE) } catch (e: Throwable) { Log.w("LrPanel", "no collapse here", e); null }
+
+    val works get() = shader != null
 
     /** [cx], [cy] and [shadow]: where the hole is and how big, as in its pose. */
     fun at(fall: Float, size: Size, cx: Float, cy: Float, shadow: Float): RenderEffect? {

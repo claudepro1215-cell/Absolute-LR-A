@@ -214,8 +214,8 @@ internal fun Modifier.arrive(piece: Int, flow: Flowing, left: Boolean = false, d
     val way = if (left) -1f else 1f
     alpha = soft(p * 1.12f - 0.06f)
     translationX = far * way * (8 + 2.4f * piece).dp.toPx() + drift * (if (left) flow.side() - 1f else flow.side()) * 30.dp.toPx()
-    translationY = -far * (38 + 8 * piece).dp.toPx()
-    val s = 0.91f + 0.09f * p
+    translationY = -far * (34 + 7 * piece).dp.toPx()
+    val s = 0.88f + 0.12f * p
     scaleX = s; scaleY = s
     rotationX = far.coerceIn(-0.2f, 1f) * 10f
     cameraDistance = 16f
@@ -333,7 +333,7 @@ private fun Controls(
     }
 }
 
-/** What closes over the phone, and the ring of light that leaves the corner as the panel opens. */
+/** What closes over the phone, and the ring of light that leaves the hole as it is born. */
 private fun Modifier.backdrop(flow: Flowing, veil: Float) = drawWithCache {
     val far = hypot(size.width, size.height)
     val ring = Brush.radialGradient(0f to Color.Transparent, 0.60f to Color.Transparent, 0.80f to Space.Ultramarine.copy(alpha = 0.20f), 0.93f to Space.Sky.copy(alpha = 0.17f), 1f to Color.Transparent, center = Offset.Zero, radius = far / 2)
@@ -342,7 +342,7 @@ private fun Modifier.backdrop(flow: Flowing, veil: Float) = drawWithCache {
         val w = flow.wave()
         if (w >= 0f) {
             val out = 1 - (1 - w) * (1 - w)
-            translate(if (flow.side() > 0.5f) 0f else size.width, 0f) { scale(0.1f + 2f * out, Offset.Zero) { drawCircle(ring, far / 2, Offset.Zero, alpha = (1 - w) * (w * 6f).coerceAtMost(1f)) } }
+            translate(size.width * Beside.cx, size.height * Beside.cy) { scale(0.06f + 1.9f * out, Offset.Zero) { drawCircle(ring, far / 2, Offset.Zero, alpha = (1 - w) * (w * 6f).coerceAtMost(1f)) } }
         }
     }
 }
@@ -371,21 +371,20 @@ private fun Hole(look: Look, now: Now, flow: Flowing, live: Boolean, changed: In
     val collapse = remember { Collapse() }
     Box(
         Modifier.fillMaxSize().graphicsLayer {
-            // closing, it stays where it was and falls into itself, instead of fading on its way to the corner
-            val p = flow.stay().coerceIn(0f, 1f)
+            // it does not come from anywhere: it opens where it is, out of a point of light, and closes falling into itself
             val fall = flow.fall()
             renderEffect = if (fall > 0f && size.minDimension > 0f) collapse.at(fall, size, Beside.cx, Beside.cy, Beside.shadow) else null
-            alpha = if (fall >= 1f) 0f else 1f
-            scaleX = 1.125f - 0.08f * p; scaleY = scaleX
+            alpha = if (fall >= 1f) 0f else if (collapse.works) 1f else 1f - fall
+            scaleX = 1.045f; scaleY = scaleX
             transformOrigin = TransformOrigin(0.5f, 0.42f)
-            translationX = (lean?.value?.x ?: 0f) * 7.dp.toPx() + flow.side() * 34.dp.toPx() + (1 - p) * 40.dp.toPx()
-            translationY = -(1 - p) * 90.dp.toPx() + (lean?.value?.y ?: 0f) * 7.dp.toPx()
+            translationX = (lean?.value?.x ?: 0f) * 7.dp.toPx() + flow.side() * 34.dp.toPx()
+            translationY = (lean?.value?.y ?: 0f) * 7.dp.toPx()
         },
     ) {
         Box(Modifier.fillMaxSize().drawWithCache {
             val s = maxOf(size.width / picture.intrinsicSize.width, size.height / picture.intrinsicSize.height)
             val d = Size(picture.intrinsicSize.width * s, picture.intrinsicSize.height * s)
-            onDrawBehind { val a = (flow.stay() * look.hole * (1 - alive)).coerceIn(0f, 1f); if (a > 0f) translate(left = size.width - d.width) { with(picture) { draw(d, a, OnlyLight) } } }
+            onDrawBehind { val a = (look.hole * (1 - alive)).coerceIn(0f, 1f); if (a > 0f) translate(left = size.width - d.width) { with(picture) { draw(d, a, OnlyLight) } } }
         })
         if (live && !broken) {
             val fast = now.tiles[Tile.PERFORMANCE]?.on == true
@@ -399,7 +398,7 @@ private fun Hole(look: Look, now: Now, flow: Flowing, live: Boolean, changed: In
                 alive = if (look.life == Life.ALIVE) 1f else 0.6f, limit = if (idle || saving) 30 else 0, floor = Tier.MEDIUM,
             )
             var view by remember { mutableStateOf<HoleGlass?>(null) }
-            AndroidView({ HoleGlass(it, Beside, dress, { ready = true; stumbles = 0 }, { broken = true; stumbles++; HoleReport.stumbles++ }).also { v -> view = v } }, Modifier.fillMaxSize().graphicsLayer { alpha = (flow.stay() * alive).coerceIn(0f, 1f) }, onRelease = { it.release() }) { it.dress(dress) }
+            AndroidView({ HoleGlass(it, Beside, dress, { ready = true; stumbles = 0 }, { broken = true; stumbles++; HoleReport.stumbles++ }).also { v -> view = v } }, Modifier.fillMaxSize().graphicsLayer { alpha = alive.coerceIn(0f, 1f) }, onRelease = { it.release() }) { it.dress(dress) }
             view?.let { v -> LifecycleStartEffect(v) { visits++; v.show(true); v.pulse(0.2f); onStopOrDispose { v.show(false); ready = false; HoleReport.last = v.measured ?: HoleReport.last } } }
             LaunchedEffect(view, flow) { val v = view ?: return@LaunchedEffect; snapshotFlow { flow.lead().let { it > 0f && it < 1f } || flow.side().let { it > 0f && it < 1f } }.collect { v.ease(it) } }
             // open and at rest, it has to be turning: if in a second and a half nothing new was drawn, it starts again from nothing, once each time

@@ -91,6 +91,7 @@ import dev.absolutelr.system.panel.Diary
 import dev.absolutelr.system.panel.Ending
 import dev.absolutelr.system.panel.Health
 import dev.absolutelr.system.panel.Host
+import dev.absolutelr.system.panel.IslandRoom
 import dev.absolutelr.system.panel.PanelService
 import dev.absolutelr.system.panel.Stage
 import dev.absolutelr.system.phone.Audit
@@ -220,7 +221,7 @@ private class Steps(private val c: Context, private val app: App) {
         })
         add(Step("Música", "Muestra el título y la tapa de lo que suena.", app.media.allowed(), false, "Permitir") { open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
         add(Step(
-            "Notificaciones en el panel", "Suma la página de notificaciones LR: se abre desde arriba a la izquierda. Las lee del teléfono mientras el panel está abierto, no las guarda, y la app no tiene internet. El panel original sigue estando.",
+            "Notificaciones en el panel", "Suma la página de notificaciones LR: se abre desde arriba a la izquierda. Las lee del teléfono mientras el panel está abierto, no las guarda, y la app no tiene internet. Con el panel cerrado solo mira si alguna usa la isla de HyperOS, para dejarle su lugar. El panel original sigue estando.",
             app.notices.allowed(), false, "Permitir",
         ) {
             open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(c, NoticeAccess::class.java).flattenToString()), Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -342,6 +343,22 @@ private fun Shape(look: Look, change: ((Look) -> Look) -> Unit, onShow: () -> Un
         Spacer(Modifier.height(6.dp))
         LrSwitchRow("Vibración", look.haptics, { v -> change { it.copy(haptics = v) } })
         LrSwitchRow("Página de notificaciones a la izquierda", look.notices, { v -> change { it.copy(notices = v) } })
+    }
+    Card("Isla de HyperOS") {
+        LrText("Dejarle su lugar", style = Lr.type.body)
+        LrText(
+            when (look.room) {
+                IslandRoom.AUTO -> "Cuando puede haber una isla, los toques y gestos del centro son de ella. Sin isla, el centro también abre el panel de LR."
+                IslandRoom.ALWAYS -> "El centro nunca es de LR. Deslizar desde ahí sin una isla abre el panel de HyperOS."
+                IslandRoom.NEVER -> "Toda la barra es de LR, y la isla no se puede tocar."
+            }, style = Lr.type.caption, color = Lr.colors.textTertiary,
+        )
+        Spacer(Modifier.height(10.dp))
+        LrSegmented(IslandRoom.entries.map { it to it.title }, look.room, { r -> change { it.copy(room = r) } })
+        if (look.room != IslandRoom.NEVER) {
+            Slide("Ancho de su lugar", look.island, 0.28f..0.60f) { v -> change { it.copy(island = v) } }
+            LrText("Si las puntas de una isla larga no responden, agrandalo.", style = Lr.type.caption, color = Lr.colors.textTertiary)
+        }
     }
     Card("Aspecto") {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {

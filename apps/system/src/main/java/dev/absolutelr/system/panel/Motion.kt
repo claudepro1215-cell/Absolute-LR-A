@@ -33,8 +33,11 @@ class Motion(val pieces: Int) {
     /** The finger is in charge. */
     fun hold(p: Float) { held = true; goal = p; lead = p }
 
-    /** The finger let go with this [velocity] (in panels per second), or somebody asked to open or close. */
-    fun send(to: Float, velocity: Float) { held = false; goal = to; speed = velocity.coerceIn(-14f, 14f) }
+    /**
+     * The finger let go with this [velocity] (in panels per second), or somebody asked to open or close. Opening keeps only a part of
+     * the speed of the finger: with all of it, a flick makes everything appear at once.
+     */
+    fun send(to: Float, velocity: Float) { held = false; goal = to; speed = velocity.coerceIn(-14f, if (to > 0.5f) 3.2f else 14f) }
 
     /** At once: the screen went off, or the person prefers no movement. */
     fun jump(to: Float) { held = false; goal = to; lead = to; speed = 0f; x.fill(to); v.fill(0f) }
@@ -46,15 +49,15 @@ class Motion(val pieces: Int) {
         val dt = seconds.coerceIn(0f, if (slow > 2) 0.12f else 0.034f) * pace
         val out = held || goal > 0.5f
         val before = lead
-        if (!held) spring(lead, speed, goal, if (out) 28f else 34f, if (out) 0.90f else 1f, dt) { p, s -> lead = p; speed = s }
+        if (!held) spring(lead, speed, goal, if (out) 17f else 34f, 1f, dt) { p, s -> lead = p; speed = s }
         // in the middle of the step: a piece that chased where the leader ends up would hear of it too early
         val seen = (before + lead) / 2
         var busy = !held && (abs(lead - goal) > REST || abs(speed) > REST * 20)
         for (i in 0 until pieces) {
             // coming out, the ones next to the corner go first; going in, the far ones, which are the ones that have further to go
             val order = if (out) i else pieces - 1 - i
-            val w = (if (out) 64f else 85f) / (1f + order * (if (out) 0.28f else 0.08f))
-            spring(x[i], v[i], seen, w, if (out) 0.82f else 1f, dt) { p, s -> x[i] = p; v[i] = s }
+            val w = (if (out) 46f else 85f) / (1f + order * (if (out) 0.20f else 0.08f))
+            spring(x[i], v[i], seen, w, if (out) 0.90f else 1f, dt) { p, s -> x[i] = p; v[i] = s }
             if (abs(x[i] - lead) > REST || abs(v[i]) > REST * 20) busy = true
         }
         // gone for whoever looks: what is left of the way is less than what can be seen, and the screen below is wanted
@@ -71,12 +74,22 @@ class Motion(val pieces: Int) {
          * (1 + x)·e^(-x), almost all of it at the beginning; this undoes that curve, so that the fall is even in time, and ends a
          * little before the last piece is gone. Being tied to the panel and not to a clock, the finger can take it back too.
          */
-        fun fallen(lead: Float): Float {
-            if (lead >= 1f) return 0f
-            if (lead <= 0.001f) return 1f
-            var x = 1.5f
-            repeat(14) { x = ln(1 + x) - ln(lead) }
-            return (x / 5.2f).coerceIn(0f, 1f)
+        fun fallen(lead: Float) = (gone(lead) / 5.2f).coerceIn(0f, 1f)
+
+        /**
+         * The other way round: the panel opens as 1 - (1 + x)·e^(-x), and the hole comes out of a point of light, evenly in time, until it
+         * is whole a little before everything rests. 1 = still nothing, 0 = whole.
+         */
+        fun unborn(lead: Float) = (1 - gone(1 - lead) / 7.6f).coerceIn(0f, 1f)
+
+        /** The x of (1 + x)·e^(-x) = [part]: how long ago a movement of this kind began, for what is left of it. */
+        private fun gone(part: Float): Float {
+            if (part >= 1f) return 0f
+            if (part <= 0.0005f) return 10f
+            val a = -ln(part)
+            var x = a + sqrt(2 * a)
+            repeat(6) { x += (ln(1 + x) - x + a) * (1 + x) / x }
+            return x
         }
 
         /** Where a spring is after [t]: [w] how stiff, [z] how damped (1 = arrives without going past). */
@@ -108,8 +121,6 @@ interface Flowing {
     fun side(): Float
     /** The ring of light that leaves the corner when the panel opens: 0 … 1, or below 0 when there is none. */
     fun wave(): Float
-    /** Closing, how far the hole has fallen into itself: 0 … 1. Opening it is always 0. */
+    /** How far the hole is folded into itself: 1 = a point, or nothing; 0 = whole. It unfolds as the panel opens and falls as it closes. */
     fun fall(): Float = 0f
-    /** Where the hole stays while it falls: as open as the panel was when it began to close. */
-    fun stay(): Float = lead()
 }

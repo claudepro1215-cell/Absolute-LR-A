@@ -8,6 +8,8 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.Region
 import android.graphics.drawable.ColorDrawable
 import android.hardware.display.DisplayManager
 import android.os.Debug
@@ -65,6 +67,10 @@ data class Trial(val cycles: Int, val fluid: Fluid?, val memoryBefore: Int, val 
  * Two windows. The strip is a transparent piece over the status bar that waits for the finger; the panel is the rest, and while
  * it is closed it has no surface: it costs memory, not work. The panel follows the finger, and springs end the movement ([Stage]).
  *
+ * The strip is above everything of the system, also above the island of HyperOS: what it touches there, the island never hears. So while
+ * the island may be on the screen ([Island][dev.absolutelr.system.phone.Island]) its place is not of the strip, and Android gives those
+ * touches to whoever is below, as if LR were not there.
+ *
  * It stays out of the way with the phone locked, lying down, or with the status bar hidden by an app: there HyperOS answers as always.
  */
 @SuppressLint("ViewConstructor")
@@ -93,6 +99,8 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         blur = wm.isCrossWindowBlurEnabled
         wm.addCrossWindowBlurEnabledListener(blurNews)
         scope.launch { app.prefs.look.map { it.zone to it.notices }.distinctUntilChanged().collect { arrange() } }
+        scope.launch { app.prefs.look.map { it.room to it.island }.distinctUntilChanged().collect { strip?.carve() } }
+        scope.launch { app.island.there.collect { strip?.carve() } }
         // ready before the first time, in a quiet moment
         scope.launch { delay(1200); if (frame == null && wanted()) prepare() }
     }
@@ -117,6 +125,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         strip = null
         if (old != null) try { wm.removeViewImmediate(old) } catch (_: Exception) { }
         watchBar(wanted())
+        if (wanted()) app.island.watch() else app.island.unwatch()
         if (!wanted()) { shut(); if (!upright()) forget(); placed(Place.RESTING); return }
         val m = wm.currentWindowMetrics
         high = m.bounds.height() * 0.40f
@@ -136,8 +145,30 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         private var from = 0f
         private var pulling = false
         private var speed: VelocityTracker? = null
+        private var side = 0f
+        /** What is left to the island, in pixels of the screen; null if the strip has all of it. */
+        private var hole: IntRange? = null
 
         init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); carve() }
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(changed, l, t, r, b); if (changed) carve() }
+
+        /** Says to Android which part of the strip takes the finger. The rest is for the windows below, and among them is the island. */
+        fun carve() {
+            val room = when (look.room) { IslandRoom.ALWAYS -> true; IslandRoom.NEVER -> false; IslandRoom.AUTO -> app.island.there.value }
+            val next = if (room) islandPlace() else null
+            val before = hole
+            hole = next
+            val screen = wm.currentWindowMetrics.bounds.width()
+            val left = if (place.width == LayoutParams.MATCH_PARENT) 0 else screen - place.width
+            val mine = Region(0, 0, screen - left, place.height)
+            if (next != null) mine.op(Rect(next.first - left, 0, next.last - left, place.height), Region.Op.DIFFERENCE)
+            // never null, which on some versions leaves the last one that there was
+            rootSurfaceControl?.setTouchableRegion(mine)
+            span = islandPlace().let { "de ${it.first} a ${it.last}, en una pantalla de $screen" }
+            if (next != before) Log.i(TAG, if (next == null) "strip whole" else "strip leaves ${next.first}..${next.last} of $screen to the island")
+        }
 
         fun let(through: Boolean) {
             val flags = if (through) place.flags or LayoutParams.FLAG_NOT_TOUCHABLE else place.flags and LayoutParams.FLAG_NOT_TOUCHABLE.inv()
@@ -156,7 +187,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
                 MotionEvent.ACTION_DOWN -> {
                     // each finger comes when it wants; the display may be resting by then
                     requestUnbufferedDispatch(e)
-                    from = e.rawY; pulling = false; speed = VelocityTracker.obtain().apply { addMovement(copy) }
+                    from = e.rawY; side = e.rawX; pulling = false; speed = VelocityTracker.obtain().apply { addMovement(copy) }
                 }
                 MotionEvent.ACTION_MOVE -> {
                     speed?.addMovement(copy)
@@ -177,6 +208,8 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
                     if (e.actionMasked == MotionEvent.ACTION_CANCEL) Log.i(TAG, "the system took the finger away at ${stage.now}")
                     val v = speed?.run { addMovement(copy); computeCurrentVelocity(1000); yVelocity } ?: 0f
                     speed?.recycle(); speed = null
+                    // it pulled nothing: if it was in the place of the island, the island was there and nobody had said so. This touch is lost; the next one is its own
+                    if (!pulling && hole == null && look.room == IslandRoom.AUTO && side.toInt() in islandPlace()) app.island.touched()
                     if (pulling) go(e.actionMasked == MotionEvent.ACTION_UP && (if (abs(v) > 500 * density) v > 0 else stage.now > 0.22f), v)
                     pulling = false
                 }
@@ -185,6 +218,9 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
             return true
         }
     }
+
+    /** Around the camera, which is where HyperOS puts it. */
+    private fun islandPlace(): IntRange = wm.currentWindowMetrics.let { m -> IslandSigns.place(m.bounds.width(), m.windowInsets.displayCutout?.boundingRectTop?.takeIf { !it.isEmpty }?.centerX(), look.island) }
 
     // ------------------------------------------------------------ out of the way
 
@@ -417,6 +453,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         scope.cancel()
         wm.removeCrossWindowBlurEnabledListener(blurNews)
         watchBar(false)
+        app.island.unwatch()
         val s = strip
         strip = null
         if (s != null) try { wm.removeViewImmediate(s) } catch (_: Exception) { }
@@ -452,5 +489,7 @@ class PanelWindow(private val service: AccessibilityService, private val app: Ap
         /** Since the panel was made, and the last test. */
         @Volatile var fluid: Fluid? = null; private set
         @Volatile var trial: Trial? = null; private set
+        /** Where the place of the island was the last time that it was looked at, in words. */
+        @Volatile var span: String? = null; private set
     }
 }

@@ -2,6 +2,7 @@ package dev.absolutelr.system.data
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
+import dev.absolutelr.system.panel.IslandRoom
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -36,9 +37,21 @@ data class Look(
     val smooth: Boolean = true,
     /** The left half of the bar opens the notifications of LR, if the person gave access to them. */
     val notices: Boolean = true,
+    /** When the place of the island of HyperOS is left to it, and how much of the width that is. */
+    val room: IslandRoom = IslandRoom.AUTO,
+    val island: Float = 0.40f,
 )
 
 class Prefs(private val p: SharedPreferences) {
+    private fun hushed() = p.getStringSet("hush", null).orEmpty().associateWith { true } + p.getStringSet("loud", null).orEmpty().associateWith { false }
+    private val _hush = MutableStateFlow(hushed())
+    /** The kinds of notice that the person moved by hand: true, to the ones of the system; false, out of there. */
+    val hush: StateFlow<Map<String, Boolean>> = _hush
+    fun hush(kind: String, away: Boolean) {
+        _hush.value += kind to away
+        p.edit().putStringSet("hush", _hush.value.filterValues { it }.keys).putStringSet("loud", _hush.value.filterValues { !it }.keys).apply()
+    }
+
     private val _look = MutableStateFlow(read())
     val look: StateFlow<Look> = _look
 
@@ -53,6 +66,7 @@ class Prefs(private val p: SharedPreferences) {
             haptics = p.getBoolean("haptics", d.haptics), labels = p.getBoolean("labels", d.labels),
             tiles = Tile.read(p.getString("tiles", null)).let { t -> if (p.getInt("version", 1) < 2) Tile.upgrade(t) else t }.let { t -> if (p.getInt("version", 1) < 3) Tile.record(t) else t },
             life = pick("life", d.life), tilt = p.getBoolean("tilt", d.tilt), smooth = p.getBoolean("smooth", d.smooth), notices = p.getBoolean("notices", d.notices),
+            room = pick("room", d.room), island = p.getFloat("island", d.island).coerceIn(0.28f, 0.60f),
         )
     }
 
@@ -62,6 +76,6 @@ class Prefs(private val p: SharedPreferences) {
         _look.value = n
         p.edit().putString("zone", n.zone.name).putString("accent", n.accent.name).putFloat("hole", n.hole).putFloat("solid", n.solid).putFloat("veil", n.veil)
             .putFloat("speed", n.speed).putBoolean("haptics", n.haptics).putBoolean("labels", n.labels).putString("tiles", Tile.write(n.tiles))
-            .putString("life", n.life.name).putBoolean("tilt", n.tilt).putBoolean("smooth", n.smooth).putBoolean("notices", n.notices).putInt("version", 3).apply()
+            .putString("life", n.life.name).putBoolean("tilt", n.tilt).putBoolean("smooth", n.smooth).putBoolean("notices", n.notices).putString("room", n.room.name).putFloat("island", n.island).putInt("version", 3).apply()
     }
 }

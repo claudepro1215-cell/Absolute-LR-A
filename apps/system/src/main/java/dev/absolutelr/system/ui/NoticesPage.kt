@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
@@ -85,13 +87,17 @@ fun ago(time: Long, now: Long = System.currentTimeMillis()): String {
 /** The notifications of the phone in the glass of the house. The finger to the right takes one away; to the left, it goes back to the controls. */
 @Composable
 internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid: Float, accent: Color, flow: Flowing, actions: PanelActions, pull: NestedScrollConnection, door: Door = Door.OPEN) {
+    val (behind, seen) = remember(all) { all.partition { it.quiet } }
+    // the ones of the system are folded each time that the panel opens
+    var unfolded by remember { mutableStateOf(false) }
+    LifecycleStartEffect(Unit) { onStopOrDispose { unfolded = false } }
     Column(Modifier.fillMaxSize().page(flow, left = true)) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().nestedScroll(pull).pointerInput(actions) { detectTapGestures { actions.close() } }, list,
             contentPadding = PaddingValues(start = Side, end = Side, top = head, bottom = Gap), verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
-            if (all.isEmpty()) item(key = "none") {
-                Column(Modifier.fillParentMaxWidth().fillParentMaxHeight(0.72f).arrive(4, flow, left = true), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            if (seen.isEmpty()) item(key = "none") {
+                Column(Modifier.fillParentMaxWidth().fillParentMaxHeight(if (behind.isEmpty()) 0.72f else 0.6f).arrive(4, flow, left = true), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     LrIcon(LrIcons.Hole, tint = Space.Sky.copy(alpha = 0.75f), size = 44.dp)
                     Spacer(Modifier.height(12.dp))
                     // an empty page is only the truth if Android is handing them over
@@ -104,16 +110,35 @@ internal fun NoticesPage(all: List<Stack>, list: LazyListState, head: Dp, solid:
                     } else Which(actions)
                 }
             }
-            itemsIndexed(all, key = { _, s -> s.packageName }) { i, s ->
+            itemsIndexed(seen, key = { _, s -> s.packageName }) { i, s ->
                 Group(s, solid, accent, actions, Modifier.animateItem().arrive((2 + i * 1.6f).roundToInt().coerceAtMost(Stage.PIECES - 2), flow, left = true, drift = 0.3f + 0.12f * (i % 5)))
             }
-            if (all.isNotEmpty()) item(key = "which") { Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.Center) { Which(actions) } }
+            if (behind.isNotEmpty()) item(key = "behind") {
+                val n = behind.sumOf { it.all.size }
+                Behind(n, unfolded, Modifier.animateItem().arrive((3 + seen.size * 1.6f).roundToInt().coerceAtMost(Stage.PIECES - 2), flow, left = true)) { unfolded = !unfolded }
+            }
+            if (unfolded) items(behind, key = { "behind " + it.packageName }) { s -> Group(s, solid * 0.7f, accent, actions, Modifier.animateItem()) }
+            if (seen.isNotEmpty()) item(key = "which") { Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.Center) { Which(actions) } }
         }
         Foot(
             listOf(Triple(Glyphs.Broom, "Borrar todo", actions::clearNotices), Triple(Glyphs.Original, "Panel original", actions::originalNotices), Triple(Glyphs.Panel, "Controles") { actions.turn(false, 0f) }),
             solid, accent, flow, left = true, Modifier.padding(horizontal = Side),
         )
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** Where the notices that only say that something works behind are kept: all together, and open for whoever wants to look. */
+@Composable
+private fun Behind(count: Int, open: Boolean, modifier: Modifier, tap: () -> Unit) {
+    val turned by animateFloatAsState(if (open) 1f else 0f, spring(0.8f, 420f), label = "behind")
+    Row(
+        modifier.fillMaxWidth().semantics { contentDescription = if (open) "Plegar los avisos del sistema" else "Ver los $count avisos del sistema" }.lrPressable(role = Role.Button, onClick = tap).padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LrText(if (count == 1) "1 aviso del sistema" else "$count avisos del sistema", style = Lr.type.label, color = Space.Dim, maxLines = 1)
+        Spacer(Modifier.width(4.dp))
+        LrIcon(LrIcons.ChevronRight, Modifier.graphicsLayer { rotationZ = 90f + 180f * turned }, tint = Space.Dim, size = 16.dp)
     }
 }
 
@@ -134,8 +159,8 @@ private fun Group(s: Stack, solid: Float, accent: Color, actions: PanelActions, 
     Column(modifier.fillMaxWidth().swipeAway(can.isNotEmpty() && !open) { actions.dismiss(can.map { it.key }) }.glass(Round, solid, accent).padding(vertical = 13.dp).animateContentSize(spring(0.9f, 460f))) {
         Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val icon = s.all[0].icon
-            if (icon != null) Image(icon, null, Modifier.size(20.dp).clip(RoundedCornerShape(6.dp))) else LrIcon(Glyphs.Bell, tint = Space.Titanium, size = 18.dp)
-            Spacer(Modifier.width(8.dp))
+            if (icon != null) Image(icon, null, Modifier.size(26.dp).clip(RoundedCornerShape(7.dp))) else LrIcon(Glyphs.Bell, tint = Space.Titanium, size = 22.dp)
+            Spacer(Modifier.width(9.dp))
             Row(Modifier.weight(1f)) {
                 LrText(s.app, style = Lr.type.caption, color = Lr.colors.textSecondary, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                 LrText("  ·  " + ago(s.all[0].time), style = Lr.type.caption, color = Space.Dim, maxLines = 1)
@@ -149,10 +174,15 @@ private fun Group(s: Stack, solid: Float, accent: Color, actions: PanelActions, 
             } else Spacer(Modifier.height(34.dp))
         }
         (if (open) s.all else s.all.take(1)).forEach { n -> key(n.key) { One(n, open, s.all.size > 1, accent, actions) { asked = !asked } } }
-        if (asked) Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // two different things: one takes away what is here; the other goes to the switch of Android for this app, and only this app
-            if (can.isNotEmpty()) Choice(if (can.size > 1) "Descartar ${can.size}" else "Descartar", accent, Modifier.weight(1f)) { asked = false; actions.dismiss(can.map { it.key }) }
-            Choice("Avisos de esta app", accent, Modifier.weight(1f)) { actions.noticeSettings(s.packageName) }
+        if (asked) Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // different things: one takes away what is here; another goes to the switch of Android for this app, and only this app; and the
+            // last one only changes the place where LR shows the ones like this
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (can.isNotEmpty()) Choice(if (can.size > 1) "Descartar ${can.size}" else "Descartar", accent, Modifier.weight(1f)) { asked = false; actions.dismiss(can.map { it.key }) }
+                Choice("Avisos de esta app", accent, Modifier.weight(1f)) { actions.noticeSettings(s.packageName) }
+            }
+            val move = s.all.filter { it.movable }.map { it.kind }.distinct()
+            if (move.isNotEmpty()) Choice(if (s.quiet) "Mostrar con las demás" else "Mover a los avisos del sistema", accent, Modifier.fillMaxWidth()) { asked = false; move.forEach { actions.moveNotice(it, !s.quiet) } }
         }
     }
 }

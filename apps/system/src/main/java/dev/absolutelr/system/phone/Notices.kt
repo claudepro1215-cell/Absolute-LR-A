@@ -8,12 +8,15 @@ import android.app.RemoteInput
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.DisplayMetrics
+import android.util.Log
 import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import dev.absolutelr.system.App
 import dev.absolutelr.system.ReplyActivity
+import dev.absolutelr.system.data.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,15 +37,16 @@ import kotlinx.coroutines.launch
 
 /**
  * The access to notifications, for the page of the panel that shows them. A different one from [MediaAccess]: whoever only gave
- * that one did not give this. It writes nothing down: Android has the list, and it is only asked for while the panel is open.
+ * that one did not give this. It writes nothing down: Android has the list, and it is only asked for while the panel is open. With it
+ * closed, all that is looked at in what arrives is whether it is made for the island of HyperOS ([Island]).
  */
 class NoticeAccess : NotificationListenerService() {
-    override fun onListenerConnected() { live = this; App.get(this).notices.joined(true) }
+    override fun onListenerConnected() { live = this; App.get(this).run { notices.joined(true); island.joined(true) } }
     override fun onListenerDisconnected() = left()
     override fun onDestroy() { left(); super.onDestroy() }
-    private fun left() { if (live === this) { live = null; App.get(this).notices.joined(false) } }
-    override fun onNotificationPosted(n: StatusBarNotification?) = news()
-    override fun onNotificationRemoved(n: StatusBarNotification?) = news()
+    private fun left() { if (live === this) { live = null; App.get(this).run { notices.joined(false); island.joined(false) } } }
+    override fun onNotificationPosted(n: StatusBarNotification?) { if (n != null) App.get(this).island.posted(n); news() }
+    override fun onNotificationRemoved(n: StatusBarNotification?) { if (n != null) App.get(this).island.removed(n.key); news() }
     override fun onNotificationRankingUpdate(m: RankingMap?) = news()
     private fun news() = App.get(this).notices.changed()
 
@@ -52,16 +57,19 @@ class NoticeAccess : NotificationListenerService() {
 data class Notice(
     val key: String, val app: String, val packageName: String, val title: String, val text: String, val more: String, val time: Long, val icon: ImageBitmap?, val face: ImageBitmap?, val picture: ImageBitmap? = null,
     val clearable: Boolean = true, val silent: Boolean = false, val progress: Float? = null, val acts: List<NoticeAct> = emptyList(),
+    /** Its app and its channel: what the person moves when they move it. */ val kind: String = "",
+    /** One of those that only say that something works behind (see [backstage]). */ val quiet: Boolean = false,
+    /** It makes sense to move it: it stays there on its own, or it is of the system. */ val movable: Boolean = false,
 )
 
-/** The notices of one app, the newest first. */
-@Immutable data class Stack(val app: String, val packageName: String, val all: List<Notice>)
+/** The notices of one app, the newest first; the [quiet] ones of the same app go apart. */
+@Immutable data class Stack(val app: String, val packageName: String, val all: List<Notice>, val quiet: Boolean = false)
 
 /**
  * The notifications of the phone, to see them and to answer them. They are still the ones of HyperOS: this does not replace, delay or
  * copy any of them, and what is dismissed here is dismissed there because it is the same one.
  */
-class Notices(private val c: Context, private val scope: CoroutineScope) {
+class Notices(private val c: Context, private val scope: CoroutineScope, private val prefs: Prefs) {
     private val who = ComponentName(c, NoticeAccess::class.java)
     private val _all = MutableStateFlow<List<Stack>>(emptyList())
     val all: StateFlow<List<Stack>> = _all
@@ -75,6 +83,7 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
     @Volatile private var slots: List<Slot> = emptyList()
     private val leaving = Leaving()
     private val faces = LruCache<String, ImageBitmap>(40)
+    private var counted = -1 to -1
 
     fun allowed() = c.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(who)
 
@@ -128,7 +137,9 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
         }.sortedBy { order[it.key] ?: Int.MAX_VALUE }
         val list = seen.mapNotNull { n -> one(n, ranks.getRanking(n.key, rank) && rank.importance < NotificationManager.IMPORTANCE_DEFAULT) }
         raw = seen.associateBy { it.key }
-        _all.value = list.groupBy { it.packageName }.map { (p, l) -> Stack(l.first().app, p, l.sortedByDescending { it.time }) }
+        _all.value = list.groupBy { it.packageName to it.quiet }.map { (k, l) -> Stack(l.first().app, k.first, l.sortedByDescending { it.time }, k.second) }
+        val behind = list.count { it.quiet }
+        if (list.size - behind to behind != counted) { counted = list.size - behind to behind; Log.i(TAG, "notices: ${counted.first} in sight, ${counted.second} of the system") }
     }
 
     private fun one(n: StatusBarNotification, silent: Boolean): Notice? {
@@ -145,18 +156,43 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
         if (title.isEmpty() && text.isEmpty() && more.isEmpty()) return null
         val max = e.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
         val going = max > 0 && !e.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
+        val acts = acts(x)
+        val kind = n.packageName + "/" + x.channelId.orEmpty()
+        val own = own(n)
+        val traits = Traits(
+            n.packageName, x.channelId.orEmpty(), x.category, !n.isClearable, x.flags and Notification.FLAG_FOREGROUND_SERVICE != 0, own, silent, acts.isNotEmpty(),
+            max > 0 || e.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE) || e.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) || Island.made(x), "$title $text",
+        )
         return Notice(
             n.key, app, n.packageName, title.ifEmpty { app }, text.ifEmpty { more.lineSequence().firstOrNull().orEmpty() }, more.take(1200), if (x.`when` > 0) x.`when` else n.postTime,
             faceOf(n.packageName), x.getLargeIcon()?.let { picture(it, 132) }, big(e), n.isClearable, silent,
             if (going) (e.getInt(Notification.EXTRA_PROGRESS, 0).toFloat() / max).coerceIn(0f, 1f) else null,
-            acts(x),
+            acts, kind, prefs.hush.value[kind] ?: backstage(traits), !n.isClearable || own,
         )
     }
+
+    /** Came with the phone. Android tells the listener who sent each notice even when the app cannot be seen otherwise. */
+    private fun own(n: StatusBarNotification): Boolean {
+        val a = try { c.packageManager.getApplicationInfo(n.packageName, 0) } catch (_: Exception) { n.notification.extras.getParcelable("android.appInfo", ApplicationInfo::class.java) } ?: return false
+        return a.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+    }
+
+    /** The person says where the notices like this one go. */
+    fun move(kind: String, away: Boolean) { prefs.hush(kind, away); changed() }
 
     private fun acts(x: Notification): List<NoticeAct> = x.actions.orEmpty().withIndex().filter { !it.value.title.isNullOrBlank() && it.value.actionIntent != null }.map { (i, a) -> NoticeAct(a.title.toString(), i, a.remoteInputs?.any { it.allowFreeFormInput } == true) }
 
     private fun name(p: String) = try { c.packageManager.run { getApplicationLabel(getApplicationInfo(p, 0)).toString() } } catch (_: Exception) { p.substringAfterLast('.') }
-    private fun faceOf(p: String): ImageBitmap? = faces.get(p) ?: try { small(c.packageManager.getApplicationIcon(p), 108).also { faces.put(p, it) } } catch (_: Exception) { null }
+    private fun faceOf(p: String): ImageBitmap? = faces.get(p) ?: try { small(plain(p) ?: c.packageManager.getApplicationIcon(p), 108).also { faces.put(p, it) } } catch (_: Exception) { null }
+
+    /**
+     * The icon as its app drew it. The one that HyperOS answers with goes through the theme first: when the theme has no drawing for an
+     * app, it shrinks its icon and puts it on a plate, and at the size of a notice nothing can be told apart.
+     */
+    private fun plain(p: String): Drawable? = try {
+        val a = c.packageManager.getApplicationInfo(p, 0)
+        if (a.icon == 0) null else c.packageManager.getResourcesForApplication(a).getDrawableForDensity(a.icon, DisplayMetrics.DENSITY_XXXHIGH, null)
+    } catch (_: Exception) { null }
     private fun small(d: Drawable, side: Int) = d.toBitmap(side, side).asImageBitmap()
     private fun picture(i: Icon, side: Int) = try { i.loadDrawable(c)?.let { small(it, side) } } catch (_: Exception) { null }
     private fun big(e: Bundle): ImageBitmap? = try {
@@ -223,5 +259,7 @@ class Notices(private val c: Context, private val scope: CoroutineScope) {
     }
 
     /** All the ones that are on the page and can go. */
-    fun clear() = dismiss(*_all.value.flatMap { s -> s.all.filter { it.clearable }.map { it.key } }.toTypedArray())
+    fun clear() = dismiss(*_all.value.filter { !it.quiet }.flatMap { s -> s.all.filter { it.clearable }.map { it.key } }.toTypedArray())
+
+    private companion object { const val TAG = "LrPanel" }
 }

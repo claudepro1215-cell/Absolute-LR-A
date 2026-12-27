@@ -29,7 +29,7 @@ debajo, intacto y siempre accesible.
 Un valor manda: el dedo mientras toca, un resorte cuando suelta. Cada pieza está atada a ese valor por un resorte propio, más
 flojo cuanto más lejos está de la esquina. Por eso llegan una detrás de otra, se demoran detrás del dedo y pueden darse vuelta a
 mitad de camino sin saltos (posición y velocidad son siempre continuas). Cada paso es la solución exacta del resorte: el recorrido
-es el mismo a 60 y a 120 Hz. Abrir: 98 % en ~370 ms, con lo primero en su lugar a los 150. Cerrar: 98 % en ~250 ms.
+es el mismo a 60 y a 120 Hz. Abrir: 98 % en ~560 ms (desde 0.2.6). Cerrar: 98 % en ~250 ms.
 
 La ventana del panel es un `Dialog` de tipo accesibilidad porque solo una `Window` puede desenfocar lo de atrás en el mismo cuadro
 que dibuja (`setBackgroundBlurRadius`). 0.1 lo hacía con un pedido al sistema por escalón: siete escalones, y se notaban. Si un
@@ -165,6 +165,38 @@ después. Si no, guarda el toque y contesta «bien» igual. LR cerraba su panel,
 Sin Shizuku abre la pantalla del grabador, no la de sus ajustes; esa queda para mantener apretado. `tools/emulator/record.py` lo comprueba con un
 grabador falso y el Shizuku real, también contra la 0.2.4 (commit con `[grabador]`). **Si el centro de control de HyperOS 3 entrega ese toque se
 sabe solo en el teléfono**; si no lo hace, queda el paso 3. Teléfono › Copiar informe dice cómo terminó y qué puertas declara el grabador.
+
+## La isla de HyperOS no se podía tocar (0.2.6)
+
+**Causa.** No era HyperOS: era la franja de LR. Es una ventana de accesibilidad de lado a lado de la barra de estado, y Android pone ese tipo de
+ventana por encima de todas las del sistema, también de la isla. Consumía todos los toques, y el gesto hacia abajo abría el panel de LR. No es
+propagación de eventos (Android elige **una** ventana cuando el dedo baja, y no pasa el toque a la de abajo) ni un gesto reservado.
+
+**Qué se hizo.** La franja sigue siendo una sola, pero con `AttachedSurfaceControl.setTouchableRegion` (API pública, Android 13) se le dice a
+Android que un tramo del centro no es de ella. Ahí decide la ventana de abajo, como si LR no estuviera: toque, toque largo, costados y bajar.
+
+- **Dónde** (`IslandSigns.place`): alrededor de la cámara, 40 % del ancho. En la captura del 12T Pro, la isla de música ocupa el 28 %. Se ajusta en
+  Panel › Isla de HyperOS.
+- **Cuándo** (`phone/Island`): HyperOS no avisa a nadie que mostró la isla, así que se mira lo que la hace aparecer: algo sonando o recién pausado
+  (10 min), una llamada o una notificación con `miui.focus.*`. Ante la duda se deja libre. Si había una isla sin anunciar, el primer toque se
+  pierde y desde el segundo es de ella, por un minuto.
+- **Sin permisos nuevos.** Leer las ventanas (`canRetrieveWindowContent`) diría el tamaño exacto, a cambio de poder ver toda la pantalla. No se pide.
+- Volver a mandar el toque con `dispatchGesture` se descartó: otro permiso, demora, y ni el toque largo ni el arrastre salen igual.
+
+**Límite.** Si la isla está agrandada, sus esquinas de arriba, a la altura de la barra de estado y fuera de ese tramo, siguen siendo de LR.
+
+`tools/fakeisland` + `tools/emulator/island.py` lo reproducen en Android 15 con una isla falsa debajo de la franja, primero contra la 0.2.5 (commit con
+`[isla]`). **Que la isla de Xiaomi reciba esos toques se comprueba solo en el teléfono.**
+
+## Avisos del sistema, iconos y apertura (0.2.6)
+
+- **Avisos del sistema** (`Backstage`). HyperOS no muestra en su panel la mayoría de los «… se está ejecutando», pero se los entrega a quien lee las
+  notificaciones. Los que no se pueden quitar, no tienen botones y no muestran nada en curso quedan plegados al final. No se pierde ninguno, y
+  manteniendo apretado uno se lo cambia de lugar. «Mostrar sobre otras apps» lo causa el punto de 1 × 1 de la propia LR.
+- **Iconos.** `getApplicationIcon` en HyperOS pasa por el tema: si el tema no tiene dibujo para una app, achica su icono y lo pone sobre una placa.
+  Ahora se carga el de la propia app, y mide 26 dp en vez de 20. Los de la barra de estado los dibuja HyperOS y LR no los puede cambiar.
+- **Apertura.** 98 % en ~560 ms (antes ~370), la mitad de velocidad máxima, y un tirón rápido ya no la hace aparecer de golpe. El agujero nace de un
+  punto de luz y se despliega: es la caída del cierre al revés (`Motion.unborn`). Va atado al panel, así que acompaña al dedo.
 
 ## Lo que no es obvio
 

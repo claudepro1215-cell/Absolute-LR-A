@@ -40,6 +40,8 @@ interface PanelActions : Host {
     fun play(); fun next(); fun previous(); fun openPlayer()
     fun original(); fun customize(); fun settings()
     fun notice(key: String); fun noticeAct(key: String, act: NoticeAct); fun dismiss(keys: List<String>); fun clearNotices(); fun originalNotices()
+    /** The notices of this kind go with the ones of the system, or come out of there. */
+    fun moveNotice(kind: String, away: Boolean)
     /** The screen of Android where the notices of one app are turned off and on again; and the one with all the apps. */
     fun noticeSettings(packageName: String); fun noticeApps()
     /** Where Android gives and takes the access of this page. */
@@ -134,6 +136,7 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
     }
     override fun dismiss(keys: List<String>) = app.notices.dismiss(*keys.toTypedArray())
     override fun clearNotices() = app.notices.clear()
+    override fun moveNotice(kind: String, away: Boolean) = app.notices.move(kind, away)
     override fun noticeSettings(packageName: String) = open(
         page(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
