@@ -263,7 +263,7 @@ fun StoragePage() {
         val cache = sizes?.sumOf { it.cache }
         part("free", list, "Liberar", depth = 2) {
             Go("Cachés de las apps", if (cache == null) "Archivos que cada app puede volver a crear" else "${bytes(cache)} que las apps pueden volver a crear", tag = "caches") {
-                if (!access.linked) desk.ask(Permit.LINK) else desk.sure(Sure("¿Liberar las cachés?", "Android borra los archivos temporales de todas las apps. No se pierden cuentas, chats, fotos ni partidas. Las apps van a tardar un poco más la próxima vez que abras cada una, y parte de ese lugar se vuelve a ocupar: sirve cuando falta espacio, no para que el teléfono ande más rápido.", "Liberar") { desk.asks.trim() })
+                sweep(desk, access.linked)
             }
             Thin(); Items(listOf("system.files", "system.storage"))
             Say("LR no toca fotos, videos ni documentos: eso se elige mirando, y el limpiador del teléfono ya los agrupa por tamaño.")
@@ -283,6 +283,11 @@ fun StoragePage() {
     }
 }
 /** What the app itself takes is the rest: with three figures the last one did not fit. */
+/** The caches, saying before what goes away, what does not, and what it is good for. */
+internal fun sweep(desk: Desk, linked: Boolean) {
+    if (!linked) desk.ask(Permit.LINK) else desk.sure(Sure("¿Liberar las cachés?", "Android borra los archivos temporales de todas las apps. No se pierden cuentas, chats, fotos ni partidas. Las apps van a tardar un poco más la próxima vez que abras cada una, y parte de ese lugar se vuelve a ocupar: sirve cuando falta espacio, no para que el teléfono ande más rápido.", "Liberar") { desk.asks.trim() })
+}
+
 private fun parts(s: Taken) = "datos ${bytes(s.data - s.cache)} · caché ${bytes(s.cache)}"
 
 /** Files that nobody needs any more, by kind. Nothing comes chosen, and what goes to the bin can come back. */

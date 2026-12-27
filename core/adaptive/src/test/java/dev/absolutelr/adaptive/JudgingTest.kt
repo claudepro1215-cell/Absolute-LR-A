@@ -1,6 +1,7 @@
 package dev.absolutelr.adaptive
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -81,6 +82,28 @@ class JudgingTest {
     }
 
     private fun titles(f: Facts) = Doctor.look(f).findings.map { it.id }
+
+    @Test fun starters_onlyTheForgottenOnes_thatThePhoneLetsStart() {
+        val day = Starter.DAY; val now = 100 * day
+        fun s(pkg: String, installed: Int, seen: Int?, switch: Boolean? = true) = Starter(pkg, now - installed * day, seen?.let { now - it * day } ?: 0, switch)
+        val l = listOf(s("vieja", 90, 30), s("nunca", 40, null), s("usada", 90, 2), s("nueva", 5, null), s("apagada", 90, 60, false), s("protegida", 90, 60), s("restringida", 90, 60), s("otra", 90, 20, null), Starter("sin.fecha", 0, 0))
+        val f = Facts(now, behind = emptyList(), starters = l, rules = mapOf("protegida" to Rule.PROTECTED), limited = setOf("restringida")); val r = Doctor.look(f)
+        assertEquals(listOf("boot.nunca", "boot.vieja", "boot.otra"), r.findings.map { it.id }); assertEquals("Todo en orden", r.headline)
+        assertEquals("La instalaste hace 40 días y nunca la abriste.", r.findings[0].evidence); assertEquals("No la abrís hace 30 días.", r.findings[1].evidence)
+        assertEquals("app:nunca:auto", (r.findings[0].fix as Fix.Set).setting); assertEquals("donde no hay ese interruptor, se restringe", "otra", (r.findings[2].fix as Fix.Limit).pkg)
+        // the one that also works a lot is told once
+        assertEquals(listOf("back.vieja"), titles(Facts(now, behind = listOf(Behind("vieja", 14f, 0f, null, null)), starters = l.take(1))))
+        fun why(x: Facts) = Doctor.look(x).checks.single { it.title == "Apps que arrancan solas" }.missing
+        assertEquals("Necesita el acceso a datos de uso", why(Facts(0))); assertEquals("Hacen falta 14 días de uso", why(Facts(0, behind = emptyList()))); assertNull(why(f))
+    }
+
+    @Test fun compatibility_saysWhatDidNotObey_andNothingIfNothingWasTried() {
+        assertEquals("Todavía no se probó ninguno", Doctor.look(Facts(0)).checks.single { it.title == "Ajustes que este teléfono obedece" }.missing); assertTrue(Doctor.look(Facts(0, tried = 9)).findings.isEmpty())
+        val one = Doctor.look(Facts(0, tried = 9, refused = listOf("Desenfoque de fondo"))).findings.single(); assertEquals("«Desenfoque de fondo» no funciona en este teléfono", one.title)
+        assertEquals("La última vez que LR lo cambió, Android siguió diciendo lo de antes. De 9 probados, 8 funcionan.", one.evidence); assertFalse(one.auto)
+        val two = Doctor.look(Facts(0, xiaomi = true, tried = 3, refused = listOf("A", "B"))).findings.single(); assertEquals("La última vez que LR los cambió, Android siguió diciendo lo de antes: A, B. De 3 probados, 1 funciona.", two.evidence)
+        assertEquals("HyperOS no deja cambiarlos desde afuera, o los maneja de otra manera.", two.cause)
+    }
 
     @Test fun doctor_saysNothingOfWhatItDoesNotKnow() {
         val r = Doctor.look(Facts(0)); assertTrue(r.findings.isEmpty()); assertTrue(r.checks.count { it.missing != null } >= 12); assertEquals("Todo en orden", r.headline)

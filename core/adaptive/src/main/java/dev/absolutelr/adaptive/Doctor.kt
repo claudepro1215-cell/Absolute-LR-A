@@ -37,6 +37,14 @@ class Report(val at: Long, val findings: List<Finding>, val checks: List<Check>)
 /** What an app did out of sight in the last day. */
 class Behind(val pkg: String, val hours: Float, /** min that the person had it in front */ val used: Float, /** MB */ val data: Float?, /** % of what the battery gave */ val share: Float?)
 
+/** An app that asks to start with the phone. [installed] and [seen]: when; 0 if that is not known, or if nobody ever had it in sight. [switch]: whether HyperOS lets it start by itself; null where there is no such thing. */
+class Starter(val pkg: String, val installed: Long, val seen: Long, val switch: Boolean? = null) {
+    val never: Boolean get() = seen <= 0
+    /** Days without anybody opening it. Null: it is not known. */
+    fun idle(now: Long): Int? = (if (never) installed else seen).takeIf { it > 0 }?.let { ((now - it) / DAY).toInt() }
+    companion object { const val DAY = 86_400_000L; /** Days from which it is said. Nothing is said either if Android does not remember that far. */ const val AFTER = 14 }
+}
+
 /** Everything that is known about the phone at the moment of looking. Null: it is not known, and nothing is said about it. */
 class Facts(
     val at: Long, val name: (String) -> String = { it }, val xiaomi: Boolean = false, val linked: Boolean = false,
@@ -44,6 +52,7 @@ class Facts(
     val memory: MemoryMap? = null, val room: Room? = null, val reloads: Reloads? = null, val hours: Float = 24f, val loads: List<AppLoad>? = null, val leaks: List<Leak>? = null, val keeper: Keeper? = null, val finish: Boolean? = null,
     // what works behind
     val behind: List<Behind>? = null, val rules: Map<String, Rule> = emptyMap(), val limited: kotlin.collections.Set<String> = emptySet(),
+    /** Null: Android does not remember enough days, or does not say. */ val starters: List<Starter>? = null,
     // storage, MB
     val storage: Pair<Long, Long>? = null, val caches: Long? = null, /** MB per day that go away, less than 0 */ val filling: Float? = null, /** Files that stayed behind: how many, and MB */ val litter: Pair<Int, Long>? = null,
     // battery and heat
@@ -55,6 +64,7 @@ class Facts(
     val prepared: List<Prepared>? = null,
     // LR itself
     val profile: String? = null, val live: Boolean = false, val watch: Boolean = false, val turns: Pair<Int, Int>? = null, val free: Boolean? = null, val autostart: Boolean? = null, val fault: String? = null, val needs: List<String> = emptyList(), val link: String = "",
+    /** Settings that LR has moved on this phone, or has tried to, and the names of the ones that did not obey the last time. */ val tried: Int = 0, val refused: List<String> = emptyList(),
 )
 
 object Doctor {
@@ -117,6 +127,14 @@ object Doctor {
                 "Mantiene un servicio abierto o se sincroniza seguido.", if (b.hours >= 12 || (b.share ?: 0f) >= 15) Grade.STRONG else Grade.MILD, "Si no te avisa nada que necesites, restringila: deja de trabajar hasta que la abras. Puede retrasar sus notificaciones.", Fix.Limit(b.pkg, "Restringir"),
             ) }
         }
+        check("Apps que arrancan solas", when { f.starters != null -> null; f.behind == null -> USAGE; else -> "Hacen falta ${Starter.AFTER} días de uso" }) {
+            // the ones that also work a lot are told above
+            f.starters!!.filter { s -> s.switch != false && (s.idle(f.at) ?: 0) >= Starter.AFTER && f.rules[s.pkg] != Rule.PROTECTED && s.pkg !in f.limited && all.none { it.id == "back.${s.pkg}" } }.sortedByDescending { it.idle(f.at) }.take(3).map { s -> Finding(
+                "boot.${s.pkg}", "${f.name(s.pkg)} arranca sola y no la usás", if (s.never) "La instalaste hace ${s.idle(f.at)} días y nunca la abriste." else "No la abrís hace ${s.idle(f.at)} días.",
+                if (s.switch == true) "Pide arrancar con el teléfono, y HyperOS la deja." else "Pide arrancar con el teléfono.", Grade.INFO, "Si no esperás nada de ella, que no arranque. Un reloj, una VPN o un widget sí lo necesitan.",
+                if (s.switch == true) Fix.Set("app:${s.pkg}:auto", "0", "Que no arranque") else Fix.Limit(s.pkg, "Restringir"),
+            ) }
+        }
         check("Almacenamiento", if (f.storage != null) null else "El teléfono no lo informa") {
             val (free, total) = f.storage!!; val share = free * 100f / total.coerceAtLeast(1)
             listOf(if (share >= 10) null else Finding(
@@ -169,6 +187,13 @@ object Doctor {
                 f.rules.filter { it.value == Rule.PROTECTED && it.key in f.limited }.keys.firstOrNull()?.let { p -> Finding("conf.rule", "${f.name(p)} está protegida y restringida a la vez", "LR la protege, pero Android no la deja trabajar en segundo plano.", "Se cambió una de las dos cosas en otro momento o desde otra pantalla.", Grade.MILD, "Elegí una sola.", Fix.Page("app:$p", "Ver la app")) },
                 if (f.saver == true && !f.low && (f.profile == "max" || f.profile == "gaming")) Finding("conf.saver", "El ahorro de batería va en contra del perfil", "El perfil busca respuesta y el ahorro está encendido.", "Lo encendiste vos, o HyperOS por la carga.", Grade.MILD, "Apagalo, o pasá al perfil Ahorro.", Fix.Set("power.saver", "0", "Apagar el ahorro")) else null,
             )
+        }
+        check("Ajustes que este teléfono obedece", if (f.tried > 0) null else "Todavía no se probó ninguno") {
+            val l = f.refused; val s = if (l.size == 1) "" else "s"
+            listOf(if (l.isEmpty()) null else Finding(
+                "compat.refused", if (l.size == 1) "«${l[0]}» no funciona en este teléfono" else "${l.size} ajustes no funcionan en este teléfono", "La última vez que LR lo$s cambió, Android siguió diciendo lo de antes${if (l.size == 1) "" else ": ${l.take(6).joinToString()}"}. De ${f.tried} probados, ${f.tried - l.size} ${if (f.tried - l.size == 1) "funciona" else "funcionan"}.",
+                "${if (f.xiaomi) "HyperOS" else "Este teléfono"} no deja cambiarlo$s desde afuera, o lo$s maneja de otra manera.", Grade.INFO, "Cambialo$s desde los ajustes del teléfono. Después de una actualización del sistema, LR vuelve a probar.", Fix.Page("phone", "Ver cuáles"),
+            ))
         }
         check("LR Optimizer", null) {
             listOf(

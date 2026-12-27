@@ -40,6 +40,12 @@ class Life(context: Context, private val allowed: () -> Boolean) {
     /** The last [hours]. It looks one day further back, to know what was already going on. */
     fun day(hours: Int, home: Set<String>, now: Long = System.currentTimeMillis()): Day? = events(now - (hours + 24) * HOUR, now)?.let { Usage.day(it, now - hours * HOUR, now, home) }
 
+    /** Since when Android remembers, going back two months at most, and when each app was last in sight. 0: never in that time. */
+    fun seen(now: Long = System.currentTimeMillis()): Pair<Long, Map<String, Long>>? = if (!allowed()) null else try {
+        val all = usage.queryAndAggregateUsageStats(now - 60 * 24 * HOUR, now)
+        all.values.minOfOrNull { it.firstTimeStamp }?.let { since -> since to all.mapValues { (_, s) -> maxOf(s.lastTimeVisible, s.lastTimeUsed).takeIf { it >= since } ?: 0L } }
+    } catch (_: Exception) { null }
+
     /** What went through the net in the last [hours], by number of app. */
     fun traffic(hours: Int, now: Long = System.currentTimeMillis()): Map<Int, Traffic>? {
         if (!allowed()) return null

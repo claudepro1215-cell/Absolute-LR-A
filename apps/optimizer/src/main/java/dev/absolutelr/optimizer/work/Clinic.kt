@@ -17,9 +17,12 @@ import dev.absolutelr.adaptive.Odd
 import dev.absolutelr.adaptive.Reloads
 import dev.absolutelr.adaptive.Report
 import dev.absolutelr.adaptive.Rule
+import dev.absolutelr.adaptive.Starter
 import dev.absolutelr.adaptive.Sum
 import dev.absolutelr.capabilities.PhoneGrants
+import dev.absolutelr.capabilities.Proof
 import dev.absolutelr.engine.Engine
+import dev.absolutelr.engine.Setting
 import dev.absolutelr.engine.phone.AppItems
 import dev.absolutelr.link.Link
 import dev.absolutelr.optimizer.phone.Apps
@@ -51,6 +54,9 @@ class Clinic(context: Context, private val engine: Engine, private val grants: P
             val alone = apps.of(a.uid).size == 1
             Behind(a.pkg, (d.apps[a.pkg]?.behind ?: 0) / 3_600_000f, (d.apps[a.pkg]?.front ?: 0) / 60_000f, traffic?.get(a.uid)?.takeIf { alone }?.let { it.behind / 1_048_576f }, spent?.second?.firstOrNull { it.uid == a.uid }?.takeIf { alone && given > 200 }?.let { it.behind * 100 / given })
         } }
+        val seen = life.seen(now)?.takeIf { it.first <= now - Starter.AFTER * Starter.DAY }?.second; val boots = if (seen == null) emptySet() else apps.boots()
+        val starters = seen?.let { s -> all.values.filter { it.pkg in boots && it.opens && it.enabled && !it.system && !it.vital }.map { a -> Starter(a.pkg, quietly { app.packageManager.getPackageInfo(a.pkg, 0).firstInstallTime } ?: 0, s[a.pkg] ?: 0, AppItems.autostart(app, a.uid, a.pkg)) } }
+        val tried = engine.items.filterIsInstance<Setting<*>>().map { it.title to engine.answer(it.id).proof }.filter { it.second != Proof.UNTRIED }
         tell("Almacenamiento y batería"); val samples = keep.samples(); val c = keep.choices.value
         val full = capacity(v.battery.chargeMah.value, v.level); val rest = Sum(samples.filter { it.at > now - 7 * 86_400_000L }, full).off
         tell("Pantalla y apps"); val prepared = teller.ask("package", "dexopt", ms = 20_000)?.let(Dexopt::parse)?.filter { p -> all[p.pkg].let { it != null && !it.system && it.enabled && it.opens } }
@@ -59,12 +65,13 @@ class Clinic(context: Context, private val engine: Engine, private val grants: P
             at = now, name = apps::title, xiaomi = android.os.Build.MANUFACTURER.equals("Xiaomi", true), linked = Link.usable,
             memory = v.memory, room = v.room, reloads = exits?.let { Reloads(it, now - 24 * 3_600_000L) }, hours = 24f, loads = loads, leaks = keep.marks().takeIf { m -> Link.usable && m.byName.values.any { it.size >= 6 } }?.leaks(), keeper = keeper,
             finish = quietly { Settings.Global.getInt(r, Settings.Global.ALWAYS_FINISH_ACTIVITIES, 0) != 0 },
-            behind = behind, rules = c.protected.associateWith { Rule.PROTECTED }, limited = limited,
+            behind = behind, rules = c.protected.associateWith { Rule.PROTECTED }, limited = limited, starters = starters,
             storage = if (v.size > 0) v.free / 1_048_576 to v.size / 1_048_576 else null, caches = null, filling = Filling.perDay(samples.filter { it.at > now - 14 * 86_400_000L }), litter = papers.look(now)?.let { l -> l.sumOf { it.papers.size } to l.sumOf { it.size } / 1_048_576 },
             celsius = v.celsius, thermal = v.thermal.level.value?.ordinal, health = v.battery.health.value, resting = rest, saver = saver, low = !v.plugged && (v.level ?: 100) <= 30, eased = keep.choices.value.adaptive && keep.moods.any { "flow.rate" in it.asks }, odd = Odd.look(samples, full, now),
             hz = hz, top = top(), scales = listOf(Settings.Global.WINDOW_ANIMATION_SCALE, Settings.Global.TRANSITION_ANIMATION_SCALE, Settings.Global.ANIMATOR_DURATION_SCALE).map { k -> quietly { Settings.Global.getFloat(r, k, 1f) } ?: 1f }, debug = tools(),
             prepared = prepared,
             profile = c.profile, live = c.live, watch = c.watch, turns = records.turns(now), free = grants.has(dev.absolutelr.capabilities.Permit.REST), autostart = AppItems.autostart(app, app.applicationInfo.uid, app.packageName), fault = records.fault(now), needs = needs(c), link = Link.state.value.about,
+            tried = tried.size, refused = tried.filter { it.second == Proof.REFUSED }.map { it.first },
         ))
     }
 

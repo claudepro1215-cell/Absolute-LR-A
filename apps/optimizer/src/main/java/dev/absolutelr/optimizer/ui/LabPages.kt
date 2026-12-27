@@ -48,7 +48,7 @@ fun DiagnosisPage() {
     val r by deck.report.collectAsStateWithLifecycle(); val busy by deck.busy.collectAsStateWithLifecycle()
     Sheaf(Page.DIAGNOSIS) { list ->
         val x = r
-        part("sum", list, depth = 0) {
+        part("sum", list, "LR System Diagnostics", depth = 0) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Pip(if (x == null) Space.Dim else x.worst.tint()); Spacer(Modifier.width(10.dp)); LrText(x?.headline ?: "Mirando…", style = Lr.type.title) }
@@ -88,6 +88,7 @@ private fun Found(f: Finding, modifier: Modifier) {
                             is Fix.Door -> desk.engine.item(x.item)?.let { desk.open(it.official) }
                             is Fix.Ask -> Permit.entries.firstOrNull { it.id == x.permit }?.let(desk.ask)
                             is Fix.Limit -> desk.sure(Sure("¿Restringirla?", "Deja de trabajar en segundo plano hasta que la abras. Puede retrasar sus avisos. Se deshace desde el historial o desde su ficha.", "Restringir") { desk.asks.fix(f) })
+                            is Fix.Set -> if (x.setting.startsWith("app:")) desk.sure(Sure("¿Que no arranque sola?", "No empieza con el teléfono ni vuelve por su cuenta hasta que la abras. Si te avisa de algo, puede dejar de hacerlo. Se deshace desde el historial o desde su ficha.", "Quitarle el inicio") { desk.asks.fix(f) }) else desk.asks.fix(f)
                             else -> desk.asks.fix(f)
                         }
                     }
@@ -105,7 +106,7 @@ fun AutoPage() {
     val desk = LocalDesk.current; val deck = desk.deck; val asks = desk.asks
     val c by deck.choices.collectAsStateWithLifecycle(); val a by deck.access.collectAsStateWithLifecycle(); val own by deck.own.collectAsStateWithLifecycle(); val live by deck.live.collectAsStateWithLifecycle(); val notes by desk.notes.collectAsStateWithLifecycle()
     Sheaf(Page.AUTO) { list ->
-        part("engine", list, "Motor", depth = 1) {
+        part("engine", list, "LR Adaptive Optimization Engine", depth = 1) {
             Flip("LR Adaptativo", "Ajusta el perfil a la temperatura, la batería, la memoria y la carga", c.adaptive, "auto.adaptar") { on -> asks.choose { it.copy(adaptive = on) } }; Thin()
             Flip("Motor en vivo", "Mira seguido mientras la pantalla está encendida y responde enseguida al calor. Android pide mostrar un aviso. Con la pantalla apagada no hace nada", c.live, "auto.vivo") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(live = on, adaptive = it.adaptive || on && !it.games && !it.heat) } }
             if (c.live) Pace("Mira cada", listOf(15 to "15 s", 30 to "30 s", 60 to "1 min"), c.pace, "ritmo") { v -> asks.choose { it.copy(pace = v) } }; Thin()

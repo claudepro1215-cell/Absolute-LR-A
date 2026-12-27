@@ -121,6 +121,7 @@ interface Asks {
     fun fix(f: Finding) { }
     /** Ends apps that are waiting, and says how much room there was before and after. */ fun close(pkgs: List<String>) { }
     /** Packs their memory without ending them. */ fun pack(pkgs: List<String>) { }
+    /** The same with everything that waits and still has it loose. */ fun packAll() { }
     /** Stops an app completely, whatever it is doing. */ fun stop(pkg: String) { }
     fun protect(pkg: String, on: Boolean) { }
     fun prepare(pkgs: List<String>) { }

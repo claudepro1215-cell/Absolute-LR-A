@@ -185,6 +185,8 @@ if 'basico' in PARTS:
     ok('dial.cpu' in ks and 'dial.ram' in ks, 'el tablero está', ', '.join(k for k in ks if k.startswith('dial.')))
     for d in ('ram', 'cpu', 'gpu', 'battery', 'storage'): note(f'  {d}: ' + ' / '.join(ks['dial.' + d].words) if 'dial.' + d in ks else f'  {d}: no a la vista')
     tour('nada')
+    page(None, 3); find('rapido.caches'); shot('acciones_rapidas'); touch('rapido.compactar'); ok(find('permiso.ir', scroll=False) is not None, 'sin Shizuku, la acción rápida explica qué falta'); back()
+    page(None, 3); touch('rapido.ram'); time.sleep(1.4); ok(find('pagina.ram', scroll=False) is not None, 'hacer lugar lleva a elegir qué cerrar')
     page('ram'); w = words(); a = re.search(r'([\d,]+) (GB|MB) \| disponibles de ([\d,]+) GB', w); real = meminfo() / 1048576
     v = float(a.group(1).replace(',', '.')) / (1 if a.group(2) == 'GB' else 1024) if a else None
     ok(v is not None and abs(v - real) < 0.35, 'la memoria disponible es la que dice el núcleo', f'app {v} GB, /proc {real:.2f} GB')
@@ -319,6 +321,8 @@ if 'shizuku' in PARTS:
         else: w = words(); shot('ya_compactadas'); ok('Android ya lo hizo solo' in w, 'no ofrece compactar lo que Android ya comprimió', (re.findall(r'en estas queda poco[^.]*', w) or [w[-300:]])[0])
         choose(); touch('cerrar'); o = outcome(60); shot('cerrado'); note(f'  cerrar: {o}'); a2 = alive(can); done(); ok(o is not None and len(a2) < len(was), 'cerrar las termina de verdad', f'vivas {len(was)} → {len(a2)} {a2}')
         time.sleep(80); note(f'  un minuto y medio después volvieron solas: {[p for p in alive(can) if p not in a2]}; aprendido: {file("vueltas")!r}')
+    page(None, 5); touch('rapido.compactar'); o = outcome(120); shot('compactar_desde_el_inicio'); note(f'  desde el inicio: {o}'); done(); ok(o is not None and ('compactada' in o or 'No hace falta' in o), 'compactar desde el inicio, si hay qué')
+    page(None, 4); touch('rapido.caches'); ok(find('seguro.si', scroll=False) is not None, 'liberar cachés pregunta antes'); back()
     page('processes', 6); shot('procesos_todos'); page('cpu', 7); shot('cpu_con_apps'); note('  ' + all_words(6)[:700])
 
     part('Una app')
@@ -436,7 +440,9 @@ if 'ajustes' in PARTS:
     sh(GIVE); had = picture(); profiles(); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); moved_ = apart(had, picture()); touch('resultado.deshacer', scroll=False); time.sleep(1); o = outcome(); done(); d = apart(had, picture()); ok(bool(moved_) and not d, 'deshacer un perfil entero desde su resultado', f'movió {sorted(moved_)}; {o} {d}')
     profiles(); touch('perfil.gaming'); time.sleep(1.5); touch('aplicar.gaming'); outcome(); done(); page('history', 4); g = next((k for k in look() if k.id.startswith('abrir.')), None)
     if ok(g is not None, 'el perfil está junto en el historial'): tap(g); touch('deshacer.' + g.id.split('.', 1)[1]); time.sleep(1); o = outcome(); done(); d = apart(had, picture()); ok(not d, 'deshacerlo entero desde el historial', f'{o} {d}')
-    without(); sh(f'am force-stop {PKG}'); page('history', 5); ok('Apagar la pantalla' in all_words(8), 'el historial sigue después de cerrar la app')
+    without(); had = picture(); page(None, 4); touch('rapido.max'); o = outcome(); done(); moved_ = apart(had, picture()); page(None, 4); shot('max_desde_el_inicio'); ok(bool(moved_) and 'Perfil MAX' in all_words(2), 'poner MAX desde el inicio', f'movió {sorted(moved_)}; {o}')
+    page(None, 4); touch('rapido.max'); o = outcome(); done(); d = apart(had, picture()); page(None, 4); ok(not d and 'Sin perfil' in all_words(2), 'y sacarlo desde el mismo lugar', f'{o} {d}')
+    sh(f'am force-stop {PKG}'); page('history', 5); ok('Apagar la pantalla' in all_words(8), 'el historial sigue después de cerrar la app')
 
     part('Buscar')
     page(None, 4); touch('buscar', scroll=False); time.sleep(1.2); write('brillo'); shot('buscar_brillo'); ids = [k.id for k in look()]; ok('screen.brightness' in ids and 'screen.auto' in ids, 'buscar brillo'); touch('screen.auto', scroll=False); ok(until(lambda: system('screen_brightness_mode') == '1'), 'el control funciona desde el resultado'); touch('screen.auto', scroll=False)
@@ -459,6 +465,7 @@ if 'ajustes' in PARTS:
     part('Lo que faltaba probar')
     using_max(); sh('settings put global low_power 1'); time.sleep(1); page('diagnosis', 4); k = find('mirar', scroll=False) or find('diagnosticar', scroll=False); k and tap(k); time.sleep(12); shot('diagnostico_con_hallazgo')
     if ok(find('hallazgo.conf.saver') is not None, 'el diagnóstico ve que el ahorro va en contra del perfil'): touch('arreglar.conf.saver'); time.sleep(1); o = outcome(60); done(); ok(glob('low_power') == '0' and o is not None and 'Resuelto' in o, 'lo corrige y vuelve a mirar', f'{o}')
+    page('diagnosis', 14); w = all_words(9); shot('diagnostico_completo'); page('diagnosis', 3); touch('ciego'); time.sleep(0.8); w += all_words(8); shot('lo_que_no_pudo_mirar'); ok('LR System Diagnostics' in w and 'Ajustes que este teléfono obedece' in w and 'Apps que arrancan solas' in w, 'mira también qué obedece el teléfono y qué arranca solo', ' / '.join(re.findall(r'(?:Apps que arrancan solas|Ajustes que este teléfono obedece) \| [^|]*', w)))
     sh('settings put global low_power 0'); without(); page('app:com.google.android.deskclock', 5); touch('app.cuadros'); time.sleep(1); ok(here() and find('permiso', scroll=False) is not None, 'contar los cuadros pide Shizuku: sin él, Android no los cuenta')
     page('advanced', 4); k = find('restaurar')
     if k is not None and k.enabled: tap(k); touch('seguro.si', scroll=False); o = outcome(90); done(); note(f'  {o}')

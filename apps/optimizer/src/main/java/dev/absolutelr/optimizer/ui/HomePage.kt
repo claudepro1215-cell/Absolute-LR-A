@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.absolutelr.adaptive.Mood
 import dev.absolutelr.adaptive.Profiles
 import dev.absolutelr.capabilities.Handset
+import dev.absolutelr.capabilities.Permit
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrIcon
 import dev.absolutelr.design.LrIcons
@@ -220,13 +221,27 @@ private fun Dial(page: Page, icon: ImageVector, name: String, value: String?, ab
     }
 }
 
-/** What is done the most. */
+/** What is done the most, done from here. Whatever each one did is said afterwards with what there was before and after, or why it was not worth it. */
 @Composable
 private fun Quick(modifier: Modifier) {
-    val desk = LocalDesk.current; val a = remember { Spot() }; val b = remember { Spot() }
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        WordButton("Hacer lugar en la RAM", Modifier.weight(1f).spot(a).testTag("rapido.ram")) { desk.go(Page.RAM, a.rect(), null) }
-        WordButton("Elegir un perfil", Modifier.weight(1f).spot(b).testTag("rapido.perfil")) { desk.go(Page.OPTIMIZE, b.rect(), null) }
+    val desk = LocalDesk.current; val ram = remember { Spot() }
+    val c by desk.deck.choices.collectAsStateWithLifecycle(); val a by desk.deck.access.collectAsStateWithLifecycle()
+    val max = c.profile == "max"
+    Column(modifier.fillMaxWidth()) {
+        Heading("Acciones rápidas"); Spacer(Modifier.height(6.dp))
+        Pair2({ Act(if (max) "Sacar MAX" else "Poner MAX", if (max) "Vuelve a como estaba" else "Respuesta rápida", LrIcons.Bolt, "max", it, lit = max) { desk.asks.profile(if (max) null else "max") } },
+            { Act("Hacer lugar", "Elegís qué cerrar", LrIcons.Memory, "ram", it.spot(ram)) { desk.go(Page.RAM, ram.rect(), null) } })
+        Spacer(Modifier.height(12.dp))
+        Pair2({ Act("Compactar", if (a.linked) "RAM, sin cerrar nada" else "Necesita Shizuku", SpaceIcons.Press, "compactar", it) { if (a.linked) desk.asks.packAll() else desk.ask(Permit.LINK) } },
+            { Act("Liberar cachés", if (a.linked) "De todas las apps" else "Necesita Shizuku", SpaceIcons.Disk, "caches", it) { sweep(desk, a.linked) } })
+    }
+}
+
+@Composable
+private fun Act(title: String, about: String, icon: ImageVector, tag: String, modifier: Modifier, lit: Boolean = false, onClick: () -> Unit) = Slab(modifier, depth = 2) {
+    Row(Modifier.fillMaxWidth().touchable(onClick = onClick).semantics(mergeDescendants = true) { }.testTag("rapido.$tag").heightIn(min = 64.dp).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        LrIcon(icon, tint = if (lit) Space.Beam else Space.Sky, size = 21.dp); Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) { LrText(title, style = Lr.type.label, maxLines = 1); LrText(about, style = Lr.type.caption, color = Space.Dim, maxLines = 2) }
     }
 }
 

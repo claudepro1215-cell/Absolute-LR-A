@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.absolutelr.adaptive.Alive
+import dev.absolutelr.adaptive.AppLoad
 import dev.absolutelr.adaptive.BatteryUse
 import dev.absolutelr.adaptive.Binned
 import dev.absolutelr.adaptive.Board
@@ -32,6 +33,7 @@ import dev.absolutelr.adaptive.Note
 import dev.absolutelr.adaptive.Opening
 import dev.absolutelr.adaptive.Packed
 import dev.absolutelr.adaptive.Report
+import dev.absolutelr.adaptive.Rule
 import dev.absolutelr.adaptive.Scrap
 import dev.absolutelr.adaptive.Sensor
 import dev.absolutelr.adaptive.Services
@@ -246,7 +248,7 @@ class Machine(private val app: App) : Asks {
         val told = teller.ask("activity", "lru")?.let { l -> Alive.parse(l, teller.ask("procstats", "--hours", "3")?.let(Alive::usual).orEmpty(), now) }
         if (told != null) show(told.apps { apps.owner(it) }, now, false) else deck.loads.value = null
     }
-    private fun show(all: List<dev.absolutelr.adaptive.AppLoad>, now: Long, exact: Boolean) {
+    private fun show(all: List<AppLoad>, now: Long, exact: Boolean) {
         val day = deck.day.value
         val packed = if (!exact) null else deck.loads.value?.packed ?: Link.text("dumpsys", "meminfo", "-c", ms = 20_000)?.let(Packed::parse)
         deck.loads.value = Loads(now, all, exact, clearing.choose(all) { p -> day?.apps?.get(p)?.last?.takeIf { it > 0 }?.let { (now - it) / Life.HOUR.toFloat() } }, packed)
@@ -371,9 +373,17 @@ class Machine(private val app: App) : Asks {
     }
     override fun pack(pkgs: List<String>) = long("Compactando y midiendo") {
         if (!Link.usable) { deck.wanted.value = Permit.LINK; return@long null }
-        val all = clearing.look(200)?.filter { it.pkg in pkgs && it.idle }.orEmpty(); val r = clearing.pack(all); val words = Clearing.words(r, ::mb)
+        packed(clearing.look(200)?.filter { it.pkg in pkgs && it.idle }.orEmpty())
+    }
+    override fun packAll() = long("Compactando y midiendo") {
+        if (!Link.usable) { deck.wanted.value = Permit.LINK; return@long null }
+        apps.ready(); val go = clearing.look(200).orEmpty().filter { it.idle && it.loose >= Clearing.LOOSE / 3 && it.pkg != Apps.SYSTEM && !apps.vital(it.pkg) && clearing.rule(it.pkg) != Rule.PROTECTED }
+        if (go.sumOf { it.loose } < Clearing.LOOSE) Outcome("No hace falta", "Android ya comprimió lo que está en espera. Queda poco suelto: repetirlo no ganaría nada.") else packed(go)
+    }
+    private fun packed(all: List<AppLoad>): Outcome {
+        val r = clearing.pack(all); val words = Clearing.words(r, ::mb)
         keep.note(Note.Kind.MEMORY, "Compactaste ${names(r.apps).ifEmpty { "nada" }}. $words"); loads()
-        Outcome("${r.apps.size} ${if (r.apps.size == 1) "app compactada" else "apps compactadas"}", "$words Siguen abiertas: lo que no usaban quedó comprimido en la zram.", listOf(Triple("Antes", mb(r.before), true), Triple("Después", mb(r.after), true)), good = r.gained >= Clearing.NOISE)
+        return Outcome("${r.apps.size} ${if (r.apps.size == 1) "app compactada" else "apps compactadas"}", "$words Siguen abiertas: lo que no usaban quedó comprimido en la zram.", listOf(Triple("Antes", mb(r.before), true), Triple("Después", mb(r.after), true)), good = r.gained >= Clearing.NOISE)
     }
     override fun stop(pkg: String) = long("Deteniendo ${apps.title(pkg)}") {
         if (apps.vital(pkg)) return@long Outcome("No se detiene", "${apps.title(pkg)} es parte de lo que hace andar al teléfono.", good = false)

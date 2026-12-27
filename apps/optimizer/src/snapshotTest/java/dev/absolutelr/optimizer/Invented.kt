@@ -26,6 +26,7 @@ import dev.absolutelr.adaptive.Scrap
 import dev.absolutelr.adaptive.Sensor
 import dev.absolutelr.adaptive.Speeds
 import dev.absolutelr.adaptive.Spent
+import dev.absolutelr.adaptive.Starter
 import dev.absolutelr.adaptive.Used
 import dev.absolutelr.adaptive.Working
 import dev.absolutelr.capabilities.Permit
@@ -104,7 +105,8 @@ object Invented {
         working.value = listOf(Working("com.spotify.music", "com.spotify.music.MediaService", "com.spotify.music", true, true, 4_200, 2), Working("com.facebook.katana", "com.facebook.katana.push.Mqtt", "com.facebook.katana:mqtt", false, true, 39_000, 0), Working("com.facebook.katana", "com.facebook.katana.Sync", "com.facebook.katana", false, false, 800, 0)); boots.value = setOf("com.whatsapp", "com.facebook.katana", "com.spotify.music")
         val exits = List(14) { Exit("com.instagram.android", "com.instagram.android", now - it * HOUR, 3, 0, 400, "") } + List(7) { Exit("com.google.android.apps.maps", "x", now - it * 2 * HOUR, 13, 0, 400, "OneKeyClean") }; this.exits.value = exits
         report.value = Doctor.look(Facts(now, name = { Invented.apps[it]?.title ?: it }, xiaomi = true, linked = access.linked, memory = memory, room = Room.NORMAL, reloads = Reloads(exits, now - 24 * HOUR), loads = Invented.loads, finish = false, behind = if (access.usage) listOf(Behind("com.facebook.katana", 11.2f, 3f, 84f, 9f)) else null,
-            storage = 68_000L to 222_000L, litter = if (access.files) 5 to 2_715L else null, celsius = v.celsius, thermal = if (hot) 2 else 0, health = "Buena", resting = List(9) { 0.7f }, saver = false, hz = 60, top = 120, scales = listOf(0.5f, 0.5f, 0.75f), debug = emptyList(), prepared = listOf(Prepared("com.whatsapp", "speed-profile", "bg-dexopt")), profile = profile, live = true, watch = true, turns = 88 to 92, link = ""))
+            storage = 68_000L to 222_000L, litter = if (access.files) 5 to 2_715L else null, celsius = v.celsius, thermal = if (hot) 2 else 0, health = "Buena", resting = List(9) { 0.7f }, saver = false, hz = 60, top = 120, scales = listOf(0.5f, 0.5f, 0.75f), debug = emptyList(), prepared = listOf(Prepared("com.whatsapp", "speed-profile", "bg-dexopt")), profile = profile, live = true, watch = true, turns = 88 to 92, link = "", tried = 21, refused = listOf("Desenfoque de fondo"),
+            starters = if (access.usage) listOf(Starter("com.spotify.music", now - 300 * Starter.DAY, now - 33 * Starter.DAY, true)) else null))
         glance.value = report.value!!.let { r -> Glance(now - 2 * HOUR, r.headline, r.worst, r.findings.size) }
         notes.value = listOf(Note(now - 20 * 60_000, Note.Kind.ENGINE, "Batería baja. Frecuencia máxima: 60 Hz, Desenfoque de fondo: Apagado."), Note(now - 3 * HOUR, Note.Kind.MEMORY, "Cerré TikTok y Maps. Disponible: 1,92 GB → 2,31 GB (+399 MB)."), Note(now - 26 * HOUR, Note.Kind.CHECK, "Hay algo para mirar: Facebook trabaja mucho sin que la uses."))
         portrait.value = Portrait("com.instagram.android", "359.1.0", now - 400 * 24 * HOUR, now - 3 * 24 * HOUR, Size("com.instagram.android", 210_000_000, 1_900_000_000, 640_000_000), 10, Prepared("com.instagram.android", "speed-profile", "bg"), listOf("Cámara" to true, "Micrófono" to true, "Ubicación" to false), true, exits.take(3), emptyList())
