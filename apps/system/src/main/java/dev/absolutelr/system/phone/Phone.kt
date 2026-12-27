@@ -241,6 +241,7 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
                 if (recorder.here) put(Tile.RECORD, Face(false, if (recorder.answers) direct else How.OPENS, "El de Xiaomi"))
                 if (installed(GAMING)) put(Tile.GAMING, Face(false, How.DIRECT, "Abrir"))
                 if (installed(CENTER)) put(Tile.CENTER, Face(false, How.DIRECT, "Abrir"))
+                if (optimizer != null) { put(Tile.OPTIMIZER, Face(false, How.DIRECT, "Abrir")); put(Tile.SETTINGS, Face(false, How.DIRECT, "Abrir")) }
                 if (lamp == null) remove(Tile.TORCH)
             },
             brightness = Curve.toSlider(raw, darkest, top),
@@ -268,6 +269,8 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
         }
     }
 
+    /** The LR Optimizer that there is: the final one, or the trial one while the other is not there. */
+    val optimizer: String? get() = OPTIMIZER.firstOrNull(::installed)
     fun installed(pkg: String) = c.packageManager.getLaunchIntentForPackage(pkg) != null
 
     // ------------------------------------------------------------ changing
@@ -356,5 +359,6 @@ class Phone(private val c: Context, private val scope: CoroutineScope, val modes
     companion object {
         const val GAMING = "dev.absolutelr.gaming"
         const val CENTER = "dev.absolutelr.center"
+        val OPTIMIZER = listOf("dev.absolutelr.optimizer", "dev.absolutelr.optimizer.prueba")
     }
 }

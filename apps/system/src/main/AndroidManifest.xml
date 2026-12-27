@@ -20,6 +20,8 @@
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="dev.absolutelr.gaming" />
         <package android:name="dev.absolutelr.center" />
+        <package android:name="dev.absolutelr.optimizer" />
+        <package android:name="dev.absolutelr.optimizer.prueba" />
         <package android:name="dev.absolutelr.launcher" />
         <!-- only their version, for the report of the phone -->
         <package android:name="com.android.thememanager" />

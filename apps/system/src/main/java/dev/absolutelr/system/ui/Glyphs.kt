@@ -103,6 +103,8 @@ object Glyphs {
             line(12f, 2.9f, 19.9f, 7.45f, 19.9f, 16.55f, 12f, 21.1f, 4.1f, 16.55f, 4.1f, 7.45f); close(); circle(12f, 12f, 3.2f)
         }
     }
+    /** The mark of LR Optimizer: an open ring around another one. */
+    val Optimizer by lazy { icon("optimizer") { moveTo(5.6f, 18.4f); arcTo(9f, 9f, 0f, true, true, 19.8f, 7.5f); circle(12f, 12f, 4.6f) } }
     /** Back to the panel that HyperOS has. */
     val Original by lazy { icon("original") { box(5f, 3.6f, 19f, 20.4f, 2.6f); line(12f, 7.4f, 12f, 14.8f); line(8.8f, 11.8f, 12f, 15f, 15.2f, 11.8f) } }
 
@@ -110,6 +112,6 @@ object Glyphs {
         Tile.BLUETOOTH -> Bluetooth; Tile.TORCH -> Torch; Tile.LOCATION -> Location; Tile.ROTATION -> LrIcons.Rotate; Tile.QUIET -> Moon
         Tile.SOUND -> if (detail == "Silencio") Mute else if (detail == "Vibrar") Buzz else Bell
         Tile.SAVER -> Saver; Tile.PERFORMANCE -> Performance; Tile.PLANE -> Plane; Tile.NFC -> Nfc; Tile.DARK -> Dark; Tile.HOTSPOT -> Hotspot; Tile.SHOT -> Shot; Tile.LOCK -> Lock
-        Tile.GAMING -> LrIcons.Gamepad; Tile.CENTER -> LrIcons.Pulse; Tile.RECORD -> Record
+        Tile.GAMING -> LrIcons.Gamepad; Tile.CENTER -> LrIcons.Pulse; Tile.OPTIMIZER -> Optimizer; Tile.SETTINGS -> Gear; Tile.RECORD -> Record
     }
 }

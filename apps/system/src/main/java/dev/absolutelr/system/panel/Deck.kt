@@ -88,6 +88,9 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.LOCK -> act(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
             Tile.GAMING -> launch(Phone.GAMING)
             Tile.CENTER -> launch(Phone.CENTER)
+            Tile.OPTIMIZER -> phone.optimizer?.let(::launch) ?: Unit
+            // a page of LR Optimizer, by the door that it leaves open for the rest of LR
+            Tile.SETTINGS -> phone.optimizer?.let { open(page("dev.absolutelr.optimizer.OPEN").setPackage(it).putExtra("page", "settings"), page(Settings.ACTION_SETTINGS)) } ?: Unit
             Tile.RECORD -> if (Link.usable) { host.close(); phone.record(::recorder) } else recorder()
         }
     }
@@ -110,7 +113,7 @@ class Deck(private val app: App, private val host: Host) : PanelActions, Host by
             Tile.NFC -> open(page(Settings.ACTION_NFC_SETTINGS), all)
             Tile.HOTSPOT -> open(page("android.settings.TETHER_SETTINGS"), page(Settings.ACTION_WIRELESS_SETTINGS), all)
             Tile.TORCH, Tile.SHOT, Tile.LOCK -> customize()
-            Tile.GAMING, Tile.CENTER -> tile(t)
+            Tile.GAMING, Tile.CENTER, Tile.OPTIMIZER, Tile.SETTINGS -> tile(t)
             // without a screen of its own, the panel of Xiaomi, where its button is
             Tile.RECORD -> phone.recorder.settings.let { if (it.isEmpty()) original() else open(*it.toTypedArray()) }
         }

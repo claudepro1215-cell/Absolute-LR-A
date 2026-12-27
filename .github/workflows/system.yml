@@ -174,3 +174,35 @@ jobs:
           (cd emu && zip -qr isla.zip isla)
           gh release create "isla-$GITHUB_RUN_NUMBER" emu/isla.zip --draft --title "Isla $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
           grep -q '^0 problemas' emu/isla/resumen.txt
+  # only for a commit that says [ecosistema]: LR Optimizer and LR Settings in the panel, on an Android 15 with the real LR Optimizer, coming from the version before
+  ecosistema:
+    needs: build
+    if: contains(github.event.head_commit.message, '[ecosistema]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ANTES: system-15
+      OPTIMIZER: optimizer-34
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: system, path: out }
+      - name: APK de prueba, con una clave descartable que no sale de esta máquina
+        run: |
+          mkdir -p emu; cp out/LR-System-*.apk emu/ahora.apk
+          gh release download "$ANTES" -p '*.apk' -O emu/antes.apk; gh release download "$OPTIMIZER" -p '*-prueba.apk' -O emu/optimizer.apk
+          keytool -genkeypair -noprompt -keystore emu/prueba.jks -storepass emulador -alias p -keyalg RSA -validity 2 -dname CN=prueba 2>/dev/null
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for f in antes ahora; do "$BT/zipalign" -f -p 4 emu/$f.apk emu/$f-a.apk; "$BT/apksigner" sign --ks emu/prueba.jks --ks-pass pass:emulador emu/$f-a.apk; done
+      - name: LR Optimizer y LR Settings desde el panel
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 432x960, LR_EMU_DPI: "168", LR_EMU_GPU: swangle_indirect }
+        run: |
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 1500 python3 tools/emulator/ecosistema.py emu/ahora-a.apk emu/ecosistema emu/antes-a.apk emu/optimizer.apk || true
+          (cd emu && zip -qr ecosistema.zip ecosistema)
+          gh release create "ecosistema-$GITHUB_RUN_NUMBER" emu/ecosistema.zip --draft --title "Ecosistema $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+          grep -q '^0 problemas' emu/ecosistema/resumen.txt

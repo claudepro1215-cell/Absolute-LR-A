@@ -54,7 +54,7 @@ class LogicTest {
 
     @Test fun `coming from 0_1 there is a performance button, and nothing else moves`() {
         val before = Tile.read("bluetooth,torch,saver,rotation,location,quiet,sound,plane,nfc,shot,gaming,center")
-        assertEquals(Tile.DEFAULT, Tile.record(Tile.upgrade(before)))
+        assertEquals(Tile.DEFAULT, Tile.optimizer(Tile.record(Tile.upgrade(before))))
         assertEquals(before, Tile.DEFAULT.take(12))
         val mine = listOf(Tile.NFC, Tile.SAVER, Tile.LOCK)
         assertEquals(mine + Tile.PERFORMANCE, Tile.upgrade(mine))
@@ -67,6 +67,16 @@ class LogicTest {
         assertEquals(mine + Tile.RECORD, Tile.record(mine))
         assertEquals(mine + Tile.RECORD, Tile.record(Tile.record(mine)))
         assertEquals("nobody wanted buttons", emptyList<Tile>(), Tile.record(emptyList()))
+    }
+
+    @Test fun `coming from 0_2_6 LR Optimizer and LR Settings go where LR Center is, once`() {
+        val had = Tile.read("bluetooth,torch,saver,rotation,location,quiet,sound,plane,nfc,shot,gaming,center,performance,dark,hotspot,lock,record")
+        assertEquals("the ones of the factory", Tile.DEFAULT, Tile.optimizer(had))
+        assertEquals(listOf(Tile.CENTER, Tile.OPTIMIZER, Tile.SETTINGS, Tile.NFC), Tile.optimizer(listOf(Tile.CENTER, Tile.NFC)))
+        assertEquals("without LR Center, at the end", listOf(Tile.NFC, Tile.OPTIMIZER, Tile.SETTINGS), Tile.optimizer(listOf(Tile.NFC)))
+        assertEquals("one of them was taken away on purpose", listOf(Tile.SETTINGS), Tile.optimizer(listOf(Tile.SETTINGS)))
+        assertEquals("nobody wanted buttons", emptyList<Tile>(), Tile.optimizer(emptyList()))
+        assertEquals(Tile.DEFAULT, Tile.read(Tile.write(Tile.DEFAULT)))
     }
 
     @Test fun `the bridge only touches the button of the recorder of Xiaomi`() {
