@@ -16,6 +16,7 @@ import dev.absolutelr.engine.phone.Watcher
 import dev.absolutelr.link.Link
 import dev.absolutelr.optimizer.phone.Frames
 import dev.absolutelr.optimizer.phone.PhoneHands
+import dev.absolutelr.optimizer.work.Keep
 import dev.absolutelr.optimizer.work.Machine
 import dev.absolutelr.settingsdata.FileDisk
 import dev.absolutelr.settingsdata.Journal
@@ -66,6 +67,7 @@ class App : Application() {
         // if it does close, the next time it can say where: Android only keeps that it closed
         val last = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e -> try { File(filesDir, FALL).writeText("${System.currentTimeMillis()}\n${e.stackTraceToString().lineSequence().take(24).joinToString("\n").take(3_000)}") } catch (_: Throwable) { }; last?.uncaughtException(t, e) }
+        Keep.settle(this)
         Link.init(this, BuildConfig.VERSION_CODE, BuildConfig.DEBUG)
     }
 

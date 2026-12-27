@@ -2,6 +2,7 @@ package dev.absolutelr.optimizer.work
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import androidx.compose.runtime.Immutable
 import dev.absolutelr.adaptive.Binned
 import dev.absolutelr.adaptive.Board
@@ -39,7 +40,7 @@ data class Choices(
  */
 class Keep(context: Context) {
     private val app = context.applicationContext
-    val prefs: SharedPreferences = app.getSharedPreferences("optimizer", Context.MODE_PRIVATE)
+    val prefs: SharedPreferences = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun file(name: String) = File(app.filesDir, name)
 
     // ------------------------------------------------------------ choices
@@ -122,5 +123,25 @@ class Keep(context: Context) {
     companion object {
         /** Forty days of one each quarter of an hour. */
         private const val MOST = 3_840
+        private const val PREFS = "optimizer"
+        /** What the person chose about LR, and not what LR saw or did in a phone. */
+        private val CHOSEN = setOf("watch", "daily", "heat", "custom", "customRoom", "protected", "pace", "every")
+        /** It has just come from another phone. */
+        const val CAME = "came"
+
+        /**
+         * A backup of Google, or passing everything to a new phone, also brings what LR wrote down on the other one. That history, and what was original there, say
+         * nothing about this one, and putting them back here would be a mistake: they go. The same phone, reinstalling, keeps them. Before anything is read.
+         */
+        fun settle(c: Context) {
+            val me = Settings.Secure.getString(c.contentResolver, Settings.Secure.ANDROID_ID)?.takeIf { it.isNotEmpty() } ?: return
+            val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); val was = p.getString("phone", null); if (was == me) return
+            val e = p.edit()
+            if (was != null) {
+                c.filesDir.listFiles()?.forEach { if (it.isFile) it.delete() }; c.getSharedPreferences("phone", Context.MODE_PRIVATE).edit().clear().commit()
+                (p.all.keys - CHOSEN).forEach { e.remove(it) }; e.putBoolean(CAME, true)
+            }
+            e.putString("phone", me).commit()
+        }
     }
 }

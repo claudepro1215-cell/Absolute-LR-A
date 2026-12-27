@@ -52,6 +52,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.absolutelr.adaptive.Grade
 import dev.absolutelr.adaptive.Room
 import dev.absolutelr.capabilities.Permit
@@ -70,11 +73,21 @@ import dev.absolutelr.design.space.touchable
 /** How far down a page begins, in px. Only the pictures of the tests use it. */
 internal val LocalPeek = staticCompositionLocalOf { 0 }
 
+/**
+ * [what] while the app is in sight, and again each time that it comes back. Compose stops drawing when the app is left, but not what a page began: with the live
+ * engine on, Android does not freeze the process either, and a page left open would go on reading the phone behind everybody's back.
+ */
+@Composable
+internal fun InSight(vararg keys: Any?, what: suspend () -> Unit) {
+    val life = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(life, *keys) { life.repeatOnLifecycle(Lifecycle.State.STARTED) { what() } }
+}
+
 /** A page like any other: its bar over the horizon, its list under it, and its readings while it is in sight. */
 @Composable
 fun Sheaf(page: Page, focus: String? = null, title: String = page.title, list: LazyListState = rememberLazyListState(0, LocalPeek.current), end: @Composable RowScope.() -> Unit = {}, content: LazyListScope.(LazyListState) -> Unit) {
     val desk = LocalDesk.current
-    LaunchedEffect(page, focus) { desk.asks.look(page, focus) }
+    InSight(page, focus) { desk.asks.look(page, focus) }
     Box(Modifier.fillMaxSize().testTag("pagina.${page.name.lowercase()}")) {
         PageList(list) { content(list) }
         Bar(title, desk.back, solid = true, end = end)

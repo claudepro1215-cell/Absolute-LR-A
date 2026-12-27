@@ -230,7 +230,7 @@ if 'fijo' in PARTS:
     page('storage', 4); ok(until(lambda: 'datos' in all_words(3), 40), 'cuánto ocupa cada app'); shot('almacenamiento')
     page('advanced', 4); w = all_words(4); ok(all(f'pm grant {PKG} android.permission.{p}' in w for p in ('WRITE_SECURE_SETTINGS', 'DUMP', 'PACKAGE_USAGE_STATS')), 'la página muestra las tres líneas'); sh(GIVE)
     page('services', 6); w = words(); shot('servicios'); ok('servicios en marcha' in w, 'con DUMP propio lee los servicios, sin Shizuku', re.search(r'\d+ servicios en marcha, de \d+ apps', w).group() if 'servicios en marcha' in w else w[:200])
-    page('processes', 6); w = words(); shot('procesos_promedio'); ok('Promedio de las últimas horas' in w, 'y quién está en marcha', w[:200])
+    page('processes', 6); w = words(); shot('procesos_promedio'); ok('Sin Shizuku en marcha' in w or 'sin Shizuku en marcha' in w, 'y quién está en marcha', w[:200])
     page('flow'); stop('flow.window.control', 2, 6); ok(until(lambda: number(glob('window_animation_scale')) == 0.5), 'animación de ventanas, con el dedo', glob('window_animation_scale')); shot('fluidez')
     three = lambda: [number(glob(k)) for k in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale')]
     for i, (name, v) in ((1, ('Equilibrada', [0.75, 0.75, 1.0])), (2, ('Fluida', [1.0, 1.0, 1.0])), (0, ('Rápida', [0.5, 0.5, 0.75]))): touch(f'sensacion.{i}'); ok(until(lambda: three() == v), f'interfaz {name}', str(three()))
@@ -320,22 +320,25 @@ if 'shizuku' in PARTS:
     page('storage', 9); a = sh('df /data | tail -1').split()[3]; touch('caches'); time.sleep(0.5); shot('caches_seguro'); touch('seguro.si', scroll=False); o = outcome(120); note(f'  {o} · desde afuera {int(a) // 1024} → {int(sh("df /data | tail -1").split()[3]) // 1024} MB libres'); ok(o is not None, 'liberar cachés'); done()
     page('battery', 5); touch('radio.wifi'); s = sh('cmd wifi status'); note('  búsqueda con Wi‑Fi apagado: ' + ' '.join(l for l in s.splitlines() if 'scan' in l.lower())[:160]); shot('antenas')
     page('advanced'); touch('restaurar'); time.sleep(0.6); touch('seguro.si', scroll=False); o = outcome(90); note(f'  {o}'); done(); d = apart(BEFORE, picture()); d.pop('screen_off_timeout', None); ok(not d, 'restaurar deja todo como antes', str(d))
-    link = lambda: [l for l in sh('ps -A -o NAME').split() if l == f'{PKG}:link']; home(); time.sleep(45); ok(not link(), 'el proceso con permisos de ADB se va solo cuando nadie lo usa', str(link()))
+    link = lambda: [l for l in sh('ps -A -o NAME').split() if l == f'{PKG}:link']; page('ram', 8); there = link(); home(); time.sleep(45); ok(there and not link(), 'con RAM abierta y la app fuera de la vista, el proceso con permisos de ADB se va solo', f'{there} → {link()}')
 
 # ================================================================ what each thing is worth
 def median(v): v = sorted(x for x in v if x); return v[len(v) // 2] if v else None
 def cold(p):
     """ms until the first screen of an app that was not there, as Android counts them."""
     c = sh(f'cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {p}').splitlines()[-1]; sh(f'am force-stop {p}'); time.sleep(1.5)
-    m = re.search(r'TotalTime: (\d+)', sh(f'am start -W -n {c}', timeout=60)); time.sleep(2.5); home(); return int(m.group(1)) if m else None
+    m = re.search(r'TotalTime: (\d+)', sh(f"am start -W -n '{c}'", timeout=60)); time.sleep(2.5); home(); return int(m.group(1)) if m else None # some names have a $
 def moves():
     """ms that each change of screen was in motion, as the window manager counts them."""
     out = []
     for l in adb('logcat', '-d', '-v', 'raw', '-s', 'WindowManager:V').splitlines():
         if 'Finish Transition' in l and (a := re.search(r' sent=([\d.]+)ms', l)) and (b := re.search(r' finished=([\d.]+)ms', l)): out.append(round(float(b.group(1)) - float(a.group(1))))
     return out
-def without(): page('optimize'); find('perfil.sacar', scroll=False) and (touch('perfil.sacar'), outcome(), done())
-def using_max(): page('optimize'); touch('perfil.max'); time.sleep(1.5); k = find('aplicar.max'); k and k.enabled and (tap(k), outcome(), done())
+def profiles(): page('optimize'); ok(until(lambda: any(k.id == 'perfil.max' for k in look()), 25), 'la página de perfiles está') or shot('sin_perfiles')
+def without():
+    profiles()
+    if find('perfil.sacar', scroll=False): touch('perfil.sacar', scroll=False); outcome(); done()
+def using_max(): profiles(); touch('perfil.max'); time.sleep(1.5); k = find('aplicar.max'); k and k.enabled and (tap(k), outcome(), done())
 if 'medir' in PARTS:
     part('Antes y después, medido desde afuera (emulador sin placa de video: vale uno contra otro, no como tiempo del teléfono)')
     if 'shizuku_server' not in sh('ps -A -o NAME'): note('Shizuku: ' + adb('install', '-r', SHI_APK).strip().split('\n')[-1]); start_shizuku()
@@ -344,6 +347,7 @@ if 'medir' in PARTS:
     for turn in range(4):
         for name, go in (('sin perfil', without), ('max', using_max)):
             go(); home(); sh(f'am force-stop {PKG}'); time.sleep(3) # LR itself is not part of what is measured
+            s = number(glob('transition_animation_scale')); ok(s == (0.5 if name == 'max' else 1.0), f'vuelta {turn + 1}, {name}: Android tiene lo que se va a medir', f'transiciones a {s}x')
             room.setdefault(name, []).append(meminfo() // 1024)
             for p in some: got.setdefault(name, {}).setdefault(p, []).extend([cold(p), cold(p)])
             sh('am start -W -a android.settings.SETTINGS'); time.sleep(2); sh('logcat -c')
@@ -355,8 +359,9 @@ if 'medir' in PARTS:
     for p in some: note(f"  abrir {p.split('.')[-1]} desde cero, {len(got['max'][p])} veces de cada lado: sin perfil {median(got['sin perfil'][p])} ms, MAX {median(got['max'][p])} ms ({got['sin perfil'][p]} / {got['max'][p]})")
     note(f'  RAM disponible, en MB: {room}')
     for A in ('com.google.android.youtube', 'com.google.android.apps.photos'):
-        sh(f'cmd package compile --reset {A}', timeout=120); raw = [cold(A) for _ in range(6)]; page(f'app:{A}', 5); touch('app.preparar'); o = outcome(400); done(); home(); sh(f'am force-stop {PKG}'); time.sleep(3)
-        ready = [cold(A) for _ in range(6)]; note(f"  abrir {A.split('.')[-1]} desde cero: sin preparar {median(raw)} ms {raw}, preparada por LR {median(ready)} ms {ready} · {o}")
+        sh(f'cmd package compile --reset {A}', timeout=120); raw = [cold(A) for _ in range(6)]; page(f'app:{A}', 5); touch('app.preparar'); o = outcome(400); done()
+        page(f'app:{A}', 5); touch('app.medir'); time.sleep(0.5); touch('seguro.si', scroll=False); own = outcome(90); ok(own is not None and ' ms' in own, f"LR mide cuánto tarda {A.split('.')[-1]}", str(own)); done(); home(); sh(f'am force-stop {PKG}'); time.sleep(3)
+        ready = [cold(A) for _ in range(6)]; ok(median(raw) is not None and median(ready) is not None, f"abrir {A.split('.')[-1]} desde cero, medido", f'sin preparar {median(raw)} ms {raw}, preparada por LR {median(ready)} ms {ready} · {o}')
     without()
 
 # ================================================================ by itself
@@ -403,12 +408,20 @@ if 'largo' in PARTS:
 
 # ================================================================ turning it off and on
 if 'reinicio' in PARTS:
-    part('Después de reiniciar')
+    part('Después de actualizar, y después de reiniciar')
     if SHI not in sh('pm list packages'): adb('install', '-r', SHI_APK); start_shizuku()
     page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done(); had = picture(); home(); time.sleep(2)
+    kept = {f: len(file(f).splitlines()) for f in ('historial', 'muestras', 'sucesos')}; r = adb('install', '-r', APK, timeout=180); ok('Success' in r, 'se actualiza encima, sin desinstalar', r.strip()[-80:])
+    ok(until(lambda: 'LiveService' in sh(f'dumpsys activity services {PKG}'), 60, 3), 'después de actualizar, el motor en vivo vuelve solo'); d = apart(had, picture()); ok(not d, 'los ajustes del teléfono no se mueven', str(d))
+    now = {f: len(file(f).splitlines()) for f in kept}; ok(all(now[f] >= kept[f] > 0 for f in kept), 'y no se pierde nada de lo guardado', f'{kept} → {now}'); page('optimize', 5); w = words(); shot('despues_de_actualizar'); ok('Puesto' in w, 'el perfil sigue puesto', w[:160]); home()
     adb('reboot'); time.sleep(20); adb('wait-for-device', timeout=200); ok(until(lambda: sh('getprop sys.boot_completed') == '1', 240, 3), 'el teléfono volvió'); time.sleep(20); adb('root'); time.sleep(4); adb('wait-for-device'); sh('settings put global hide_error_dialogs 1; svc power stayon true; input keyevent 82')
     ok(until(lambda: 'LiveService' in sh(f'dumpsys activity services {PKG}'), 120, 4), 'el motor en vivo volvió solo'); time.sleep(30)
     d = apart(had, picture()); d.pop('screen_off_timeout', None); ok(not d, 'el perfil sigue en su lugar', str(d)); ok('PERIODIC' in sh(f'dumpsys jobscheduler | grep -A12 "JOB #.*{PKG}"').upper(), 'los registros siguen programados')
     page('advanced', 5); shot('despues_de_reiniciar'); w = all_words(6); ok('Detenido' in w, 'dice que Shizuku se detuvo'); page('flow'); stop('flow.window.control', 4, 6); ok(until(lambda: number(glob('window_animation_scale')) == 1.0), 'lo fijo sigue andando sin Shizuku', glob('window_animation_scale'))
     page('advanced'); touch('restaurar'); time.sleep(0.6); touch('seguro.si', scroll=False); o = outcome(90); note(f'  {o}'); done(); d = apart(BEFORE, picture()); d.pop('screen_off_timeout', None); ok(not d, 'y restaurar deja todo como el primer día', str(d))
     ok('LiveService' not in sh(f'dumpsys activity services {PKG}'), 'sin motor en vivo')
+
+    part('Una copia que viene de otro teléfono')
+    f = f'/data/data/{PKG}/shared_prefs/optimizer.xml'; home(); sh(f'am force-stop {PKG}'); time.sleep(1); had = len(file('historial').splitlines())
+    sh(f'X=$(sed \'s#name="phone">[^<]*<#name="phone">otro<#\' {f}); echo "$X" > {f}'); page('history', 5); w = words(); shot('de_otro_telefono')
+    ok(had > 0 and file('historial') == '' and file('origen') == '' and 'otro teléfono' in w, 'lo que LR anotó en otro teléfono no se usa en este, y lo dice', f'{had} líneas antes · {w[:200]}')

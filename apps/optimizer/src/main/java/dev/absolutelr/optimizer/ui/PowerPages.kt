@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -126,7 +125,7 @@ fun GpuPage(frames: Frames?) {
 @Composable
 internal fun Session(frames: Frames?) {
     val c = LocalContext.current; var f by remember { mutableStateOf<Fluency?>(null) }
-    LaunchedEffect(frames) { while (frames != null) { f = frames.read(c.display?.refreshRate?.roundToInt() ?: 60); delay(2_000) } }
+    InSight(frames) { while (frames != null) { f = frames.read(c.display?.refreshRate?.roundToInt() ?: 60); delay(2_000) } }
     val x = f
     if (x == null) Say("Recorré un poco LR Optimizer y volvé: acá aparece cuántos de sus cuadros llegaron tarde.") else {
         Line("LR Optimizer, esta sesión", "${num(x.share)} % tarde", if (x.share < 5) Space.Mint else Space.Amber, about = "${x.frames} cuadros a ${x.hz} Hz"); Thin(); Line("Cuánto tardan", "${num(x.median)} ms", about = "95 de cada 100, en menos de ${num(x.high)} ms")

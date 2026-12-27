@@ -46,7 +46,7 @@ devuelve cada ajuste al valor que tenía antes de LR. Si la app se cierra a mita
 | **D. Root** | No se usa | Frecuencias, voltajes, gobernadores, límites térmicos, tamaño de la ZRAM, apagar un servicio suelto |
 
 El proceso con permisos de ADB acepta solo las órdenes de `Orders`, las revisa de su lado, y se va a los 30 segundos de no usarse. No hay ninguna orden que borre
-datos ni que toque telefonía, conectividad, seguridad, cámara o al sistema.
+datos (las cachés sí: las apps las vuelven a crear) ni que toque telefonía, conectividad, seguridad, cámara o al sistema.
 
 ## Decisiones
 
@@ -57,6 +57,55 @@ datos ni que toque telefonía, conectividad, seguridad, cámara o al sistema.
 - **Los juegos son de LR Gaming.** Con un juego en pantalla el motor se aparta.
 - **Lo que no se pudo leer no es un cero**: dice «no lo informa», y el diagnóstico lo pone en «No pude mirar».
 - **Sin permiso de internet.** Nada sale del teléfono, salvo que copies el informe.
+
+## Qué hace, sección por sección
+
+S: necesita Shizuku en marcha. F: necesita los permisos fijos. Sin nada, funciona.
+
+| Sección | Funciones |
+|---|---|
+| Inicio | RAM disponible, estado general, perfil, motor, seis medidores en vivo, último cambio con *Deshacer*, automatizaciones encendidas, buscador |
+| Optimización | MAX, Equilibrado, Ahorro, Gaming, Personalizado y LR Adaptativo. Muestra cada cambio antes de hacerlo y lo comprueba después |
+| RAM | Reparto real, ZRAM y compresión, historia; quién la ocupa, compactar, cerrar lo que está en espera, pérdidas de memoria (S) |
+| Procesos y ficha de cada app | En marcha con memoria y procesador (S), instaladas, uso de 24 h. Proteger; batería, segundo plano, inicio automático, desactivar, preparar, detener, medir apertura y cuadros (S) |
+| Servicios | Qué trabaja de fondo (F) y qué arranca con el teléfono |
+| CPU · GPU | Carga y velocidad por núcleo, tiempo en cada velocidad, carga media de los últimos días, quién la usa (S) · Adreno, Vulkan, OpenGL, HDR, cuadros |
+| Fluidez | Interfaz rápida, equilibrada o fluida; cada escala, toque largo y desenfoque (F); hercios máximos (S) |
+| Batería y temperatura | Vatios, autonomía medida, gasto por app (F), sensores (F), margen térmico, modos y antenas |
+| Almacenamiento | Qué ocupa y qué creció; cachés (S); instaladores viejos, descargas a medias, carpetas de apps que ya no están e informes, con papelera de 30 días |
+| Automatizaciones | Motor en vivo, hacer lugar, gaming al jugar, revisar al reiniciar, registros, diagnóstico diario, aviso de temperatura, y lo que gasta LR |
+| Diagnóstico | 19 revisiones: problema, evidencia, causa, gravedad, solución, si se corrige sola y si quedó corregida |
+| Antes y después | Dos perfiles comparados con los registros propios; sin diferencia clara, lo dice |
+| Ajustes avanzados | Permisos, qué obedeció este teléfono, restaurar todo, informe para copiar |
+| Historial | Cada cambio y cada suceso; se deshace uno, un perfil entero o todo |
+| Pantalla, Sonido, Teléfono | Lo que hacía LR Settings |
+
+## Lo que Android no deja, y qué ofrece en su lugar
+
+| No se puede sin root | Lo más cercano |
+|---|---|
+| Frecuencias, voltajes, gobernadores | Ahorro y modo rendimiento de HyperOS |
+| Límites térmicos (y LR no intenta evitarlos) | 60 Hz y sin desenfoque mientras está caliente |
+| Tamaño de la ZRAM | Compactar apps en espera, que usa la que hay |
+| Apagar un servicio suelto: Android 15 se lo niega también a ADB | Restringir la app entera |
+| Ver o cerrar otras apps sin Shizuku (Android 8 y 14) | Uso de 24 h y la ficha de cada app en Ajustes |
+| Que Shizuku arranque solo | Los permisos fijos, que siguen después de reiniciar |
+| Carga de la Adreno, si Xiaomi no la deja leer | Dice «reservada» |
+| FPS de un juego: dibujan por su cuenta | LR Gaming, que sigue aparte |
+
+## Instalar y encender lo avanzado
+
+1. Instalar el APK. La de prueba convive con la definitiva y no comparten nada: antes de pasar de una a otra, *Restaurar todo* en la que se va.
+2. En Opciones de desarrollador de HyperOS, «Depuración USB» y «Depuración USB (ajustes de seguridad)».
+3. Con Shizuku en marcha, *Ajustes avanzados › Pedir permiso* y después *Darlos*. O con una computadora, una sola vez:
+
+```
+adb shell pm grant dev.absolutelr.optimizer android.permission.WRITE_SECURE_SETTINGS
+adb shell pm grant dev.absolutelr.optimizer android.permission.DUMP
+adb shell pm grant dev.absolutelr.optimizer android.permission.PACKAGE_USAGE_STATS
+```
+
+4. En *Automatizaciones*, «Inicio automático» y «Batería sin restricciones», para que HyperOS no frene los registros.
 
 ## Compilar y probar
 

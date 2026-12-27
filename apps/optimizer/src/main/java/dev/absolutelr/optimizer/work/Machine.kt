@@ -114,6 +114,7 @@ class Machine(private val app: App) : Asks {
     private suspend fun mend() {
         val f = File(app.filesDir, App.FALL)
         if (f.exists()) { val l = try { f.readLines() } catch (_: Exception) { emptyList() }; f.delete(); keep.note(Note.Kind.FAULT, "LR Optimizer se cerró: ${l.drop(1).filter { it.isNotBlank() }.take(6).joinToString(" ") { it.trim() }.take(600)}", l.firstOrNull()?.toLongOrNull() ?: System.currentTimeMillis()) }
+        if (keep.prefs.getBoolean(Keep.CAME, false)) { keep.prefs.edit().remove(Keep.CAME).apply(); keep.note(Note.Kind.CHECK, "Esta copia vino de otro teléfono. Su historial y sus valores originales no sirven en este: empecé de nuevo. Quedaron tu perfil personalizado y las apps protegidas.") }
         if (keep.prefs.getBoolean(HALF, false)) {
             val id = keep.choices.value.profile; val m = runner.go(id, pilot.over(), chosen = false); keep.prefs.edit().remove(HALF).apply()
             keep.note(Note.Kind.ENGINE, "Quedó a medias ${if (id == null) "sacar el perfil" else "poner el perfil ${m.title}"}: lo terminé ahora, con ${m.done.size} ${if (m.done.size == 1) "cambio" else "cambios"}.")
@@ -210,7 +211,7 @@ class Machine(private val app: App) : Asks {
             Page.GPU -> linked("gpu") { if (deck.card.value == null) deck.card.value = Gl.read(app); while (true) { deck.sensors.value = teller.ask("thermalservice")?.let(Sensor::parse); delay(6_000) } }
             Page.BATTERY -> linked("battery") { usage(); deck.spent.value = teller.ask("batterystats", "--usage")?.let(BatteryUse::parse); while (true) { deck.sensors.value = teller.ask("thermalservice")?.let(Sensor::parse); delay(5_000) } }
             // the permission may be given while the page is there
-            Page.STORAGE -> { launch { deck.left.value = null; while (true) { if (deck.left.value == null && papers.allowed) scraps(); delay(1_500) } }; sizes(); while (true) delay(60_000) }
+            Page.STORAGE -> { launch { if (papers.allowed) scraps(); while (true) { if (deck.left.value == null && papers.allowed) scraps(); delay(1_500) } }; sizes(); while (true) delay(60_000) }
             Page.AUTO, Page.PHONE -> while (true) { own(); delay(10_000) }
             Page.APP -> if (focus != null) linked("app") { portrait(focus); usage(); while (true) { loads(); delay(4_000) } }
             Page.DIAGNOSIS -> if (deck.report.value == null) diagnose()
@@ -242,7 +243,8 @@ class Machine(private val app: App) : Asks {
     /** What stayed behind, at once; and then what each installer is, which takes longer. */
     private fun scraps() {
         val l = papers.look() ?: run { deck.left.value = emptyList(); return }
-        deck.bin.value = papers.bin(keep.bin); deck.left.value = l.map { Left(it, null) }
+        val old = deck.left.value.orEmpty().associate { it.scrap.papers.first().id to it.note }
+        deck.bin.value = papers.bin(keep.bin); deck.left.value = l.map { Left(it, old[it.papers.first().id]) }
         deck.left.value = l.mapIndexed { i, s -> Left(s, if (i < 80) papers.note(s) else null) }
     }
 
@@ -271,7 +273,7 @@ class Machine(private val app: App) : Asks {
             if (d.protection != PermissionInfo.PROTECTION_DANGEROUS) null else (d.loadLabel(pm).toString().replaceFirstChar { it.titlecase(Locale("es")) }) to ((i.requestedPermissionsFlags?.getOrNull(n) ?: 0) and android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED != 0)
         }.distinctBy { it.first }.sortedByDescending { it.second }
         val base = Portrait(pkg, i.versionName, i.firstInstallTime, i.lastUpdateTime, life.size(pkg), null, null, permits, pkg in apps.boots(), emptyList(), null)
-        deck.portrait.value = base
+        if (deck.portrait.value == null) deck.portrait.value = base // coming back to it, what was there stays until the new one is complete
         for (w in WHAT) (app.engine.item(AppItems.id(pkg, w)) as? Setting<*>)?.let(app.engine::refresh)
         deck.portrait.value = Portrait(
             pkg, i.versionName, i.firstInstallTime, i.lastUpdateTime, base.size, if (Link.usable) Link.run("am", "get-standby-bucket", pkg).text.toIntOrNull() else null,

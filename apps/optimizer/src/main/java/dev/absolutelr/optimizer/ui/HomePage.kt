@@ -185,7 +185,7 @@ private fun Dials(modifier: Modifier) {
             val m = n?.memory?.takeIf { it.known }
             Dial(Page.RAM, LrIcons.Memory, "RAM", m?.let { "${(it.available * 100f / it.total).roundToInt()} %" }, n?.let { "disponible · ${it.room.title.lowercase()}" }, t.room, it, low = 0f, high = 100f)
         }, {
-            Dial(Page.CPU, LrIcons.Chip, "CPU", n?.cpu?.let { "${it.total.roundToInt()} %" }, n?.let { it.clusters.mapNotNull { c -> c.curMhz }.maxOrNull()?.let { m -> "hasta ${num(m / 1000f)} GHz" } ?: "No se deja leer" }, t.cpu, it, low = 0f, high = 100f)
+            Dial(Page.CPU, LrIcons.Chip, "CPU", n?.cpu?.let { "${it.total.roundToInt()} %" }, n?.let { it.clusters.mapNotNull { c -> c.curMhz }.maxOrNull()?.let { m -> "hasta ${num(m / 1000f)} GHz" } ?: it.cpu?.let { l -> "${l.cores.size} núcleos" } ?: "No se deja leer" }, t.cpu, it, low = 0f, high = 100f)
         })
         Pair2({
             val g = n?.gpu
