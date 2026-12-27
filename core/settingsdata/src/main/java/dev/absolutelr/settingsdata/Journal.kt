@@ -36,6 +36,10 @@ class Journal(private val disk: Disk, private val limit: Int = 200) {
     @Synchronized
     fun clear() = keep(emptyList())
 
+    /** A number for the changes that are going to be made together. */
+    @Synchronized
+    fun group(): Long = (load().maxOfOrNull { it.group } ?: 0) + 1
+
     private fun keep(l: List<Change>) {
         if (l == _all.value) return
         _all.value = l

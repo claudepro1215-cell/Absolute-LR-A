@@ -9,10 +9,13 @@ import dev.absolutelr.engine.Item
 import dev.absolutelr.engine.Place
 import dev.absolutelr.engine.Route
 
-/** Everything that LR Settings knows about, in the order in which it is shown. */
-class Catalogue(context: Context) {
+/** Everything that LR knows about, in the order in which it is shown. */
+class Catalogue(context: Context, hands: Hands) {
     private val app = context.applicationContext
-    val items: List<Item> = ScreenItems(app).all + SoundItems(app).all + doors()
+    private val flow = FlowItems(app, hands)
+    /** The highest frequency that this screen gives. */
+    val top: Int get() = flow.top()
+    val items: List<Item> = ScreenItems(app).all + SoundItems(app).all + flow.all + PowerItems(app, hands).all + doors()
 
     /** The screens of the phone for what LR does not change yet. They open; they are never shown as a control. */
     private fun doors(): List<Item> = listOf(

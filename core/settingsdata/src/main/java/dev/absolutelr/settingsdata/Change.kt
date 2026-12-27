@@ -21,14 +21,20 @@ data class Change(
     val undoes: Long? = null,
     /** Another one put this change back. */
     val undone: Boolean = false,
+    /** Who asked for it, if it was not the person: a profile, or the engine and why. */
+    val by: String = "",
+    /** The changes that were made together have the same one. 0: it was alone. */
+    val group: Long = 0,
 )
 
 /** One line for each change, the newest at the end. No dependency to read it, and a broken line only loses itself. */
 internal object Lines {
-    private const val PARTS = 12
+    /** The first version had two less: they are still read. */
+    private const val PARTS = 14
+    private const val OLD = 12
 
     fun write(all: List<Change>): String = all.joinToString("\n") { c ->
-        listOf(c.id.toString(), c.setting, c.title, c.before, c.after, c.was, c.now, c.at.toString(), if (c.ok) "1" else "0", c.why.orEmpty(), c.undoes?.toString().orEmpty(), if (c.undone) "1" else "0")
+        listOf(c.id.toString(), c.setting, c.title, c.before, c.after, c.was, c.now, c.at.toString(), if (c.ok) "1" else "0", c.why.orEmpty(), c.undoes?.toString().orEmpty(), if (c.undone) "1" else "0", c.by, c.group.toString())
             .joinToString("\t", transform = ::escape)
     }
 
@@ -36,10 +42,11 @@ internal object Lines {
 
     private fun line(l: String): Change? {
         val p = l.split('\t').map(::plain)
-        if (p.size != PARTS) return null
+        if (p.size != PARTS && p.size != OLD) return null
         return Change(
             id = p[0].toLongOrNull() ?: return null, setting = p[1].ifEmpty { return null }, title = p[2], before = p[3], after = p[4], was = p[5], now = p[6],
             at = p[7].toLongOrNull() ?: return null, ok = p[8] == "1", why = p[9].ifEmpty { null }, undoes = p[10].toLongOrNull(), undone = p[11] == "1",
+            by = p.getOrNull(12).orEmpty(), group = p.getOrNull(13)?.toLongOrNull() ?: 0,
         )
     }
 

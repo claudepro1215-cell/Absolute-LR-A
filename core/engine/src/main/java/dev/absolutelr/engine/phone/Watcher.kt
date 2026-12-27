@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.Display
 import dev.absolutelr.engine.Engine
@@ -33,7 +34,12 @@ class Watcher(context: Context, private val engine: Engine) {
         Settings.System.SCREEN_BRIGHTNESS to Signal.BRIGHTNESS, Settings.System.SCREEN_BRIGHTNESS_MODE to Signal.BRIGHTNESS, Settings.System.SCREEN_OFF_TIMEOUT to Signal.TIMEOUT,
         Settings.System.ACCELEROMETER_ROTATION to Signal.ROTATION, Settings.System.FONT_SCALE to Signal.FONT, Settings.System.SOUND_EFFECTS_ENABLED to Signal.TOUCH,
         Settings.System.RINGTONE to Signal.TONES, Settings.System.NOTIFICATION_SOUND to Signal.TONES, Settings.System.ALARM_ALERT to Signal.TONES,
-    ).mapKeys { Settings.System.getUriFor(it.key) }
+    ).mapKeys { Settings.System.getUriFor(it.key) } + PowerItems.watched.associate { Settings.System.getUriFor(it) to Signal.POWER } +
+        listOf(Settings.Global.WINDOW_ANIMATION_SCALE, Settings.Global.TRANSITION_ANIMATION_SCALE, Settings.Global.ANIMATOR_DURATION_SCALE, "disable_window_blurs").associate { Settings.Global.getUriFor(it) to Signal.FLOW } +
+        listOf("adaptive_battery_management_enabled", "app_standby_enabled", "low_power").associate { Settings.Global.getUriFor(it) to Signal.POWER } +
+        listOf("mobile_data_always_on", "ble_scan_always_enabled").associate { Settings.Global.getUriFor(it) to Signal.RADIO } +
+        listOf("long_press_timeout", "miui_refresh_rate", "user_refresh_rate").associate { Settings.Secure.getUriFor(it) to Signal.FLOW } +
+        listOf("peak_refresh_rate", "user_refresh_rate").associate { Settings.System.getUriFor(it) to Signal.FLOW }
 
     private val eyes = object : ContentObserver(main) {
         override fun onChange(self: Boolean, uri: Uri?) { keys[uri]?.let { engine.refresh(setOf(it)) } ?: engine.refresh() }
@@ -42,6 +48,7 @@ class Watcher(context: Context, private val engine: Engine) {
         override fun onReceive(context: Context, i: Intent) = when (i.action) {
             AudioManager.RINGER_MODE_CHANGED_ACTION -> engine.refresh(setOf(Signal.MODE, Signal.VOLUME))
             NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> engine.refresh(setOf(Signal.QUIET, Signal.MODE))
+            PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> engine.refresh(setOf(Signal.POWER, Signal.FLOW))
             else -> engine.refresh(setOf(Signal.VOLUME))
         }
     }
@@ -60,7 +67,7 @@ class Watcher(context: Context, private val engine: Engine) {
         on = true
         keys.keys.forEach { app.contentResolver.registerContentObserver(it, false, eyes) }
         app.registerReceiver(news, IntentFilter().apply {
-            addAction("android.media.VOLUME_CHANGED_ACTION"); addAction(AudioManager.RINGER_MODE_CHANGED_ACTION); addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+            addAction("android.media.VOLUME_CHANGED_ACTION"); addAction(AudioManager.RINGER_MODE_CHANGED_ACTION); addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED); addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
         }, Context.RECEIVER_EXPORTED)
         audio.registerAudioDeviceCallback(outputs, main)
         screens.registerDisplayListener(panels, main)

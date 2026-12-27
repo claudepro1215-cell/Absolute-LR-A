@@ -6,6 +6,8 @@ import dev.absolutelr.capabilities.Proof
 import dev.absolutelr.capabilities.Proofs
 import dev.absolutelr.settingsdata.Disk
 import dev.absolutelr.settingsdata.Journal
+import dev.absolutelr.settingsdata.Origins
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,7 +51,13 @@ class EngineTest {
     private val memory = Memory()
     private val journal = Journal(memory)
     private val proofs = Proofs("v1", { null }, { })
-    private val engine = Engine(listOf(slide, switch, pick, door), Grants { it in given }, proofs, journal, scope, Dispatchers.IO, { all -> all.firstOrNull { it.action == "pantalla" } })
+    private val firsts = Memory()
+    private val origins = Origins(firsts)
+    @Volatile private var fast = true
+    private val gone = Setting("x", "No está", Place.SCREEN, emptyList(), Control.Switch, setOf(Signal.POWER), Code.FLAG, read = { true }, write = { }, text = { "" }, here = { false }, official = emptyList())
+    private val made = Setting("app:com.foo:bg", "Foo", Place.APPS, emptyList(), Control.Switch, setOf(Signal.APPS), Code.FLAG, read = { fast }, write = { fast = it }, text = { if (it) "Sí" else "No" }, official = emptyList())
+    private val hand: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val engine = Engine(listOf(slide, switch, pick, door, gone), Grants { it in given }, proofs, journal, scope, Dispatchers.IO, { all -> all.firstOrNull { it.action == "pantalla" } }, origins = origins, dynamic = { if (it == made.id) made else null }, onHand = { hand += it })
 
     @After fun end() = scope.cancel()
 
@@ -194,4 +202,38 @@ class EngineTest {
         until("probar") { done }
         assertEquals(Proof.REFUSED, engine.answer("b").proof)
     }
+
+    // ------------------------------------------------------------ what a profile, the engine or a repair ask for
+
+    @Test fun a_group_is_made_and_undone_as_one() = runBlocking {
+        val g = journal.group()
+        assertEquals(listOf(Got.DONE, Got.DONE, Got.SAME, Got.ABSENT, Got.ABSENT, Got.DONE), listOf(engine.put("b", "120", "Perfil MAX", g), engine.put("t", "1", "Perfil MAX", g), engine.put("m", "2", "Perfil MAX", g), engine.put("x", "0", "Perfil MAX", g), engine.put("nadie", "1", "Perfil MAX", g), engine.put(made.id, "0", "Perfil MAX", g)).map { it.got })
+        assertEquals(listOf(120, true, false), listOf<Any>(bright, turns, fast))
+        assertEquals(3, changes().size); assertTrue(changes().all { it.by == "Perfil MAX" && it.group == g })
+        assertTrue(engine.undoGroup(g, "Vuelta atrás").isEmpty())
+        assertEquals(listOf(40, false, true), listOf<Any>(bright, turns, fast)); assertTrue(changes().filter { it.group == g }.all { it.undone })
+        assertTrue("nadie lo movió con la mano", hand.isEmpty())
+        Journal(memory).let { assertEquals(changes(), it.load()) }
+    }
+
+    @Test fun what_cannot_be_done_says_why() = runBlocking {
+        given -= Permit.WRITE; val m = engine.put("b", "120", "Motor"); assertEquals(Got.MISSING, m.got); assertEquals(Permit.WRITE, m.permit); assertEquals(40, bright)
+        given += Permit.WRITE; obeys = { }; val r = engine.put("b", "120", "Motor"); assertEquals(Got.REFUSED, r.got); assertNotNull(r.why); assertTrue(changes().single().let { !it.ok && it.by == "Motor" }); assertTrue(origins.all().isEmpty())
+    }
+
+    @Test fun everything_can_go_back_to_before_LR() = runBlocking {
+        engine.put("b", "120", "MAX"); engine.put("b", "90", "Ahorro"); engine.put("t", "1", "Ahorro"); assertEquals(mapOf("b" to "40", "t" to "0"), engine.moved())
+        assertEquals(engine.moved(), Origins(firsts).all())
+        assertTrue(engine.restore("Restauración").isEmpty()); assertEquals(40, bright); assertFalse(turns); assertTrue(engine.moved().isEmpty())
+        engine.put("b", "120", "MAX"); engine.put("b", "40", "MAX"); assertTrue("volvió solo: no queda nada que recordar", engine.moved().isEmpty())
+    }
+
+    @Test fun the_hand_of_the_person_is_told_apart() {
+        engine.refresh(); until("leer") { engine.live(slide).value.value == 40 }
+        engine.change(slide, 77); until("mano") { hand == listOf("b") }
+        runBlocking { engine.put("b", "50", "Motor") }; assertEquals(1, hand.size)
+        engine.undo(changes()[0]); until("deshacer también es la mano") { hand.size == 2 }
+    }
+
+    @Test fun what_this_phone_does_not_have_is_not_shown() { engine.refresh(); until("leer") { !engine.live(gone).value.here }; assertNull(engine.packed("x")); assertEquals("40", engine.packed("b")); assertEquals("No", engine.words("t", "0")); assertTrue(engine.same("b", "40", "40")); assertFalse(engine.same("b", "40", "41")) }
 }

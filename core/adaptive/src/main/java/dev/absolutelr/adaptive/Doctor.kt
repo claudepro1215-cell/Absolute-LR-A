@@ -105,7 +105,7 @@ object Doctor {
             ) }
         }
         check("«No conservar actividades»", if (f.finish != null) null else "El teléfono no lo informa") {
-            listOf(if (f.finish != true) null else Finding("mem.finish", "«No conservar actividades» está activado", "La opción de desarrollador está encendida.", "Android destruye cada pantalla apenas la dejás: todo se recarga siempre, haya o no memoria.", Grade.URGENT, "Apagalo en Opciones de desarrollador.", Fix.Set("flow.finish", "0", "Apagarlo")))
+            listOf(if (f.finish != true) null else Finding("mem.finish", "«No conservar actividades» está activado", "La opción de desarrollador está encendida.", "Android destruye cada pantalla apenas la dejás: todo se recarga siempre, haya o no memoria.", Grade.URGENT, "Apagalo en Opciones de desarrollador.", Fix.Door("system.developer", "Abrir")))
         }
         check("Cuidado de la memoria de Android", if (f.keeper?.freezer != null) null else LINK) {
             listOf(if (f.keeper!!.freezer != false) null else Finding("mem.freezer", "Android no congela las apps en espera", "use_freezer=false en este teléfono.", "Sin eso, una app en espera puede seguir usando el procesador.", Grade.INFO, "Se puede activar en Opciones de desarrollador › «Suspender ejecución de apps en caché», y pide reiniciar.", Fix.Door("system.developer", "Abrir")))

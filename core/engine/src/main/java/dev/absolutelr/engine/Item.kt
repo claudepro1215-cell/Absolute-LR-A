@@ -3,11 +3,11 @@ package dev.absolutelr.engine
 import dev.absolutelr.capabilities.Permit
 
 enum class Place(val title: String) {
-    SCREEN("Pantalla"), SOUND("Sonido"), NETWORK("Conectividad"), BATTERY("Batería"), APPS("Aplicaciones"), PRIVACY("Privacidad y seguridad"), SYSTEM("Sistema")
+    SCREEN("Pantalla"), SOUND("Sonido"), FLOW("Fluidez"), NETWORK("Conectividad"), BATTERY("Batería"), APPS("Aplicaciones"), PRIVACY("Privacidad y seguridad"), SYSTEM("Sistema")
 }
 
 /** What in the phone may have moved, so that only what depends on it is read again. */
-enum class Signal { BRIGHTNESS, TIMEOUT, ROTATION, FONT, VOLUME, MODE, QUIET, TONES, TOUCH, DISPLAY, OUTPUT }
+enum class Signal { BRIGHTNESS, TIMEOUT, ROTATION, FONT, VOLUME, MODE, QUIET, TONES, TOUCH, DISPLAY, OUTPUT, FLOW, POWER, RADIO, APPS }
 
 /** A screen of the phone, by its public name. [mine]: it needs to be told which app is asking. */
 data class Route(val action: String, val mine: Boolean = false)
@@ -80,6 +80,10 @@ class Setting<T : Any>(
     val beside: ((T) -> T?)? = null,
     /** What the person has to know about it on this phone. */
     val note: String? = null,
+    /** Whether this phone has it at all. What it does not have is not shown. */
+    val here: () -> Boolean = { true },
+    /** How long Android may take to do it, if it is one of the slow ones. */
+    val patience: Long = 1500,
     override val official: List<Route>,
 ) : Item
 

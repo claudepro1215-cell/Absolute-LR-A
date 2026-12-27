@@ -61,4 +61,19 @@ class JournalTest {
         assertEquals(listOf("historial"), dir.list()!!.toList())
         dir.deleteRecursively()
     }
+
+    @Test fun what_the_first_version_wrote_is_still_read() {
+        val old = "1\tscreen.brightness\tBrillo\t40\t120\t38 %\t71 %\t1798000000000\t1\t\t\t0"
+        val c = Journal(Memory(old)).load().single(); assertEquals("", c.by); assertEquals(0L, c.group); assertEquals("71 %", c.now)
+    }
+
+    @Test fun who_asked_and_what_goes_together() {
+        val m = Memory(); val j = Journal(m); val g = j.group(); j.add(change("a").copy(by = "Perfil MAX", group = g)); j.add(change("b").copy(by = "Perfil MAX", group = g))
+        assertEquals(listOf("Perfil MAX", "Perfil MAX"), Journal(m).load().map { it.by }); assertEquals(g + 1, Journal(m).group())
+    }
+
+    @Test fun origins_only_remember_the_first_time() {
+        val m = Memory(); Origins(m).apply { note("flow.window", "1.0"); note("flow.window", "0.5"); note("tone", "a\nb") }
+        val o = Origins(m); assertEquals(mapOf("flow.window" to "1.0", "tone" to "a\nb"), o.all()); o.forget("tone"); assertEquals(setOf("flow.window"), Origins(m).all().keys)
+    }
 }
