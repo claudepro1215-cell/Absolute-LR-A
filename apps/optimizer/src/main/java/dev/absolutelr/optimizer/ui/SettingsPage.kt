@@ -48,7 +48,7 @@ fun SettingsPage() {
     }) { list ->
         item("hand") { Column(Modifier.lens(list, "hand")) { Missing(desk.engine, Permit.WRITE); Slab(Modifier.testTag("parte.hand"), 0) { Items(HAND) } } }
         part("pages", list, depth = 1) {
-            Way(Page.SCREEN, listOf(now("screen.timeout")?.let { "Se apaga en $it" }, now("screen.rotation", "gira sola" to "no gira"), now("screen.font")?.let { "letra ${it.lowercase()}" })); Thin(66.dp)
+            Way(Page.SCREEN, listOf(now("screen.timeout")?.let { if (it == "Nunca") "No se apaga sola" else "Se apaga en $it" }, now("screen.rotation", "gira sola" to "no gira"), now("screen.font")?.let { "letra ${it.lowercase()}" })); Thin(66.dp)
             Way(Page.SOUND, listOf(now("sound.ring")?.let { "Llamadas $it" }, now("sound.quiet", "No molestar" to null), "tonos")); Thin(66.dp)
             Way(Page.FLOW); Thin(66.dp); Way(Page.BATTERY); Thin(66.dp); Way(Page.ADVANCED)
         }
