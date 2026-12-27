@@ -98,7 +98,7 @@ jobs:
   sonda:
     if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[sonda]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 58
     permissions:
       contents: write
     steps:
@@ -107,7 +107,7 @@ jobs:
         env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect }
         run: |
           timeout 900 tools/emulator/boot.sh 35
-          timeout 1300 python3 tools/emulator/sonda_optimizer.py sonda
+          timeout 2300 python3 tools/emulator/sonda_optimizer.py sonda
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |

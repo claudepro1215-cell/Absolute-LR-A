@@ -1,108 +1,45 @@
 #!/usr/bin/env python3
-"""Asks a real Android 15 what it tells ADB and what it lets ADB do, before LR Optimizer builds on it. There is no app here: only orders and what they answer.
-What comes out is kept whole: the parsers of core/optimizer are tested against it, and not against what somebody remembers.
-usage: sonda_optimizer.py OUTDIR
-"""
-import os, re, subprocess, sys, time
-OUT = sys.argv[1]
-ADB = os.path.join(os.environ['ANDROID_HOME'], 'platform-tools', 'adb')
-os.makedirs(OUT, exist_ok=True)
-log = open(os.path.join(OUT, 'sonda.txt'), 'w')
+"""What each thing of the profile MAX does to the opening of an app from nothing, one by one and in a shuffled order. No LR here: only the settings of Android.
+usage: sonda_optimizer.py OUTDIR"""
+import itertools, json, math, os, random, re, subprocess, sys, time
+OUT = sys.argv[1]; LIMIT = 2000
+ADB = os.path.join(os.environ['ANDROID_HOME'], 'platform-tools', 'adb'); os.makedirs(OUT, exist_ok=True); log = open(os.path.join(OUT, 'sonda.txt'), 'w'); T0 = time.time()
 def say(s): print(s, flush=True); log.write(s + '\n'); log.flush()
-def sh(c, t=90):
+def sh(c, t=60):
     try: r = subprocess.run([ADB, 'shell', c], capture_output=True, timeout=t); return (r.stdout + r.stderr).decode('utf-8', 'replace').strip()
-    except subprocess.TimeoutExpired: return '(sin respuesta)'
-def ask(title, c, lines=10, keep=None):
-    t = time.time(); out = sh(c); ms = int((time.time() - t) * 1000)
-    if keep: open(os.path.join(OUT, keep), 'w').write(out)
-    all = out.split('\n')
-    say(f'\n## {title}  ({ms} ms, {len(all)} líneas, {len(out)} letras)\n$ {c}\n' + '\n'.join(l[:220] for l in all[:lines]))
-    return out
-
-say(sh('id; cat /proc/self/attr/current; getprop ro.build.fingerprint; cat /proc/version'))
-time.sleep(25)
-# some apps behind, so that there is something to look at
-for a in ('com.android.settings/.Settings', 'com.google.android.contacts/com.android.contacts.activities.PeopleActivity', 'com.google.android.apps.photos/.home.HomeActivity', 'com.google.android.deskclock/com.android.deskclock.DeskClock'): sh(f'am start -W -n {a}', 40); time.sleep(1.5)
-for p in ('com.android.chrome', 'com.google.android.apps.maps', 'com.google.android.gm', 'com.google.android.calendar', 'com.google.android.youtube', 'com.google.android.documentsui', 'com.google.android.dialer', 'com.google.android.apps.messaging'):
-    sh(f'monkey -p {p} -c android.intent.category.LAUNCHER 1', 40); time.sleep(4)
-sh('input keyevent 3'); time.sleep(6)
-
-ask('memoria del núcleo', 'cat /proc/meminfo', 60, 'proc_meminfo.txt')
-ask('contadores', 'cat /proc/vmstat', 5, 'proc_vmstat.txt')
-ask('procesador', 'cat /proc/stat', 6, 'proc_stat.txt')
-ask('presión', 'cat /proc/pressure/memory; cat /proc/pressure/cpu; cat /proc/pressure/io')
-ask('zram', 'cat /proc/swaps; ls -laZ /sys/block/zram0/ | head -5; cat /sys/block/zram0/mm_stat; cat /sys/block/zram0/disksize')
-ask('reposo de cada núcleo', 'ls -laZ /sys/devices/system/cpu/cpu0/ | head -30; for s in /sys/devices/system/cpu/cpu0/cpuidle/state*; do echo $s $(cat $s/name) $(cat $s/time); done; ls -laZ /sys/devices/system/cpu/cpufreq', 60)
-ask('un proceso', 'P=$(pidof com.android.systemui); cat /proc/$P/status; cat /proc/$P/oom_score_adj; cat /proc/$P/stat; cat /proc/$P/smaps_rollup | head -3', 80, 'proc_status.txt')
-ask('todos los procesos, a mano', 'for p in /proc/[0-9]*; do echo "$(cat $p/oom_score_adj 2>/dev/null) $(grep -E "^(Uid|RssAnon|VmSwap)" $p/status 2>/dev/null | tr -s "\\t " " " | tr "\\n" " ") $(tr "\\0" " " < $p/cmdline 2>/dev/null | cut -c1-60)"; done | sort -n | tail -40', 40, 'procesos.txt')
-ask('ps', 'ps -A -o PID,UID,RSS,SWAP,%CPU,S,NAME | sort -k3 -n -r | head -20', 22)
-ask('top', 'top -b -n 1 -m 12 -o PID,USER,%CPU,RES,ARGS', 24)
-ask('meminfo compacto', 'dumpsys -t 30 meminfo -c', 50, 'meminfo_c.txt')
-ask('meminfo con zram', 'dumpsys -t 30 meminfo -S -c', 5, 'meminfo_Sc.txt')
-ask('meminfo', 'dumpsys -t 30 meminfo', 5, 'meminfo.txt')
-ask('procesos según Android', 'dumpsys activity processes', 3, 'activity_processes.txt')
-ask('orden de uso', 'dumpsys activity lru', 30, 'activity_lru.txt')
-ask('importancia', 'dumpsys activity oom', 30, 'activity_oom.txt')
-ask('servicios', 'dumpsys activity services', 40, 'activity_services.txt')
-ask('ajustes del gestor de actividades', 'dumpsys activity settings', 12, 'activity_settings.txt')
-ask('cierres', 'dumpsys activity exit-info', 20, 'exit_info.txt')
-ask('zonas térmicas', 'dumpsys thermalservice', 40, 'thermalservice.txt')
-ask('grupos de uso', 'am get-standby-bucket', 12, 'standby.txt')
-ask('lista blanca', 'cmd deviceidle whitelist', 12, 'whitelist.txt')
-ask('compilación', 'dumpsys package dexopt', 25, 'dexopt.txt')
-ask('compilación, otra', 'pm art dump', 6, 'art_dump.txt')
-ask('batería por app', 'dumpsys batterystats --usage', 40, 'battery_usage.txt')
-ask('estadísticas de batería', 'dumpsys batterystats --checkin', 4, 'battery_checkin.txt')
-ask('alarmas', 'dumpsys alarm', 4, 'alarm.txt')
-ask('tareas', 'dumpsys jobscheduler', 4, 'jobs.txt')
-ask('cpuinfo', 'dumpsys cpuinfo', 16, 'cpuinfo.txt')
-ask('placa de video', 'dumpsys gpu; cmd gpu vkjson | head -c 1500', 30, 'gpu.txt')
-ask('cuadros de una app', 'dumpsys gfxinfo com.google.android.apps.nexuslauncher | head -60', 40, 'gfxinfo.txt')
-sh('dumpsys SurfaceFlinger --timestats -enable -clear'); [sh('input swipe 300 900 300 300 200; input swipe 300 300 300 900 200') for _ in range(4)]
-ask('cuadros de todo', 'dumpsys SurfaceFlinger --timestats -dump -maxlayers 3', 45, 'timestats.txt'); sh('dumpsys SurfaceFlinger --timestats -disable')
-ask('mantenimiento del almacenamiento', 'dumpsys mount', 12, 'mount.txt')
-ask('disco', 'dumpsys diskstats', 25, 'diskstats.txt')
-for t in ('global', 'secure', 'system'): ask(f'ajustes {t}', f'settings list {t}', 2, f'settings_{t}.txt')
-ask('propiedades', 'getprop', 2, 'getprop.txt')
-ask('memoria por horas', 'dumpsys procstats --hours 1 | head -80', 12, 'procstats.txt')
-ask('energía', 'cmd power help; dumpsys power | head -60', 60, 'power.txt')
-
-say('\n# ---- lo que se puede cambiar')
-V = 'com.google.android.youtube'
-ask('restringir', f'cmd appops get {V} RUN_ANY_IN_BACKGROUND; cmd appops set {V} RUN_ANY_IN_BACKGROUND ignore; echo "código $?"; cmd appops get {V} RUN_ANY_IN_BACKGROUND; cmd appops query-op RUN_ANY_IN_BACKGROUND ignore; am get-bg-restriction-level {V}')
-ask('soltar', f'cmd appops set {V} RUN_ANY_IN_BACKGROUND allow; cmd appops get {V} RUN_ANY_IN_BACKGROUND; am get-bg-restriction-level {V}')
-ask('operación de Xiaomi, que acá no existe', f'cmd appops get {V} 10008; echo "código $?"; cmd appops set {V} 10008 ignore; echo "código $?"', 14)
-ask('grupo de uso', f'am get-standby-bucket {V}; am set-standby-bucket {V} restricted; am get-standby-bucket {V}; am set-standby-bucket {V} active; am get-standby-bucket {V}')
-ask('lista blanca, poner y sacar', f'cmd deviceidle whitelist +{V}; cmd deviceidle whitelist | grep {V}; cmd deviceidle whitelist -{V}; cmd deviceidle whitelist | grep -c {V}')
-
-def procs():
-    t = sh('for p in /proc/[0-9]*; do echo "$(cat $p/oom_score_adj 2>/dev/null)|$(grep -E "^(RssAnon|VmSwap)" $p/status 2>/dev/null | tr -dc "0-9\\n" | tr "\\n" "|")$(tr "\\0" " " < $p/cmdline 2>/dev/null | cut -d" " -f1)|${p#/proc/}"; done')
-    r = []
-    for l in t.split('\n'):
-        f = l.split('|')
-        if len(f) == 5 and f[0].lstrip('-').isdigit() and f[1].isdigit(): r.append((int(f[0]), int(f[1]), int(f[2] or 0), f[3], int(f[4])))
-    return r
-def free(): m = dict(re.findall(r'(\w+):\s+(\d+)', sh('cat /proc/meminfo'))); return {k: int(m[k]) // 1024 for k in ('MemFree', 'MemAvailable', 'Cached', 'SwapFree', 'AnonPages')}
-P = [p for p in procs() if p[0] >= 700 and '.' in p[3]]; say(f'\n## en caché: {len(P)} procesos, {sum(p[1] for p in P) // 1024} MB propios\n' + '\n'.join(map(str, sorted(P, key=lambda p: -p[1])[:12])))
-big = sorted(P, key=lambda p: -p[1])[:4]
-a = free(); t = time.time()
-for p in big: say(f'compactar {p[3]}: ' + sh(f'am compact full {p[4]}').replace('\n', ' | ')[:200])
-time.sleep(4); b = free(); after = {q[4]: q for q in procs()}
-say(f'compactar 4 apps: {a} → {b}, en {time.time() - t:.0f} s'); [say(f'   {p[3]}: propios {p[1] // 1024} → {after[p[4]][1] // 1024 if p[4] in after else "cerrada"} MB, en zram {p[2] // 1024} → {after[p[4]][2] // 1024 if p[4] in after else "-"} MB') for p in big]
-a = free(); names = sorted({p[3].split(':')[0] for p in big})
-for x in names: say(f'cerrar {x}: ' + (sh(f'am kill {x}; echo "código $?"').replace('\n', ' | ')))
-time.sleep(3); b = free(); left = {q[3] for q in procs()}
-say(f'cerrar: {a} → {b}; siguen vivas: {[x for x in names if x in left]}')
-time.sleep(60); left = {q[3] for q in procs()}; say(f'al minuto: {free()}; volvieron solas: {[x for x in names if x in left]}')
-ask('cierres después de cerrar', 'dumpsys activity exit-info', 2, 'exit_info_despues.txt')
-sh(f'monkey -p {V} -c android.intent.category.LAUNCHER 1'); time.sleep(6)
-ask('am kill con la app al frente', f'am kill {V}; pidof {V}'); sh('input keyevent 3')
-ask('forzar detención', f'am force-stop {V}; pidof {V}; echo "código $?"; dumpsys package {V} | grep -m1 stopped=')
-ask('desactivar y activar', f'pm disable-user --user 0 {V}; pm list packages -d | head -3; pm enable {V}')
-ask('un componente suelto', "S=$(dumpsys package com.google.android.deskclock | grep -m1 -oE 'com.google.android.deskclock/[A-Za-z0-9_.]*Service'); echo $S; pm disable $S; pm disable-user --user 0 $S", 8)
-ask('compilar una app', f'cmd package compile -m speed-profile -f {V}; cmd package compile -m speed -f {V}; dumpsys package dexopt | grep -A4 "\\[{V}\\]"; cmd package compile --reset {V}; dumpsys package dexopt | grep -A4 "\\[{V}\\]"', 20)
-sh(f'am force-stop {V}'); ask('abrir desde cero', f'am start -W -S $(cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {V} | tail -1)', 12)
-ask('animaciones', 'settings put global window_animation_scale 0.5; settings get global window_animation_scale; dumpsys window | grep -iE "animat.*scale" | head -4; settings put global window_animation_scale 1')
-ask('desenfoque', 'settings put global disable_window_blurs 1; settings get global disable_window_blurs; dumpsys window | grep -i blur | head -3; settings delete global disable_window_blurs')
-ask('liberar cachés', 'dumpsys diskstats | grep -i "cache size"; pm trim-caches 999G; echo "código $?"; dumpsys diskstats | grep -i "cache size"')
-say('\nfin')
+    except subprocess.TimeoutExpired: return ''
+APPS = {'calendar': 'com.google.android.calendar', 'settings': 'com.android.settings', 'deskclock': 'com.google.android.deskclock'}
+KEYS = ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale', 'hold', 'ble_scan_always_enabled', 'mobile_data_always_on')
+WAYS = {'base': (1, 1, 1, 400, 1, 1), 'ventanas': (.5, 1, 1, 400, 1, 1), 'transiciones': (1, .5, 1, 400, 1, 1), 'animador': (1, 1, .75, 400, 1, 1), 'antenas': (1, 1, 1, 400, 0, 0), 'max': (.5, .5, .75, 350, 0, 0)}
+def put(way):
+    v = dict(zip(KEYS, WAYS[way]))
+    sh('; '.join(f"settings put {'secure long_press_timeout' if k == 'hold' else 'global ' + k} {x}" for k, x in v.items()) + f"; cmd wifi set-scan-always-available {'enabled' if v['ble_scan_always_enabled'] else 'disabled'}"); time.sleep(3)
+part = {a: sh(f'cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {p}').splitlines()[-1] for a, p in APPS.items()}; say(str(part))
+def once(a):
+    sh(f'am force-stop {APPS[a]}; logcat -c'); time.sleep(1.4); s = sh(f"am start -W -n '{part[a]}'"); m = re.search(r'TotalTime: (\d+)', s); time.sleep(1.9)
+    raw = sh("logcat -d -v raw -s WindowManager:V ActivityTaskManager:I | grep -E 'Finish Transition|Displayed'")
+    ends = [(float(x), float(y)) for x, y in re.findall(r' sent=([\d.]+)ms.*? finished=([\d.]+)ms', raw)]
+    sh('input keyevent 3'); time.sleep(1.3)
+    if not m or 'LaunchState: COLD' not in s or not ends: return None, s + '\n' + raw
+    sent, fin = max(ends, key=lambda e: e[1]); t = int(m.group(1)); return (t, round(fin), round(fin - sent), max(t, round(fin))), raw
+sh('svc power stayon true; pm bg-dexopt-job --disable; cmd package bg-dexopt-job --disable'); time.sleep(50)
+for a in APPS:
+    for _ in range(3): x, raw = once(a)
+    say(f'{a}: {x}\n{raw[:900]}')
+got = {w: {a: [] for a in APPS} for w in WAYS}; dice = random.Random(7); rounds = 0
+while time.time() - T0 < LIMIT:
+    for w in dice.sample(list(WAYS), len(WAYS)):
+        put(w)
+        for a in dice.sample(list(APPS), len(APPS)):
+            x, _ = once(a)
+            if x: got[w][a].append(x)
+    rounds += 1; json.dump(got, open(os.path.join(OUT, 'aperturas.json'), 'w'))
+def med(v): v = sorted(v); n = len(v); return (v[n // 2] + v[(n - 1) // 2]) / 2 if v else float('nan')
+def p(a, b):
+    n, m = len(a), len(b)
+    if not n or not m: return 1
+    U = sum((x > y) + .5 * (x == y) for x, y in itertools.product(b, a)); return math.erfc(max(0, abs(U - n * m / 2) - .5) / math.sqrt(n * m * (n + m + 1) / 12) / math.sqrt(2))
+say(f'\n{rounds} vueltas en {(time.time() - T0) / 60:.0f} min')
+for i, name in ((0, 'primer cuadro de la app (TotalTime)'), (2, 'movimiento'), (3, 'todo quieto y con la app a la vista')):
+    say(f'\n== {name}, ms: mediana, y p contra base')
+    for a in APPS: say(f'{a:10s} ' + ' · '.join(f"{w} {med([x[i] for x in got[w][a]]):.0f} (p={p([x[i] for x in got['base'][a]], [x[i] for x in got[w][a]]):.3f}, n={len(got[w][a])})" for w in WAYS))
