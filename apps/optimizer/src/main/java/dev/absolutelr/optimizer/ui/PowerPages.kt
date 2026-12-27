@@ -65,6 +65,7 @@ private fun group(c: CpuCluster): String = when (c.cpus.size) { 0 -> "Grupo"; 1 
 fun CpuPage() {
     val deck = LocalDesk.current.deck; val desk = LocalDesk.current
     val v by deck.vital.collectAsStateWithLifecycle(); val t by deck.trace.collectAsStateWithLifecycle(); val loads by deck.loads.collectAsStateWithLifecycle(); val speeds by deck.speeds.collectAsStateWithLifecycle(); val samples by deck.samples.collectAsStateWithLifecycle()
+    val past = remember(samples) { val from = System.currentTimeMillis() - 7 * 86_400_000L; samples.filter { it.at > from && it.cpu != null }.map { Dot(it.at, it.cpu!!.toFloat()) } }
     Sheaf(Page.CPU) { list ->
         val cpu = v?.cpu; val groups = v?.clusters.orEmpty()
         part("load", list, depth = 1) {
@@ -86,7 +87,6 @@ fun CpuPage() {
             }
         }
         if (t.mhz.count { it.isFinite() } > 2) part("prime", list, depth = 3) { Column(Modifier.padding(16.dp)) { Graph("Velocidad del núcleo más rápido", dots(t.mhz, v?.at ?: 0), "MHz", low = 0f, high = groups.lastOrNull()?.maxMhz?.toFloat(), short = true) } }
-        val from = System.currentTimeMillis() - 7 * 86_400_000L; val past = remember(samples) { samples.filter { it.at > from && it.cpu != null }.map { Dot(it.at, it.cpu!!.toFloat()) } }
         if (past.size >= 4) part("days", list, depth = 4) { Column(Modifier.padding(16.dp)) { Graph("Carga media, los últimos días", past, "%", low = 0f, high = 100f) } }
         val l = loads
         part("who", list, "Quién la usa ahora", depth = 4) {
