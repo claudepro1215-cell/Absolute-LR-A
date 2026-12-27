@@ -361,6 +361,7 @@ if 'solo' in PARTS:
 # ================================================================ for a while
 if 'largo' in PARTS:
     part('Un rato largo de uso, con el motor en vivo')
+    if 'LiveService' not in sh(f'dumpsys activity services {PKG}'): page('auto', 4); touch('auto.vivo'); time.sleep(2); home()
     p = pid(); m0 = pss(); a = cpu(p); t0 = time.time(); room0 = meminfo(); rounds = 0
     while time.time() - t0 < 900:
         for q in APPS: sh(f'monkey -p {q} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1'); time.sleep(3); sh('input swipe 305 1000 305 400 300')
@@ -373,6 +374,7 @@ if 'largo' in PARTS:
 # ================================================================ turning it off and on
 if 'reinicio' in PARTS:
     part('Después de reiniciar')
+    if SHI not in sh('pm list packages'): adb('install', '-r', SHI_APK); start_shizuku()
     page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done(); had = picture(); home(); time.sleep(2)
     adb('reboot'); time.sleep(20); adb('wait-for-device', timeout=200); ok(until(lambda: sh('getprop sys.boot_completed') == '1', 240, 3), 'el teléfono volvió'); time.sleep(20); adb('root'); time.sleep(4); adb('wait-for-device'); sh('settings put global hide_error_dialogs 1; svc power stayon true; input keyevent 82')
     ok(until(lambda: 'LiveService' in sh(f'dumpsys activity services {PKG}'), 120, 4), 'el motor en vivo volvió solo'); time.sleep(30)

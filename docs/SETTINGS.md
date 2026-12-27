@@ -1,3 +1,6 @@
+> **Reemplazada por LR Optimizer** ([`OPTIMIZER.md`](OPTIMIZER.md)). Todo lo que hacía está ahí, con el mismo motor de ajustes. Este documento queda por las
+> decisiones que explica; el código de aquella app, su CI y sus pruebas están en la rama `settings-1`.
+
 # LR Settings — etapa 1 (0.1)
 
 Ajustes propios de Absolute LR sobre HyperOS, como app común: sin root, sin Shizuku, sin ADB y sin tocar los Ajustes de Xiaomi. Vive en la rama

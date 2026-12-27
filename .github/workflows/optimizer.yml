@@ -56,33 +56,45 @@ jobs:
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: gh release create "optimizer-$GITHUB_RUN_NUMBER" ci-out/* --draft --title "LR Optimizer $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+  # three phones at once, each one with its part: one after another they took more than an hour. A commit that says [telefono 2] only uses the second one
   telefono:
+    name: telefono ${{ matrix.cual }}
     needs: build
     if: ${{ !contains(github.event.head_commit.message, '[sin emulador]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     permissions:
       contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cual: 1, partes: basico archivos fijo }
+          - { cual: 2, partes: shizuku medir }
+          - { cual: 3, partes: solo largo reinicio }
+    env:
+      VA: ${{ !contains(github.event.head_commit.message, '[telefono ') || contains(github.event.head_commit.message, format('[telefono {0}]', matrix.cual)) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: LR-Optimizer, path: out }
-      - name: La app real en Android 15, sin Shizuku y con Shizuku
+      - name: La app real en Android 15 (${{ matrix.partes }})
+        if: env.VA == 'true'
         # half the size of the screen of the 12T Pro, with the same width in dp
         env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect, GH_TOKEN: "${{ github.token }}" }
         run: |
           python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
           gh release download v13.6.0 -R RikkaApps/Shizuku -p '*.apk' -D shizuku
           timeout 900 tools/emulator/boot.sh 35
-          timeout 3300 python3 tools/emulator/optimizer.py out/LR-Optimizer-*-prueba.apk shizuku/*.apk emu || true
+          timeout 2400 python3 tools/emulator/optimizer.py out/LR-Optimizer-*-prueba.apk shizuku/*.apk emu ${{ matrix.partes }} || true
           cp emulator.log emu/ || true
           grep -q '^0 problemas' emu/resumen.txt
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: LR-Optimizer-android15, path: emu, retention-days: 90 }
-      - if: always()
+        if: always() && env.VA == 'true'
+        with: { name: "LR-Optimizer-android15-${{ matrix.cual }}", path: emu, retention-days: 90 }
+      - if: always() && env.VA == 'true'
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
-        run: zip -qr android15.zip emu && gh release upload "optimizer-$GITHUB_RUN_NUMBER" android15.zip --clobber
+        run: zip -qr android15-${{ matrix.cual }}.zip emu && gh release upload "optimizer-$GITHUB_RUN_NUMBER" android15-${{ matrix.cual }}.zip --clobber
   sonda:
     if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[sonda]') }}
     runs-on: ubuntu-latest
