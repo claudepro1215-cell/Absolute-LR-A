@@ -90,7 +90,7 @@ def opens(label, pkg, what, exact=True):
     tap(e, 1); ok(until(lambda: front() == pkg), what, front()); time.sleep(5); shot('abre_' + pkg.split('.')[-1])
 opens('Abrir LR Optimizer', 'dev.absolutelr.optimizer.prueba', 'la tarjeta abre LR Optimizer'); w = all_said(); ok(any('RAM' in x for x in w), 'y es la app de verdad', ' | '.join(w)[:200])
 opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'la tarjeta de LR Gaming abre LR Gaming')
-home(); e = next((e for e in nodes() if said(e) == 'LR Optimizer'), None)
+home(); e = next((e for e in nodes() if said(e) == 'LR Optimizer prueba'), None)
 if ok(e is not None, 'el favorito dice LR Optimizer'): tap(e, 1); ok(until(lambda: front() == 'dev.absolutelr.optimizer.prueba'), 'y también la abre', front())
 home(); ok(front() == PKG, 'y se vuelve al Inicio')
 
