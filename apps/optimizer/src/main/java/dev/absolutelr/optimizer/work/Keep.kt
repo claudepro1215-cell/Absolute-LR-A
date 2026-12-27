@@ -3,6 +3,7 @@ package dev.absolutelr.optimizer.work
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
+import dev.absolutelr.adaptive.Binned
 import dev.absolutelr.adaptive.Board
 import dev.absolutelr.adaptive.Ledger
 import dev.absolutelr.adaptive.Marks
@@ -26,7 +27,11 @@ data class Choices(
     /** A diagnosis a day, and a notice if there is something important. */ val daily: Boolean = false, /** Looks at the profile again after a restart. */ val boot: Boolean = true,
     val custom: Map<String, String> = emptyMap(), val customRoom: Room = Room.LOW, val protected: Set<String> = emptySet(),
     /** s between one look and the next of the live engine. */ val pace: Int = 30, /** min between one record and the next. Android does not take less than 15. */ val every: Int = 15,
-)
+    /** Says it when the phone begins to slow down because of the heat. */ val heat: Boolean = false,
+) {
+    /** Nothing stays lit without doing anything: what depends on something that was turned off goes off with it. */
+    fun tidy(): Choices = copy(room = room && adaptive, live = live && (adaptive || games || heat))
+}
 
 /**
  * What LR Optimizer remembers, apart from the history of the settings. Everything is in the private folder of the app, in plain text, one line for each thing:
@@ -44,10 +49,10 @@ class Keep(context: Context) {
 
     @Synchronized
     fun choose(how: (Choices) -> Choices): Choices {
-        val c = how(_choices.value); if (c == _choices.value) return c
+        val c = how(_choices.value).tidy(); if (c == _choices.value) return c
         prefs.edit().apply {
             putString("profile", c.profile); putLong("since", c.since); putBoolean("adaptive", c.adaptive); putBoolean("live", c.live); putBoolean("watch", c.watch); putBoolean("room", c.room); putBoolean("games", c.games)
-            putBoolean("daily", c.daily); putBoolean("boot", c.boot); putStringSet("custom", c.custom.map { "${it.key}\t${it.value}" }.toSet()); putString("customRoom", c.customRoom.name); putStringSet("protected", c.protected); putInt("pace", c.pace); putInt("every", c.every)
+            putBoolean("daily", c.daily); putBoolean("boot", c.boot); putStringSet("custom", c.custom.map { "${it.key}\t${it.value}" }.toSet()); putString("customRoom", c.customRoom.name); putStringSet("protected", c.protected); putInt("pace", c.pace); putInt("every", c.every); putBoolean("heat", c.heat)
         }.apply()
         _choices.value = c
         return c
@@ -55,7 +60,7 @@ class Keep(context: Context) {
     private fun read(): Choices { val d = Choices(); return Choices(
         prefs.getString("profile", null), prefs.getLong("since", 0), prefs.getBoolean("adaptive", d.adaptive), prefs.getBoolean("live", d.live), prefs.getBoolean("watch", d.watch), prefs.getBoolean("room", d.room), prefs.getBoolean("games", d.games),
         prefs.getBoolean("daily", d.daily), prefs.getBoolean("boot", d.boot), prefs.getStringSet("custom", null).orEmpty().mapNotNull { it.split('\t').takeIf { p -> p.size == 2 }?.let { (k, v) -> k to v } }.toMap(),
-        Room.entries.firstOrNull { it.name == prefs.getString("customRoom", null) } ?: d.customRoom, prefs.getStringSet("protected", null).orEmpty().toSet(), prefs.getInt("pace", d.pace).coerceIn(15, 300), prefs.getInt("every", d.every).coerceIn(15, 240),
+        Room.entries.firstOrNull { it.name == prefs.getString("customRoom", null) } ?: d.customRoom, prefs.getStringSet("protected", null).orEmpty().toSet(), prefs.getInt("pace", d.pace).coerceIn(15, 300), prefs.getInt("every", d.every).coerceIn(15, 240), prefs.getBoolean("heat", d.heat),
     ) }
 
     // ------------------------------------------------------------ the engine
@@ -107,6 +112,12 @@ class Keep(context: Context) {
     private val sizesDisk = FileDisk(file("tamanos"))
     fun sizes(): Pair<Long, Map<String, Long>>? = sizesDisk.read()?.split('\n')?.let { l -> (l.first().toLongOrNull() ?: return null) to l.drop(1).mapNotNull { x -> x.split('\t').takeIf { it.size == 2 }?.let { (p, v) -> v.toLongOrNull()?.let { p to it } } }.toMap() }
     fun sizes(at: Long, mb: Map<String, Long>) = sizesDisk.write("$at\n" + mb.entries.joinToString("\n") { "${it.key}\t${it.value}" })
+
+    /** What LR sent to the bin of Android. */
+    private val binDisk = FileDisk(file("papelera"))
+    @get:Synchronized var bin: List<Binned>
+        get() = binDisk.read()?.split('\n')?.mapNotNull(Binned::read).orEmpty()
+        @Synchronized set(v) = binDisk.write(v.joinToString("\n") { it.write() })
 
     companion object {
         /** Forty days of one each quarter of an hour. */

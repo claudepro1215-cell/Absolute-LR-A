@@ -107,7 +107,7 @@ fun AutoPage() {
     Sheaf(Page.AUTO) { list ->
         part("engine", list, "Motor", depth = 1) {
             Flip("LR Adaptativo", "Ajusta el perfil a la temperatura, la batería, la memoria y la carga", c.adaptive, "auto.adaptar") { on -> asks.choose { it.copy(adaptive = on) } }; Thin()
-            Flip("Motor en vivo", "Mira seguido mientras la pantalla está encendida y responde enseguida al calor. Android pide mostrar un aviso. Con la pantalla apagada no hace nada", c.live, "auto.vivo") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(live = on, adaptive = it.adaptive || on) } }
+            Flip("Motor en vivo", "Mira seguido mientras la pantalla está encendida y responde enseguida al calor. Android pide mostrar un aviso. Con la pantalla apagada no hace nada", c.live, "auto.vivo") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(live = on, adaptive = it.adaptive || on && !it.games && !it.heat) } }
             if (c.live) Pace("Mira cada", listOf(15 to "15 s", 30 to "30 s", 60 to "1 min"), c.pace, "ritmo") { v -> asks.choose { it.copy(pace = v) } }; Thin()
             Flip("Hacer lugar", "Si falta memoria, cierra lo mínimo entre lo que no hace nada. Nunca mientras vas y venís entre apps ni en un juego", c.room, "auto.lugar") { on -> if (on && !a.linked) desk.ask(Permit.LINK); asks.choose { it.copy(room = on, adaptive = it.adaptive || on) } }; Thin()
             Flip("Gaming al jugar", "Pone el perfil Gaming mientras haya un juego en pantalla y vuelve al salir. Necesita el motor en vivo para darse cuenta enseguida", c.games, "auto.juegos") { on -> if (on && !a.usage) desk.ask(Permit.USAGE); asks.choose { it.copy(games = on) } }; Thin()
@@ -116,7 +116,8 @@ fun AutoPage() {
         part("look", list, "Mirar", depth = 2) {
             Flip("Registro", "Una línea con memoria, batería y temperatura. Es lo que permite comparar antes y después", c.watch, "auto.registro") { on -> asks.choose { it.copy(watch = on) } }
             if (c.watch) Pace("Una cada", listOf(15 to "15 min", 30 to "30 min", 60 to "1 h"), c.every, "cada") { v -> asks.choose { it.copy(every = v) } }; Thin()
-            Flip("Diagnóstico diario", "Una vez por día, y solo avisa si encuentra algo importante", c.daily, "auto.diario") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(daily = on) } }
+            Flip("Diagnóstico diario", "Una vez por día, y solo avisa si encuentra algo importante", c.daily, "auto.diario") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(daily = on) } }; Thin()
+            Flip("Aviso de temperatura", if (c.live) "Te avisa apenas el teléfono empieza a frenarse por el calor, y qué había en pantalla" else "Te avisa cuando el teléfono se frena por el calor. Sin el motor en vivo, puede tardar lo que tarda un registro", c.heat, "auto.calor") { on -> if (on && !a.notify) desk.ask(Permit.NOTIFY); asks.choose { it.copy(heat = on) } }
         }
         val o = own
         part("cost", list, "Lo que gasta LR", depth = 3) {
@@ -227,7 +228,7 @@ fun AdvancedPage() {
             }
         }
         part("kinds", list, "Qué se puede y qué no", depth = 4) {
-            Fold("Sin nada especial", "Diagnóstico, registros, brillo, sonido, uso y almacenamiento", tag = "nivel.a") { Say("Brillo, giro, letra, apagado, volúmenes, tonos y No molestar. Memoria total, carga de los núcleos, temperatura, batería y almacenamiento. Uso de cada app, datos y tamaño, con el acceso a datos de uso.") }; Thin()
+            Fold("Sin nada especial", "Diagnóstico, registros, brillo, sonido, uso y almacenamiento", tag = "nivel.a") { Say("Brillo, giro, letra, apagado, volúmenes, tonos y No molestar. Memoria total, carga de los núcleos, temperatura, batería y almacenamiento. Uso de cada app, datos y tamaño, con el acceso a datos de uso. Instaladores viejos y archivos que quedaron, con el acceso a todos los archivos.") }; Thin()
             Fold("Con permisos fijos", "Una vez, con Shizuku o una computadora", tag = "nivel.b") { Say("Escalas de animación, toque largo, desenfoque, batería adaptable, espera de apps, búsqueda por Bluetooth y datos móviles siempre listos. Servicios en marcha, por qué se cerró cada app, sensores de temperatura, gasto por app y qué apps están preparadas.") }; Thin()
             Fold("Con Shizuku en marcha", "Hay que iniciarlo después de cada reinicio", tag = "nivel.c") { Say("Memoria y procesador de cada app, cerrar, compactar, detener, restringir, inicio automático, desactivar, preparar, medir aperturas, liberar cachés, frecuencia máxima de pantalla, ahorro y modo rendimiento de HyperOS.") }; Thin()
             Fold("No sin root", "Ninguna app honesta te lo puede ofrecer", tag = "nivel.d") { Say("Frecuencias, gobernadores y voltajes de CPU y GPU; límites térmicos; tamaño y algoritmo de la ZRAM; apagar un servicio suelto; saltarse las reglas de batería de HyperOS; borrar componentes del sistema.") }

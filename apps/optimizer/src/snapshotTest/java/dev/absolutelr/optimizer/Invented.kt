@@ -1,6 +1,7 @@
 package dev.absolutelr.optimizer
 
 import dev.absolutelr.adaptive.Behind
+import dev.absolutelr.adaptive.Binned
 import dev.absolutelr.adaptive.Census
 import dev.absolutelr.adaptive.Closing
 import dev.absolutelr.adaptive.CpuLoad
@@ -9,16 +10,19 @@ import dev.absolutelr.adaptive.Day
 import dev.absolutelr.adaptive.Doctor
 import dev.absolutelr.adaptive.Exit
 import dev.absolutelr.adaptive.Facts
+import dev.absolutelr.adaptive.Litter
 import dev.absolutelr.adaptive.MemoryMap
 import dev.absolutelr.adaptive.Mood
 import dev.absolutelr.adaptive.Note
 import dev.absolutelr.adaptive.Packed
+import dev.absolutelr.adaptive.Paper
 import dev.absolutelr.adaptive.Prepared
 import dev.absolutelr.adaptive.Reloads
 import dev.absolutelr.adaptive.Return
 import dev.absolutelr.adaptive.Room
 import dev.absolutelr.adaptive.Rule
 import dev.absolutelr.adaptive.Sample
+import dev.absolutelr.adaptive.Scrap
 import dev.absolutelr.adaptive.Sensor
 import dev.absolutelr.adaptive.Speeds
 import dev.absolutelr.adaptive.Spent
@@ -29,6 +33,7 @@ import dev.absolutelr.link.LinkState
 import dev.absolutelr.optimizer.phone.AppInfo
 import dev.absolutelr.optimizer.phone.Card
 import dev.absolutelr.optimizer.phone.GpuNow
+import dev.absolutelr.optimizer.phone.Left
 import dev.absolutelr.optimizer.phone.Size
 import dev.absolutelr.optimizer.phone.Traffic
 import dev.absolutelr.optimizer.phone.Vital
@@ -81,7 +86,7 @@ object Invented {
         Sample(at, i * HOUR / 2, (2550 + (if (max) 260 else 0) + r.nextInt(520) - (if (lit) 350 else 0)), 7351, 300, 2300, 20 + (hour * 3) % 75, charge, if (charge) null else left(i % 48), 30f + r.nextFloat() * 3 + (if (lit) 2 else 0), 0, 70_000 - i * 20, 20, if (lit) 80 + r.nextInt(20) else 0, if (lit) r.nextInt(if (max) 2 else 3) else 0, 3, if (max) "max" else "")
     }
 
-    fun deck(access: Access = Access(LinkState.READY, true, true, true, true, true, true, true), profile: String? = "max", hot: Boolean = false, level: Int = 72): Deck = Deck().apply {
+    fun deck(access: Access = Access(LinkState.READY, true, true, true, true, true, true, true, true), profile: String? = "max", hot: Boolean = false, level: Int = 72): Deck = Deck().apply {
         val v = vital(level, hot)
         this.access.value = access; vital.value = v; this.apps.value = Invented.apps; choices.value = Choices(profile, now - 4 * 24 * HOUR, adaptive = profile != null, live = profile != null, custom = mapOf("flow.window" to "0.5", "radio.ble" to "0"), protected = setOf("com.whatsapp"))
         live.value = profile != null; if (hot) moods.value = setOf(Mood.HOT)
@@ -90,12 +95,16 @@ object Invented {
         if (access.usage) { day.value = Invented.day; traffic.value = Invented.apps.values.associate { it.uid to Traffic(140_000_000L / (it.uid - 10_098), 60_000_000L / (it.uid - 10_098)) } }
         samples.value = Invented.samples; capacity.value = 4_870_000; speeds.value = listOf(Speeds(intArrayOf(300, 1200, 2000), longArrayOf(70, 20, 10)), Speeds(intArrayOf(600, 1600, 2700), longArrayOf(82, 12, 6)), Speeds(intArrayOf(787, 1900, 3187), longArrayOf(93, 5, 2)))
         card.value = Card("Adreno (TM) 730", "V@0676.65", "3.2", "1.3.128"); own.value = Own(118_000, 88, 92, 410f, 6.4f, 0.06f, 3.1f)
-        sizes.value = names.take(10).mapIndexed { i, (p, _) -> Size(p, 180_000_000L + i * 30_000_000L, 9_800_000_000L / (i + 1), 900_000_000L / (i + 1)) }; grown.value = now - 5 * 24 * HOUR to mapOf("com.zhiliaoapp.musically" to 1240L, "com.whatsapp" to 410L)
+        sizes.value = names.take(10).mapIndexed { i, (p, _) -> Size(p, 180_000_000L + i * 30_000_000L, 9_800_000_000L / (i + 1), 900_000_000L / (i + 1)) }; fun scrap(k: Litter, n: String, w: String, mb: Long, days: Long, i: Long) = Scrap(k, n, w, listOf(Paper(i, "/x/$n", mb * 1_048_576, now - days * 24 * HOUR)))
+        if (access.files) { left.value = listOf(
+            Left(scrap(Litter.INSTALLER, "LR-Gaming-v6.apk", "Download", 14, 12, 1), "Ya instalada, la misma versión"), Left(scrap(Litter.INSTALLER, "LR-System-v5.apk", "Download", 11, 31, 2), "Más vieja que la que tenés"), Left(scrap(Litter.INSTALLER, "juego-completo.xapk", "Telegram › Telegram Files", 1_840, 64, 3), "Paquete de varios instaladores"),
+            Left(scrap(Litter.HALF, "video-largo.mp4.crdownload", "Download", 612, 9, 4), null), Left(scrap(Litter.ORPHAN, "com.app.vieja", "Android › media", 238, 200, 5), null)); bin.value = listOf(Binned(9, "LR-Center-v2.apk", 9_400_000, now - 2 * 24 * HOUR)) }
+        grown.value = now - 5 * 24 * HOUR to mapOf("com.zhiliaoapp.musically" to 1240L, "com.whatsapp" to 410L)
         spent.value = 5000 to listOf(Spent(10_101, 412f, 380f, 32f), Spent(10_104, 380f, 371f, 9f), Spent(10_108, 170f, 12f, 158f), Spent(10_100, 96f, 60f, 36f)); sensors.value = listOf(Sensor("CPU0", 0, 47.2f, 0, 95f), Sensor("GPU0", 1, 41.8f, 0, 95f), Sensor("skin", 3, 34.6f, 0, 46f), Sensor("battery", 2, 31.4f, 0, 60f))
         working.value = listOf(Working("com.spotify.music", "com.spotify.music.MediaService", "com.spotify.music", true, true, 4_200, 2), Working("com.facebook.katana", "com.facebook.katana.push.Mqtt", "com.facebook.katana:mqtt", false, true, 39_000, 0), Working("com.facebook.katana", "com.facebook.katana.Sync", "com.facebook.katana", false, false, 800, 0)); boots.value = setOf("com.whatsapp", "com.facebook.katana", "com.spotify.music")
         val exits = List(14) { Exit("com.instagram.android", "com.instagram.android", now - it * HOUR, 3, 0, 400, "") } + List(7) { Exit("com.google.android.apps.maps", "x", now - it * 2 * HOUR, 13, 0, 400, "OneKeyClean") }; this.exits.value = exits
         report.value = Doctor.look(Facts(now, name = { Invented.apps[it]?.title ?: it }, xiaomi = true, linked = access.linked, memory = memory, room = Room.NORMAL, reloads = Reloads(exits, now - 24 * HOUR), loads = Invented.loads, finish = false, behind = if (access.usage) listOf(Behind("com.facebook.katana", 11.2f, 3f, 84f, 9f)) else null,
-            storage = 68_000L to 222_000L, celsius = v.celsius, thermal = if (hot) 2 else 0, health = "Buena", resting = List(9) { 0.7f }, saver = false, hz = 60, top = 120, scales = listOf(0.5f, 0.5f, 0.75f), debug = emptyList(), prepared = listOf(Prepared("com.whatsapp", "speed-profile", "bg-dexopt")), profile = profile, live = true, watch = true, turns = 88 to 92, link = ""))
+            storage = 68_000L to 222_000L, litter = if (access.files) 5 to 2_715L else null, celsius = v.celsius, thermal = if (hot) 2 else 0, health = "Buena", resting = List(9) { 0.7f }, saver = false, hz = 60, top = 120, scales = listOf(0.5f, 0.5f, 0.75f), debug = emptyList(), prepared = listOf(Prepared("com.whatsapp", "speed-profile", "bg-dexopt")), profile = profile, live = true, watch = true, turns = 88 to 92, link = ""))
         glance.value = report.value!!.let { r -> Glance(now - 2 * HOUR, r.headline, r.worst, r.findings.size) }
         notes.value = listOf(Note(now - 20 * 60_000, Note.Kind.ENGINE, "Batería baja. Frecuencia máxima: 60 Hz, Desenfoque de fondo: Apagado."), Note(now - 3 * HOUR, Note.Kind.MEMORY, "Cerré TikTok y Maps. Disponible: 1,92 GB → 2,31 GB (+399 MB)."), Note(now - 26 * HOUR, Note.Kind.CHECK, "Hay algo para mirar: Facebook trabaja mucho sin que la uses."))
         portrait.value = Portrait("com.instagram.android", "359.1.0", now - 400 * 24 * HOUR, now - 3 * 24 * HOUR, Size("com.instagram.android", 210_000_000, 1_900_000_000, 640_000_000), 10, Prepared("com.instagram.android", "speed-profile", "bg"), listOf("Cámara" to true, "Micrófono" to true, "Ubicación" to false), true, exits.take(3), emptyList())

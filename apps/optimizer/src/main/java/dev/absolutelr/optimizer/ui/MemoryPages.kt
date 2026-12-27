@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -123,10 +125,10 @@ private fun Making(loads: Loads?, linked: Boolean, room: Room?) {
         Say("Compactar las deja abiertas y comprime lo que no usan. Cerrar las termina. En los dos casos mido la memoria antes y después, y te digo cuánto cambió.")
     }
     val kept = loads.choices.filter { it.spare != null && it.spare != Spare.VITAL && it.spare != Spare.SMALL }.groupBy { it.spare!! }
-    if (kept.isNotEmpty()) Fold("Las que dejo en paz", kept.entries.joinToString(" · ") { "${it.value.size} ${many(it.key)}" }, tag = "dejo") { kept.forEach { (s, l) -> Say("${s.title}: ${l.map { name(it.app.pkg) }.joinToString()}.") } }
+    if (kept.isNotEmpty()) Fold("Las que dejo en paz", kept.entries.joinToString(" · ") { many(it.key, it.value.size) }, tag = "dejo") { kept.forEach { (s, l) -> Say("${s.title}: ${l.map { name(it.app.pkg) }.joinToString()}.") } }
 }
 
-private fun many(s: Spare) = when (s) { Spare.VITAL -> "del teléfono"; Spare.PROTECTED -> "protegidas"; Spare.BUSY -> "haciendo algo"; Spare.RECENT -> "usadas hace poco"; Spare.SMALL -> "muy chicas"; Spare.STUBBORN -> "que vuelven solas" }
+private fun many(s: Spare, n: Int): String { val p = if (n == 1) "" else "s"; return "$n " + when (s) { Spare.VITAL -> "del teléfono"; Spare.PROTECTED -> "protegida$p"; Spare.BUSY -> "haciendo algo"; Spare.RECENT -> "usada$p hace poco"; Spare.SMALL -> "muy chica$p"; Spare.STUBBORN -> if (n == 1) "que vuelve sola" else "que vuelven solas" } }
 
 @Composable
 internal fun AppRow(a: AppLoad, exact: Boolean, cpu: Boolean = false) {
@@ -145,17 +147,31 @@ internal fun AppRow(a: AppLoad, exact: Boolean, cpu: Boolean = false) {
 
 // ---------------------------------------------------------------- processes
 
-private val KINDS = listOf("Todas", "En espera", "Trabajando", "Tuyas", "Del sistema")
+private val KINDS = listOf("Todas", "En espera", "Trabajando", "Tuyas", "Del sistema", "Instaladas")
+
+/** Every app that there is, running or not: first the ones of the person. */
+private fun LazyListScope.installed(list: LazyListState, apps: Map<String, AppInfo>, loads: Loads?, kept: Set<String>) {
+    val running = loads?.apps?.associateBy { it.pkg }.orEmpty(); val (system, own) = apps.values.partition { it.system }
+    item("sum") { Say("${own.size} las instalaste vos y ${system.size} vinieron con el teléfono.", Modifier.lens(list, "sum")) }
+    itemsIndexed(own + system, key = { _, a -> "i." + a.pkg }) { i, a -> Slab(Modifier.lens(list, "i." + a.pkg), depth = (i / 3 + 1).coerceAtMost(6)) {
+        val r = running[a.pkg]
+        UseRow(a.pkg, listOfNotNull(if (a.system) "Vino con el teléfono" else "La instalaste vos", "desactivada".takeIf { !a.enabled }, "protegida".takeIf { a.pkg in kept }, r?.weight?.title?.lowercase()).joinToString(" · "), r?.own?.takeIf { it > 0 }?.let(::mem))
+    } }
+}
 
 /** Everything that is running, by app, with what each one is doing for the person. */
 @Composable
 fun ProcessesPage() {
     val desk = LocalDesk.current; val deck = desk.deck
     val loads by deck.loads.collectAsStateWithLifecycle(); val apps by deck.apps.collectAsStateWithLifecycle(); val day by deck.day.collectAsStateWithLifecycle(); val access by deck.access.collectAsStateWithLifecycle()
-    var kind by remember { mutableIntStateOf(0) }; var order by remember { mutableIntStateOf(0) }
+    val c by deck.choices.collectAsStateWithLifecycle()
+    var kind by remember { mutableIntStateOf(0) }; var order by remember { mutableIntStateOf(0) }; var whole by remember { mutableIntStateOf(0) }
     Sheaf(Page.PROCESSES) { list ->
         val l = loads
-        if (l != null) {
+        if (l != null && kind == KINDS.lastIndex) {
+            item("filter") { Chips(KINDS, kind, Modifier.lens(list, "filter"), tag = "tipo") { kind = it } }
+            installed(list, apps, l, c.protected)
+        } else if (l != null) {
             val shown = l.apps.filter { a -> val system = a.pkg == Apps.SYSTEM || apps[a.pkg]?.system == true; when (kind) { 1 -> a.idle; 2 -> a.weight == Weight.WORKING || a.weight == Weight.FELT; 3 -> !system; 4 -> system; else -> true } }.let { if (order == 1) it.sortedByDescending { a -> a.cpu ?: 0f } else it }
             item("filter") { Column(Modifier.lens(list, "filter")) {
                 Chips(KINDS, kind, tag = "tipo") { kind = it }
@@ -164,7 +180,11 @@ fun ProcessesPage() {
             item("sum") { Say("${shown.size} ${if (shown.size == 1) "app" else "apps"} · ${shown.sumOf { it.procs.size }} procesos · ${mem(shown.sumOf { it.own })}" + if (l.exact) "" else ". Promedio de las últimas horas: sin Shizuku en marcha, Android no dice lo de ahora.", Modifier.lens(list, "sum")) }
             itemsIndexed(shown, key = { _, a -> a.pkg }) { i, a -> Slab(Modifier.lens(list, a.pkg), depth = (i / 3 + 1).coerceAtMost(6)) { AppRow(a, l.exact, cpu = order == 1) } }
             item("what") { Say("«En espera» no gasta procesador: Android las congela y las cierra solo cuando necesita el lugar, empezando por la más vieja.", Modifier.lens(list, "what")) }
+        } else if (whole == 1) {
+            item("whole") { Chips(listOf("En marcha", "Instaladas"), whole, Modifier.lens(list, "whole"), tag = "cuales") { whole = it } }
+            installed(list, apps, null, c.protected)
         } else {
+            item("whole") { Chips(listOf("En marcha", "Instaladas"), whole, Modifier.lens(list, "whole"), tag = "cuales") { whole = it } }
             part("need", list, depth = 1) { Need("Los procesos están ocultos", "Android no deja que una app vea los de las demás. Con el acceso avanzado se ven todos, con su memoria y su procesador.", Permit.LINK) }
             val d = day
             if (d == null) part("usage", list, depth = 2) { Need("Mientras tanto, por uso", "Con el acceso a datos de uso puedo mostrarte cuánto usaste cada app hoy y cuánto trabajó de fondo.", Permit.USAGE) }

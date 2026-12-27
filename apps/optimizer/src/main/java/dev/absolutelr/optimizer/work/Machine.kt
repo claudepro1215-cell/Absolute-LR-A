@@ -17,6 +17,7 @@ import android.provider.Settings
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.absolutelr.adaptive.Alive
 import dev.absolutelr.adaptive.BatteryUse
+import dev.absolutelr.adaptive.Binned
 import dev.absolutelr.adaptive.Board
 import dev.absolutelr.adaptive.Census
 import dev.absolutelr.adaptive.Dexopt
@@ -26,10 +27,12 @@ import dev.absolutelr.adaptive.Fix
 import dev.absolutelr.adaptive.Frames
 import dev.absolutelr.adaptive.Grade
 import dev.absolutelr.adaptive.Mood
+import dev.absolutelr.adaptive.Motion
 import dev.absolutelr.adaptive.Note
 import dev.absolutelr.adaptive.Opening
 import dev.absolutelr.adaptive.Packed
 import dev.absolutelr.adaptive.Report
+import dev.absolutelr.adaptive.Scrap
 import dev.absolutelr.adaptive.Sensor
 import dev.absolutelr.adaptive.Services
 import dev.absolutelr.adaptive.Standby
@@ -47,7 +50,9 @@ import dev.absolutelr.optimizer.MainActivity
 import dev.absolutelr.optimizer.R
 import dev.absolutelr.optimizer.phone.Apps
 import dev.absolutelr.optimizer.phone.Gl
+import dev.absolutelr.optimizer.phone.Left
 import dev.absolutelr.optimizer.phone.Life
+import dev.absolutelr.optimizer.phone.Papers
 import dev.absolutelr.optimizer.phone.Teller
 import dev.absolutelr.optimizer.phone.Vitals
 import dev.absolutelr.optimizer.ui.Access
@@ -84,10 +89,11 @@ class Machine(private val app: App) : Asks {
     private val life = Life(app) { app.grants.has(Permit.USAGE) }
     private val vitals = Vitals(app)
     private val records = Records(app, keep, apps, life, teller)
+    private val papers = Papers(app, apps)
     private val clearing = Clearing(apps, vitals, keep)
     private val runner: Runner by lazy { Runner(app.engine, keep) { app.catalogue.top } }
-    private val pilot: Pilot by lazy { Pilot(app, keep, apps, life, runner, clearing, scope) { deck.moods.value = it } }
-    private val clinic: Clinic by lazy { Clinic(app, app.engine, app.grants, apps, vitals, life, teller, clearing, keep, { app.catalogue.top }, records) }
+    private val pilot: Pilot by lazy { Pilot(app, keep, apps, life, runner, clearing, scope, ::hot) { deck.moods.value = it } }
+    private val clinic: Clinic by lazy { Clinic(app, app.engine, app.grants, apps, vitals, life, teller, clearing, keep, { app.catalogue.top }, records, papers) }
     private var watching: Job? = null
     /** One long thing at a time. */
     private val one = Mutex()
@@ -120,7 +126,7 @@ class Machine(private val app: App) : Asks {
 
     fun access() {
         Link.refresh()
-        deck.access.value = Access(Link.state.value, app.grants.has(Permit.DEEP), app.grants.secure, teller.own, app.grants.has(Permit.USAGE), app.grants.has(Permit.NOTIFY), app.grants.has(Permit.REST), AppItems.autostart(app, app.applicationInfo.uid, app.packageName))
+        deck.access.value = Access(Link.state.value, app.grants.has(Permit.DEEP), app.grants.secure, teller.own, app.grants.has(Permit.USAGE), app.grants.has(Permit.NOTIFY), app.grants.has(Permit.REST), AppItems.autostart(app, app.applicationInfo.uid, app.packageName), papers.allowed)
         app.engine.refresh()
     }
 
@@ -162,10 +168,22 @@ class Machine(private val app: App) : Asks {
         val key = bad.joinToString(",") { it.id }; val now = System.currentTimeMillis()
         if (keep.prefs.getString("warned", null) == key && now - keep.prefs.getLong("warnedAt", 0) < 3 * 86_400_000L) return // it was said, and saying it every day helps nobody
         keep.prefs.edit().putString("warned", key).putLong("warnedAt", now).apply()
+        tell(2, "diagnostico", "Diagnóstico", "Solo si encuentra algo importante", bad.first().title, if (bad.size == 1) bad.first().evidence else "${bad.first().evidence} Y ${bad.size - 1} más.", "diagnosis")
+    }
+
+    /** The phone has just begun to slow down because of the heat. It is said once each time that it happens, not while it lasts. */
+    private fun hot(celsius: Float?, front: String?) {
+        apps.ready(); val on = front?.takeIf { it !in apps.home() && it != app.packageName }?.let(apps::title)
+        val text = listOfNotNull(celsius?.let { "Batería a ${String.format(Locale("es", "AR"), "%.1f", it)} °C" }, on?.let { "En pantalla: $it" }, "Dejalo descansar unos minutos, sin funda y sin cargar").joinToString(". ") + "."
+        keep.note(Note.Kind.CHECK, "El teléfono se calentó. $text")
+        if (app.grants.has(Permit.NOTIFY)) tell(3, "temperatura", "Temperatura", "Cuando el teléfono empieza a frenarse por el calor", "El teléfono está caliente", text, "battery")
+    }
+
+    private fun tell(id: Int, channel: String, name: String, about: String, title: String, text: String, page: String) {
         val n = app.getSystemService(NotificationManager::class.java)
-        n.createNotificationChannel(NotificationChannel("diagnostico", "Diagnóstico", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Solo si encuentra algo importante" })
-        n.notify(2, Notification.Builder(app, "diagnostico").setSmallIcon(R.drawable.ic_notice).setContentTitle(bad.first().title).setContentText(if (bad.size == 1) bad.first().evidence else "${bad.first().evidence} Y ${bad.size - 1} más.").setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(app, 1, Intent(app, MainActivity::class.java).putExtra("page", "diagnosis"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
+        n.createNotificationChannel(NotificationChannel(channel, name, NotificationManager.IMPORTANCE_DEFAULT).apply { description = about })
+        n.notify(id, Notification.Builder(app, channel).setSmallIcon(R.drawable.ic_notice).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(app, id, Intent(app, MainActivity::class.java).putExtra("page", page), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
     }
 
     // ------------------------------------------------------------ what each page needs while it is in sight
@@ -180,7 +198,8 @@ class Machine(private val app: App) : Asks {
             Page.SERVICES -> linked("services") { deck.boots.value = apps.boots(); usage(); while (true) { deck.working.value = teller.ask("activity", "services")?.let(Services::parse); delay(8_000) } }
             Page.GPU -> linked("gpu") { if (deck.card.value == null) deck.card.value = Gl.read(app); while (true) { deck.sensors.value = teller.ask("thermalservice")?.let(Sensor::parse); delay(6_000) } }
             Page.BATTERY -> linked("battery") { usage(); deck.spent.value = teller.ask("batterystats", "--usage")?.let(BatteryUse::parse); while (true) { deck.sensors.value = teller.ask("thermalservice")?.let(Sensor::parse); delay(5_000) } }
-            Page.STORAGE -> { sizes(); while (true) delay(60_000) }
+            // the permission may be given while the page is there
+            Page.STORAGE -> { launch { deck.left.value = null; while (true) { if (deck.left.value == null && papers.allowed) scraps(); delay(1_500) } }; sizes(); while (true) delay(60_000) }
             Page.AUTO, Page.PHONE -> while (true) { own(); delay(10_000) }
             Page.APP -> if (focus != null) linked("app") { portrait(focus); usage(); while (true) { loads(); delay(4_000) } }
             Page.DIAGNOSIS -> if (deck.report.value == null) diagnose()
@@ -207,6 +226,13 @@ class Machine(private val app: App) : Asks {
         val day = deck.day.value
         val packed = if (!exact) null else deck.loads.value?.packed ?: Link.text("dumpsys", "meminfo", "-c", ms = 20_000)?.let(Packed::parse)
         deck.loads.value = Loads(now, all, exact, clearing.choose(all) { p -> day?.apps?.get(p)?.last?.takeIf { it > 0 }?.let { (now - it) / Life.HOUR.toFloat() } }, packed)
+    }
+
+    /** What stayed behind, at once; and then what each installer is, which takes longer. */
+    private fun scraps() {
+        val l = papers.look() ?: run { deck.left.value = emptyList(); return }
+        deck.bin.value = papers.bin(keep.bin); deck.left.value = l.map { Left(it, null) }
+        deck.left.value = l.mapIndexed { i, s -> Left(s, if (i < 80) papers.note(s) else null) }
     }
 
     private suspend fun sizes() {
@@ -376,6 +402,41 @@ class Machine(private val app: App) : Asks {
         if (!s.ok) return@long Outcome("El teléfono no lo aceptó", s.text.take(200), good = false)
         keep.note(Note.Kind.APPS, "Cachés: ${mb(abs(b - a))} ${if (b >= a) "liberados" else "menos"}."); deck.sizes.value = null; scope.launch(io) { sizes() }
         Outcome(if (b - a < 20_000) "Casi no había qué liberar" else "${mb(b - a)} liberados", "Las apps vuelven a crear lo que necesiten, así que parte de este lugar se va a volver a ocupar.", listOf(Triple("Antes", mb(a) + " libres", true), Triple("Después", mb(b) + " libres", true)), good = b - a >= 20_000)
+    }
+
+    override fun motion(m: Motion) { scope.launch(io) {
+        val group = app.engine.journal.group()
+        for ((s, v) in m.scales) {
+            val r = app.engine.put(s, v, "Interfaz ${m.title.lowercase()}", group)
+            when (r.got) {
+                Got.DONE -> runner.byHand(s)
+                Got.MISSING -> { deck.wanted.value = r.permit; return@launch }
+                Got.REFUSED -> { deck.outcome.value = Outcome("El teléfono no lo aceptó", r.why ?: "Las animaciones siguen como estaban.", good = false); return@launch }
+                else -> { }
+            }
+        }
+    } }
+
+    private fun files(n: Int) = "$n ${if (n == 1) "archivo" else "archivos"}"
+    private fun size(b: Long) = mb(b / 1024)
+    override fun toss(l: List<Scrap>) = long("Llevando a la papelera") {
+        val all = l.flatMap { it.papers }; val done = papers.away(all); val b = done.sumOf { it.size }
+        keep.bin = papers.bin(keep.bin) + done; scraps()
+        if (done.isNotEmpty()) keep.note(Note.Kind.FILES, "Mandaste ${files(done.size)} a la papelera (${size(b)}).")
+        Outcome(
+            if (done.isEmpty()) "No se movió nada" else "${files(done.size)} en la papelera", if (done.isEmpty()) "Android no dejó moverlos, o ya no estaban ahí." else "Son ${size(b)}. El lugar vuelve cuando la vacíes, o solo, a los 30 días. Hasta entonces los podés recuperar desde acá.",
+            l.take(20).map { s -> val n = s.papers.count { p -> done.any { it.id == p.id } }; Triple(s.name, if (n == s.papers.size) size(s.size) else if (n == 0) "Sigue donde estaba" else "$n de ${s.papers.size}", n == s.papers.size) }, good = done.isNotEmpty() && done.size == all.size,
+        )
+    }
+    override fun fetch(l: List<Binned>) = long("Recuperando") {
+        val out = papers.back(l); keep.bin = papers.bin(keep.bin); scraps()
+        if (out.isNotEmpty()) keep.note(Note.Kind.FILES, "Recuperaste ${out.joinToString(limit = 5) { it.name }}.")
+        if (out.size == l.size) Outcome("De vuelta en su lugar", "${files(out.size)}, como estaba.", good = true) else Outcome("No se pudo recuperar todo", "Volvieron ${out.size} de ${l.size}. Los demás ya no estaban en la papelera.", good = false)
+    }
+    override fun empty(l: List<Binned>) = long("Vaciando la papelera") {
+        val before = vitals.read(false).free; val out = papers.drop(l); keep.bin = papers.bin(keep.bin); SystemClock.sleep(600); val after = vitals.read(false).free; scraps()
+        if (out.isNotEmpty()) keep.note(Note.Kind.FILES, "Vaciaste la papelera: ${files(out.size)}, ${size(out.sumOf { it.size })}.")
+        Outcome(if (out.isEmpty()) "No se borró nada" else "${files(out.size)} menos", "Espacio libre: ${size(before)} → ${size(after)}.", good = out.size == l.size)
     }
 
     override fun undo(group: Long) = long("Deshaciendo") {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -50,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.absolutelr.adaptive.Grade
@@ -93,15 +93,21 @@ fun LazyListScope.part(key: String, list: LazyListState, title: String? = null, 
 
 @Composable
 internal fun Line(name: String, value: String, tint: Color = Space.Ice, about: String? = null) {
-    // the value takes what it needs, up to a bit more than half: what is left is for the name
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val most = maxWidth * 0.56f
-        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { LrText(name, style = Lr.type.label, color = Space.Titanium); if (about != null) LrText(about, style = Lr.type.caption, color = Space.Dim) }
-            Spacer(Modifier.width(12.dp))
-            LrText(value, Modifier.widthIn(max = most), style = Lr.type.label, color = tint, textAlign = TextAlign.End)
-        }
-    }
+    Sides(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+        { Column { LrText(name, style = Lr.type.label, color = Space.Titanium); if (about != null) LrText(about, style = Lr.type.caption, color = Space.Dim) } },
+        { LrText(value, style = Lr.type.label, color = tint, textAlign = TextAlign.End) },
+    )
+}
+
+/** A name and its value, one at each side. The value takes what it needs, and the name keeps what it needs or a bit less than half, whichever is less: nothing wraps while there is room. */
+@Composable
+internal fun Sides(modifier: Modifier, name: @Composable () -> Unit, value: @Composable () -> Unit) = Layout({ Box { name() }; Box { value() } }, modifier) { m, c ->
+    val gap = 12.dp.roundToPx(); val wide = (c.maxWidth - gap).coerceAtLeast(0)
+    val keep = minOf(m[0].maxIntrinsicWidth(Constraints.Infinity), wide * 44 / 100)
+    val end = m[1].measure(Constraints(maxWidth = wide - keep)); val start = m[0].measure(Constraints(maxWidth = (wide - end.width).coerceAtLeast(0)))
+    val high = maxOf(start.height, end.height, c.minHeight)
+    layout(c.maxWidth, high) { start.placeRelative(0, (high - start.height) / 2); end.placeRelative(c.maxWidth - end.width, (high - end.height) / 2) }
 }
 
 /** What has to be known, said once and quietly. */

@@ -2,7 +2,7 @@ package dev.absolutelr.adaptive
 
 /** Something that LR did or noticed and that is not a setting: what the engine decided, what it closed, what the diagnosis found. */
 class Note(val at: Long, val kind: Kind, val text: String) {
-    enum class Kind(val title: String) { ENGINE("Motor"), MEMORY("Memoria"), CHECK("Diagnóstico"), APPS("Apps"), FAULT("Error") }
+    enum class Kind(val title: String) { ENGINE("Motor"), MEMORY("Memoria"), CHECK("Diagnóstico"), APPS("Apps"), FILES("Archivos"), FAULT("Error") }
 
     fun write(): String = "$at\t$kind\t" + text.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", " ")
     companion object {

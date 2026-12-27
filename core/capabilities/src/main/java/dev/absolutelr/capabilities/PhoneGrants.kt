@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Environment
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
@@ -25,6 +26,7 @@ class PhoneGrants(context: Context, /** Whether the bridge to ADB is there: who 
         Permit.LINK -> linked()
         Permit.NOTIFY -> notes?.areNotificationsEnabled() == true
         Permit.REST -> app.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(app.packageName) == true
+        Permit.FILES -> Environment.isExternalStorageManager()
     }
 
     /** Given once with ADB, it stays: LR writes these settings by itself, without the bridge. */
@@ -48,6 +50,7 @@ class PhoneGrants(context: Context, /** Whether the bridge to ADB is there: who 
             Permit.USAGE -> listOf(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, mine), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             Permit.NOTIFY -> listOf(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName))
             Permit.REST -> listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, mine), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            Permit.FILES -> listOf(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, mine), Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
             // these two are not given in a screen of Android: the page «Ajustes avanzados» says how
             Permit.DEEP, Permit.LINK -> emptyList()
         } + Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, mine)

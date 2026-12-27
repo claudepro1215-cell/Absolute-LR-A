@@ -187,11 +187,11 @@ private fun DoorRow(d: Door, modifier: Modifier, where: Boolean) {
 private fun FactRow(f: Fact, modifier: Modifier, where: Boolean) {
     val desk = LocalDesk.current
     val said by remember(f) { desk.engine.said(f) }.collectAsStateWithLifecycle()
-    Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Head(f, null, where, Modifier.weight(0.8f), dim = true)
-        Spacer(Modifier.width(12.dp))
-        LrText(said ?: "No lo informa", Modifier.weight(1.2f), style = Lr.type.label, color = if (said != null) Space.Ice else Space.Dim, textAlign = TextAlign.End)
-    }
+    Sides(
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        { Head(f, null, where, Modifier, dim = true) },
+        { LrText(said ?: "No lo informa", style = Lr.type.label, color = if (said != null) Space.Ice else Space.Dim, textAlign = TextAlign.End) },
+    )
 }
 
 /** The ones that this phone really has. Until it is known, all of them. */

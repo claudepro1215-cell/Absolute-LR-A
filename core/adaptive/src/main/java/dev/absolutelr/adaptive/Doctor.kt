@@ -45,7 +45,7 @@ class Facts(
     // what works behind
     val behind: List<Behind>? = null, val rules: Map<String, Rule> = emptyMap(), val limited: kotlin.collections.Set<String> = emptySet(),
     // storage, MB
-    val storage: Pair<Long, Long>? = null, val caches: Long? = null, /** MB per day that go away, less than 0 */ val filling: Float? = null,
+    val storage: Pair<Long, Long>? = null, val caches: Long? = null, /** MB per day that go away, less than 0 */ val filling: Float? = null, /** Files that stayed behind: how many, and MB */ val litter: Pair<Int, Long>? = null,
     // battery and heat
     val celsius: Float? = null, val thermal: Int? = null, val health: String? = null, val resting: List<Float>? = null, val wear: Float? = null, val saver: Boolean? = null,
     /** What has got worse in the last day against the ones before. Null: it is not known yet what is usual. */ val odd: List<Judged>? = null,
@@ -126,6 +126,10 @@ object Doctor {
                 f.filling?.takeIf { it < -700 && free / -it < 45 && share >= 10 }?.let { Finding(
                     "store.fast", "El almacenamiento se llena rápido", "Baja unos ${n(-it / 1024f)} GB por día. A este ritmo quedan ${(free / -it).roundToInt()} días.", "Descargas, videos o una app que guarda y no borra.", Grade.MILD, "Mirá qué apps crecieron.", Fix.Page("storage", "Ver qué creció")) },
             )
+        }
+        check("Archivos que quedaron", if (f.litter != null) null else "Necesita el acceso a todos los archivos") {
+            val (count, size) = f.litter!!
+            listOf(if (size < 500) null else Finding("store.litter", "Hay ${n(size / 1024f)} GB en archivos que ya cumplieron", "$count ${if (count == 1) "archivo" else "archivos"}: instaladores, descargas a medias, informes o carpetas de apps que ya no están.", "Quedan después de instalar, de descargar o de desinstalar, y nadie los borra.", Grade.INFO, "Mirá cuáles no te sirven. Van a la papelera, y durante 30 días se pueden recuperar.", Fix.Page("storage", "Ver cuáles")))
         }
         check("Temperatura", if (f.thermal != null || f.celsius != null) null else "El teléfono no la informa") {
             val hot = (f.thermal ?: 0) >= 2 || (f.celsius ?: 0f) >= 43

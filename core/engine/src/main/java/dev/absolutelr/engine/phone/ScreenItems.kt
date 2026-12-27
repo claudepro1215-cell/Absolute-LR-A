@@ -126,7 +126,7 @@ internal class ScreenItems(private val app: Context) {
         return listOfNotNull(
             "Dolby Vision".takeIf { Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in types }, "HDR10+".takeIf { Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in types },
             "HDR10".takeIf { Display.HdrCapabilities.HDR_TYPE_HDR10 in types }, "HLG".takeIf { Display.HdrCapabilities.HDR_TYPE_HLG in types },
-        ).joinToString(" · ").ifEmpty { "La pantalla no lo declara" }
+        ).joinToString("\u00A0· ").ifEmpty { "La pantalla no lo declara" }
     }
 
     val all: List<Item> = listOf(brightness, auto, timeout, rotation, font, dark, rate, night, saver, more, size, hdr)

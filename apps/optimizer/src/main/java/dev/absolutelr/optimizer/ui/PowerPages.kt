@@ -29,13 +29,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.absolutelr.adaptive.Judge
+import dev.absolutelr.adaptive.Motion
 import dev.absolutelr.adaptive.Sum
 import dev.absolutelr.capabilities.Permit
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrText
+import dev.absolutelr.design.space.HoleSwitch
 import dev.absolutelr.design.space.Slab
 import dev.absolutelr.design.space.Space
 import dev.absolutelr.design.space.touchable
@@ -43,6 +49,7 @@ import dev.absolutelr.engine.Setting
 import dev.absolutelr.optimizer.phone.Apps
 import dev.absolutelr.optimizer.phone.Fluency
 import dev.absolutelr.optimizer.phone.Frames
+import dev.absolutelr.optimizer.phone.Left
 import dev.absolutelr.optimizer.phone.Size as Taken
 import dev.absolutelr.sysinfo.CpuCluster
 import dev.absolutelr.sysinfo.ThermalLevel
@@ -57,7 +64,7 @@ private fun group(c: CpuCluster): String = when (c.cpus.size) { 0 -> "Grupo"; 1 
 @Composable
 fun CpuPage() {
     val deck = LocalDesk.current.deck; val desk = LocalDesk.current
-    val v by deck.vital.collectAsStateWithLifecycle(); val t by deck.trace.collectAsStateWithLifecycle(); val loads by deck.loads.collectAsStateWithLifecycle(); val speeds by deck.speeds.collectAsStateWithLifecycle()
+    val v by deck.vital.collectAsStateWithLifecycle(); val t by deck.trace.collectAsStateWithLifecycle(); val loads by deck.loads.collectAsStateWithLifecycle(); val speeds by deck.speeds.collectAsStateWithLifecycle(); val samples by deck.samples.collectAsStateWithLifecycle()
     Sheaf(Page.CPU) { list ->
         val cpu = v?.cpu; val groups = v?.clusters.orEmpty()
         part("load", list, depth = 1) {
@@ -79,6 +86,8 @@ fun CpuPage() {
             }
         }
         if (t.mhz.count { it.isFinite() } > 2) part("prime", list, depth = 3) { Column(Modifier.padding(16.dp)) { Graph("Velocidad del núcleo más rápido", dots(t.mhz, v?.at ?: 0), "MHz", low = 0f, high = groups.lastOrNull()?.maxMhz?.toFloat(), short = true) } }
+        val from = System.currentTimeMillis() - 7 * 86_400_000L; val past = remember(samples) { samples.filter { it.at > from && it.cpu != null }.map { Dot(it.at, it.cpu!!.toFloat()) } }
+        if (past.size >= 4) part("days", list, depth = 4) { Column(Modifier.padding(16.dp)) { Graph("Carga media, los últimos días", past, "%", low = 0f, high = 100f) } }
         val l = loads
         part("who", list, "Quién la usa ahora", depth = 4) {
             val busy = l?.takeIf { it.exact }?.apps?.filter { (it.cpu ?: 0f) >= 0.5f }?.sortedByDescending { it.cpu }?.take(8)
@@ -132,12 +141,24 @@ fun FlowPage(focus: String?, frames: Frames?) {
     val at = rememberLazyListState(when (focus) { "flow.hold" -> 2; "flow.rate", "flow.blur", "flow.blurred" -> 3; else -> 0 }, LocalPeek.current)
     Sheaf(Page.FLOW, focus, list = at) { list ->
         item("missing") { Missing(Permit.DEEP, "flow.window", Modifier.lens(list, "missing")) }
-        part("moves", list, "Animaciones", depth = 1) { Items(listOf("flow.window", "flow.transition", "flow.animator"), focus); Thin(); Trial() }
+        part("moves", list, "Animaciones", depth = 1) { Feel(); Thin(); Items(listOf("flow.window", "flow.transition", "flow.animator"), focus); Thin(); Trial() }
         part("touch", list, "Toque", depth = 2) { Items(listOf("flow.hold"), focus) }
         part("screen", list, "Pantalla", depth = 3) { Items(listOf("flow.rate", "flow.blur", "flow.blurred"), focus) }
         part("frames", list, "Cómo va", depth = 4) { Session(frames) }
         part("doors", list, "En ${desk.settings}", depth = 5) { Items(listOf("screen.rate", "privacy.accessibility", "system.developer")) }
         item("why") { Say("Acortar una animación no hace más rápido al procesador: hace que esperes menos. A 0,5× todo tarda la mitad en mostrarse; en «Sin animación», algunas apps que esperan el final de un movimiento pueden comportarse raro.", Modifier.lens(list, "why")) }
+    }
+}
+
+/** Faster, in between or whole: the three scales at once. They are the same three settings that are below, one by one. */
+@Composable
+private fun Feel() {
+    val desk = LocalDesk.current
+    @Composable fun now(id: String): Float? { val s = remember(id) { desk.engine.item(id) as? Setting<*> } ?: return null; val l by remember(s) { desk.engine.live(s) }.collectAsStateWithLifecycle(); return l.value as? Float }
+    val m = Motion.of(now("flow.window"), now("flow.transition"), now("flow.animator"))
+    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp)) {
+        Chips(Motion.entries.map { it.title }, m?.ordinal ?: -1, tag = "sensacion") { desk.asks.motion(Motion.entries[it]) }
+        LrText(m?.about ?: "Una mezcla tuya.", Modifier.padding(start = 2.dp, top = 8.dp), style = Lr.type.caption, color = Space.Dim)
     }
 }
 
@@ -245,8 +266,9 @@ fun StoragePage() {
                 if (!access.linked) desk.ask(Permit.LINK) else desk.sure(Sure("¿Liberar las cachés?", "Android borra los archivos temporales de todas las apps. No se pierden cuentas, chats, fotos ni partidas. Las apps van a tardar un poco más la próxima vez que abras cada una, y parte de ese lugar se vuelve a ocupar: sirve cuando falta espacio, no para que el teléfono ande más rápido.", "Liberar") { desk.asks.trim() })
             }
             Thin(); Items(listOf("system.files", "system.storage"))
-            Say("LR no borra fotos, videos ni descargas: eso se elige mirando, y el limpiador del teléfono ya los agrupa por tamaño.")
+            Say("LR no toca fotos, videos ni documentos: eso se elige mirando, y el limpiador del teléfono ya los agrupa por tamaño.")
         }
+        part("rest", list, "Lo que quedó de más", depth = 3) { Remains() }
         grown?.takeIf { it.second.isNotEmpty() }?.let { (since, g) -> part("grown", list, "Lo que más creció", depth = 2) { g.entries.sortedByDescending { it.value }.take(6).forEachIndexed { i, (p, mb) -> if (i > 0) Thin(66.dp); UseRow(p, "desde ${ago(since)}", "+${mem(mb * 1024)}") } } }
         if (samples.count { it.storage != null } >= 12) part("days", list, depth = 3) { Column(Modifier.padding(16.dp)) { Graph("Libre, los últimos días", samples.filter { it.storage != null }.map { Dot(it.at, it.storage!! / 1024f) }, "GB", digits = 1) } }
         val s = sizes
@@ -260,4 +282,51 @@ fun StoragePage() {
         }
     }
 }
-private fun parts(s: Taken) = "app ${bytes(s.code)} · datos ${bytes(s.data - s.cache)} · caché ${bytes(s.cache)}"
+/** What the app itself takes is the rest: with three figures the last one did not fit. */
+private fun parts(s: Taken) = "datos ${bytes(s.data - s.cache)} · caché ${bytes(s.cache)}"
+
+/** Files that nobody needs any more, by kind. Nothing comes chosen, and what goes to the bin can come back. */
+@Composable
+private fun Remains() {
+    val desk = LocalDesk.current; val deck = desk.deck
+    val access by deck.access.collectAsStateWithLifecycle(); val left by deck.left.collectAsStateWithLifecycle(); val bin by deck.bin.collectAsStateWithLifecycle(); val busy by deck.busy.collectAsStateWithLifecycle()
+    if (!access.files) { Need("Falta un permiso", "Con el acceso a todos los archivos se ven los instaladores que ya usaste, las descargas a medias y las carpetas de apps que ya no están.", Permit.FILES); return }
+    val l = left
+    if (l == null) { Say("Buscando…"); return }
+    var chosen by remember(l.size) { mutableStateOf(emptySet<Long>()) }
+    fun id(x: Left) = x.scrap.papers.first().id
+    if (l.isEmpty()) Say("No encontré instaladores, descargas a medias, informes de errores ni carpetas de apps que ya no estén.", tint = Space.Titanium)
+    l.groupBy { it.scrap.kind }.entries.forEachIndexed { i, (kind, all) ->
+        if (i > 0) Thin()
+        Fold(kind.title, "${all.size} · ${kind.about}", bytes(all.sumOf { it.scrap.size }), tag = "resto.${kind.name.lowercase()}") {
+            all.take(40).forEach { x ->
+                val on = id(x) in chosen
+                Row(Modifier.fillMaxWidth().testTag("resto.${x.scrap.name}").touchable(role = Role.Switch) { chosen = if (on) chosen - id(x) else chosen + id(x) }.semantics(mergeDescendants = true) { toggleableState = ToggleableState(on) }.heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { LrText(x.scrap.name, style = Lr.type.label, maxLines = 2); LrText(listOfNotNull(x.note, x.scrap.where, ago(x.scrap.at)).joinToString(" · "), style = Lr.type.caption, color = Space.Dim) }
+                    Spacer(Modifier.width(10.dp)); LrText(bytes(x.scrap.size), style = Lr.type.numeric, color = Space.Titanium); Spacer(Modifier.width(12.dp)); HoleSwitch(on)
+                }
+            }
+            if (all.size > 40) Say("Y ${all.size - 40} más chicos.")
+        }
+    }
+    val go = l.map { it.scrap }.filter { it.papers.first().id in chosen }
+    if (l.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
+        WordButton(if (go.isEmpty()) "A la papelera" else "A la papelera · ${bytes(go.sumOf { it.size })}", Modifier.testTag("papelera.mandar"), strong = true, enabled = go.isNotEmpty() && busy == null) {
+            desk.sure(Sure("¿Mandarlos a la papelera?", go.joinToString(limit = 6, truncated = "y ${go.size - 6} más") { it.name } + ". Van a la papelera de Android: durante 30 días los podés recuperar desde acá.", "Mandar") { desk.asks.toss(go) })
+        }
+    }
+    if (bin.isNotEmpty()) {
+        Thin()
+        Fold("En la papelera", "${bin.size} · Android los borra solo a los 30 días", bytes(bin.sumOf { it.size }), tag = "papelera") {
+            bin.sortedByDescending { it.at }.take(40).forEach { b ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { LrText(b.name, style = Lr.type.label, maxLines = 2); LrText("${bytes(b.size)} · ${ago(b.at)}", style = Lr.type.caption, color = Space.Dim) }
+                    Spacer(Modifier.width(10.dp)); WordButton("Recuperar", Modifier.testTag("recuperar.${b.name}"), enabled = busy == null) { desk.asks.fetch(listOf(b)) }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) {
+                WordButton("Vaciar ahora", Modifier.testTag("papelera.vaciar"), enabled = busy == null) { desk.sure(Sure("¿Vaciar la papelera?", "${if (bin.size == 1) "Se borra 1 archivo" else "Se borran ${bin.size} archivos"} (${bytes(bin.sumOf { it.size })}) y no se pueden recuperar más.", "Borrar para siempre") { desk.asks.empty(bin) }) }
+            }
+        }
+    }
+}

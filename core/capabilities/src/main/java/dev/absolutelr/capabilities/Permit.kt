@@ -42,6 +42,11 @@ enum class Permit(val id: String, val title: String, val gives: String, val neve
         "Que Android deje hacer los registros a su hora con la pantalla apagada.",
         "No gasta más por sí solo: cada registro dura menos de un segundo.",
     ),
+    FILES(
+        "files", "Acceso a todos los archivos",
+        "Encontrar instaladores que ya usaste, descargas a medias, informes de errores y carpetas de apps que ya no están.",
+        "LR mira nombres, tamaños y fechas. No abre tus fotos ni tus documentos, y nada sale del teléfono: LR Optimizer no tiene internet.",
+    ),
 }
 
 /** Which ones are given right now. */

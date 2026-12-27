@@ -4,16 +4,19 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.absolutelr.adaptive.AppLoad
+import dev.absolutelr.adaptive.Binned
 import dev.absolutelr.adaptive.Choice
 import dev.absolutelr.adaptive.Day
 import dev.absolutelr.adaptive.Exit
 import dev.absolutelr.adaptive.Finding
 import dev.absolutelr.adaptive.Grade
 import dev.absolutelr.adaptive.Mood
+import dev.absolutelr.adaptive.Motion
 import dev.absolutelr.adaptive.Packed
 import dev.absolutelr.adaptive.Prepared
 import dev.absolutelr.adaptive.Report
 import dev.absolutelr.adaptive.Sample
+import dev.absolutelr.adaptive.Scrap
 import dev.absolutelr.adaptive.Sensor
 import dev.absolutelr.adaptive.Speeds
 import dev.absolutelr.adaptive.Spent
@@ -22,6 +25,7 @@ import dev.absolutelr.capabilities.Permit
 import dev.absolutelr.link.LinkState
 import dev.absolutelr.optimizer.phone.AppInfo
 import dev.absolutelr.optimizer.phone.Card
+import dev.absolutelr.optimizer.phone.Left
 import dev.absolutelr.optimizer.phone.Size
 import dev.absolutelr.optimizer.phone.Traffic
 import dev.absolutelr.optimizer.phone.Vital
@@ -43,7 +47,7 @@ data class Trace(val room: List<Float> = emptyList(), val cpu: List<Float> = emp
 }
 
 /** What LR may do right now. It changes when the person comes back from giving something. */
-@Immutable data class Access(val link: LinkState = LinkState.ABSENT, val deep: Boolean = false, /** the permission is of LR itself: it survives a restart */ val secure: Boolean = false, val dump: Boolean = false, val usage: Boolean = false, val notify: Boolean = false, val rest: Boolean = false, val autostart: Boolean? = null) {
+@Immutable data class Access(val link: LinkState = LinkState.ABSENT, val deep: Boolean = false, /** the permission is of LR itself: it survives a restart */ val secure: Boolean = false, val dump: Boolean = false, val usage: Boolean = false, val notify: Boolean = false, val rest: Boolean = false, val autostart: Boolean? = null, val files: Boolean = false) {
     val linked: Boolean get() = link == LinkState.READY
     /** Somebody can ask Android what it only tells ADB. */ val told: Boolean get() = dump || linked
 }
@@ -84,6 +88,8 @@ class Deck {
     val day = MutableStateFlow<Day?>(null)
     val traffic = MutableStateFlow<Map<Int, Traffic>?>(null)
     val sizes = MutableStateFlow<List<Size>?>(null)
+    /** Files that stayed behind. Null: they are being looked for. */ val left = MutableStateFlow<List<Left>?>(null)
+    /** What LR sent to the bin and is still there. */ val bin = MutableStateFlow<List<Binned>>(emptyList())
     /** Since when, and MB that each app has grown since then. */ val grown = MutableStateFlow<Pair<Long, Map<String, Long>>?>(null)
     val spent = MutableStateFlow<Pair<Int?, List<Spent>>?>(null)
     val sensors = MutableStateFlow<List<Sensor>?>(null)
@@ -121,6 +127,10 @@ interface Asks {
     fun time(pkg: String) { }
     /** Counts the frames of an app from now on; the second time, says how they went. */ fun frames(pkg: String) { }
     fun trim() { }
+    /** How the phone moves, all at once. */ fun motion(m: Motion) { }
+    /** To the bin of Android. */ fun toss(l: List<Scrap>) { }
+    fun fetch(l: List<Binned>) { }
+    /** Out of the bin, for good. */ fun empty(l: List<Binned>) { }
     fun undo(group: Long) { }
     fun restore() { }
     fun connect() { }

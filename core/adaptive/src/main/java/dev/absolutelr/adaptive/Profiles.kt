@@ -54,6 +54,19 @@ object Profiles {
     fun of(id: String?, custom: () -> Profile): Profile? = if (id == CUSTOM) custom() else made.firstOrNull { it.id == id }
 }
 
+/** Three ways of moving, for whoever wants to choose how it feels and not three numbers. The first two are the ones of MAX and of Equilibrado. */
+enum class Motion(val title: String, val about: String, val window: String, val transition: String, val animator: String) {
+    FAST("Rápida", "Abrir, cerrar y pasar de pantalla tarda la mitad.", "0.5", "0.5", "0.75"),
+    EVEN("Equilibrada", "Se espera un cuarto menos, y el movimiento se sigue viendo.", "0.75", "0.75", "1.0"),
+    SMOOTH("Fluida", "Las animaciones enteras, como fueron pensadas.", "1.0", "1.0", "1.0");
+
+    val scales: Map<String, String> get() = linkedMapOf("flow.window" to window, "flow.transition" to transition, "flow.animator" to animator)
+    companion object {
+        /** Which one the phone has now. Null: it is a mix of the person's own. */
+        fun of(window: Float?, transition: Float?, animator: Float?): Motion? = entries.firstOrNull { m -> listOf(m.window to window, m.transition to transition, m.animator to animator).all { (a, b) -> b != null && kotlin.math.abs(a.toFloat() - b) < 0.01f } }
+    }
+}
+
 /**
  * How things were before LR moved them ([base]), and what the person moved by hand afterwards ([own]): that is respected, and nothing touches it again until
  * another profile is chosen.

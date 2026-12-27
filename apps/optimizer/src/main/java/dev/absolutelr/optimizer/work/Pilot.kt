@@ -40,7 +40,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** LR Adaptive on this phone: looks at it, lets the [Mind] decide, and has it done. What it does is always written down, with the reason. */
-class Pilot(context: Context, private val keep: Keep, private val apps: Apps, private val life: Life, private val runner: Runner, private val clearing: Clearing, private val scope: CoroutineScope, private val told: (Set<Mood>) -> Unit) {
+class Pilot(context: Context, private val keep: Keep, private val apps: Apps, private val life: Life, private val runner: Runner, private val clearing: Clearing, private val scope: CoroutineScope, /** It has just begun to slow down because of the heat: °C, and the app in sight. */ private val hot: (Float?, String?) -> Unit, private val told: (Set<Mood>) -> Unit) {
     private val app = context.applicationContext
     private val vitals = Vitals(app)
     private val power = app.getSystemService(PowerManager::class.java)
@@ -56,7 +56,7 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
     /** One look. It costs some milliseconds, and nearly always decides nothing. */
     suspend fun look(): Turn? = lock.withLock {
         val c = keep.choices.value
-        if (!c.adaptive && !c.games) { rest(c); return null }
+        if (!c.adaptive && !c.games && !c.heat) { rest(c); return null }
         val v = vitals.read(false); val now = System.currentTimeMillis()
         val s = sight ?: Sight(apps.home()).also { sight = it; seen = now - 6 * Life.HOUR }
         val news = life.events(seen, now); if (news != null) { s.feed(news.filter { it.at > seen }); seen = news.lastOrNull()?.at?.coerceAtLeast(seen) ?: seen }
@@ -66,10 +66,11 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
         ), eager = runner.profile(c.profile)?.room ?: Room.LOW)
         if (turn.entered.isNotEmpty() || turn.left.isNotEmpty()) {
             keep.moods = turn.moods; told(turn.moods)
-            val m = runner.go(profile(c, turn.moods), over(c, turn.moods), chosen = false)
-            keep.note(Note.Kind.ENGINE, listOfNotNull(turn.why, m.done.takeIf { it.isNotEmpty() }?.joinToString { "${it.title}: ${it.now}" }, m.waiting.takeIf { it.isNotEmpty() }?.let { "Sin permiso para: ${it.joinToString { l -> l.title }}" }).joinToString(". ") + ".")
+            if (c.heat && Mood.HOT in turn.entered) hot(v.celsius, s.front)
+            // whoever only wants to be told does not want anything moved
+            if (c.adaptive || c.games) { val m = runner.go(profile(c, turn.moods), over(c, turn.moods), chosen = false); keep.note(Note.Kind.ENGINE, listOfNotNull(turn.why, m.done.takeIf { it.isNotEmpty() }?.joinToString { "${it.title}: ${it.now}" }, m.waiting.takeIf { it.isNotEmpty() }?.let { "Sin permiso para: ${it.joinToString { l -> l.title }}" }).joinToString(". ") + ".") }
         }
-        if (turn.room && c.room && Link.usable) room(c, v.threshold * 2 - v.memory.available)
+        if (turn.room && c.room && c.adaptive && Link.usable) room(c, v.threshold * 2 - v.memory.available)
         turn
     }
 

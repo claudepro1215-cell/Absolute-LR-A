@@ -24,6 +24,7 @@ import dev.absolutelr.engine.phone.AppItems
 import dev.absolutelr.link.Link
 import dev.absolutelr.optimizer.phone.Apps
 import dev.absolutelr.optimizer.phone.Life
+import dev.absolutelr.optimizer.phone.Papers
 import dev.absolutelr.optimizer.phone.Teller
 import dev.absolutelr.optimizer.phone.Vitals
 import java.time.ZoneId
@@ -31,7 +32,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 /** Gathers what is known of the phone and takes it to the [Doctor]. It only reads: what it finds is fixed when the person says so. */
-class Clinic(context: Context, private val engine: Engine, private val grants: PhoneGrants, private val apps: Apps, private val vitals: Vitals, private val life: Life, private val teller: Teller, private val clearing: Clearing, private val keep: Keep, private val top: () -> Int, private val records: Records) {
+class Clinic(context: Context, private val engine: Engine, private val grants: PhoneGrants, private val apps: Apps, private val vitals: Vitals, private val life: Life, private val teller: Teller, private val clearing: Clearing, private val keep: Keep, private val top: () -> Int, private val records: Records, private val papers: Papers) {
     private val app = context.applicationContext
     private val r: ContentResolver = app.contentResolver
 
@@ -59,7 +60,7 @@ class Clinic(context: Context, private val engine: Engine, private val grants: P
             memory = v.memory, room = v.room, reloads = exits?.let { Reloads(it, now - 24 * 3_600_000L) }, hours = 24f, loads = loads, leaks = keep.marks().takeIf { m -> Link.usable && m.byName.values.any { it.size >= 6 } }?.leaks(), keeper = keeper,
             finish = quietly { Settings.Global.getInt(r, Settings.Global.ALWAYS_FINISH_ACTIVITIES, 0) != 0 },
             behind = behind, rules = c.protected.associateWith { Rule.PROTECTED }, limited = limited,
-            storage = if (v.size > 0) v.free / 1_048_576 to v.size / 1_048_576 else null, caches = null, filling = Filling.perDay(samples.filter { it.at > now - 14 * 86_400_000L }),
+            storage = if (v.size > 0) v.free / 1_048_576 to v.size / 1_048_576 else null, caches = null, filling = Filling.perDay(samples.filter { it.at > now - 14 * 86_400_000L }), litter = papers.look(now)?.let { l -> l.sumOf { it.papers.size } to l.sumOf { it.size } / 1_048_576 },
             celsius = v.celsius, thermal = v.thermal.level.value?.ordinal, health = v.battery.health.value, resting = rest, saver = saver, odd = Odd.look(samples, full, now),
             hz = hz, top = top(), scales = listOf(Settings.Global.WINDOW_ANIMATION_SCALE, Settings.Global.TRANSITION_ANIMATION_SCALE, Settings.Global.ANIMATOR_DURATION_SCALE).map { k -> quietly { Settings.Global.getFloat(r, k, 1f) } ?: 1f }, debug = tools(),
             prepared = prepared,
@@ -73,6 +74,7 @@ class Clinic(context: Context, private val engine: Engine, private val grants: P
     fun needs(c: Choices): List<String> = listOfNotNull(
         "«Hacer lugar» necesita Shizuku en marcha.".takeIf { c.room && c.adaptive && !Link.usable }, "«Gaming al jugar» necesita el acceso a datos de uso.".takeIf { c.games && !grants.has(dev.absolutelr.capabilities.Permit.USAGE) },
         "«Diagnóstico diario» no puede avisarte sin permiso de notificaciones.".takeIf { c.daily && !grants.has(dev.absolutelr.capabilities.Permit.NOTIFY) },
+        "«Aviso de temperatura» no puede avisarte sin permiso de notificaciones.".takeIf { c.heat && !grants.has(dev.absolutelr.capabilities.Permit.NOTIFY) },
     )
 
     /** The helps for people who write apps that make the phone draw more than it has to. */
