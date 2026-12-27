@@ -112,7 +112,7 @@ fun GpuPage(frames: Frames?) {
             Thin(); Line("Frecuencia", g?.mhz?.let { "$it MHz" + (g.top?.let { t -> " de $t" } ?: "") } ?: "Reservada", if (g?.mhz == null) Space.Dim else Space.Ice)
             Thin(); Line("Carga", g?.busy?.let { "$it %" } ?: "Reservada", if (g?.busy == null) Space.Dim else Space.Ice)
             sensors?.filter { it.type == 1 }?.maxByOrNull { it.celsius }?.let { Thin(); Line("Temperatura", "${num(it.celsius)} °C") }
-            if (g == null) Say("Xiaomi guarda la frecuencia y la carga para el sistema: en este teléfono no se dejan leer.")
+            if (g == null) Say("El fabricante reserva la frecuencia y la carga para el sistema: en este teléfono no se dejan leer.")
         }
         if (t.gpu.count { it.isFinite() } > 2) part("minutes", list, depth = 2) { Column(Modifier.padding(16.dp)) { Graph(if (g?.busy != null) "Carga, estos minutos" else "Frecuencia, estos minutos", dots(t.gpu, v?.at ?: 0), if (g?.busy != null) "%" else "MHz", low = 0f, short = true) } }
         part("screen", list, "Lo que dibuja", depth = 2) { Items(listOf("screen.size", "screen.hdr")); Thin(); Line("La pantalla, ahora", v?.hz?.let { "$it Hz" } ?: "—") }

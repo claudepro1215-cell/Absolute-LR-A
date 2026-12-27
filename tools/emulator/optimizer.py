@@ -61,9 +61,9 @@ def until(cond, sec=8, step=0.4):
 class Node:
     def __init__(s, e):
         a = e.attrib
-        s.id, s.text, s.said, s.on, s.enabled = a.get('resource-id', ''), a.get('text', ''), a.get('content-desc', ''), a.get('checked') == 'true', a.get('enabled') == 'true'
+        s.id, s.text, s.said, s.on, s.enabled = a.get('resource-id', ''), a.get('text', '').replace('\xa0', ' '), a.get('content-desc', '').replace('\xa0', ' '), a.get('checked') == 'true', a.get('enabled') == 'true'
         s.box = [int(x) for x in re.findall(r'-?\d+', a.get('bounds', '[0,0][0,0]'))]
-        s.words = [x.attrib.get('text') or x.attrib.get('content-desc') for x in e.iter('node') if x.attrib.get('text') or x.attrib.get('content-desc')]
+        s.words = [(x.attrib.get('text') or x.attrib.get('content-desc')).replace('\xa0', ' ') for x in e.iter('node') if x.attrib.get('text') or x.attrib.get('content-desc')]
     @property
     def mid(s): return (s.box[0] + s.box[2]) // 2, (s.box[1] + s.box[3]) // 2
 def look():
@@ -243,8 +243,8 @@ if 'fijo' in PARTS:
     page('optimize'); shot('perfiles'); touch('perfil.max'); time.sleep(2); shot('perfil_max_antes'); note('  ' + all_words(5)[:900])
     page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); o = outcome(); shot('perfil_max_resultado'); note(f'  {o}')
     now = picture(); ok(o is not None and 'MAX' in o, 'el perfil MAX dice qué hizo')
-    want = {'window_animation_scale': 0.5, 'transition_animation_scale': 0.5, 'animator_duration_scale': 0.75, 'long_press_timeout': 350, 'ble_scan_always_enabled': 0, 'mobile_data_always_on': 0}
-    bad = {k: now[k] for k, v in want.items() if number(now[k]) != v}; ok(not bad, 'y Android tiene cada valor', str(bad or {k: now[k] for k in want}))
+    want = {'window_animation_scale': 0.5, 'transition_animation_scale': 0.5, 'animator_duration_scale': 0.75, 'long_press_timeout': 300, 'ble_scan_always_enabled': 0, 'mobile_data_always_on': 0}
+    bad = {k: now[k] for k, v in want.items() if number(now[k]) != v}; ok(not bad, 'y Android tiene cada valor; lo que la persona ya tenía más rápido que MAX, queda', str(bad or {k: now[k] for k in want}))
     w = words(); shot('perfil_max_falta'); ok('Falta' in w, 'lo que no pudo hacer, lo dice', w[:400]); done()
     page('flow'); stop('flow.transition.control', 4, 6); ok(until(lambda: number(glob('transition_animation_scale')) == 1.0), 'la persona mueve una a mano', glob('transition_animation_scale'))
     page('optimize'); touch('perfil.balanced'); time.sleep(1.5); touch('aplicar.balanced'); o = outcome(); done(); now = picture()
@@ -347,7 +347,7 @@ if 'medir' in PARTS:
     for turn in range(4):
         for name, go in (('sin perfil', without), ('max', using_max)):
             go(); home(); sh(f'am force-stop {PKG}'); time.sleep(3) # LR itself is not part of what is measured
-            s = number(glob('transition_animation_scale')); ok(s == (0.5 if name == 'max' else 1.0), f'vuelta {turn + 1}, {name}: Android tiene lo que se va a medir', f'transiciones a {s}x')
+            s = number(glob('transition_animation_scale')), secure('long_press_timeout'); ok(s == ((0.5, '350') if name == 'max' else (1.0, '400')), f'vuelta {turn + 1}, {name}: Android tiene lo que se va a medir', f'transiciones a {s[0]}x, toque largo {s[1]} ms')
             room.setdefault(name, []).append(meminfo() // 1024)
             for p in some: got.setdefault(name, {}).setdefault(p, []).extend([cold(p), cold(p)])
             sh('am start -W -a android.settings.SETTINGS'); time.sleep(2); sh('logcat -c')

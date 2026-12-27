@@ -136,6 +136,14 @@ class ReadingTest {
         assertTrue(apps.last().idle); assertNull(Census.parse("")); assertNotNull(b.load(b.all[0], a))
     }
 
+    /** Chrome waiting: its mould is a process of Android that never ends, and the bridge of LR runs as ADB. Neither says what the app is doing. */
+    @Test fun an_app_weighs_what_it_does() {
+        val c = Census.parse("1000\t100\n20\t10150\t905\t90000\t60000\t0\t1\tcom.android.chrome\n21\t10150\t-1000\t9000\t3000\t0\t1\tcom.android.chrome_zygote\n22\t99001\t915\t40000\t9000\t0\t1\tcom.android.chrome:sandboxed\n30\t10160\t0\t60000\t0\t0\t1\tdev.absolutelr.optimizer\n31\t2000\t-1000\t9000\t0\t0\t1\tdev.absolutelr.optimizer:link\n40\t1000\t-900\t200000\t0\t0\t1\tsystem_server")!!
+        val a = c.apps { p -> Census.named(p.name).removeSuffix("_zygote") }.associateBy { it.pkg }
+        assertEquals(Weight.READY, a["com.android.chrome"]!!.weight); assertTrue(a["com.android.chrome"]!!.idle); assertEquals(3, a["com.android.chrome"]!!.procs.size); assertEquals(211_000L, a["com.android.chrome"]!!.own)
+        assertEquals(Weight.FRONT, a["dev.absolutelr.optimizer"]!!.weight); assertEquals(Weight.CORE, a["system_server"]!!.weight)
+    }
+
     @Test fun weights() { assertEquals(Weight.CORE, Weight.of(-800)); assertEquals(Weight.WORKING, Weight.of(500)); assertEquals(Weight.WORKING, Weight.of(800)); assertEquals(Weight.HOME, Weight.of(600)); assertEquals(Weight.RECENT, Weight.of(700)); assertEquals(Weight.READY, Weight.of(999)); assertEquals(Weight.FELT, Weight.of(225)) }
 
     @Test fun aSpeedOfZero_isNotASpeed() { assertNull(Speeds.parse("0 121\n0 4000")); assertNull(Speeds.parse("")); assertEquals(1, Speeds.parse("300000 10")!!.mhz.size) }

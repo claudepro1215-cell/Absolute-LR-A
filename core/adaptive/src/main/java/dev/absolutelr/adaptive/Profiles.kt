@@ -1,7 +1,10 @@
 package dev.absolutelr.adaptive
 
-/** One thing that a profile wants in a certain way. [value]: as the history keeps it; [TOP] is the most that this phone gives. [why]: what it is for, said to the person. */
-class Wish(val setting: String, val value: String, val why: String) { companion object { const val TOP = "@max" } }
+/**
+ * One thing that a profile wants in a certain way. [value]: as the history keeps it; [TOP] is the most that this phone gives. [why]: what it is for, said to the
+ * person. [most]: it is a ceiling: whoever already had less than that keeps it, because a profile that hurries must not make anything slower.
+ */
+class Wish(val setting: String, val value: String, val why: String, val most: Boolean = false) { companion object { const val TOP = "@max" } }
 
 /**
  * A way of having the phone. A profile only names what it moves: whatever it does not name goes back to how the person had it. [room]: from what point of
@@ -10,8 +13,8 @@ class Wish(val setting: String, val value: String, val why: String) { companion 
 class Profile(val id: String, val title: String, val about: String, val wishes: List<Wish>, val room: Room)
 
 object Profiles {
-    private const val SHORT = "Las ventanas tardan la mitad en abrirse y cerrarse"
-    private const val STEPS = "Pasar de una pantalla a otra tarda la mitad"
+    private const val SHORT = "Abrir y cerrar ventanas tarda la mitad que de fábrica"
+    private const val STEPS = "Pasar de una pantalla a otra tarda la mitad que de fábrica"
     private const val SCAN = "El teléfono deja de buscar redes con el Wi‑Fi apagado"
     private const val BEACON = "El teléfono deja de buscar dispositivos con el Bluetooth apagado"
     private const val CELL = "Con Wi‑Fi, la antena descansa. Al salir de casa, los datos tardan uno o dos segundos más"
@@ -19,26 +22,26 @@ object Profiles {
     private const val WAIT = "Las apps que no usás esperan su turno para trabajar de fondo"
 
     val MAX = Profile("max", "MAX", "Respuesta rápida, memoria para lo que usás y nada trabajando de más.", listOf(
-        Wish("flow.window", "0.5", SHORT), Wish("flow.transition", "0.5", STEPS), Wish("flow.animator", "0.75", "Los movimientos dentro de las apps son un poco más cortos"),
-        Wish("flow.hold", "350", "Mantener apretado responde antes"), Wish("flow.rate", Wish.TOP, "La pantalla puede llegar a su máximo cuando hay movimiento"),
+        Wish("flow.window", "0.5", SHORT, true), Wish("flow.transition", "0.5", STEPS, true), Wish("flow.animator", "0.75", "Los movimientos dentro de las apps son un poco más cortos", true),
+        Wish("flow.hold", "350", "Mantener apretado responde antes", true), Wish("flow.rate", Wish.TOP, "La pantalla puede llegar a su máximo cuando hay movimiento"),
         Wish("power.saver", "0", "El ahorro baja la frecuencia y frena al procesador"), Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT),
         Wish("radio.wifi", "0", SCAN), Wish("radio.ble", "0", BEACON), Wish("radio.data", "0", CELL),
     ), Room.TIGHT)
 
     val BALANCED = Profile("balanced", "Equilibrado", "Un poco más ágil que de fábrica, sin apurar nada.", listOf(
-        Wish("flow.window", "0.75", "Ventanas un poco más rápidas"), Wish("flow.transition", "0.75", "Cambios de pantalla un poco más rápidos"), Wish("flow.animator", "1.0", "Las apps se mueven como fueron pensadas"),
+        Wish("flow.window", "0.75", "Ventanas un cuarto más cortas que de fábrica"), Wish("flow.transition", "0.75", "Cambios de pantalla un cuarto más cortos que de fábrica"), Wish("flow.animator", "1.0", "Las apps se mueven como fueron pensadas"),
         Wish("power.saver", "0", "Sin límites de ahorro"), Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT),
     ), Room.LOW)
 
     val SAVER = Profile("saver", "Ahorro", "Que la batería dure. Se nota en la pantalla y en lo que trabaja de fondo.", listOf(
-        Wish("flow.window", "0.5", SHORT), Wish("flow.transition", "0.5", STEPS), Wish("flow.rate", "60", "La pantalla es de lo que más gasta: a 60 Hz gasta menos"),
+        Wish("flow.window", "0.5", SHORT, true), Wish("flow.transition", "0.5", STEPS, true), Wish("flow.rate", "60", "La pantalla es de lo que más gasta: a 60 Hz gasta menos"),
         Wish("flow.blur", "0", "Desenfocar lo de atrás es trabajo para la placa de video"), Wish("power.saver", "1", "El ahorro del teléfono: frena el fondo y al procesador"),
         Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT), Wish("radio.wifi", "0", SCAN), Wish("radio.ble", "0", BEACON), Wish("radio.data", "0", CELL),
-        Wish("screen.timeout", "30000", "La pantalla se apaga a los 30 segundos"), Wish("screen.auto", "1", "El brillo sigue a la luz que hay"),
+        Wish("screen.timeout", "30000", "La pantalla se apaga a los 30 segundos", true), Wish("screen.auto", "1", "El brillo sigue a la luz que hay"),
     ), Room.TIGHT)
 
     val GAMING = Profile("gaming", "Gaming", "Menos interferencias mientras jugás. Los FPS y el juego en sí los maneja LR Gaming.", listOf(
-        Wish("flow.window", "0.5", SHORT), Wish("flow.transition", "0.5", STEPS), Wish("flow.animator", "1.0", "Los juegos se mueven como fueron pensados"),
+        Wish("flow.window", "0.5", SHORT, true), Wish("flow.transition", "0.5", STEPS, true), Wish("flow.animator", "1.0", "Los juegos se mueven como fueron pensados"),
         Wish("flow.rate", Wish.TOP, "La pantalla puede llegar a su máximo"), Wish("power.saver", "0", "El ahorro limita al procesador"),
         Wish("power.fast", "1", "El modo rendimiento de HyperOS. Calienta y gasta más: por eso solo está acá"),
         Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT),
@@ -84,21 +87,26 @@ data class Board(val base: Map<String, String> = emptyMap(), val own: Set<String
 /** A move that is missing. [back]: it returns to how it was. */
 class Step(val setting: String, val value: String, val why: String, val back: Boolean)
 
+/** How one setting should be. [who] asks for it. [most]: as in [Wish]. */
+class Want(val value: String, val who: String, val most: Boolean = false)
+
 object Plan {
     /** What the phone should be like: the profile, and over it what the moment asks for, the most urgent thing last. */
-    fun target(p: Profile?, moods: Collection<Mood>): Map<String, Pair<String, String>> {
-        val out = LinkedHashMap<String, Pair<String, String>>()
-        p?.wishes?.forEach { out[it.setting] = it.value to p.title }
-        moods.sortedByDescending { it.ordinal }.forEach { m -> m.asks.forEach { (s, v) -> out[s] = v to m.title } }
+    fun target(p: Profile?, moods: Collection<Mood>): Map<String, Want> {
+        val out = LinkedHashMap<String, Want>()
+        p?.wishes?.forEach { out[it.setting] = Want(it.value, p.title, it.most) }
+        moods.sortedByDescending { it.ordinal }.forEach { m -> m.asks.forEach { (s, v) -> out[s] = Want(v, m.title) } }
         return out
     }
+    private fun least(a: String, b: String): String { val x = a.toFloatOrNull(); val y = b.toFloatOrNull(); return if (x != null && y != null && x < y) a else b }
 
     /** From how it is ([now]) to how it should be. Nothing is moved that is already in its place, nor what the person moved by hand. */
     fun steps(p: Profile?, moods: Collection<Mood>, board: Board, now: (String) -> String?, resolve: (String, String) -> String? = { _, v -> v }, same: (String, String, String) -> Boolean = { _, a, b -> a == b }): List<Step> {
         val target = target(p, moods)
         val go = target.mapNotNull { (s, v) ->
-            val want = resolve(s, v.first) ?: return@mapNotNull null; val is_ = now(s) ?: return@mapNotNull null
-            if (s in board.own || same(s, is_, want)) null else Step(s, want, v.second, false)
+            val ask = resolve(s, v.value) ?: return@mapNotNull null; val is_ = now(s) ?: return@mapNotNull null
+            val want = if (v.most) least(board.base[s] ?: is_, ask) else ask
+            if (s in board.own || same(s, is_, want)) null else Step(s, want, v.who, false)
         }
         val back = board.base.filter { (s, _) -> s !in target && s !in board.own }.map { (s, v) -> Step(s, v, "Como estaba", true) }
         return go + back

@@ -27,6 +27,8 @@ enum class Weight(val title: String, /** What it means for whoever looks at the 
 class Proc(val pid: Int, val uid: Int, val adj: Int, val anon: Long, val swap: Long, val ticks: Long, val born: Long, val name: String) {
     val own: Long get() = anon + swap
     val weight: Weight get() = Weight.of(adj)
+    /** Android keeps it for the app, and it is not the app doing something: the mould that the tabs of Chrome come out of, or a process of ADB with its name. */
+    val aside: Boolean get() = uid < 10_000 || name.endsWith("_zygote")
 }
 
 /** Everything that is running at one moment, as the process with ADB permissions reads it from /proc. Any app is blind to this. */
@@ -67,12 +69,13 @@ class Census(val at: Long, val hertz: Int, val all: List<Proc>) {
     }
 }
 
-/** An app with all of its processes. Its weight is the one of the most important of them. */
+/** An app with all of its processes. Its weight is the one of the most important of those that are the app at work ([Proc.aside]). */
 class AppLoad(val pkg: String, val procs: List<Proc>, /** % of one core, or null if it was not measured */ val cpu: Float?) {
     val own: Long = procs.sumOf { it.own }
     val swap: Long = procs.sumOf { it.swap }
-    val adj: Int = procs.minOf { it.adj }
+    private val its = procs.filterNot { it.aside }.ifEmpty { procs }
+    val adj: Int = its.minOf { it.adj }
     val weight: Weight = Weight.of(adj)
     /** All of it is waiting: closing it takes nothing away from what is going on. */
-    val idle: Boolean = procs.all { it.adj >= 700 }
+    val idle: Boolean = its.all { it.adj >= 700 }
 }

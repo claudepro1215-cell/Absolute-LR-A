@@ -123,8 +123,11 @@ internal fun Sides(modifier: Modifier, name: @Composable () -> Unit, value: @Com
     layout(c.maxWidth, high) { start.placeRelative(0, (high - start.height) / 2); end.placeRelative(c.maxWidth - end.width, (high - end.height) / 2) }
 }
 
+private val UNIT = Regex("(\\d) (%|kB|MB|GB|°C|ms|s|min|h|Hz|MHz|GHz|W|mAh)(?![\\p{L}\\d])")
+/** A number and its unit do not part at the end of a line. */
+internal fun tight(text: String): String = UNIT.replace(text, "$1\u00A0$2")
 /** What has to be known, said once and quietly. */
-@Composable internal fun Say(text: String, modifier: Modifier = Modifier, tint: Color = Space.Dim) = LrText(text, modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = Lr.type.caption, color = tint)
+@Composable internal fun Say(text: String, modifier: Modifier = Modifier, tint: Color = Space.Dim) = LrText(remember(text) { tight(text) }, modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = Lr.type.caption, color = tint)
 
 /** One word about the state of something: a dot with the colour, and the word that says it without the colour. */
 @Composable

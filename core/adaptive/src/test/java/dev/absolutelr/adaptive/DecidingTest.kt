@@ -27,6 +27,14 @@ class DecidingTest {
 
     @Test fun profiles_doNotMoveWhatIsAlreadyThere() { val p = Phone(factory.toMutableMap()); p.go(Profiles.MAX); val n = p.moves; repeat(5) { p.go(Profiles.MAX) }; assertEquals(n, p.moves); assertTrue("power.saver" !in p.board.base) }
 
+    /** Somebody who had the phone faster than MAX: it does not slow it down, not even coming from a profile that did move it. */
+    @Test fun aProfileThatHurries_neverSlowsDown() {
+        val own = factory + mapOf("flow.window" to "0.25", "flow.hold" to "300", "screen.timeout" to "15000"); val p = Phone(own.toMutableMap())
+        p.go(Profiles.MAX); assertEquals("0.25", p.now["flow.window"]); assertEquals("300", p.now["flow.hold"]); assertEquals("0.5", p.now["flow.transition"]); assertTrue("flow.hold" !in p.board.base)
+        p.go(Profiles.BALANCED); assertEquals("0.75", p.now["flow.window"]); p.go(Profiles.MAX); assertEquals("0.25", p.now["flow.window"])
+        p.go(Profiles.SAVER); assertEquals("15000", p.now["screen.timeout"]); p.go(null); assertEquals(own, p.now)
+    }
+
     @Test fun profiles_leaveAloneWhatThisPhoneDoesNotHave() { val p = Phone(factory.toMutableMap().apply { remove("flow.rate"); remove("power.fast") }); p.go(Profiles.GAMING); assertFalse("flow.rate" in p.now || "power.fast" in p.now) }
 
     @Test fun byHand_isRespected() {

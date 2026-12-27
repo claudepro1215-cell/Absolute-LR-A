@@ -42,12 +42,12 @@ class Clearing(private val apps: Apps, private val vitals: Vitals, private val k
     }
 
     /** Which of them are back by themselves. */
-    fun back(pkgs: List<String>): List<String> { val c = Census.parse(Link.census()) ?: return emptyList(); val now = c.apps { apps.owner(it) }.map { it.pkg }.toSet(); return pkgs.filter { it in now } }
+    fun back(pkgs: List<String>): List<String> { val c = Census.parse(Link.census()) ?: return emptyList(); val now = c.apps { apps.owner(it) }.filter { a -> a.procs.any { !it.aside } }.map { it.pkg }.toSet(); return pkgs.filter { it in now } }
 
     /** Packs the memory of the ones that wait into the zram: they stay open and take less. Coming back to one costs a little more the first time. */
     fun pack(all: List<AppLoad>): Cleared {
         val before = vitals.available(); val done = mutableListOf<String>(); val failed = mutableListOf<String>()
-        for (a in all) { var ok = false; for (p in a.procs) if (p.anon > 10_000 && Link.run("am", "compact", "full", "${p.pid}", ms = 12_000).ok) ok = true; if (ok) done += a.pkg else failed += a.pkg }
+        for (a in all) { var ok = false; for (p in a.procs) if (p.anon > 10_000 && !p.aside && Link.run("am", "compact", "full", "${p.pid}", ms = 12_000).ok) ok = true; if (ok) done += a.pkg else failed += a.pkg }
         SystemClock.sleep(1_500)
         return Cleared(before, vitals.available(), done, failed)
     }

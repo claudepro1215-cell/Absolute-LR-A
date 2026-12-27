@@ -137,7 +137,7 @@ internal fun AppRow(a: AppLoad, exact: Boolean, cpu: Boolean = false) {
         AppIcon(a.pkg); Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             LrText(name(a.pkg), style = Lr.type.body, maxLines = 1)
-            LrText(listOfNotNull(a.weight.title, "${a.procs.size} procesos".takeIf { a.procs.size > 1 }, a.cpu?.takeIf { it >= 1f && !cpu }?.let { "${it.roundToInt()} % de un núcleo" }).joinToString(" · "), style = Lr.type.caption, color = Space.Dim, maxLines = 1)
+            LrText(listOfNotNull(a.weight.title, "${a.procs.size} procesos".takeIf { a.procs.size > 1 }, a.cpu?.takeIf { it >= 1f && !cpu }?.let { "CPU ${it.roundToInt()} %" }).joinToString(" · "), style = Lr.type.caption, color = Space.Dim, maxLines = 1)
         }
         Spacer(Modifier.width(10.dp))
         if (cpu) LrText(a.cpu?.let { "${num(it)} %" } ?: "—", style = Lr.type.numeric, color = Space.Titanium)
