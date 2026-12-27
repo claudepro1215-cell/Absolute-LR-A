@@ -51,6 +51,8 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
 
     /** Which one it goes to with [moods]: while there is a game, Gaming, if the person asked for it. */
     private fun profile(c: Choices, moods: Set<Mood>) = if (c.games && Mood.GAME in moods) "gaming" else c.profile
+    /** The one that the phone is at right now. */
+    fun place(): String? = profile(keep.choices.value, keep.moods)
     private fun over(c: Choices, moods: Set<Mood>): Set<Mood> = if (c.adaptive) moods else emptySet()
 
     /** One look. It costs some milliseconds, and nearly always decides nothing. */

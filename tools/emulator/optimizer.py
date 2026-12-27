@@ -1,12 +1,12 @@
 """LR Optimizer used as a person would, on an Android 15: first with nothing given, then with the permissions that are given once, then with the real Shizuku.
 Each thing is touched in the app and what happened is read from outside, with ADB: what the app says about itself is not a proof.
-Arguments: LR-OPTIMIZER.apk SHIZUKU.apk OUTDIR [part…]   parts: basico archivos fijo automatico shizuku medir solo largo reinicio (all of them, if none is named)"""
+Arguments: LR-OPTIMIZER.apk SHIZUKU.apk OUTDIR [part…]   parts: basico archivos fijo ajustes automatico shizuku medir solo largo reinicio (all of them, if none is named)"""
 import atexit, os, re, subprocess, sys, tempfile, time
 from glob import glob as files
 import xml.etree.ElementTree as ET
 
 APK, SHI_APK, OUT = sys.argv[1:4]
-PARTS = sys.argv[4:] or ['basico', 'archivos', 'fijo', 'automatico', 'shizuku', 'medir', 'solo', 'largo', 'reinicio']
+PARTS = sys.argv[4:] or ['basico', 'archivos', 'fijo', 'ajustes', 'automatico', 'shizuku', 'medir', 'solo', 'largo', 'reinicio']
 PKG = 'dev.absolutelr.optimizer.prueba'
 ACT = f'{PKG}/dev.absolutelr.optimizer.MainActivity'
 SHI = 'moe.shizuku.privileged.api'
@@ -372,12 +372,95 @@ if 'medir' in PARTS:
         ready = [cold(A) for _ in range(6)]; note(f"  abrir {A.split('.')[-1]} desde cero: sin preparar {median(raw)} ms {raw}, preparada por LR {median(ready)} ms {ready} · {o}")
     without()
 
+# ================================================================ what LR Settings did, each way back, and what was left to try
+def slide(tag, to, frm):
+    """The finger, along a slider: from where its knob is to another place, both 0..1. The knob does not reach the ends of the box."""
+    k = find(tag); inset = 20
+    if k is None: ok(False, f'encontrar {tag}'); return
+    x = lambda p: int(k.box[0] + inset + (k.box[2] - k.box[0] - 2 * inset) * p)
+    sh(f'input swipe {x(frm)} {k.mid[1]} {x(to)} {k.mid[1]} 500'); time.sleep(1.2)
+def volume(stream): m = re.search(r'volume is (\d+)', sh(f'cmd media_session volume --stream {stream} --get')); return int(m.group(1)) if m else None
+def ringer(): m = re.search(r'mode \(external\) = (\w+)', sh('dumpsys audio')); return m.group(1) if m else ''
+def text_of(tag): k = find(tag); return ' '.join(k.words) if k else ''
+def write(q):
+    k = find('escribir', scroll=False)
+    if k: tap(k)
+    sh('input keycombination 113 29; input keyevent 67'); sh(f"input text '{q}'"); time.sleep(1.6)
+def tone(tag, key, what):
+    """Chooses another sound of the list, the last one in sight, and looks whether Android has it."""
+    old = system(key); touch(tag); time.sleep(1.5); seen = [k for k in look() if k.text and 640 < k.box[1] < 1180 and k.text not in ('Ninguno', 'Otro sonido', 'Usar este', what)]
+    if not ok(len(seen) > 2, f'lista de {what}'): back(); return old
+    tap(seen[-1]); touch('tonos.usar', scroll=False); ok(until(lambda: system(key) != old), what, f'{seen[-1].text}: {old[-24:]} → {system(key)[-40:]}'); return old
+if 'ajustes' in PARTS:
+    part('Pantalla: lo que hacía LR Settings')
+    sh('settings put system screen_brightness 100; settings put system screen_brightness_mode 0; settings put system screen_off_timeout 60000; settings put system font_scale 1.0; settings put system accelerometer_rotation 0; settings put system sound_effects_enabled 1; cmd media_session volume --stream 3 --set 5; cmd media_session volume --stream 4 --set 5')
+    page('screen', 4); shot('pantalla_sin_permiso'); ok(find('falta', scroll=False) is not None, 'dice que falta un permiso'); touch('screen.auto'); ok(find('permiso.ir', scroll=False) is not None, 'explica el permiso antes de pedirlo'); ok(system('screen_brightness_mode') == '0', 'sin permiso no cambia nada')
+    touch('permiso.ir', scroll=False); time.sleep(1.5); ok(front() == 'com.android.settings', 'lleva a la pantalla de Android', front()); sh(f'appops set {PKG} WRITE_SETTINGS allow'); back(); here() or page('screen', 3); ok(until(lambda: find('falta', scroll=False) is None), 'al volver, ya no falta')
+    page('screen', 3); slide('screen.brightness.control', 0.85, 0.62); v = number(system('screen_brightness')); ok(v is not None and v > 120, 'el brillo sube con el dedo', f'100 → {v}'); stop('screen.brightness.control', 1, 5); v = number(system('screen_brightness')); ok(v is not None and 2 < v < 25, 'y con un toque va a donde se tocó', f'{v}')
+    sh('settings put system screen_brightness 255'); ok(until(lambda: '100 %' in text_of('screen.brightness')), 'un cambio hecho afuera se ve al instante'); touch('screen.auto'); ok(until(lambda: system('screen_brightness_mode') == '1'), 'brillo automático'); touch('screen.auto'); ok(until(lambda: system('screen_brightness_mode') == '0'), 'y de vuelta')
+    stop('screen.timeout.control', 4, 6); ok(until(lambda: system('screen_off_timeout') == '300000'), 'apagar la pantalla a los 5 minutos', system('screen_off_timeout')); touch('screen.rotation'); ok(until(lambda: system('accelerometer_rotation') == '1'), 'girar la pantalla'); time.sleep(1.2); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0')
+    p = pid(); stop('screen.font.control', 2, 5); ok(until(lambda: number(system('font_scale')) == 1.15), 'letra grande', system('font_scale')); time.sleep(1.5); shot('letra_grande'); ok(pid() == p and here(), 'la app sigue en su lugar al cambiar la letra'); stop('screen.font.control', 1, 5); ok(until(lambda: number(system('font_scale')) == 1.0), 'letra normal', system('font_scale'))
+
+    part('Sonido')
+    page('sound', 4); shot('sonido'); slide('sound.media.control', 0.9, 5 / 15); v = volume(3); ok(v is not None and v >= 11, 'volumen multimedia', f'5 → {v}')
+    a = volume(4); k = find('sound.alarm.control'); k and sh(f'input tap {k.box[2] - 24} {k.mid[1]}'); time.sleep(1.2); ok(volume(4) != a, 'volumen de alarmas', f'{a} → {volume(4)}')
+    a = volume(2); slide('sound.ring.control', 0.15, 0.6); ok(volume(2) != a, 'volumen de llamadas', f'{a} → {volume(2)}'); a = volume(5); stop('sound.notice.control', 3, 8); ok(until(lambda: volume(5) == 3), 'volumen de notificaciones', f'{a} → {volume(5)}'); a = volume(0); slide('sound.call.control', 0.95, 0.5); ok(volume(0) != a, 'volumen en llamada', f'{a} → {volume(0)}')
+    k = find('sound.mode.control'); k and tap(k, 0.5); ok(until(lambda: glob('mode_ringer') == '1'), 'modo vibrar', glob('mode_ringer')); k = find('sound.mode.control'); k and tap(k, 0.85); ok(find('permiso.ir', scroll=False) is not None and glob('mode_ringer') == '1', 'Silencio pide su permiso, y mientras tanto no cambia nada')
+    back(); sh(f'cmd notification allow_dnd {PKG}'); page('sound', 3); k = find('sound.mode.control'); k and tap(k, 0.85); ok(until(lambda: ringer() == 'SILENT'), 'modo silencio', f"{ringer()}, no molestar {glob('zen_mode')}"); k = find('sound.mode.control'); k and tap(k, 0.15); ok(until(lambda: ringer() == 'NORMAL'), 'modo sonido', ringer())
+    sh('cmd notification set_dnd off'); time.sleep(1); touch('sound.quiet'); ok(until(lambda: glob('zen_mode') != '0'), 'No molestar', glob('zen_mode')); touch('sound.quiet'); ok(until(lambda: glob('zen_mode') == '0'), 'y se apaga', glob('zen_mode'))
+    alarm = tone('sound.tone.alarm', 'alarm_alert', 'Tono de alarma'); tone('sound.tone.ring', 'ringtone', 'Tono de llamada'); tone('sound.tone.notice', 'notification_sound', 'Tono de notificación'); touch('sound.touch'); ok(until(lambda: system('sound_effects_enabled') == '0'), 'sonidos al tocar')
+
+    part('Cada manera de volver atrás')
+    page('history', 4); shot('historial_ajustes'); goes = [k for k in look() if k.id.startswith('volver.')]; ok(len(goes) >= 4, 'el historial tiene los cambios, uno por uno', f'{len(goes)} a la vista')
+    if len(goes) >= 4:
+        touch(goes[0].id, scroll=False); ok(until(lambda: system('sound_effects_enabled') == '1'), 'deshacer uno desde el historial'); ok('Deshecho' in words(), 'queda marcado como deshecho')
+        touch(goes[3].id, scroll=False); ok(until(lambda: system('alarm_alert').split('?')[0] == alarm.split('?')[0]), 'deshacer otro, tres cambios más atrás', system('alarm_alert')[-40:])
+    page('screen', 3); old = system('screen_off_timeout'); stop('screen.timeout.control', 1, 6); ok(until(lambda: system('screen_off_timeout') == '30000'), 'otro cambio, para deshacerlo desde el inicio'); page(None, 4); touch('deshacer'); ok(until(lambda: system('screen_off_timeout') == old), 'deshacer desde el inicio', system('screen_off_timeout'))
+    sh(GIVE); had = picture(); profiles(); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); moved_ = apart(had, picture()); touch('resultado.deshacer', scroll=False); time.sleep(1); o = outcome(); done(); d = apart(had, picture()); ok(bool(moved_) and not d, 'deshacer un perfil entero desde su resultado', f'movió {sorted(moved_)}; {o} {d}')
+    profiles(); touch('perfil.gaming'); time.sleep(1.5); touch('aplicar.gaming'); outcome(); done(); page('history', 4); g = next((k for k in look() if k.id.startswith('abrir.')), None)
+    if ok(g is not None, 'el perfil está junto en el historial'): tap(g); touch('deshacer.' + g.id.split('.', 1)[1]); time.sleep(1); o = outcome(); done(); d = apart(had, picture()); ok(not d, 'deshacerlo entero desde el historial', f'{o} {d}')
+    without(); sh(f'am force-stop {PKG}'); page('history', 5); ok('Apagar la pantalla' in all_words(8), 'el historial sigue después de cerrar la app')
+
+    part('Buscar')
+    page(None, 4); touch('buscar', scroll=False); time.sleep(1.2); write('brillo'); shot('buscar_brillo'); ids = [k.id for k in look()]; ok('screen.brightness' in ids and 'screen.auto' in ids, 'buscar brillo'); touch('screen.auto', scroll=False); ok(until(lambda: system('screen_brightness_mode') == '1'), 'el control funciona desde el resultado'); touch('screen.auto', scroll=False)
+    write('volumen%salarma'); ok('sound.alarm' in [k.id for k in look()], 'con dos palabras'); write('brlilo'); ok('screen.brightness' in [k.id for k in look()], 'con un error'); write('wifi'); touch('network.wifi', scroll=False); time.sleep(1.5); ok(front() == 'com.android.settings', 'una puerta abre los ajustes del teléfono', front()); back(); ok(until(here), 'y se vuelve a LR')
+    write('letra'); k = find(text='Tamaño de letra', scroll=False); k and tap(k); time.sleep(1.5); ok(find('pagina.screen', scroll=False) is not None, 'el nombre lleva a su página')
+
+    part('Qué obedece este teléfono, y lo que puede salir mal')
+    state = lambda: [system(k) for k in ('screen_brightness', 'screen_brightness_mode', 'screen_off_timeout', 'accelerometer_rotation', 'sound_effects_enabled', 'font_scale')] + [volume(3), volume(4)] + [picture()]
+    page('phone', 4); a = state(); touch('probar'); time.sleep(8); b = state(); shot('probado'); ok(a == b, 'probar deja todo como estaba', '' if a == b else f'{a} → {b}'); page('phone', 4); seen = {}
+    for _ in range(9):
+        for k in look():
+            if len(k.words) == 2 and re.match('Funciona|No respondió|Sin probar', k.words[1] or ''): seen[k.words[0]] = k.words[1]
+        sh('input swipe 305 980 305 560 260'); time.sleep(0.8)
+    bad = [k for k, v in seen.items() if v.startswith('No respondió')]; ok(len(seen) >= 14 and not bad, 'dice qué funciona acá', '; '.join(f'{k}: {v.split(" · ")[0]}' for k, v in seen.items())); page('phone', 4); touch('informe'); time.sleep(1.5); ok(here() and pid() != '', 'copiar el informe')
+    page('screen', 3); sh(f'appops set {PKG} WRITE_SETTINGS deny'); touch('screen.auto'); time.sleep(1); ok(system('screen_brightness_mode') == '0' and here(), 'si el permiso se retira con la app abierta, no cambia nada ni se cierra'); sh(f'appops set {PKG} WRITE_SETTINGS allow')
+    page(None, 3); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('horizontal'); ok(here() and pid() != '', 'en horizontal'); sh('settings put system user_rotation 0'); time.sleep(2); p = pid()
+    for _ in range(12): sh('input tap 305 700; input keyevent 4')
+    time.sleep(1.5); page(None, 3); ok(here() and pid() == p, 'entrar y salir rápido doce veces'); page('sound', 3); sh('input swipe 1 700 330 700 350'); time.sleep(1.6); ok(find('pagina.sound', scroll=False) is None, 'volver con el gesto desde el borde')
+
+    part('Lo que faltaba probar')
+    using_max(); sh('settings put global low_power 1'); time.sleep(1); page('diagnosis', 4); k = find('mirar', scroll=False) or find('diagnosticar', scroll=False); k and tap(k); time.sleep(12); shot('diagnostico_con_hallazgo')
+    if ok(find('hallazgo.conf.saver') is not None, 'el diagnóstico ve que el ahorro va en contra del perfil'): touch('arreglar.conf.saver'); time.sleep(1); o = outcome(60); done(); ok(glob('low_power') == '0' and o is not None and 'Resuelto' in o, 'lo corrige y vuelve a mirar', f'{o}')
+    sh('settings put global low_power 0'); without(); B = 'com.google.android.deskclock'; page(f'app:{B}', 5); touch('app.cuadros'); time.sleep(4); ok(front() == B, 'contar los cuadros abre la app', front())
+    for _ in range(4): sh('input swipe 305 1000 305 400 300; input swipe 305 400 305 1000 300')
+    page(f'app:{B}', 5); touch('app.cuadros'); o = outcome(40); ok(o is not None and 'cuadros' in o, 'y al volver dice cómo fueron', str(o)); done()
+    page('advanced', 4); k = find('restaurar')
+    if k is not None and k.enabled: tap(k); touch('seguro.si', scroll=False); o = outcome(90); done(); note(f'  {o}')
+
 # ================================================================ each automation, with what sets it off happening for real
 def level(l, plugged): sh('dumpsys battery ' + ('reset' if plugged else 'unplug')); sh(f'dumpsys battery set level {l}'); sh('dumpsys battery set ac 1' if plugged else 'dumpsys battery set ac 0')
 def chosen(k): m = re.search(rf'<boolean name="{k}" value="(\w+)"', sh(f'cat /data/data/{PKG}/shared_prefs/optimizer.xml')); return m is not None and m.group(1) == 'true'
 def turn(tag, k, on):
-    if chosen(k) != on: touch(tag); until(lambda: chosen(k) == on, 6)
+    if chosen(k) != on: page('auto', 4); touch(tag); until(lambda: chosen(k) == on, 6)
     return ok(chosen(k) == on, f'{tag}: {"encendido" if on else "apagado"}')
+def squeeze(share):
+    """Fills the memory, little by little, with what cannot be packed, until only that share is available. Android closes things by itself meanwhile, as it would."""
+    sh('mkdir -p /data/local/tmp/r; mount -t tmpfs -o size=3000m tmpfs /data/local/tmp/r')
+    for i in range(48):
+        if meminfo() < meminfo('MemTotal') * share: break
+        sh(f'dd if=/dev/urandom of=/data/local/tmp/r/{i} bs=1048576 count=50', timeout=60); time.sleep(0.8)
+    return meminfo() // 1024
 def record(): sh(f'cmd jobscheduler run -f {PKG} 21')
 def news(): return sh('dumpsys notification --noredact | grep -E "android.(title|text)="')
 def game():
@@ -396,10 +479,10 @@ if 'automatico' in PARTS:
 
     note('  Hacer lugar, con la memoria llena de verdad'); page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done(); page('auto', 4); turn('auto.vivo', 'live', True); turn('auto.lugar', 'room', True); home(); time.sleep(3)
     procs = lambda: set(l for l in sh('ps -A -o NAME').split() if '.' in l); there = procs(); lines = len(file('sucesos').splitlines()); free = meminfo() // 1024; total = meminfo('MemTotal') // 1024
-    many = int(free - total * 0.115); sh(f'dd if=/dev/urandom of=/dev/relleno bs=1048576 count={many}', timeout=180); note(f'  disponible {free} MB de {total}; ocupé {many} MB: quedan {meminfo() // 1024} MB'); t = time.time()
+    now = squeeze(0.125); note(f'  disponible {free} MB de {total}; con la memoria llena quedan {now} MB ({now * 100 // total} %)'); t = time.time()
     said = lambda: [l for l in file('sucesos').splitlines()[lines:] if '\tMEMORY\t' in l or 'Cerré' in l or 'Falta lugar' in l]
     ok(until(lambda: said(), 150, 3), 'se da cuenta de que falta lugar', f'{time.time() - t:.0f} s'); time.sleep(3); got = said(); went = there - procs(); note('  ' + ' / '.join(l[14:] for l in got)[:500]); note(f'  dejaron de estar: {sorted(went)}'); shot('lugar')
-    ok(bool(got) and ('Cerré nada' not in got[0]), 'cierra lo que no hace nada, o dice que no conviene cerrar nada'); ok(not went & {'com.android.systemui', 'com.android.phone', PKG, 'com.google.android.gms', 'com.google.android.inputmethod.latin', 'com.google.android.apps.nexuslauncher'}, 'nada de lo que hace andar al teléfono'); sh('rm -f /dev/relleno'); page('auto', 4); turn('auto.lugar', 'room', False); turn('auto.vivo', 'live', False); page('optimize'); touch('perfil.balanced'); time.sleep(1.5); touch('aplicar.balanced'); outcome(); done()
+    ok(bool(got) and ('Cerré nada' not in got[0]), 'cierra lo que no hace nada, o dice que no conviene cerrar nada'); ok(not went & {'com.android.systemui', 'com.android.phone', PKG, 'com.google.android.gms', 'com.google.android.inputmethod.latin', 'com.google.android.apps.nexuslauncher'}, 'nada de lo que hace andar al teléfono'); sh('umount /data/local/tmp/r'); page('auto', 4); turn('auto.lugar', 'room', False); turn('auto.vivo', 'live', False); page('optimize'); touch('perfil.balanced'); time.sleep(1.5); touch('aplicar.balanced'); outcome(); done()
 
     note('  LR Adaptativo sin el motor en vivo: mira con cada registro')
     page('auto', 4); turn('auto.adaptar', 'adaptive', True); ok(not chosen('live'), 'sin motor en vivo'); home(); level(12, False); time.sleep(2); record(); t = time.time()
@@ -414,7 +497,8 @@ if 'automatico' in PARTS:
     # somebody opens LR because the phone is slow, with little charge and the saver on because of that. Weeks later, taking the profile off must not turn the saver on
     level(15, False); sh('settings put global low_power 1'); time.sleep(3); using_max(); a = glob('low_power'); level(90, True); without(); ok(a == '0' and glob('low_power') == '0', 'el ahorro que se encendió por la batería no vuelve al sacar el perfil', f'con MAX {a}, después {glob("low_power")}'); sh('settings put global low_power 0; dumpsys battery reset')
 
-    page('advanced'); touch('restaurar'); time.sleep(0.6); touch('seguro.si', scroll=False); o = outcome(90); done(); d = apart(BEFORE, picture()); d.pop('screen_off_timeout', None); ok(not d and not chosen('live') and not chosen('room'), 'restaurar apaga todo y deja el teléfono como estaba', f'{o} {d}'); adb('uninstall', 'dev.prueba.juego'); sh('dumpsys battery reset')
+    note('  Y restaurar, con todo encendido'); using_max(); turn('auto.vivo', 'live', True); turn('auto.lugar', 'room', True); turn('auto.juegos', 'games', True)
+    page('advanced'); touch('restaurar'); time.sleep(0.6); touch('seguro.si', scroll=False); o = outcome(90); done(); d = apart(BEFORE, picture()); d.pop('screen_off_timeout', None); ok(not d and not any(chosen(k) for k in ('live', 'room', 'games', 'adaptive')) and 'LiveService' not in sh(f'dumpsys activity services {PKG}'), 'restaurar apaga todo y deja el teléfono como estaba', f'{o} {d}'); adb('uninstall', 'dev.prueba.juego'); sh('dumpsys battery reset')
 
 if 'solo' in PARTS:
     part('El motor, solo')

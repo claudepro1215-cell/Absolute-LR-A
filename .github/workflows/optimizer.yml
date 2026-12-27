@@ -56,7 +56,7 @@ jobs:
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: gh release create "optimizer-$GITHUB_RUN_NUMBER" ci-out/* --draft --title "LR Optimizer $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
-  # three phones at once, each one with its part: one after another they took more than an hour. A commit that says [telefono 2] only uses the second one
+  # four phones at once, each one with its part: one after another they took more than an hour. A commit that says [telefono 2] only uses the second one
   telefono:
     name: telefono ${{ matrix.cual }}
     needs: build
@@ -72,6 +72,7 @@ jobs:
           - { cual: 1, partes: basico archivos fijo automatico }
           - { cual: 2, partes: shizuku medir }
           - { cual: 3, partes: solo largo reinicio }
+          - { cual: 4, partes: ajustes }
     env:
       VA: ${{ !contains(github.event.head_commit.message, '[telefono ') || contains(github.event.head_commit.message, format('[telefono {0}]', matrix.cual)) }}
     steps:

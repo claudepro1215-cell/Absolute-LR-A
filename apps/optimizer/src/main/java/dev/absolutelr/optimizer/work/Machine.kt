@@ -154,12 +154,12 @@ class Machine(private val app: App) : Asks {
         if (keep.choices.value.watch) { records.take(); deck.samples.value = keep.samples() }
         if (!deck.live.value) pilot.look()
         val now = System.currentTimeMillis()
-        if (keep.choices.value.daily && now - keep.prefs.getLong("daily", 0) > 20 * Life.HOUR) { keep.prefs.edit().putLong("daily", now).apply(); warn(examine()) }
+        if (keep.choices.value.daily && now - keep.prefs.getLong("examined", 0) > 20 * Life.HOUR) { keep.prefs.edit().putLong("examined", now).apply(); warn(examine()) }
     }
 
     suspend fun live(s: LiveService): Turn? {
-        val c = keep.choices.value; val t = try { pilot.look() } catch (e: Exception) { currentCoroutineContext().ensureActive(); keep.note(Note.Kind.FAULT, "El motor falló: ${e.javaClass.simpleName} ${e.message.orEmpty()}"); null }
-        s.say((runner.profile(c.profile)?.title ?: "Sin perfil") + " · " + (keep.moods.minByOrNull { it.ordinal }?.title ?: "Uso cotidiano"))
+        val t = try { pilot.look() } catch (e: Exception) { currentCoroutineContext().ensureActive(); keep.note(Note.Kind.FAULT, "El motor falló: ${e.javaClass.simpleName} ${e.message.orEmpty()}"); null }
+        s.say((runner.profile(pilot.place())?.title ?: "Sin perfil") + " · " + (keep.moods.minByOrNull { it.ordinal }?.title ?: "Uso cotidiano"))
         spent = s.spent()
         return t
     }
