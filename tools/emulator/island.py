@@ -29,7 +29,8 @@ def shut():
     time.sleep(.6)
 def tap(x): sh(f'input tap {x} 12'); time.sleep(.9)
 def hold(x): sh(f'input swipe {x} 12 {x} 12 900'); time.sleep(.9)
-def pull(x): sh(f'input swipe {x} 8 {x} {int(H * .5)} 220'); time.sleep(2.2)
+def came(): return 'comes' in lr()  # LR itself says that its panel answered to the finger; when it is drawn depends on this machine
+def pull(x): sh(f'input swipe {x} 8 {x} {int(H * .5)} 220'); until(lambda: came() or heard(), 8); time.sleep(2.2)
 def order():
     t = sh('dumpsys window windows'); a, b = t.find('LR Panel borde}'), t.find('Isla falsa}'); return a, b
 
@@ -52,11 +53,11 @@ def touch(what, tag):
     """A touch, a long one and a pull in the middle: what reaches the island, and whether the panel of LR opens instead."""
     got = {}
     for name, f in (('toque', tap), ('mantener', hold), ('bajar', pull)):
-        clean(); f(MID); got[name] = (heard(), panel()); shot(f'{tag}_{what}_{name}'); shut()
+        clean(); f(MID); got[name] = (heard(), came()); shot(f'{tag}_{what}_{name}'); shut()
     note(f'  {tag}, {what}: {got}'); return got
 def mine(g): return g['toque'] == (['touched'], False) and g['mantener'] == (['held'], False) and g['bajar'] == (['pulled'], False)
 def sides(what):
-    clean(); pull(LEFT); a = panel(); shot(f'izquierda_{what}'); shut(); pull(RIGHT); b = panel(); shot(f'derecha_{what}'); shut()
+    clean(); pull(LEFT); a = came() and panel(); shot(f'izquierda_{what}'); shut(); clean(); pull(RIGHT); b = came() and panel(); shot(f'derecha_{what}'); shut()
     ok(a and b, f'{what}: los dos costados siguen abriendo el panel de LR', f'{what}: izquierda {a}, derecha {b}')
 
 adb('root'); time.sleep(4); adb('wait-for-device')
