@@ -4,8 +4,10 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -202,8 +204,12 @@ private fun Dials(modifier: Modifier) {
     }
 }
 
+/** [even]: both as tall as the tallest. */
 @Composable
-private fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
+private fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit, even: Boolean = false) = Row(if (even) Modifier.fillMaxWidth().height(IntrinsicSize.Max) else Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val m = if (even) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f)
+    a(m); b(m)
+}
 
 @Composable
 private fun Dial(page: Page, icon: ImageVector, name: String, value: String?, about: String?, points: List<Float>, modifier: Modifier, low: Float? = null, high: Float? = null, share: Float? = null, tag: String = page.name.lowercase()) {
@@ -229,17 +235,17 @@ private fun Quick(modifier: Modifier) {
     val max = c.profile == "max"
     Column(modifier.fillMaxWidth()) {
         Heading("Acciones rápidas"); Spacer(Modifier.height(6.dp))
-        Pair2({ Act(if (max) "Sacar MAX" else "Poner MAX", if (max) "Vuelve a como estaba" else "Respuesta rápida", LrIcons.Bolt, "max", it, lit = max) { desk.asks.profile(if (max) null else "max") } },
-            { Act("Hacer lugar", "Elegís qué cerrar", LrIcons.Memory, "ram", it.spot(ram)) { desk.go(Page.RAM, ram.rect(), null) } })
+        Pair2({ Act(if (max) "Sacar MAX" else "Poner MAX", if (max) "Todo como estaba" else "Respuesta rápida", LrIcons.Bolt, "max", it, lit = max) { desk.asks.profile(if (max) null else "max") } },
+            { Act("Hacer lugar", "Elegís qué cerrar", LrIcons.Memory, "ram", it.spot(ram)) { desk.go(Page.RAM, ram.rect(), null) } }, even = true)
         Spacer(Modifier.height(12.dp))
         Pair2({ Act("Compactar", if (a.linked) "RAM, sin cerrar nada" else "Necesita Shizuku", SpaceIcons.Press, "compactar", it) { if (a.linked) desk.asks.packAll() else desk.ask(Permit.LINK) } },
-            { Act("Liberar cachés", if (a.linked) "De todas las apps" else "Necesita Shizuku", SpaceIcons.Disk, "caches", it) { sweep(desk, a.linked) } })
+            { Act("Liberar cachés", if (a.linked) "De todas las apps" else "Necesita Shizuku", SpaceIcons.Disk, "caches", it) { sweep(desk, a.linked) } }, even = true)
     }
 }
 
 @Composable
 private fun Act(title: String, about: String, icon: ImageVector, tag: String, modifier: Modifier, lit: Boolean = false, onClick: () -> Unit) = Slab(modifier, depth = 2) {
-    Row(Modifier.fillMaxWidth().touchable(onClick = onClick).semantics(mergeDescendants = true) { }.testTag("rapido.$tag").heightIn(min = 64.dp).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.weight(1f).fillMaxWidth().touchable(onClick = onClick).semantics(mergeDescendants = true) { }.testTag("rapido.$tag").heightIn(min = 64.dp).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         LrIcon(icon, tint = if (lit) Space.Beam else Space.Sky, size = 21.dp); Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) { LrText(title, style = Lr.type.label, maxLines = 1); LrText(about, style = Lr.type.caption, color = Space.Dim, maxLines = 2) }
     }
