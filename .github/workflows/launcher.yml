@@ -114,9 +114,9 @@ jobs:
       GH_REPO: ${{ github.repository }}
       ANTES: launcher-5 # 2.2.0
       CONFLICTO: launcher-14 # 2.3.0, the one that Android did not install
-      BETA_ANTES: launcher-16 # the beta of before
+      BETA_ANTES: launcher-19 # the beta of before
       GAMING: gaming-2
-      OPTIMIZER: optimizer-34 # the draft of LR Optimizer that is tried
+      OPTIMIZER: optimizer-35 # the draft of LR Optimizer that is tried
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

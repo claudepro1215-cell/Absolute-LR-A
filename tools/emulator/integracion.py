@@ -25,7 +25,8 @@ def adb(*a, timeout=90):
 def sh(c, timeout=90): return adb('shell', c, timeout=timeout).strip()
 def note(s): notes.append(s); print(s, flush=True)
 def ok(cond, what, more=''):
-    if not cond: bads.append(f'{what} {more}'.strip()); shot('mal')
+    if not cond:
+        bads.append(f'{what} {more}'.strip()); shot('mal'); open(os.path.join(OUT, f'{n[0]:02d}_mal.txt'), 'w').write(adb('logcat', '-d', '-t', '1500', '-v', 'time'))
     note(f'{"bien: " if cond else "PROBLEMA: "}{what}' + (f' [{more}]' if more else '')); return bool(cond)
 def shot(name): n[0] += 1; open(os.path.join(OUT, f'{n[0]:02d}_{name}.png'), 'wb').write(subprocess.run([ADB, 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 
@@ -150,6 +151,7 @@ if copies():
         if e is None: # it opens on what was used last
             e = find('Show roots'); e and tap(e, 2); e = next((x for x in nodes() if said(x) == 'Downloads'), None); e and tap(e, 3); e = find('LR-Launcher-copia.txt', False)
         shot('cual_traer')
+        e = next((x for x in nodes() if x.get('text') == 'LR-Launcher-copia.txt'), None) # and not the button to look at it, that also has its name
         if ok(e is not None, 'se elige el archivo'): tap(e, 4); ok(until(lambda: layout() == had, 10), 'vuelve todo como estaba', f'{had!r} → {layout()!r}'); shot('traida'); press('Volver a como estaba antes de traerlo'); ok(until(lambda: layout() == '', 10), 'y se puede deshacer', repr(layout()))
     home(); shot('despues_de_la_copia')
 
