@@ -1,10 +1,10 @@
-# LR Optimizer — 1.0
+# LR Optimizer — 1.1
 
 El centro de control de Absolute LR: mira el teléfono, dice qué anda mal con pruebas, y cambia lo que Android permite. Sin root. Shizuku es opcional.
 Reemplaza a LR Settings y a LR Center: tiene todo lo que hacían, en una sola app. Vive en la rama `optimizer-1`, que sale de `settings-1`.
 
 Paquete: `dev.absolutelr.optimizer` (la de prueba, `dev.absolutelr.optimizer.prueba`, se instala al lado). Otras apps de LR la abren con la acción
-`dev.absolutelr.optimizer.OPEN` y el extra `page` (`ram`, `battery`, `diagnosis`…, o `app:<paquete>`).
+`dev.absolutelr.optimizer.OPEN` y el extra `page` (`settings`, `ram`, `battery`, `diagnosis`…, o `app:<paquete>`).
 
 ## Piezas
 
@@ -29,6 +29,22 @@ apps/optimizer ─► core/designsystem (space/)      colores, letra, agujero, c
 | Diagnóstico (LR System Diagnostics) | `Doctor`: problema, evidencia, causa, gravedad, solución, si se corrige sola, y después si se corrigió |
 | Antes y después | `Samples`, `Compare`: mediana y prueba de Mann‑Whitney; sin diferencia clara, lo dice |
 | Archivos que quedaron | `Litter` (solo por nombre y lugar), `phone/Papers` (papelera de Android, 30 días) |
+
+## LR Settings es una página, no una app
+
+`ui/SettingsPage.kt`. Desde la 1.0 el catálogo de LR Settings estaba entero en `core/engine`, pero no había dónde encontrarlo: Pantalla y Sonido quedaban al fondo
+del inicio, y a la mayoría de los accesos (idioma, notificaciones, accesibilidad…) solo se llegaba por el buscador. No se duplicó nada: la página usa los mismos
+`PlacePage`, `ItemRow`, historial y motor.
+
+| Se entra desde | Cómo |
+|---|---|
+| El inicio | Botón fijo abajo, al lado de *Buscar* (no se mueve al bajar), y una tarjeta con brillo, volumen y modo del momento |
+| Cualquier otra página | El engranaje de la barra. Si LR Settings ya estaba abierta más atrás, se vuelve a ella: el camino de vuelta no se alarga (`Stage.open`) |
+| El ícono, mantenido | `res/xml/shortcuts.xml`: LR Settings, Optimización, RAM y Diagnóstico |
+| El panel de Android | `phone/SettingsTile`, `ACTIVE_TILE`: Android la llama solo cuando se toca. Se agrega desde la misma página |
+| LR Launcher y LR System | La acción `OPEN` con `page=settings` |
+
+Si la app LR Settings de antes sigue instalada, la página ofrece quitarla, con la pregunta de Android. Nada se quita solo.
 
 ## Qué cambia algo y cómo se comprueba
 

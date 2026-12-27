@@ -106,7 +106,7 @@ fun HomePage(list: LazyListState, handset: Handset, onMove: (Float) -> Unit) {
             }
             section(list, "work", "Optimizar", listOf(Page.OPTIMIZE, Page.FLOW, Page.DIAGNOSIS, Page.AUTO, Page.COMPARE))
             section(list, "apps", "Apps", listOf(Page.PROCESSES, Page.SERVICES))
-            section(list, "about", "LR", listOf(Page.SETTINGS, Page.ADVANCED, Page.HISTORY, Page.PHONE))
+            section(list, "about", "LR", listOf(Page.ADVANCED, Page.HISTORY, Page.PHONE))
         }
         Bar("LR Optimizer", null, solid = false) {
             val spot = remember { Spot() }

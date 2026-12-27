@@ -7,7 +7,7 @@
   **Sin pruebas en el 12T Pro**: calidad real, velocidad, temperatura, 50 y 200 MP nativos y video a 60 están por
   comprobar. Qué se midió y qué no: [`CAMERA-QUALITY.md`](CAMERA-QUALITY.md).
 - **LR Launcher 1.2:** pruebas unitarias y capturas de cada pantalla en CI. Sin mediciones de fluidez en el teléfono.
-- **LR Optimizer 1.0:** pruebas unitarias, capturas y uso real en Android 15 (emulador), sin permisos, con los fijos y con Shizuku.
+- **LR Optimizer 1.1:** pruebas unitarias, capturas y uso real en Android 15 (emulador), sin permisos, con los fijos y con Shizuku.
   **Sin pruebas en el 12T Pro**: qué falta comprobar, en [`OPTIMIZER.md`](OPTIMIZER.md).
 - **LR Center y LR Camera Probe 0.2:** compilan y pasan sus pruebas unitarias. Sin mediciones.
 
@@ -46,7 +46,7 @@
 2. Comparar con Xiaomi Camera las mismas escenas (*Galería → Comparar*) y, para las que salgan peor, repetir la foto
    con *Diagnóstico → Guardar muestras RAW*: con esos cuadros se ajusta el motor sobre datos reales del sensor.
 3. Decidir 50 y 200 MP según el informe del explorador.
-4. LR Optimizer: comprobar en el 12T Pro la lista de `OPTIMIZER.md`, y que el acceso a LR Center de LR System abra LR Optimizer.
+4. LR Optimizer: comprobar en el 12T Pro la lista de `OPTIMIZER.md`. Los botones de LR Optimizer y LR Settings del panel de LR System están en la rama `system-7-optimizer`.
 5. Decidir el **helper con root opcional** para LR Center y LR Gaming (GPU, zonas térmicas, tiempos de cuadro de otras
    apps), con permisos mínimos y apagable.
 6. LR Gaming 0.1 sobre `core/sysinfo` y ese helper.
