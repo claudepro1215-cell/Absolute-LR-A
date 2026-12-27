@@ -58,7 +58,7 @@ fun SettingsPage() {
                 if (i > 0) Thin(66.dp)
                 // the first one is the whole of the place: it goes at the end, with a name that says so
                 val own = doors.filter { it.id != place.name.lowercase() && it.id != "settings" }
-                Fold(place.title, own.joinToString { it.title }, icon = icon, tag = "lugar.${place.name.lowercase()}") {
+                Fold(place.title, own.take(if (own.size == 4) 4 else 3).joinToString { it.title } + if (own.size > 4) " y ${own.size - 3} más" else "", icon = icon, tag = "lugar.${place.name.lowercase()}") {
                     (own + doors.filter { it.id == place.name.lowercase() }).forEach { ItemRow(it, name = if (it.id == place.name.lowercase()) "Todo ${place.title}" else null) }
                 }
             }

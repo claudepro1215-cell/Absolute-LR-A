@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- app_id: the build writes the name of the app that is being made, because the trial one has another -->
+<!-- The package is written as it is: it is the system that reads this file, and it cannot look up a text of the app. The trial app has its own in src/prueba, equal but for that name (ShortcutsTest). -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="settings" android:enabled="true" android:icon="@drawable/short_settings" android:shortcutShortLabel="@string/short_settings" android:shortcutLongLabel="@string/short_settings_long">
-        <intent android:action="dev.absolutelr.optimizer.OPEN" android:targetPackage="@string/app_id" android:targetClass="dev.absolutelr.optimizer.MainActivity">
+        <intent android:action="dev.absolutelr.optimizer.OPEN" android:targetPackage="dev.absolutelr.optimizer" android:targetClass="dev.absolutelr.optimizer.MainActivity">
             <extra android:name="page" android:value="settings" />
         </intent>
     </shortcut>
     <shortcut android:shortcutId="optimize" android:enabled="true" android:icon="@drawable/short_optimize" android:shortcutShortLabel="@string/short_optimize" android:shortcutLongLabel="@string/short_optimize_long">
-        <intent android:action="dev.absolutelr.optimizer.OPEN" android:targetPackage="@string/app_id" android:targetClass="dev.absolutelr.optimizer.MainActivity">
+        <intent android:action="dev.absolutelr.optimizer.OPEN" android:targetPackage="dev.absolutelr.optimizer" android:targetClass="dev.absolutelr.optimizer.MainActivity">
             <extra android:name="page" android:value="optimize" />
         </intent>
     </shortcut>
     <shortcut android:shortcutId="ram" android:enabled="true" android:icon="@drawable/short_ram" android:shortcutShortLabel="@string/short_ram" android:shortcutLongLabel="@string/short_ram_long">
-        <intent android:action="dev.absolutelr.optimizer.OPEN" android:targetPackage="@string/app_id" android:targetClass="dev.absolutelr.optimizer.MainActivity">
+        <intent android:action="dev.absolutelr.optimizer.OPEN" android:targetPackage="dev.absolutelr.optimizer" android:targetClass="dev.absolutelr.optimizer.MainActivity">
             <extra android:name="page" android:value="ram" />
         </intent>
     </shortcut>
     <shortcut android:shortcutId="diagnosis" android:enabled="true" android:icon="@drawable/short_diagnosis" android:shortcutShortLabel="@string/short_diagnosis" android:shortcutLongLabel="@string/short_diagnosis_long">
-        <intent android:action="dev.absolutelr.optimizer.OPEN" android:targetPackage="@string/app_id" android:targetClass="dev.absolutelr.optimizer.MainActivity">
+        <intent android:action="dev.absolutelr.optimizer.OPEN" android:targetPackage="dev.absolutelr.optimizer" android:targetClass="dev.absolutelr.optimizer.MainActivity">
             <extra android:name="page" android:value="diagnosis" />
         </intent>
     </shortcut>

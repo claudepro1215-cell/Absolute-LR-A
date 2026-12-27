@@ -18,7 +18,6 @@ android {
         targetSdk = 34
         versionCode = 1 // the real one: the number of the build, in the root build file
         versionName = "1.1.0"
-        resValue("string", "app_id", "dev.absolutelr.optimizer") // res/xml/shortcuts.xml
     }
     buildTypes {
         release {
@@ -33,7 +32,6 @@ android {
             matchingFallbacks += "release"
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".prueba"
-            resValue("string", "app_id", "dev.absolutelr.optimizer.prueba")
             versionNameSuffix = "-prueba"
         }
     }
@@ -44,7 +42,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-        resValues = true
     }
     lint { disable += "ExpiredTargetSdkVersion" }
     testOptions { unitTests.isReturnDefaultValues = true }
