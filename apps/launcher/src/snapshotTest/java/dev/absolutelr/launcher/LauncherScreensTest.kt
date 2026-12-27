@@ -67,6 +67,7 @@ import dev.absolutelr.launcher.ui.DrawerController
 import dev.absolutelr.launcher.ui.HoleLink
 import dev.absolutelr.launcher.ui.HoleStill
 import dev.absolutelr.launcher.ui.HomeContent
+import dev.absolutelr.launcher.ui.HomeMenuContent
 import dev.absolutelr.launcher.ui.LauncherTheme
 import dev.absolutelr.launcher.ui.LauncherWidgets
 import dev.absolutelr.launcher.ui.LrTroubleContent
@@ -296,6 +297,10 @@ class LauncherScreensTest {
             LrTroubleContent(LrProblem(LrApp.GAMING, st), LrSlot(LrApp.GAMING, st), r, {}, {}, {})
         }
     }
+
+    @Test fun home_menu() = sheet { r -> HomeMenuContent({}, {}, {}, both, r, {}, {}, orphan = byName("LR Camera").copy(label = "LR Launcher prueba")) }
+
+    @Test fun customize_backups() = customize(CustomizeTab.BACKUPS)
 
     private fun customize(first: CustomizeTab, settings: LauncherSettings = LauncherSettings()) {
         val r = repo()

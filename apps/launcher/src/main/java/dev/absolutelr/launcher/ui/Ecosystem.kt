@@ -52,6 +52,7 @@ import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
 import dev.absolutelr.launcher.R
+import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRepository
 import dev.absolutelr.launcher.data.LrApp
 import dev.absolutelr.launcher.data.LrAppState
