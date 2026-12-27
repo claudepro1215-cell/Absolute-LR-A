@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- it lives beside the final one: in the lists of HyperOS they must not look the same -->
+    <string name="app_name">LR Optimizer prueba</string>
+</resources>
