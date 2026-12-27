@@ -99,8 +99,11 @@ object Plan {
         moods.sortedByDescending { it.ordinal }.forEach { m -> m.asks.forEach { (s, v) -> out[s] = Want(v, m.title) } }
         return out
     }
-    /** What is asked for in another way when the phone goes from [a] to [b]. */
-    fun between(a: Map<String, Want>, b: Map<String, Want>): Set<String> = (a.keys + b.keys).filter { a[it]?.value != b[it]?.value }.toSet()
+    /**
+     * What is asked for in another way when the phone goes from [a] to [b]. The saver is never there: it has a life of its own, HyperOS turns it on when there is
+     * little left and off with the cable, and so does the person. A profile moves it when it is chosen, and the engine does not.
+     */
+    fun between(a: Map<String, Want>, b: Map<String, Want>): Set<String> = (a.keys + b.keys).filter { it != "power.saver" && a[it]?.value != b[it]?.value }.toSet()
     private fun least(a: String, b: String): String { val x = a.toFloatOrNull(); val y = b.toFloatOrNull(); return if (x != null && y != null && x < y) a else b }
 
     /**

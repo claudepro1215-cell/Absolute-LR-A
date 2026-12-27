@@ -59,14 +59,14 @@ class DecidingTest {
         p.turn(Profiles.MAX, emptyList(), listOf(Mood.BATTERY)); assertEquals("60", p.now["flow.rate"]); assertEquals("1", p.now["power.saver"]); assertEquals("1.0", p.now["flow.window"])
         p.turn(Profiles.MAX, listOf(Mood.BATTERY), listOf(Mood.HOT, Mood.BATTERY)); assertEquals("0", p.now["flow.blur"]); assertEquals("1", p.now["power.saver"])
         p.turn(Profiles.MAX, listOf(Mood.HOT, Mood.BATTERY), listOf(Mood.BATTERY)); assertEquals("1", p.now["flow.blur"]); assertEquals("60", p.now["flow.rate"])
-        p.turn(Profiles.MAX, listOf(Mood.BATTERY), emptyList()); assertEquals("120", p.now["flow.rate"]); assertEquals("0", p.now["power.saver"]); assertEquals("1.0", p.now["flow.window"])
+        p.turn(Profiles.MAX, listOf(Mood.BATTERY), emptyList()); assertEquals("120", p.now["flow.rate"]); assertEquals("1", p.now["power.saver"]); assertEquals("1.0", p.now["flow.window"])
     }
 
-    /** With little charge left, whoever had the saver on gets it back even with MAX, and Ahorro does not lose its own. */
+    /** Going whole to a profile with little charge left (after a restart, for example) does not turn the saver off either, and Ahorro does not lose its own. */
     @Test fun lowBattery_neverTurnsTheSaverOff() {
         val own = factory + ("power.saver" to "1"); val p = Phone(own.toMutableMap()); p.go(Profiles.MAX); assertEquals("0", p.now["power.saver"])
-        p.turn(Profiles.MAX, emptyList(), listOf(Mood.BATTERY)); assertEquals("1", p.now["power.saver"]); p.turn(Profiles.MAX, listOf(Mood.BATTERY), emptyList()); assertEquals("0", p.now["power.saver"]); p.go(null); assertEquals(own, p.now)
-        val q = Phone(factory.toMutableMap()); q.go(Profiles.SAVER); q.turn(Profiles.SAVER, emptyList(), listOf(Mood.BATTERY)); assertEquals("1", q.now["power.saver"]); q.go(null); assertEquals(factory, q.now)
+        p.go(Profiles.MAX, listOf(Mood.BATTERY)); assertEquals("1", p.now["power.saver"]); p.go(Profiles.MAX); assertEquals("0", p.now["power.saver"]); p.go(null); assertEquals(own, p.now)
+        val q = Phone(factory.toMutableMap()); q.go(Profiles.SAVER); q.go(Profiles.SAVER, listOf(Mood.BATTERY)); assertEquals("1", q.now["power.saver"]); q.go(null); assertEquals(factory, q.now)
     }
 
     private fun pulse(at: Long, screen: Boolean = true, level: Int = 70, charging: Boolean = false, thermal: Int = 0, celsius: Float = 32f, room: Room = Room.NORMAL, cpu: Float = 15f, hops: Int = 1, game: Boolean = false) = Pulse(at, screen, level, charging, thermal, 0.4f, celsius, room, cpu, hops, game)

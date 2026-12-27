@@ -87,6 +87,8 @@ class Setting<T : Any>(
     val here: () -> Boolean = { true },
     /** How long Android may take to do it, if it is one of the slow ones. */
     val patience: Long = 1500,
+    /** How it will be when the moment passes. Some things come on by themselves and go off by themselves: that is not how the person has the phone. */
+    val lasting: (T) -> T = { it },
     override val official: List<Route>,
 ) : Item
 

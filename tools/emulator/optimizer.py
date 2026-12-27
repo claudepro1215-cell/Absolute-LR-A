@@ -378,7 +378,7 @@ if 'solo' in PARTS:
     ok(until(lambda: glob('ble_scan_always_enabled') == '0' and glob('mobile_data_always_on') == '0', 45), 'con la batería baja, deja de buscar redes', f'{time.time() - t:.0f} s')
     ok(glob('low_power') == '1' and number(glob('window_animation_scale')) == 1.0, 'y no discute: el ahorro que encendió el teléfono y lo que la persona movió desde Ajustes quedan', f"ahorro {glob('low_power')}, ventanas {glob('window_animation_scale')}x")
     page('auto', 4); shot('bateria_baja'); home(); level(60, True); t = time.time()
-    ok(until(lambda: glob('ble_scan_always_enabled') == '1' and glob('mobile_data_always_on') == '1', 60), 'al enchufarlo, todo vuelve', f'{time.time() - t:.0f} s')
+    ok(until(lambda: glob('ble_scan_always_enabled') == '1' and glob('mobile_data_always_on') == '1', 60), 'al enchufarlo, todo vuelve', f'{time.time() - t:.0f} s'); time.sleep(2); ok(glob('low_power') == '1', 'el motor no toca el ahorro: lo apaga quien lo encendió', glob('low_power')); sh('settings put global low_power 0')
     sh('cmd thermalservice override-status 3'); t = time.time(); ok(until(lambda: glob('disable_window_blurs') == '1', 90), 'con calor, alivia a la placa de video', f'{time.time() - t:.0f} s'); told = sh('dumpsys notification --noredact | grep -E "android.(title|text)="'); ok('El teléfono está caliente' in told, 'y avisa', next((l.strip()[:200] for l in told.splitlines() if 'Dejalo descansar' in l), told[:200])); page('optimize', 4); shot('caliente'); home()
     sh('cmd thermalservice override-status 0'); t = time.time(); ok(until(lambda: glob('disable_window_blurs') in ('0', 'null'), 300, 3), 'cuando se enfría, vuelve, sin apuro', f'{time.time() - t:.0f} s'); sh('cmd thermalservice reset')
     # up and down around the limit: it must not follow it
@@ -413,6 +413,8 @@ if 'largo' in PARTS:
 if 'reinicio' in PARTS:
     part('Después de actualizar, y después de reiniciar')
     if SHI not in sh('pm list packages'): adb('install', '-r', SHI_APK); start_shizuku()
+    # somebody opens LR because the phone is slow, with little charge and the saver on because of that. Weeks later, taking the profile off must not turn the saver on
+    level(15, False); sh('settings put global low_power 1'); time.sleep(3); using_max(); a = glob('low_power'); level(90, True); without(); ok(a == '0' and glob('low_power') == '0', 'el ahorro que se encendió por la batería no vuelve al sacar el perfil', f'con MAX {a}, después {glob("low_power")}'); sh('settings put global low_power 0; dumpsys battery reset')
     # Android 15 says «the phone came on» to an app that is opened after being closed by force. It did not, and nothing may be put on again behind the person's back
     using_max(); home(); sh(f'am force-stop {PKG}'); time.sleep(2); without(); time.sleep(16); d = apart(BEFORE, picture()); d.pop('screen_off_timeout', None); ok(not d, 'cerrada a la fuerza y vuelta a abrir: al sacar el perfil todo vuelve, y nada lo pone de nuevo', str(d))
     page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done(); had = picture(); home(); time.sleep(2)

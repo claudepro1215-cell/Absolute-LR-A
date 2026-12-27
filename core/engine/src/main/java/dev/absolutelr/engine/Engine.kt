@@ -201,6 +201,10 @@ class Engine(
     fun packed(id: String): String? = (item(id) as? Setting<*>)?.let { pack(it) }
     private fun <T : Any> pack(s: Setting<T>): String? = if (quietly(s.here) == false) null else quietly(s.read)?.let { s.code.pack(it) }
 
+    /** The same, without what is only for a while: this is what is put back some day. */
+    fun lasting(id: String): String? = (item(id) as? Setting<*>)?.let { lasting(it) }
+    private fun <T : Any> lasting(s: Setting<T>): String? = if (quietly(s.here) == false) null else quietly(s.read)?.let { s.code.pack(s.lasting(it)) }
+
     /** Whether two values, as the history keeps them, are the same thing. */
     fun same(id: String, a: String, b: String): Boolean = a == b || (item(id) as? Setting<*>)?.let { same(it, a, b) } == true
     private fun <T : Any> same(s: Setting<T>, a: String, b: String): Boolean { val x = s.code.open(a); val y = s.code.open(b); return x != null && y != null && s.same(x, y) }
@@ -213,7 +217,7 @@ class Engine(
         var why: String? = null
         // written down before it is moved: if the process ends halfway, what there was is not lost
         val fresh = origins != null && before != null && !s.same(before, want) && s.id !in origins.all()
-        if (fresh) origins?.note(s.id, s.code.pack(before!!))
+        if (fresh) origins?.note(s.id, s.code.pack(s.lasting(before!!)))
         try { s.write(want) } catch (e: Refused) { why = e.message } catch (_: SecurityException) { why = "Android no permitió este cambio." } catch (e: Exception) { why = "Android rechazó el cambio (${e.javaClass.simpleName})." }
         var ok = why == null && settled(s, want)
         if (!ok && why == null) why = "El teléfono no aceptó el cambio: sigue como estaba."

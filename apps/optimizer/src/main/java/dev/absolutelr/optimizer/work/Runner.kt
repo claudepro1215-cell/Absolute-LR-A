@@ -73,7 +73,7 @@ class Runner(private val engine: Engine, private val keep: Keep, private val top
         val group = engine.journal.group(); val lines = mutableListOf<Line>(); var moved = false
         for (s in steps(p, moods, false, only)) {
             // how it was is written down before moving it, and what goes back is forgotten only afterwards: whatever moment the process ends at, nothing is lost
-            val old = keep.board; if (!s.back) keep.board(Plan.moved(old, s, engine.packed(s.setting)))
+            val old = keep.board; if (!s.back) keep.board(Plan.moved(old, s, engine.lasting(s.setting)))
             val m: Moved = engine.put(s.setting, s.value, who ?: if (s.back) "Como estaba" else if (s.why == p?.title) "Perfil ${s.why}" else "Motor · ${s.why}", group)
             when (m.got) {
                 Got.DONE, Got.SAME -> { if (s.back) keep.board(Plan.moved(keep.board, s, m.before)); if (m.got == Got.DONE) { moved = true; lines += line(s, m.before) } }

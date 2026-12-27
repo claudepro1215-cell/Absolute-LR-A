@@ -2,6 +2,7 @@ package dev.absolutelr.engine.phone
 
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
@@ -26,15 +27,18 @@ class PowerItems(private val app: Context, private val hands: Hands) {
     private val native: Boolean get() = Build.MANUFACTURER.equals("Xiaomi", true) && mode(SAVE) != null
     private fun wait(ms: Long, done: () -> Boolean): Boolean { val end = SystemClock.uptimeMillis() + ms; while (!done()) { if (SystemClock.uptimeMillis() > end) return false; Thread.sleep(60) }; return true }
 
-    private fun flag(id: String, title: String, place: Place, note: String, words: List<String>, signal: Signal, permit: Permit, official: List<Route>, here: () -> Boolean = { true }, patience: Long = 1500, read: () -> Boolean?, write: (Boolean) -> Unit) =
-        Setting(id = id, title = title, place = place, words = words, control = Control.Switch, signals = setOf(signal), code = Code.FLAG, read = read, write = write, text = { if (it) "Activado" else "Desactivado" }, always = permit, note = note, here = here, patience = patience, official = official)
+    private fun flag(id: String, title: String, place: Place, note: String, words: List<String>, signal: Signal, permit: Permit, official: List<Route>, here: () -> Boolean = { true }, patience: Long = 1500, lasting: (Boolean) -> Boolean = { it }, read: () -> Boolean?, write: (Boolean) -> Unit) =
+        Setting(id = id, title = title, place = place, words = words, control = Control.Switch, signals = setOf(signal), code = Code.FLAG, read = read, write = write, text = { if (it) "Activado" else "Desactivado" }, always = permit, note = note, here = here, patience = patience, lasting = lasting, official = official)
     private fun global(id: String, title: String, place: Place, note: String, words: List<String>, signal: Signal, key: String, usual: Boolean) =
         flag(id, title, place, note, words, signal, Permit.DEEP, developer, read = { Settings.Global.getString(r, key)?.let { it == "1" } ?: usual }, write = { hands.put(Hands.Table.GLOBAL, key, if (it) "1" else "0") })
 
     // ------------------------------------------------------------ modes
 
+    private fun little(): Boolean = app.getSystemService(BatteryManager::class.java).let { b -> !b.isCharging && b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 0..30 }
     private val saver = flag(
         "power.saver", "Ahorro de batería", Place.BATTERY, "Frena el fondo, el procesador y algunos efectos", listOf("economizar", "bajo consumo"), Signal.POWER, if (Build.MANUFACTURER.equals("Xiaomi", true)) Permit.LINK else Permit.DEEP, battery, patience = 3000,
+        // on with little charge left: HyperOS or the person did it because of that, and it goes off with the cable. Months later nobody wants it back
+        lasting = { on -> on && !little() },
         // with the cable in, Android keeps the switch on and does not save: what is written counts too, or it would come back when it is unplugged
         read = { if (native) mode(SAVE) else power.isPowerSaveMode || Settings.Global.getString(r, "low_power") == "1" },
         write = { want ->

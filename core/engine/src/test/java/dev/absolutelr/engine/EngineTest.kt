@@ -28,6 +28,8 @@ class EngineTest {
 
     @Volatile private var bright = 40
     @Volatile private var turns = false
+    /** What is on now is only for a while. */
+    @Volatile private var passing = false
     @Volatile private var mode = 2
     private val written: MutableList<Int> = Collections.synchronizedList(mutableListOf())
     @Volatile private var obeys: (Int) -> Unit = { bright = it }
@@ -39,7 +41,7 @@ class EngineTest {
     )
     private val switch = Setting(
         "t", "Girar", Place.SCREEN, listOf("rotación"), Control.Switch, setOf(Signal.ROTATION), Code.FLAG,
-        read = { turns }, write = { turns = it }, text = { if (it) "Sí" else "No" }, official = listOf(Route("nada")),
+        read = { turns }, write = { turns = it }, text = { if (it) "Sí" else "No" }, lasting = { it && !passing }, official = listOf(Route("nada")),
     )
     private val pick = Setting(
         "m", "Modo", Place.SOUND, emptyList(), Control.Pick(false) { listOf(Option(0, "Silencio"), Option(1, "Vibrar"), Option(2, "Sonido")) }, setOf(Signal.MODE), Code.WHOLE,
@@ -238,6 +240,14 @@ class EngineTest {
         engine.put("b", "120", "Perfil MAX"); assertEquals(mapOf("b" to "40"), there)
         engine.put("b", "90", "Perfil MAX"); assertEquals("el primero es el que cuenta", mapOf("b" to "40"), there)
         obeys = { }; val m = engine.put("b", "77", "Perfil MAX"); assertEquals(Got.REFUSED, m.got); assertEquals("sigue sin estar como al principio", mapOf("b" to "40"), Origins(firsts).all())
+    }
+
+    /** Like the saver that came on because there was little left: the history says what happened, and what is put back some day is how the phone usually is. */
+    @Test fun what_is_only_for_a_while_is_not_how_the_phone_was() = runBlocking {
+        turns = true; passing = true; assertEquals("1", engine.packed("t")); assertEquals("0", engine.lasting("t"))
+        assertEquals(Got.DONE, engine.put("t", "0", "Perfil MAX").got); assertEquals("1", journal.load().first().before); assertEquals(emptyMap<String, String>(), engine.moved())
+        assertTrue(engine.restore("Restauración").isEmpty()); assertFalse(turns)
+        turns = true; passing = false; engine.put("t", "0", "Perfil MAX"); assertEquals(mapOf("t" to "1"), engine.moved()); assertTrue(engine.restore("Restauración").isEmpty()); assertTrue(turns)
     }
 
     @Test fun the_hand_of_the_person_is_told_apart() {
