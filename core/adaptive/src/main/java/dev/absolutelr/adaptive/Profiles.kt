@@ -95,13 +95,19 @@ object Plan {
     fun target(p: Profile?, moods: Collection<Mood>): Map<String, Want> {
         val out = LinkedHashMap<String, Want>()
         p?.wishes?.forEach { out[it.setting] = Want(it.value, p.title, it.most) }
+        moods.forEach { m -> m.frees.forEach { s -> if (out[s]?.value == "0") out.remove(s) } }
         moods.sortedByDescending { it.ordinal }.forEach { m -> m.asks.forEach { (s, v) -> out[s] = Want(v, m.title) } }
         return out
     }
+    /** What is asked for in another way when the phone goes from [a] to [b]. */
+    fun between(a: Map<String, Want>, b: Map<String, Want>): Set<String> = (a.keys + b.keys).filter { a[it]?.value != b[it]?.value }.toSet()
     private fun least(a: String, b: String): String { val x = a.toFloatOrNull(); val y = b.toFloatOrNull(); return if (x != null && y != null && x < y) a else b }
 
-    /** From how it is ([now]) to how it should be. Nothing is moved that is already in its place, nor what the person moved by hand. */
-    fun steps(p: Profile?, moods: Collection<Mood>, board: Board, now: (String) -> String?, resolve: (String, String) -> String? = { _, v -> v }, same: (String, String, String) -> Boolean = { _, a, b -> a == b }): List<Step> {
+    /**
+     * From how it is ([now]) to how it should be. Nothing is moved that is already in its place, nor what the person moved by hand. [only]: the rest is not even
+     * looked at. The engine comes and goes all day, and what somebody changed from the settings of the phone is not its business.
+     */
+    fun steps(p: Profile?, moods: Collection<Mood>, board: Board, now: (String) -> String?, resolve: (String, String) -> String? = { _, v -> v }, same: (String, String, String) -> Boolean = { _, a, b -> a == b }, only: Set<String>? = null): List<Step> {
         val target = target(p, moods)
         val go = target.mapNotNull { (s, v) ->
             val ask = resolve(s, v.value) ?: return@mapNotNull null; val is_ = now(s) ?: return@mapNotNull null
@@ -109,7 +115,7 @@ object Plan {
             if (s in board.own || same(s, is_, want)) null else Step(s, want, v.who, false)
         }
         val back = board.base.filter { (s, _) -> s !in target && s !in board.own }.map { (s, v) -> Step(s, v, "Como estaba", true) }
-        return go + back
+        return (go + back).filter { only == null || it.setting in only }
     }
 
     /** What is left written down after moving [s]. [before]: how it was. */

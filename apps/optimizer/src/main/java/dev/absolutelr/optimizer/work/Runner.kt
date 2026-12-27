@@ -35,7 +35,7 @@ class Runner(private val engine: Engine, private val keep: Keep, private val top
 
     fun profile(id: String?): Profile? = Profiles.of(id) { keep.choices.value.let { Profiles.custom(it.custom, it.customRoom) } }
     private fun real(setting: String, v: String): String? = if (v == Wish.TOP) top().takeIf { it > 0 }?.toString() else v
-    private fun steps(p: Profile?, moods: Collection<Mood>, fresh: Boolean): List<Step> = Plan.steps(p, moods, if (fresh) keep.board.copy(own = emptySet()) else keep.board, engine::packed, ::real, engine::same)
+    private fun steps(p: Profile?, moods: Collection<Mood>, fresh: Boolean, only: Set<String>? = null): List<Step> = Plan.steps(p, moods, if (fresh) keep.board.copy(own = emptySet()) else keep.board, engine::packed, ::real, engine::same, only)
     private fun name(id: String) = engine.item(id)?.title ?: id
     private fun line(s: Step, was: String?, permit: Permit? = null, trouble: String? = null) = Line(name(s.setting), was?.let { engine.words(s.setting, it) }, engine.words(s.setting, s.value) ?: s.value, s.why, permit, trouble)
 
@@ -56,19 +56,22 @@ class Runner(private val engine: Engine, private val keep: Keep, private val top
     suspend fun go(id: String?, moods: Collection<Mood>, chosen: Boolean, who: String? = null): Moves = lock.withLock { move(id, moods, chosen, who) }
 
     /**
-     * The same, for whoever is not the person: [how] says where to go only when its turn comes. The person may have changed the profile while this one was
-     * reading the phone or waiting, and the last thing that they chose is what counts.
+     * The same, for whoever is not the person: [to] says where to go only when its turn comes. The person may have changed the profile while this one was
+     * reading the phone or waiting, and the last thing that they chose is what counts. [from]: where it was; then only what is different is moved.
      */
-    suspend fun follow(how: (Choices) -> Pair<String?, Collection<Mood>>): Moves = lock.withLock { val (id, moods) = how(keep.choices.value); move(id, moods, false, null) }
+    suspend fun follow(from: ((Choices) -> Pair<String?, Collection<Mood>>)? = null, to: (Choices) -> Pair<String?, Collection<Mood>>): Moves = lock.withLock {
+        val c = keep.choices.value; val (id, moods) = to(c)
+        move(id, moods, false, null, from?.invoke(c)?.let { (old, over) -> Plan.between(Plan.target(profile(old), over), Plan.target(profile(id), moods)) })
+    }
 
     /** Nobody takes the phone to a profile while [what] puts things back. */
     suspend fun <T> alone(what: suspend () -> T): T = lock.withLock { what() }
 
-    private suspend fun move(id: String?, moods: Collection<Mood>, chosen: Boolean, who: String?): Moves {
+    private suspend fun move(id: String?, moods: Collection<Mood>, chosen: Boolean, who: String?, only: Set<String>? = null): Moves {
         val p = profile(id)
         if (chosen) keep.board(keep.board.copy(own = emptySet()))
         val group = engine.journal.group(); val lines = mutableListOf<Line>(); var moved = false
-        for (s in steps(p, moods, false)) {
+        for (s in steps(p, moods, false, only)) {
             // how it was is written down before moving it, and what goes back is forgotten only afterwards: whatever moment the process ends at, nothing is lost
             val old = keep.board; if (!s.back) keep.board(Plan.moved(old, s, engine.packed(s.setting)))
             val m: Moved = engine.put(s.setting, s.value, who ?: if (s.back) "Como estaba" else if (s.why == p?.title) "Perfil ${s.why}" else "Motor · ${s.why}", group)

@@ -68,11 +68,17 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
             keep.moods = turn.moods; told(turn.moods)
             if (c.heat && Mood.HOT in turn.entered) hot(v.celsius, s.front)
             // whoever only wants to be told does not want anything moved
-            if (c.adaptive || c.games) { val m = runner.follow { now -> profile(now, turn.moods) to over(now, turn.moods) }; keep.note(Note.Kind.ENGINE, listOfNotNull(turn.why, m.done.takeIf { it.isNotEmpty() }?.joinToString { "${it.title}: ${it.now}" }, m.waiting.takeIf { it.isNotEmpty() }?.let { "Sin permiso para: ${it.joinToString { l -> l.title }}" }).joinToString(". ") + ".") }
+            if (c.adaptive || c.games) {
+                val old = turn.moods - turn.entered + turn.left
+                keep.halfway = true; val m = runner.follow({ profile(it, old) to over(it, old) }) { profile(it, turn.moods) to over(it, turn.moods) }; keep.halfway = false
+                keep.note(Note.Kind.ENGINE, listOfNotNull(turn.why, m.done.takeIf { it.isNotEmpty() }?.joinToString { "${it.title}: ${it.now}" }, m.waiting.takeIf { it.isNotEmpty() }?.let { "Sin permiso para: ${it.joinToString { l -> l.title }}" }).joinToString(". ") + ".") }
         }
         if (turn.room && c.room && c.adaptive && Link.usable) room(c, v.threshold * 2 - v.memory.available)
         turn
     }
+
+    /** Whether it adapts, or to what, has just changed: the phone goes whole to where it should be. */
+    suspend fun again() { if (keep.moods.isNotEmpty()) runner.follow { profile(it, keep.moods) to over(it, keep.moods) } }
 
     /** The person turned it off: what it had moved goes back. */
     private suspend fun rest() { if (keep.moods.isNotEmpty()) { keep.moods = emptySet(); told(emptySet()); runner.follow { it.profile to emptySet() } }; mind = Mind() }

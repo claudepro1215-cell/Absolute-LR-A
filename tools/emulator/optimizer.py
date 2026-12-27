@@ -373,8 +373,10 @@ if 'solo' in PARTS:
     level(80, True); page('optimize'); touch('perfil.balanced'); time.sleep(1.5); touch('aplicar.balanced'); outcome(); done()
     page('auto', 4); touch('auto.vivo'); time.sleep(3); touch('auto.calor'); time.sleep(1); shot('automatizaciones')
     ok('LiveService' in sh(f'dumpsys activity services {PKG}') and 'isForeground=true' in sh(f'dumpsys activity services {PKG}'), 'el motor en vivo está en marcha, con su aviso'); note('  aviso: ' + ' '.join(re.findall(r'android\.(?:title|text)=\S+ \(([^)]*)\)', sh(f'dumpsys notification --noredact | grep -A60 "pkg={PKG}"')))[:200])
-    home(); time.sleep(3); level(12, False); t = time.time()
+    # what a real phone does meanwhile: its own saver comes on by itself, and the person moves something from the settings of the phone
+    sh('settings put global low_power 1; settings put global window_animation_scale 1'); home(); time.sleep(3); level(12, False); t = time.time()
     ok(until(lambda: glob('ble_scan_always_enabled') == '0' and glob('mobile_data_always_on') == '0', 45), 'con la batería baja, deja de buscar redes', f'{time.time() - t:.0f} s')
+    ok(glob('low_power') == '1' and number(glob('window_animation_scale')) == 1.0, 'y no discute: el ahorro que encendió el teléfono y lo que la persona movió desde Ajustes quedan', f"ahorro {glob('low_power')}, ventanas {glob('window_animation_scale')}x")
     page('auto', 4); shot('bateria_baja'); home(); level(60, True); t = time.time()
     ok(until(lambda: glob('ble_scan_always_enabled') == '1' and glob('mobile_data_always_on') == '1', 60), 'al enchufarlo, todo vuelve', f'{time.time() - t:.0f} s')
     sh('cmd thermalservice override-status 3'); t = time.time(); ok(until(lambda: glob('disable_window_blurs') == '1', 90), 'con calor, alivia a la placa de video', f'{time.time() - t:.0f} s'); told = sh('dumpsys notification --noredact | grep -E "android.(title|text)="'); ok('El teléfono está caliente' in told, 'y avisa', next((l.strip()[:200] for l in told.splitlines() if 'Dejalo descansar' in l), told[:200])); page('optimize', 4); shot('caliente'); home()

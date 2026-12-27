@@ -74,6 +74,11 @@ class Keep(context: Context) {
         get() = prefs.getStringSet("moods", null).orEmpty().mapNotNull { n -> Mood.entries.firstOrNull { it.name == n } }.toSet()
         set(v) { prefs.edit().putStringSet("moods", v.map { it.name }.toSet()).apply() }
 
+    /** Something was being moved. If it is still on when LR begins, the process ended in the middle. */
+    var halfway: Boolean
+        get() = prefs.getBoolean("halfway", false)
+        set(v) { if (v) prefs.edit().putBoolean("halfway", true).commit() else prefs.edit().remove("halfway").apply() }
+
     private val returnsDisk = FileDisk(file("vueltas"))
     @get:Synchronized var returns: Map<String, Return> = Ledger.returns(returnsDisk.read()); private set
     @Synchronized fun closed(pkgs: Collection<String>, back: Collection<String>) {

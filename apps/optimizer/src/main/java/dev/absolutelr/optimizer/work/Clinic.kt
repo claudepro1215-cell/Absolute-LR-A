@@ -61,7 +61,7 @@ class Clinic(context: Context, private val engine: Engine, private val grants: P
             finish = quietly { Settings.Global.getInt(r, Settings.Global.ALWAYS_FINISH_ACTIVITIES, 0) != 0 },
             behind = behind, rules = c.protected.associateWith { Rule.PROTECTED }, limited = limited,
             storage = if (v.size > 0) v.free / 1_048_576 to v.size / 1_048_576 else null, caches = null, filling = Filling.perDay(samples.filter { it.at > now - 14 * 86_400_000L }), litter = papers.look(now)?.let { l -> l.sumOf { it.papers.size } to l.sumOf { it.size } / 1_048_576 },
-            celsius = v.celsius, thermal = v.thermal.level.value?.ordinal, health = v.battery.health.value, resting = rest, saver = saver, odd = Odd.look(samples, full, now),
+            celsius = v.celsius, thermal = v.thermal.level.value?.ordinal, health = v.battery.health.value, resting = rest, saver = saver, low = !v.plugged && (v.level ?: 100) <= 30, eased = keep.choices.value.adaptive && keep.moods.any { "flow.rate" in it.asks }, odd = Odd.look(samples, full, now),
             hz = hz, top = top(), scales = listOf(Settings.Global.WINDOW_ANIMATION_SCALE, Settings.Global.TRANSITION_ANIMATION_SCALE, Settings.Global.ANIMATOR_DURATION_SCALE).map { k -> quietly { Settings.Global.getFloat(r, k, 1f) } ?: 1f }, debug = tools(),
             prepared = prepared,
             profile = c.profile, live = c.live, watch = c.watch, turns = records.turns(now), free = grants.has(dev.absolutelr.capabilities.Permit.REST), autostart = AppItems.autostart(app, app.applicationInfo.uid, app.packageName), fault = records.fault(now), needs = needs(c), link = Link.state.value.about,

@@ -116,8 +116,8 @@ class Machine(private val app: App) : Asks {
         val f = File(app.filesDir, App.FALL)
         if (f.exists()) { val l = try { f.readLines() } catch (_: Exception) { emptyList() }; f.delete(); keep.note(Note.Kind.FAULT, "LR Optimizer se cerró: ${l.drop(1).filter { it.isNotBlank() }.take(6).joinToString(" ") { it.trim() }.take(600)}", l.firstOrNull()?.toLongOrNull() ?: System.currentTimeMillis()) }
         if (keep.prefs.getBoolean(Keep.CAME, false)) { keep.prefs.edit().remove(Keep.CAME).apply(); keep.note(Note.Kind.CHECK, "Esta copia vino de otro teléfono. Su historial y sus valores originales no sirven en este: empecé de nuevo. Quedaron tu perfil personalizado y las apps protegidas.") }
-        if (keep.prefs.getBoolean(HALF, false)) {
-            val m = runner.follow { it.profile to pilot.over() }; val id = keep.choices.value.profile; keep.prefs.edit().remove(HALF).apply()
+        if (keep.halfway) {
+            val m = runner.follow { it.profile to pilot.over() }; val id = keep.choices.value.profile; keep.halfway = false
             keep.note(Note.Kind.ENGINE, "Quedó a medias ${if (id == null) "sacar el perfil" else "poner el perfil ${m.title}"}: lo terminé ahora, con ${m.done.size} ${if (m.done.size == 1) "cambio" else "cambios"}.")
         }
     }
@@ -303,7 +303,7 @@ class Machine(private val app: App) : Asks {
             // what counts is how it is when its turn comes: two touches in a row must not end the other way round
             if (c.watch != old.watch || c.every != old.every) records.schedule(keep.choices.value.watch)
             if (c.live != old.live) try { LiveService.set(app, keep.choices.value.live) } catch (e: Exception) { keep.note(Note.Kind.FAULT, "Android no dejó iniciar el motor en vivo: ${e.message}") }
-            if (c.adaptive != old.adaptive || c.games != old.games) pilot.look()
+            if (c.adaptive != old.adaptive || c.games != old.games) { pilot.again(); pilot.look() }
             if (c.protected != old.protected) loads()
         }
     }
@@ -311,10 +311,10 @@ class Machine(private val app: App) : Asks {
     override suspend fun preview(id: String?): Moves = withContext(io) { runner.preview(id, pilot.over()) }
 
     override fun profile(id: String?) = long(if (id == null) "Volviendo a como estaba" else "Aplicando el perfil") {
-        keep.prefs.edit().putBoolean(HALF, true).commit()
+        keep.halfway = true
         if (id != keep.choices.value.profile) keep.choose { it.copy(profile = id, since = System.currentTimeMillis()) }
         if (keep.choices.value.watch) { records.take(); deck.samples.value = keep.samples() } // so that «before» ends here and «after» begins here
-        val m = runner.go(id, pilot.over(), chosen = true); keep.prefs.edit().remove(HALF).apply()
+        val m = runner.go(id, pilot.over(), chosen = true); keep.halfway = false
         keep.note(Note.Kind.ENGINE, (if (id == null) "Sin perfil" else "Perfil ${m.title}") + ": ${m.done.size} cambios" + (if (m.waiting.isEmpty()) "" else ", ${m.waiting.size} esperan un permiso") + (if (m.refused.isEmpty()) "" else ", ${m.refused.size} que el teléfono no aceptó") + ".")
         Outcome(
             if (id == null) "Sin perfil" else "Perfil ${m.title}",
@@ -509,5 +509,5 @@ class Machine(private val app: App) : Asks {
         appendLine(); appendLine("Últimos sucesos"); keep.notes.value.take(14).forEach { appendLine("- ${java.text.SimpleDateFormat("d/M HH:mm", Locale("es")).format(it.at)} ${it.kind.title}: ${it.text}") }
     }
 
-    companion object { private const val HALF = "halfway"; private const val BOOTS = "boots"; private val WHAT = listOf(AppItems.BACK, AppItems.AUTO, AppItems.DOZE, AppItems.LIVE) }
+    companion object { private const val BOOTS = "boots"; private val WHAT = listOf(AppItems.BACK, AppItems.AUTO, AppItems.DOZE, AppItems.LIVE) }
 }

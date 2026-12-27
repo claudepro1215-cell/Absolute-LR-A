@@ -47,7 +47,7 @@ class Facts(
     // storage, MB
     val storage: Pair<Long, Long>? = null, val caches: Long? = null, /** MB per day that go away, less than 0 */ val filling: Float? = null, /** Files that stayed behind: how many, and MB */ val litter: Pair<Int, Long>? = null,
     // battery and heat
-    val celsius: Float? = null, val thermal: Int? = null, val health: String? = null, val resting: List<Float>? = null, val wear: Float? = null, val saver: Boolean? = null,
+    val celsius: Float? = null, val thermal: Int? = null, val health: String? = null, val resting: List<Float>? = null, val wear: Float? = null, val saver: Boolean? = null, /** There is little left, and it is not charging. */ val low: Boolean = false, /** LR itself has the screen at 60 Hz for a while. */ val eased: Boolean = false,
     /** What has got worse in the last day against the ones before. Null: it is not known yet what is usual. */ val odd: List<Judged>? = null,
     // screen
     val hz: Int? = null, val top: Int? = null, val scales: List<Float>? = null, val debug: List<String>? = null,
@@ -154,7 +154,7 @@ object Doctor {
             val s = f.scales!!
             listOf(
                 if (s.none { it > 1f }) null else Finding("flow.slow", "Las animaciones están más lentas que lo normal", "Escalas: ${s.joinToString(" · ") { n(it, 2) + "×" }}.", "Alguien las cambió en Opciones de desarrollador.", Grade.STRONG, "Volvelas a 1× o menos.", Fix.Page("flow", "Ajustar")),
-                if (f.top == null || f.hz == null || f.saver == true || f.top <= 61 || f.hz > 61) null else Finding("flow.hz", "La pantalla está limitada a ${f.hz} Hz", "Admite ${f.top} Hz y el ahorro de batería está apagado.", "La frecuencia quedó fija en un valor bajo.", Grade.STRONG, "Dejá que llegue a su máximo: es lo que más se nota al deslizar.", Fix.Set("flow.rate", Wish.TOP, "Permitir ${f.top} Hz")),
+                if (f.top == null || f.hz == null || f.saver == true || f.eased || f.profile == "saver" || f.top <= 61 || f.hz > 61) null else Finding("flow.hz", "La pantalla está limitada a ${f.hz} Hz", "Admite ${f.top} Hz y el ahorro de batería está apagado.", "La frecuencia quedó fija en un valor bajo.", Grade.STRONG, "Dejá que llegue a su máximo: es lo que más se nota al deslizar.", Fix.Set("flow.rate", Wish.TOP, "Permitir ${f.top} Hz")),
             )
         }
         check("Herramientas de desarrollo encendidas", if (f.debug != null) null else "El teléfono no lo informa") {
@@ -167,7 +167,7 @@ object Doctor {
         check("Configuraciones que se contradicen", null) {
             listOf(
                 f.rules.filter { it.value == Rule.PROTECTED && it.key in f.limited }.keys.firstOrNull()?.let { p -> Finding("conf.rule", "${f.name(p)} está protegida y restringida a la vez", "LR la protege, pero Android no la deja trabajar en segundo plano.", "Se cambió una de las dos cosas en otro momento o desde otra pantalla.", Grade.MILD, "Elegí una sola.", Fix.Page("app:$p", "Ver la app")) },
-                if (f.saver == true && (f.profile == "max" || f.profile == "gaming")) Finding("conf.saver", "El ahorro de batería va en contra del perfil", "El perfil busca respuesta y el ahorro está encendido.", "Lo encendiste vos, o HyperOS por la carga.", Grade.MILD, "Apagalo, o pasá al perfil Ahorro.", Fix.Set("power.saver", "0", "Apagar el ahorro")) else null,
+                if (f.saver == true && !f.low && (f.profile == "max" || f.profile == "gaming")) Finding("conf.saver", "El ahorro de batería va en contra del perfil", "El perfil busca respuesta y el ahorro está encendido.", "Lo encendiste vos, o HyperOS por la carga.", Grade.MILD, "Apagalo, o pasá al perfil Ahorro.", Fix.Set("power.saver", "0", "Apagar el ahorro")) else null,
             )
         }
         check("LR Optimizer", null) {

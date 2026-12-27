@@ -2,11 +2,11 @@ package dev.absolutelr.adaptive
 
 /**
  * What is going on with the phone, apart from everyday use. The first ones are the most urgent. [asks]: what changes while it lasts; when it ends, it goes
- * back by itself. Few things, and none that can be seen going up and down.
+ * back by itself. Few things, and none that can be seen going up and down. [frees]: what a profile may want off, and while this lasts it no longer does.
  */
-enum class Mood(val title: String, val about: String, val asks: Map<String, String>) {
+enum class Mood(val title: String, val about: String, val asks: Map<String, String>, val frees: Set<String> = emptySet()) {
     HOT("Temperatura elevada", "El teléfono está caliente: la pantalla baja a 60 Hz y se apaga el desenfoque hasta que se enfríe. Los límites de Xiaomi no se tocan.", mapOf("flow.rate" to "60", "flow.blur" to "0", "power.fast" to "0")),
-    BATTERY("Batería baja", "Queda poca carga: 60 Hz, sin búsquedas de redes y sin modo rendimiento hasta que lo enchufes.", mapOf("flow.rate" to "60", "power.fast" to "0", "radio.wifi" to "0", "radio.ble" to "0", "radio.data" to "0")),
+    BATTERY("Batería baja", "Queda poca carga: 60 Hz, sin búsquedas de redes y sin modo rendimiento hasta que lo enchufes. Si el ahorro está encendido, queda encendido.", mapOf("flow.rate" to "60", "power.fast" to "0", "radio.wifi" to "0", "radio.ble" to "0", "radio.data" to "0"), setOf("power.saver")),
     GAME("Jugando", "Hay un juego en pantalla: el motor se aparta y no cambia nada.", emptyMap()),
     HEAVY("Carga elevada", "El procesador lleva un rato muy ocupado. Se vigila la memoria más seguido.", emptyMap()),
     MULTI("Multitarea", "Vas y venís entre apps: no se cierra ninguna, para que vuelvan al instante.", emptyMap()),

@@ -13,9 +13,11 @@ class DecidingTest {
     /** A phone that obeys: what is asked is what there is. */
     private class Phone(val now: MutableMap<String, String>) {
         var board = Board(); var moves = 0
-        fun go(p: Profile?, moods: Collection<Mood> = emptyList()) {
-            for (s in Plan.steps(p, moods, board, { now[it] }, { _, v -> if (v == Wish.TOP) "120" else v })) { val was = now[s.setting]; now[s.setting] = s.value; board = Plan.moved(board, s, was); moves++ }
+        fun go(p: Profile?, moods: Collection<Mood> = emptyList(), only: Set<String>? = null) {
+            for (s in Plan.steps(p, moods, board, { now[it] }, { _, v -> if (v == Wish.TOP) "120" else v }, only = only)) { val was = now[s.setting]; now[s.setting] = s.value; board = Plan.moved(board, s, was); moves++ }
         }
+        /** What the engine does by itself: from one state to the other. */
+        fun turn(p: Profile?, from: Collection<Mood>, to: Collection<Mood>) = go(p, to, Plan.between(Plan.target(p, from), Plan.target(p, to)))
     }
     private val factory = mapOf("flow.window" to "1.0", "flow.transition" to "1.0", "flow.animator" to "1.0", "flow.hold" to "400", "flow.rate" to "0", "flow.blur" to "1", "power.saver" to "0", "power.fast" to "0", "power.adaptive" to "1", "power.standby" to "1", "radio.wifi" to "1", "radio.ble" to "0", "radio.data" to "1", "screen.timeout" to "60000", "screen.auto" to "0")
 
@@ -49,6 +51,22 @@ class DecidingTest {
         p.go(Profiles.MAX, listOf(Mood.HOT)); assertEquals("60", p.now["flow.rate"]); assertEquals("0", p.now["flow.blur"]); p.go(Profiles.MAX); assertEquals(quiet, p.now)
         p.go(Profiles.GAMING, listOf(Mood.BATTERY, Mood.HOT)); assertEquals("0", p.now["power.fast"]); p.go(Profiles.GAMING); assertEquals("1", p.now["power.fast"])
         p.go(null, listOf(Mood.BATTERY)); p.go(null); assertEquals(factory, p.now)
+    }
+
+    /** HyperOS turns its saver on by itself when there is little left, and the person also moves things from the settings of the phone. The engine does not argue. */
+    @Test fun theEngine_onlyMovesWhatTheMomentChanges() {
+        val p = Phone(factory.toMutableMap()); p.go(Profiles.MAX); p.now["power.saver"] = "1"; p.now["flow.window"] = "1.0"
+        p.turn(Profiles.MAX, emptyList(), listOf(Mood.BATTERY)); assertEquals("60", p.now["flow.rate"]); assertEquals("1", p.now["power.saver"]); assertEquals("1.0", p.now["flow.window"])
+        p.turn(Profiles.MAX, listOf(Mood.BATTERY), listOf(Mood.HOT, Mood.BATTERY)); assertEquals("0", p.now["flow.blur"]); assertEquals("1", p.now["power.saver"])
+        p.turn(Profiles.MAX, listOf(Mood.HOT, Mood.BATTERY), listOf(Mood.BATTERY)); assertEquals("1", p.now["flow.blur"]); assertEquals("60", p.now["flow.rate"])
+        p.turn(Profiles.MAX, listOf(Mood.BATTERY), emptyList()); assertEquals("120", p.now["flow.rate"]); assertEquals("0", p.now["power.saver"]); assertEquals("1.0", p.now["flow.window"])
+    }
+
+    /** With little charge left, whoever had the saver on gets it back even with MAX, and Ahorro does not lose its own. */
+    @Test fun lowBattery_neverTurnsTheSaverOff() {
+        val own = factory + ("power.saver" to "1"); val p = Phone(own.toMutableMap()); p.go(Profiles.MAX); assertEquals("0", p.now["power.saver"])
+        p.turn(Profiles.MAX, emptyList(), listOf(Mood.BATTERY)); assertEquals("1", p.now["power.saver"]); p.turn(Profiles.MAX, listOf(Mood.BATTERY), emptyList()); assertEquals("0", p.now["power.saver"]); p.go(null); assertEquals(own, p.now)
+        val q = Phone(factory.toMutableMap()); q.go(Profiles.SAVER); q.turn(Profiles.SAVER, emptyList(), listOf(Mood.BATTERY)); assertEquals("1", q.now["power.saver"]); q.go(null); assertEquals(factory, q.now)
     }
 
     private fun pulse(at: Long, screen: Boolean = true, level: Int = 70, charging: Boolean = false, thermal: Int = 0, celsius: Float = 32f, room: Room = Room.NORMAL, cpu: Float = 15f, hops: Int = 1, game: Boolean = false) = Pulse(at, screen, level, charging, thermal, 0.4f, celsius, room, cpu, hops, game)

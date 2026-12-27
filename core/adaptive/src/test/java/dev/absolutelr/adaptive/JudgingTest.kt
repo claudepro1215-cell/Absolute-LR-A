@@ -10,6 +10,13 @@ import java.util.Random
 class JudgingTest {
     private val hour = 3_600_000L
 
+    /** What LR itself did because of the moment, or HyperOS because there is little left, is not a problem. */
+    @Test fun whatTheMomentAsksFor_isNotAProblem() {
+        fun ids(f: Facts) = Doctor.look(f).findings.map { it.id }
+        assertTrue("flow.hz" in ids(Facts(0, scales = listOf(1f, 1f, 1f), hz = 60, top = 120))); assertTrue("flow.hz" !in ids(Facts(0, scales = listOf(1f, 1f, 1f), hz = 60, top = 120, eased = true))); assertTrue("flow.hz" !in ids(Facts(0, scales = listOf(1f, 1f, 1f), hz = 60, top = 120, profile = "saver")))
+        assertTrue("conf.saver" in ids(Facts(0, saver = true, profile = "max"))); assertTrue("conf.saver" !in ids(Facts(0, saver = true, profile = "max", low = true)))
+    }
+
     @Test fun samples_comeBackAsTheyWere() {
         val a = Sample(1_700_000_000_000, 5_000, 2500, 7400, 300, 1200, 80, false, 3_900_000, 31.4f, 0, 90_000, 12, 40, 2, 15, "max"); val b = Sample(2, 3, 4, 5, level = 6, charging = true)
         assertEquals(listOf(a, b), Sample.readAll(a.write() + "\n" + b.write() + "\nhalf\ta line")); assertNull(b.charge)
@@ -91,7 +98,7 @@ class JudgingTest {
     @Test fun doctor_respectsWhatThePersonDecided() {
         val busy = listOf(Behind("com.foo", 14f, 2f, 420f, 20f))
         assertEquals(emptyList<String>(), titles(Facts(0, behind = busy, rules = mapOf("com.foo" to Rule.PROTECTED)))); assertEquals(emptyList<String>(), titles(Facts(0, behind = busy, limited = setOf("com.foo"))))
-        assertEquals(emptyList<String>(), titles(Facts(0, hz = 60, top = 120, saver = true, scales = listOf(1f, 1f, 1f)))) // the saver is what lowers it: it is not a fault
+        assertEquals(emptyList<String>(), titles(Facts(0, scales = listOf(1f, 1f, 1f), hz = 60, top = 120, saver = true, scales = listOf(1f, 1f, 1f)))) // the saver is what lowers it: it is not a fault
     }
 
     @Test fun doctor_reloads() {
