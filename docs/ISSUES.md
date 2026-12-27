@@ -7,6 +7,8 @@
   **Sin pruebas en el 12T Pro**: calidad real, velocidad, temperatura, 50 y 200 MP nativos y video a 60 están por
   comprobar. Qué se midió y qué no: [`CAMERA-QUALITY.md`](CAMERA-QUALITY.md).
 - **LR Launcher 1.2:** pruebas unitarias y capturas de cada pantalla en CI. Sin mediciones de fluidez en el teléfono.
+- **LR Optimizer 1.0:** pruebas unitarias, capturas y uso real en Android 15 (emulador), sin permisos, con los fijos y con Shizuku.
+  **Sin pruebas en el 12T Pro**: qué falta comprobar, en [`OPTIMIZER.md`](OPTIMIZER.md).
 - **LR Center y LR Camera Probe 0.2:** compilan y pasan sus pruebas unitarias. Sin mediciones.
 
 ## Límites conocidos por componente
@@ -24,7 +26,7 @@
 - Recientes y la animación de volver al inicio dependen del launcher del sistema (`RESEARCH.md §4`). En HyperOS,
   elegirlo como inicio predeterminado desactiva los gestos de navegación.
 
-**LR Center 0.2**
+**LR Center 0.2** (la reemplaza LR Optimizer)
 - Sin uso de CPU, frecuencia ni carga de GPU ni, probablemente, zonas térmicas: Android los bloquea a apps sin root.
   Se muestran como «No disponible» con el motivo.
 - El signo y la unidad de la corriente de batería dependen del controlador: falta validarlos en diting.
@@ -44,7 +46,7 @@
 2. Comparar con Xiaomi Camera las mismas escenas (*Galería → Comparar*) y, para las que salgan peor, repetir la foto
    con *Diagnóstico → Guardar muestras RAW*: con esos cuadros se ajusta el motor sobre datos reales del sensor.
 3. Decidir 50 y 200 MP según el informe del explorador.
-4. LR Center: apps activas por consumo (`UsageStatsManager`) y tiles de Ajustes rápidos.
+4. LR Optimizer: comprobar en el 12T Pro la lista de `OPTIMIZER.md`, y que el acceso a LR Center de LR System abra LR Optimizer.
 5. Decidir el **helper con root opcional** para LR Center y LR Gaming (GPU, zonas térmicas, tiempos de cuadro de otras
    apps), con permisos mínimos y apagable.
 6. LR Gaming 0.1 sobre `core/sysinfo` y ese helper.

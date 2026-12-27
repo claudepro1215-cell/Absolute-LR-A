@@ -103,6 +103,7 @@ class Machine(private val app: App) : Asks {
     /** The first time that somebody looks. The process is also started by the records, and then none of this is needed. */
     private fun begin() {
         if (ready) return; ready = true
+        if (!keep.prefs.contains(BOOTS)) keep.prefs.edit().putInt(BOOTS, boots).apply()
         deck.moods.value = keep.moods
         scope.launch { keep.choices.collect { deck.choices.value = it } }
         scope.launch { keep.notes.collect { deck.notes.value = it } }
@@ -116,7 +117,7 @@ class Machine(private val app: App) : Asks {
         if (f.exists()) { val l = try { f.readLines() } catch (_: Exception) { emptyList() }; f.delete(); keep.note(Note.Kind.FAULT, "LR Optimizer se cerró: ${l.drop(1).filter { it.isNotBlank() }.take(6).joinToString(" ") { it.trim() }.take(600)}", l.firstOrNull()?.toLongOrNull() ?: System.currentTimeMillis()) }
         if (keep.prefs.getBoolean(Keep.CAME, false)) { keep.prefs.edit().remove(Keep.CAME).apply(); keep.note(Note.Kind.CHECK, "Esta copia vino de otro teléfono. Su historial y sus valores originales no sirven en este: empecé de nuevo. Quedaron tu perfil personalizado y las apps protegidas.") }
         if (keep.prefs.getBoolean(HALF, false)) {
-            val id = keep.choices.value.profile; val m = runner.go(id, pilot.over(), chosen = false); keep.prefs.edit().remove(HALF).apply()
+            val m = runner.follow { it.profile to pilot.over() }; val id = keep.choices.value.profile; keep.prefs.edit().remove(HALF).apply()
             keep.note(Note.Kind.ENGINE, "Quedó a medias ${if (id == null) "sacar el perfil" else "poner el perfil ${m.title}"}: lo terminé ahora, con ${m.done.size} ${if (m.done.size == 1) "cambio" else "cambios"}.")
         }
     }
@@ -164,13 +165,19 @@ class Machine(private val app: App) : Asks {
     }
     private var spent: Pair<Float, Float>? = null
 
-    suspend fun wake(restarted: Boolean) {
+    /** How many times this phone has come on. */
+    private val boots: Int get() = Settings.Global.getInt(app.contentResolver, Settings.Global.BOOT_COUNT, 0)
+
+    /** After an update of LR, or when Android says that the phone came on. Android 15 also says that when somebody opens an app that had been closed by force. */
+    suspend fun wake(said: Boolean) {
         val c = keep.choices.value
         records.schedule(c.watch)
         if (c.live) try { LiveService.set(app, true) } catch (_: Exception) { }
+        val restarted = said && boots != keep.prefs.getInt(BOOTS, -1); if (restarted) keep.prefs.edit().putInt(BOOTS, boots).apply()
         if (restarted && c.boot && c.profile != null) {
             delay(12_000) // the phone has better things to do first
-            val m = runner.go(c.profile, pilot.over(), chosen = false)
+            if (keep.choices.value.let { !it.boot || it.profile == null }) return // the person got here before
+            val m = runner.follow { it.profile to pilot.over() }
             if (m.done.isNotEmpty() || m.waiting.isNotEmpty()) keep.note(Note.Kind.ENGINE, "Después de reiniciar, perfil ${m.title}" + (if (m.done.isEmpty()) "" else ": repuse ${m.done.joinToString { it.title }}") + (if (m.waiting.isEmpty()) "" else ". Falta permiso para ${m.waiting.joinToString { it.title }}") + ".")
         }
     }
@@ -293,8 +300,9 @@ class Machine(private val app: App) : Asks {
     override fun choose(how: (Choices) -> Choices) {
         val old = keep.choices.value; val c = keep.choose(how); if (c == old) return
         scope.launch(io) {
-            if (c.watch != old.watch || c.every != old.every) records.schedule(c.watch)
-            if (c.live != old.live) try { LiveService.set(app, c.live) } catch (e: Exception) { keep.note(Note.Kind.FAULT, "Android no dejó iniciar el motor en vivo: ${e.message}") }
+            // what counts is how it is when its turn comes: two touches in a row must not end the other way round
+            if (c.watch != old.watch || c.every != old.every) records.schedule(keep.choices.value.watch)
+            if (c.live != old.live) try { LiveService.set(app, keep.choices.value.live) } catch (e: Exception) { keep.note(Note.Kind.FAULT, "Android no dejó iniciar el motor en vivo: ${e.message}") }
             if (c.adaptive != old.adaptive || c.games != old.games) pilot.look()
             if (c.protected != old.protected) loads()
         }
@@ -382,7 +390,7 @@ class Machine(private val app: App) : Asks {
         for (p in pkgs) { val a = before[p]?.status; val b = after[p]?.status; lines += Triple(apps.title(p), if (b == null) "Sin datos" else if (a == b) "Sigue en $b" else "$a → $b", b != null && a != b) }
         val n = lines.count { it.third }
         keep.note(Note.Kind.APPS, "Preparé $n de ${pkgs.size} apps."); deck.prepared.value = after.values.toList(); examine()
-        Outcome(if (n == 0) "No cambió ninguna" else "$n ${if (n == 1) "app preparada" else "apps preparadas"}", if (n < pkgs.size) "Las que siguen igual todavía no fueron usadas lo suficiente para saber qué preparar: Android lo aprende con el uso." else "Android ya no tiene que traducirlas mientras las usás.", lines.take(30), good = n > 0)
+        Outcome(if (n == 0) "No cambió ninguna" else "$n ${if (n == 1) "app preparada" else "apps preparadas"}", if (n < pkgs.size) "Las que siguen igual todavía no fueron usadas lo suficiente para saber qué preparar: Android lo aprende con el uso." else if (n == 1) "Android ya no tiene que traducirla mientras la usás. Puede que abra antes o que no cambie: con «Medir cuánto tarda en abrir» lo ves." else "Android ya no tiene que traducirlas mientras las usás.", lines.take(30), good = n > 0)
     }
 
     override fun time(pkg: String) = long("Midiendo la apertura") {
@@ -394,7 +402,7 @@ class Machine(private val app: App) : Asks {
         val ms = all.sorted()[all.size / 2]; val key = "open.$pkg"; val old = keep.prefs.getString(key, null)?.split('\t')
         keep.prefs.edit().putString(key, "${System.currentTimeMillis()}\t$ms").apply()
         keep.note(Note.Kind.APPS, "${apps.title(pkg)} abre desde cero en $ms ms.")
-        Outcome("${apps.title(pkg)}: $ms ms", "Lo que tarda en mostrar su primera pantalla abriéndola desde cero, tres veces: ${all.joinToString(" · ")} ms.", listOfNotNull(old?.getOrNull(1)?.let { Triple("La medición anterior", "$it ms", true) }))
+        Outcome("${apps.title(pkg)}: $ms ms", "Lo que tarda en mostrar su primera pantalla abriéndola desde cero${if (all.size == 3) ", tres veces" else ". Se midió ${all.size} de 3 veces: en las otras, Android no contó una apertura desde cero"}: ${all.joinToString(" · ")} ms.", listOfNotNull(old?.getOrNull(1)?.let { Triple("La medición anterior", "$it ms", true) }))
     }
 
     override fun frames(pkg: String) {
@@ -454,15 +462,15 @@ class Machine(private val app: App) : Asks {
 
     override fun undo(group: Long) = long("Deshaciendo") {
         val moved = app.engine.journal.load().filter { it.group == group && it.ok && !it.undone }.map { it.setting }
-        val bad = app.engine.undoGroup(group, "Vuelta atrás")
-        keep.board(Board(keep.board.base - moved.toSet(), keep.board.own + moved)) // the person did not want them: nothing moves them again until another profile is chosen
+        // the person did not want them: nothing moves them again until another profile is chosen
+        val bad = runner.alone { app.engine.undoGroup(group, "Vuelta atrás").also { keep.board(Board(keep.board.base - moved.toSet(), keep.board.own + moved)) } }
         if (bad.isEmpty()) Outcome("Deshecho", "${moved.size} ${if (moved.size == 1) "cambio volvió" else "cambios volvieron"} a como estaba${if (moved.size == 1) "" else "n"}.") else Outcome("Quedaron ${bad.size} sin deshacer", bad.joinToString(" ") { (c, m) -> "${c.title}: ${m.permit?.let { "falta «${it.title}»" } ?: m.why.orEmpty()}." }, good = false)
     }
 
     override fun restore() = long("Dejando el teléfono como antes de LR") {
         keep.choose { it.copy(profile = null, since = System.currentTimeMillis(), adaptive = false, live = false, room = false, games = false) }; LiveService.set(app, false); keep.moods = emptySet(); deck.moods.value = emptySet()
-        val n = app.engine.moved().size; val bad = app.engine.restore("Restauración")
-        runner.forget(); keep.note(Note.Kind.ENGINE, "Restauración: ${n - bad.size} de $n ajustes volvieron a su valor original.")
+        val n = app.engine.moved().size; val bad = runner.alone { app.engine.restore("Restauración").also { runner.forget() } }
+        keep.note(Note.Kind.ENGINE, "Restauración: ${n - bad.size} de $n ajustes volvieron a su valor original.")
         Outcome(if (bad.isEmpty()) "Listo" else "Faltan ${bad.size}", if (n == 0) "LR no tenía nada cambiado." else "${n - bad.size} de $n ajustes volvieron al valor que tenían antes de LR. El motor y las automatizaciones quedaron apagados.",
             bad.map { (id, m) -> Triple(app.engine.item(id)?.title ?: id, m.permit?.let { "Falta «${it.title}»" } ?: m.why ?: "No está", false) }, good = bad.isEmpty())
     }
@@ -501,5 +509,5 @@ class Machine(private val app: App) : Asks {
         appendLine(); appendLine("Últimos sucesos"); keep.notes.value.take(14).forEach { appendLine("- ${java.text.SimpleDateFormat("d/M HH:mm", Locale("es")).format(it.at)} ${it.kind.title}: ${it.text}") }
     }
 
-    companion object { private const val HALF = "halfway"; private val WHAT = listOf(AppItems.BACK, AppItems.AUTO, AppItems.DOZE, AppItems.LIVE) }
+    companion object { private const val HALF = "halfway"; private const val BOOTS = "boots"; private val WHAT = listOf(AppItems.BACK, AppItems.AUTO, AppItems.DOZE, AppItems.LIVE) }
 }

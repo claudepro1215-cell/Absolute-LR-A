@@ -291,7 +291,7 @@ fun AppPage(pkg: String) {
                 WordButton("Detener", Modifier.weight(1f).testTag("app.detener"), enabled = pkg !in c.protected) { desk.sure(Sure("¿Detener ${i?.title ?: pkg}?", "Se cierra aunque esté haciendo algo, y no recibe avisos hasta que la abras. No se borra nada.", "Detener") { desk.asks.stop(pkg) }) }
                 WordButton("Preparar", Modifier.weight(1f).testTag("app.preparar"), enabled = access.linked) { desk.asks.prepare(listOf(pkg)) }
             }
-            Say("Cerrar y compactar solo se ofrecen si está en espera. Preparar traduce toda la app de antemano para que abra más rápido: ocupa algo más de lugar.")
+            Say("Cerrar y compactar solo se ofrecen si está en espera. Preparar traduce la app entera de antemano y ocupa algo más de lugar: en algunas se nota al abrir y en otras no. Medila antes y después.")
             if (i?.opens == true) {
                 Thin(); Go("Medir cuánto tarda en abrir", "La cierra y la abre desde cero tres veces", tag = "app.medir") { desk.sure(Sure("¿Medir la apertura?", "${i.title} se va a cerrar y abrir tres veces seguidas. Si tenías algo sin guardar ahí, guardalo antes.", "Medir") { desk.asks.time(pkg) }) }
                 Thin(); Go(if (counting == pkg) "Ver cómo fueron los cuadros" else "Contar los cuadros", if (counting == pkg) "Está contando. Volvé acá después de usarla" else "La abre, la usás un rato y volvés: dice cuántos llegaron tarde", tag = "app.cuadros") { desk.asks.frames(pkg) }

@@ -53,7 +53,18 @@ class Runner(private val engine: Engine, private val keep: Keep, private val top
      * Goes to [id] with [moods] over it. [chosen]: the person has just chosen it, so what they had moved by hand no longer counts. [who]: what the history says
      * of each change; if not, who asked for it.
      */
-    suspend fun go(id: String?, moods: Collection<Mood>, chosen: Boolean, who: String? = null): Moves = lock.withLock {
+    suspend fun go(id: String?, moods: Collection<Mood>, chosen: Boolean, who: String? = null): Moves = lock.withLock { move(id, moods, chosen, who) }
+
+    /**
+     * The same, for whoever is not the person: [how] says where to go only when its turn comes. The person may have changed the profile while this one was
+     * reading the phone or waiting, and the last thing that they chose is what counts.
+     */
+    suspend fun follow(how: (Choices) -> Pair<String?, Collection<Mood>>): Moves = lock.withLock { val (id, moods) = how(keep.choices.value); move(id, moods, false, null) }
+
+    /** Nobody takes the phone to a profile while [what] puts things back. */
+    suspend fun <T> alone(what: suspend () -> T): T = lock.withLock { what() }
+
+    private suspend fun move(id: String?, moods: Collection<Mood>, chosen: Boolean, who: String?): Moves {
         val p = profile(id)
         if (chosen) keep.board(keep.board.copy(own = emptySet()))
         val group = engine.journal.group(); val lines = mutableListOf<Line>(); var moved = false
@@ -69,7 +80,7 @@ class Runner(private val engine: Engine, private val keep: Keep, private val top
             }
         }
         val target = Plan.target(p, moods)
-        Moves(p?.title ?: "Sin perfil", lines, if (moved) group else 0, target.keys.count { s -> s !in keep.board.own && lines.none { it.title == name(s) } && engine.packed(s) != null }, target.keys.count { it in keep.board.own })
+        return Moves(p?.title ?: "Sin perfil", lines, if (moved) group else 0, target.keys.count { s -> s !in keep.board.own && lines.none { it.title == name(s) } && engine.packed(s) != null }, target.keys.count { it in keep.board.own })
     }
 
     /** From now on that one is of the person: nothing touches it until another profile is chosen. Without a profile there is nothing to respect. */

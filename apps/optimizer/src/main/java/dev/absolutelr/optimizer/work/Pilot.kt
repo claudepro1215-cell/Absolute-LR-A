@@ -56,7 +56,7 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
     /** One look. It costs some milliseconds, and nearly always decides nothing. */
     suspend fun look(): Turn? = lock.withLock {
         val c = keep.choices.value
-        if (!c.adaptive && !c.games && !c.heat) { rest(c); return null }
+        if (!c.adaptive && !c.games && !c.heat) { rest(); return null }
         val v = vitals.read(false); val now = System.currentTimeMillis()
         val s = sight ?: Sight(apps.home()).also { sight = it; seen = now - 6 * Life.HOUR }
         val news = life.events(seen, now); if (news != null) { s.feed(news.filter { it.at > seen }); seen = news.lastOrNull()?.at?.coerceAtLeast(seen) ?: seen }
@@ -68,14 +68,14 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
             keep.moods = turn.moods; told(turn.moods)
             if (c.heat && Mood.HOT in turn.entered) hot(v.celsius, s.front)
             // whoever only wants to be told does not want anything moved
-            if (c.adaptive || c.games) { val m = runner.go(profile(c, turn.moods), over(c, turn.moods), chosen = false); keep.note(Note.Kind.ENGINE, listOfNotNull(turn.why, m.done.takeIf { it.isNotEmpty() }?.joinToString { "${it.title}: ${it.now}" }, m.waiting.takeIf { it.isNotEmpty() }?.let { "Sin permiso para: ${it.joinToString { l -> l.title }}" }).joinToString(". ") + ".") }
+            if (c.adaptive || c.games) { val m = runner.follow { now -> profile(now, turn.moods) to over(now, turn.moods) }; keep.note(Note.Kind.ENGINE, listOfNotNull(turn.why, m.done.takeIf { it.isNotEmpty() }?.joinToString { "${it.title}: ${it.now}" }, m.waiting.takeIf { it.isNotEmpty() }?.let { "Sin permiso para: ${it.joinToString { l -> l.title }}" }).joinToString(". ") + ".") }
         }
         if (turn.room && c.room && c.adaptive && Link.usable) room(c, v.threshold * 2 - v.memory.available)
         turn
     }
 
     /** The person turned it off: what it had moved goes back. */
-    private suspend fun rest(c: Choices) { if (keep.moods.isNotEmpty()) { keep.moods = emptySet(); told(emptySet()); runner.go(c.profile, emptySet(), chosen = false) }; mind = Mind() }
+    private suspend fun rest() { if (keep.moods.isNotEmpty()) { keep.moods = emptySet(); told(emptySet()); runner.follow { it.profile to emptySet() } }; mind = Mind() }
 
     /** The moods that count right now for whoever changes the profile by hand. */
     fun over(): Set<Mood> = over(keep.choices.value, keep.moods)

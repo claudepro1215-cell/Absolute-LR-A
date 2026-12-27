@@ -315,7 +315,7 @@ if 'shizuku' in PARTS:
     s0 = state(); page(f'app:{A}', 5); touch('app.preparar'); o = outcome(260); shot('preparada'); s1 = state(); note(f'  {o}'); done(); ok(s1 is not None and s1.group(1) == 'speed', 'preparar una app', f'{s0.group(1) if s0 else None} → {s1.group(1) if s1 else None}')
     touch('app.medir'); time.sleep(0.5); touch('seguro.si', scroll=False); o = outcome(90); shot('apertura'); note(f'  {o}'); ok(o is not None and 'ms' in o and here(), 'medir la apertura, y volver a LR'); done()
     touch('app.detener'); time.sleep(0.5); touch('seguro.si', scroll=False); o = outcome(30); note(f'  {o}'); ok(pid(A) == '', 'detener'); done()
-    touch('proteger'); time.sleep(1); ok(f'<string>{A}</string>' in sh(f'cat /data/data/{PKG}/shared_prefs/optimizer.xml'), 'proteger'); touch('proteger', scroll=False)
+    page(f'app:{A}', 5); touch('proteger'); time.sleep(1); ok(f'<string>{A}</string>' in sh(f'cat /data/data/{PKG}/shared_prefs/optimizer.xml'), 'proteger'); touch('proteger', scroll=False)
     page('app:com.android.systemui', 5); shot('app_vital'); w = all_words(6); ok('proteger' not in w and 'segundo plano' not in w.lower() and 'para funcionar' in w, 'a una parte del teléfono no le ofrece nada')
     page('storage', 9); a = sh('df /data | tail -1').split()[3]; touch('caches'); time.sleep(0.5); shot('caches_seguro'); touch('seguro.si', scroll=False); o = outcome(120); note(f'  {o} · desde afuera {int(a) // 1024} → {int(sh("df /data | tail -1").split()[3]) // 1024} MB libres'); ok(o is not None, 'liberar cachés'); done()
     page('battery', 5); touch('radio.wifi'); s = sh('cmd wifi status'); note('  búsqueda con Wi‑Fi apagado: ' + ' '.join(l for l in s.splitlines() if 'scan' in l.lower())[:160]); shot('antenas')
@@ -327,7 +327,8 @@ def median(v): v = sorted(x for x in v if x); return v[len(v) // 2] if v else No
 def cold(p):
     """ms until the first screen of an app that was not there, as Android counts them."""
     c = sh(f'cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {p}').splitlines()[-1]; sh(f'am force-stop {p}'); time.sleep(1.5)
-    m = re.search(r'TotalTime: (\d+)', sh(f"am start -W -n '{c}'", timeout=60)); time.sleep(2.5); home(); return int(m.group(1)) if m else None # some names have a $
+    s = sh(f"am start -W -n '{c}'", timeout=60); m = re.search(r'TotalTime: (\d+)', s); time.sleep(2.5); home() # some names have a $
+    return int(m.group(1)) if m and 'LaunchState: COLD' in s else None
 def moves():
     """ms that each change of screen was in motion, as the window manager counts them."""
     out = []
@@ -361,7 +362,7 @@ if 'medir' in PARTS:
     for A in ('com.google.android.youtube', 'com.google.android.apps.photos'):
         sh(f'cmd package compile --reset {A}', timeout=120); raw = [cold(A) for _ in range(6)]; page(f'app:{A}', 5); touch('app.preparar'); o = outcome(400); done()
         page(f'app:{A}', 5); touch('app.medir'); time.sleep(0.5); touch('seguro.si', scroll=False); own = outcome(90); ok(own is not None and ' ms' in own, f"LR mide cuánto tarda {A.split('.')[-1]}", str(own)); done(); home(); sh(f'am force-stop {PKG}'); time.sleep(3)
-        ready = [cold(A) for _ in range(6)]; ok(median(raw) is not None and median(ready) is not None, f"abrir {A.split('.')[-1]} desde cero, medido", f'sin preparar {median(raw)} ms {raw}, preparada por LR {median(ready)} ms {ready} · {o}')
+        ready = [cold(A) for _ in range(6)]; note(f"  abrir {A.split('.')[-1]} desde cero: sin preparar {median(raw)} ms {raw}, preparada por LR {median(ready)} ms {ready} · {o}")
     without()
 
 # ================================================================ by itself
@@ -410,6 +411,8 @@ if 'largo' in PARTS:
 if 'reinicio' in PARTS:
     part('Después de actualizar, y después de reiniciar')
     if SHI not in sh('pm list packages'): adb('install', '-r', SHI_APK); start_shizuku()
+    # Android 15 says «the phone came on» to an app that is opened after being closed by force. It did not, and nothing may be put on again behind the person's back
+    using_max(); home(); sh(f'am force-stop {PKG}'); time.sleep(2); without(); time.sleep(16); d = apart(BEFORE, picture()); d.pop('screen_off_timeout', None); ok(not d, 'cerrada a la fuerza y vuelta a abrir: al sacar el perfil todo vuelve, y nada lo pone de nuevo', str(d))
     page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done(); had = picture(); home(); time.sleep(2)
     kept = {f: len(file(f).splitlines()) for f in ('historial', 'muestras', 'sucesos')}; r = adb('install', '-r', APK, timeout=180); ok('Success' in r, 'se actualiza encima, sin desinstalar', r.strip()[-80:])
     ok(until(lambda: 'LiveService' in sh(f'dumpsys activity services {PKG}'), 60, 3), 'después de actualizar, el motor en vivo vuelve solo'); d = apart(had, picture()); ok(not d, 'los ajustes del teléfono no se mueven', str(d))

@@ -5,6 +5,7 @@
 ```
 apps/launcher ──► core/designsystem
 apps/center ────► core/designsystem, core/sysinfo
+apps/optimizer ─► core/designsystem, core/adaptive, core/engine, core/link, core/sysinfo (OPTIMIZER.md)
 apps/camera ────► core/designsystem, core/media, ncnn (nativo)
 apps/cameraprobe ► core/designsystem, core/media
 core/sysinfo ───► (nada: Android SDK puro)

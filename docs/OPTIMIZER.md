@@ -50,8 +50,12 @@ datos (las cachés sí: las apps las vuelven a crear) ni que toque telefonía, c
 
 ## Decisiones
 
-- **La RAM libre no es la meta.** Con lugar de sobra, LR propone y no elige nada. Cerrar 4 apps en espera dio +24 MB en la sonda y dos volvieron en un minuto;
-  compactarlas dio +72 MB con las cuatro vivas. Por eso *Compactar* está primero, y lo que vuelve solo no se cierra más.
+- **La RAM libre no es la meta.** Con lugar de sobra, LR propone y no elige nada, y lo que vuelve solo no se cierra más. *Compactar* está primero porque no
+  cierra nada, y no porque siempre gane: con apps chicas dio entre −48 y +72 MB según la vez. Por eso cada acción se mide y dice lo que pasó, también si no ganó.
+- **Un perfil rápido pone techos, no valores.** Si ya tenías algo más rápido que MAX, queda como estaba.
+- **Lo último que eligió la persona es lo que cuenta.** El motor y la revisión al reiniciar miran qué perfil hay cuando les toca, no cuando empezaron. Android 15
+  avisa «encendí el teléfono» también al abrir una app cerrada a la fuerza: LR lo distingue contando los encendidos.
+- **Lo que lee una página termina cuando la app deja de verse**, aunque el motor en vivo la mantenga despierta.
 - **Todo lo que actúa solo viene apagado.** Encendido queda solo lo que mira: un registro cada 15 minutos (sin él no hay «antes») y revisar el perfil al reiniciar.
 - **El motor en vivo es un servicio con aviso**, y solo existe si se enciende: Android no deja otra manera honesta. Con la pantalla apagada no hace nada.
 - **Los juegos son de LR Gaming.** Con un juego en pantalla el motor se aparta.
@@ -76,9 +80,9 @@ S: necesita Shizuku en marcha. F: necesita los permisos fijos. Sin nada, funcion
 | Automatizaciones | Motor en vivo, hacer lugar, gaming al jugar, revisar al reiniciar, registros, diagnóstico diario, aviso de temperatura, y lo que gasta LR |
 | Diagnóstico | 19 revisiones: problema, evidencia, causa, gravedad, solución, si se corrige sola y si quedó corregida |
 | Antes y después | Dos perfiles comparados con los registros propios; sin diferencia clara, lo dice |
-| Ajustes avanzados | Permisos, qué obedeció este teléfono, restaurar todo, informe para copiar |
+| Ajustes avanzados | Permisos fijos y Shizuku, qué se puede y qué no, restaurar todo |
 | Historial | Cada cambio y cada suceso; se deshace uno, un perfil entero o todo |
-| Pantalla, Sonido, Teléfono | Lo que hacía LR Settings |
+| Pantalla, Sonido, Este teléfono | Lo que hacía LR Settings, qué obedeció el teléfono y un informe para copiar |
 
 ## Lo que Android no deja, y qué ofrece en su lugar
 
