@@ -63,6 +63,15 @@ Desde el 24-dic-2026, LR System y LR Launcher comparten **una sola clave**: alia
   no es esa. Al final revisa también el APK.
 - `LR_SIN_FIRMA=1` compila y prueba sin clave. Sale un APK `…-SIN-FIRMA` que Android no instala; `tools/ci/sign.sh` lo firma donde esté la clave.
 
+## Versión de prueba
+
+Las versiones de prueba (`dev.absolutelr.launcher.beta`, `dev.absolutelr.optimizer.prueba`) viven al lado de las definitivas, con otro nombre, y llevan **otra clave, también
+única**: huella `e7406556dea818bee7ba7d5eeaca0f1bcba17aac88e8681b3f101b1d224bd83d`. Está en el borrador `optimizer-clave-de-prueba` de GitHub, que solo ve el dueño y no vence.
+
+- `tools/ci/trial.sh` firma la beta en cada compilación y se detiene si la clave no es esa, si cambió el nombre de la app o si el número de versión no es mayor que el
+  de la beta anterior: lo que sale se instala encima de lo que hay.
+- Nunca hace una clave nueva. **No borrar ese borrador**: sin él, habría que desinstalar la beta una vez.
+
 ## CircleCI, si hace falta
 
 app.circleci.com › entrar con GitHub › *Projects* › `Absolute-LR-M` › *Set Up* con el `.circleci/config.yml` de la rama. Los mismos cuatro

@@ -43,6 +43,15 @@ object LrIcons {
 
     val Search by lazy { icon("search") { circle(10.5f, 10.5f, 6.5f); moveTo(15.4f, 15.4f); lineTo(20f, 20f) } }
 
+    /** The one of LR Settings, as LR Optimizer draws it. */
+    val Gear by lazy {
+        icon("gear") {
+            circle(12f, 12f, 3.2f); circle(12f, 12f, 6.8f)
+            moveTo(12f, 2.8f); lineTo(12f, 5.2f); moveTo(12f, 18.8f); lineTo(12f, 21.2f); moveTo(2.8f, 12f); lineTo(5.2f, 12f); moveTo(18.8f, 12f); lineTo(21.2f, 12f)
+            moveTo(5.5f, 5.5f); lineTo(7.2f, 7.2f); moveTo(16.8f, 16.8f); lineTo(18.5f, 18.5f); moveTo(5.5f, 18.5f); lineTo(7.2f, 16.8f); moveTo(16.8f, 7.2f); lineTo(18.5f, 5.5f)
+        }
+    }
+
     val Close by lazy { icon("close") { moveTo(6.5f, 6.5f); lineTo(17.5f, 17.5f); moveTo(17.5f, 6.5f); lineTo(6.5f, 17.5f) } }
 
     val Plus by lazy { icon("plus") { moveTo(12f, 5f); lineTo(12f, 19f); moveTo(5f, 12f); lineTo(19f, 12f) } }

@@ -108,10 +108,10 @@ note('== La beta, al lado; y su próxima versión, encima')
 install('beta-antes', 'la beta, sin desinstalar nada'); ok(has(OLD) and has(BETA), 'conviven'); be_home(); time.sleep(8); home(); ok(front() == PKG, 'es el inicio', front()); shot('beta'); pin([clock, key('com.android.chrome')]); had = layout(); v = version(PKG)
 install('beta', 'la beta siguiente encima, sin desinstalar'); ok(version(PKG) > v, 'Android la toma como una actualización', f'{v} → {version(PKG)}'); be_home(); time.sleep(8); home(); ok(layout() == had and front() == PKG, 'y los favoritos siguen', repr(layout())); shot('beta_actualizada')
 if menu():
-    shot('menu'); w = all_said(); ok('LR Settings' not in w, 'sin LR Optimizer, no hay un LR Settings que no abra nada'); e = find('Quitar LR Launcher prueba, la versión anterior')
+    shot('menu'); w = all_said(); ok('LR Settings' not in w, 'sin LR Optimizer, no hay un LR Settings que no abra nada'); e = find('Quitar LR Launcher prueba')
     if ok(e is not None, 'ofrece quitar la versión anterior', ' | '.join(w)[:300]):
         tap(e, 2.5); shot('android_pregunta'); e = find('OK') or find('Uninstall'); ok(has(OLD) and e is not None, 'Android pregunta antes'); e and tap(e, 1); ok(until(lambda: not has(OLD), 30), 'y la quita'); time.sleep(3)
-    if menu(): ok(not any('versión anterior' in x for x in all_said()), 'quitada, ya no lo ofrece'); sh('input keyevent 4'); time.sleep(1)
+    if menu(): ok(not any('Quitar LR' in x for x in all_said()), 'quitada, ya no lo ofrece'); sh('input keyevent 4'); time.sleep(1)
 
 note('== LR Optimizer y LR Settings desde el Inicio')
 home(); w = all_said(); ok('LR Optimizer, no instalada' in w, 'la tarjeta dice que falta', ' | '.join(w)[:300]); e = find('LR Optimizer, no instalada'); e and tap(e, 1.5); ok(front() == PKG, 'tocarla explica, y no rompe nada', front()); sh('input keyevent 4'); time.sleep(1)

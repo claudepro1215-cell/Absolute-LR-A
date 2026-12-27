@@ -84,3 +84,16 @@ filtros, búsqueda, abecedario, presupuesto del agujero) y capturas de las panta
 - **Encendido del teléfono**: si Android contesta que no hay apps, se vuelve a preguntar tres veces y se conserva la lista anterior. Un
   perfil que no se puede leer ya no cierra el Launcher.
 - **Pruebas**: `DrawerMotionTest`; en el emulador, borrar mantenido con el teclado en pantalla y reinicio completo del teléfono.
+
+## 2.4.0 (rama `launcher-7-optimizer`)
+
+- **La versión de prueba cambió de nombre: `dev.absolutelr.launcher.beta`.** La 2.2.0 de prueba (`….prueba`) se firmó en su momento con una clave descartable que no se
+  guardó. Android compara la firma antes que la versión, así que ninguna compilación posterior podía instalarse encima: `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, que en
+  HyperOS se lee «conflicto con un paquete». El nombre nuevo tiene una sola clave, siempre la misma (`docs/CI.md`, «Versión de prueba»).
+- **Quitar la anterior**: mientras `….prueba` siga instalada, el menú del Inicio lo ofrece, con la pregunta de Android. Sus datos no se pueden leer desde otra app.
+- **Copia en un archivo** (`data/Backup.kt`, Personalizar › Copias): configuración, favoritos, carpetas, secciones, apps ocultas, usos y copias. Traerla se puede deshacer.
+  Los widgets quedan afuera: Android los ata a cada instalación.
+- **LR Settings** en el menú del Inicio: abre esa página de LR Optimizer (`dev.absolutelr.optimizer.OPEN`, `page=settings`). Mantener presionada una tarjeta de LR abre el
+  mismo menú que cualquier app, con sus atajos primero (LR Settings, Optimización, RAM, Diagnóstico).
+- **Prueba en Android 15** (`[integracion]`): el conflicto reproducido, la beta al lado, la siguiente encima con los favoritos en su lugar, cada acceso a LR Optimizer, la
+  copia guardada y traída a una instalación vacía, y la definitiva sobre la 2.2.0.

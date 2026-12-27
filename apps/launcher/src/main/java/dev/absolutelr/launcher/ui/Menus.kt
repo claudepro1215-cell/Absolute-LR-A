@@ -270,9 +270,9 @@ internal fun ColumnScope.HomeMenuContent(
         }
     }
     // a page of LR Optimizer, one touch away
-    lrApps.firstOrNull { it.app == LrApp.OPTIMIZER && it.state is LrAppState.Ready }?.let { slot -> LrActionRow(LrApp.SETTINGS_TITLE, LrIcons.Sliders, { onLrSettings(slot) }) }
+    lrApps.firstOrNull { it.app == LrApp.OPTIMIZER && it.state is LrAppState.Ready }?.let { slot -> LrActionRow(LrApp.SETTINGS_TITLE, LrIcons.Gear, { onLrSettings(slot) }) }
     LrActionRow("Ajustes del sistema", LrIcons.Chip, onSystemSettings)
-    orphan?.let { e -> LrActionRow("Quitar ${e.label}, la versión anterior", LrIcons.Trash, { onRemoveOrphan(e) }, tone = LrTone.Muted) }
+    orphan?.let { e -> LrActionRow("Quitar ${e.label}", LrIcons.Trash, { onRemoveOrphan(e) }, tone = LrTone.Muted) }
 }
 
 @Composable
