@@ -279,8 +279,9 @@ private fun HoleView(art: HoleArt?, deck: Deck, spin: Spin, horizon: Horizon, bo
     val room = v?.memory?.takeIf { it.known }?.let { it.available.toFloat() / it.total }
     val lit = remember { Animatable(if (still || born) 1f else 0f) }
     LaunchedEffect(art) { if (art != null && lit.value < 1f) { spin.kick(3.2f); lit.animateTo(1f, tween(1100)) } }
-    val level by animateFloatAsState(room ?: 0f, tween(if (born) 0 else 900), label = "level")
-    val energy by animateFloatAsState(((v?.cpu?.total ?: 25f) / 100f).coerceIn(0f, 1f) * 0.8f, tween(if (born) 0 else 900), label = "energy")
+    // each time that these move, the hole is drawn some tens of times: only when somebody could see the difference
+    val level by animateFloatAsState(steady(room ?: 0f, 0.015f), tween(if (born) 0 else 900), label = "level")
+    val energy by animateFloatAsState(steady(((v?.cpu?.total ?: 25f) / 100f).coerceIn(0f, 1f), 0.2f) * 0.8f, tween(if (born) 0 else 900), label = "energy")
     val pose = remember { HolePose() }
 
     // Fallen, it is a still picture: it is drawn once, on a layer of its own, and what moves under it does not make it be drawn again.
@@ -328,6 +329,10 @@ private fun HoleView(art: HoleArt?, deck: Deck, spin: Spin, horizon: Horizon, bo
         }
     }
 }
+
+/** Follows [now] in steps: it stays where it was until it is [by] away. */
+@Composable
+private fun steady(now: Float, by: Float): Float { val kept = remember { floatArrayOf(now) }; if (kotlin.math.abs(now - kept[0]) >= by) kept[0] = now; return kept[0] }
 
 /** How far the light of the line gets, up and down. */
 private val THREAD = 18.dp

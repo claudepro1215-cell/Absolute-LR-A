@@ -4,8 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import dev.absolutelr.link.Link
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 /**
  * What Android tells whoever has DUMP. That permission can be given to LR once, with ADB, and it stays: then LR asks by itself, also after a restart, when
@@ -22,9 +22,11 @@ class Teller(context: Context) {
     private fun mine(what: Array<out String>, ms: Long): String? = try {
         val p = ProcessBuilder("/system/bin/dumpsys", "-t", "${(ms / 1000).coerceIn(2, 60)}", *what).redirectErrorStream(true).start()
         p.outputStream.close()
-        val guard = thread(isDaemon = true) { if (!p.waitFor(ms, TimeUnit.MILLISECONDS)) p.destroyForcibly() }
-        val said = p.inputStream.bufferedReader().use { it.readText() }
-        guard.interrupt()
+        val guard = clock.schedule({ p.destroyForcibly() }, ms, TimeUnit.MILLISECONDS)
+        val said = try { p.inputStream.bufferedReader().use { it.readText() } } finally { guard.cancel(false); p.destroy() }
         said.takeUnless { it.isBlank() || it.length < 400 && ("Permission Denial" in it || "Can't find service" in it) }
     } catch (_: Exception) { null }
+
+    /** Ends the questions that never end. One thread for all of them, that goes away when there is nothing to watch over. */
+    private companion object { val clock = ScheduledThreadPoolExecutor(1) { Thread(it, "lr-guard").apply { isDaemon = true } }.apply { setKeepAliveTime(10, TimeUnit.SECONDS); allowCoreThreadTimeOut(true); removeOnCancelPolicy = true } }
 }

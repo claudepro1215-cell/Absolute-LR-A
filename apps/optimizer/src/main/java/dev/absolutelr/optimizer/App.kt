@@ -3,6 +3,7 @@ package dev.absolutelr.optimizer
 import android.app.Application
 import android.content.Context
 import android.os.Build
+import dev.absolutelr.adaptive.Note
 import dev.absolutelr.capabilities.Handset
 import dev.absolutelr.capabilities.PhoneGrants
 import dev.absolutelr.capabilities.Proofs
@@ -19,6 +20,7 @@ import dev.absolutelr.optimizer.work.Machine
 import dev.absolutelr.settingsdata.FileDisk
 import dev.absolutelr.settingsdata.Journal
 import dev.absolutelr.settingsdata.Origins
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +31,9 @@ import java.io.File
 
 /** Puts the pieces together. Each one is made when it is needed: the process also begins to write down one record and go, and then nearly nothing is. */
 class App : Application() {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** Something that fails behind does not take the app with it: it is written down, and the diagnosis tells it. */
+    val calm = CoroutineExceptionHandler { _, e -> try { machine.keep.note(Note.Kind.FAULT, "Falló algo de fondo: ${e.javaClass.simpleName} ${e.message.orEmpty()} · ${e.stackTrace.firstOrNull { "absolutelr" in it.className } ?: e.stackTrace.firstOrNull() ?: ""}") } catch (_: Throwable) { } }
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + calm)
     val grants by lazy { PhoneGrants(this) { Link.usable } }
     val doorman by lazy { Doorman(this) }
     private val hands by lazy { PhoneHands(this) { grants.secure } }
@@ -59,6 +63,9 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // if it does close, the next time it can say where: Android only keeps that it closed
+        val last = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e -> try { File(filesDir, FALL).writeText("${System.currentTimeMillis()}\n${e.stackTraceToString().lineSequence().take(24).joinToString("\n").take(3_000)}") } catch (_: Throwable) { }; last?.uncaughtException(t, e) }
         Link.init(this, BuildConfig.VERSION_CODE, BuildConfig.DEBUG)
     }
 
@@ -69,5 +76,5 @@ class App : Application() {
         scope.launch(Dispatchers.IO) { _handset.value = Handset.full() }
     }
 
-    companion object { fun get(c: Context) = c.applicationContext as App }
+    companion object { const val FALL = "cierre"; fun get(c: Context) = c.applicationContext as App }
 }

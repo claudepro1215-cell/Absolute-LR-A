@@ -109,7 +109,7 @@ class Pilot(context: Context, private val keep: Keep, private val apps: Apps, pr
  * all: it waits for Android to say that it came on, that the phone heats up or that the cable moved.
  */
 class LiveService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Default + App.get(this).calm) }
     private val machine by lazy { App.get(this).machine }
     private val power by lazy { getSystemService(PowerManager::class.java) }
     private var clock: Job? = null
@@ -169,6 +169,6 @@ class Boot : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val end = goAsync()
-        CoroutineScope(Dispatchers.IO).launch { try { App.get(c).machine.wake(i.action == Intent.ACTION_BOOT_COMPLETED) } finally { end.finish() } }
+        CoroutineScope(Dispatchers.IO + App.get(c).calm).launch { try { App.get(c).machine.wake(i.action == Intent.ACTION_BOOT_COMPLETED) } finally { end.finish() } }
     }
 }

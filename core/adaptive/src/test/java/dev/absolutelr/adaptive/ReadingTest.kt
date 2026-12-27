@@ -132,4 +132,6 @@ class ReadingTest {
     }
 
     @Test fun weights() { assertEquals(Weight.CORE, Weight.of(-800)); assertEquals(Weight.WORKING, Weight.of(500)); assertEquals(Weight.WORKING, Weight.of(800)); assertEquals(Weight.HOME, Weight.of(600)); assertEquals(Weight.RECENT, Weight.of(700)); assertEquals(Weight.READY, Weight.of(999)); assertEquals(Weight.FELT, Weight.of(225)) }
+
+    @Test fun aSpeedOfZero_isNotASpeed() { assertNull(Speeds.parse("0 121\n0 4000")); assertNull(Speeds.parse("")); assertEquals(1, Speeds.parse("300000 10")!!.mhz.size) }
 }

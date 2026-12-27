@@ -232,6 +232,14 @@ class EngineTest {
         engine.put("b", "120", "MAX"); engine.put("b", "40", "MAX"); assertTrue("volvió solo: no queda nada que recordar", engine.moved().isEmpty())
     }
 
+    @Test fun if_the_process_ends_halfway_what_there_was_is_not_lost() = runBlocking {
+        // what is on the disk at the very moment in which the phone is touched: nothing that comes after it can be counted on
+        var there: Map<String, String>? = null; obeys = { there = Origins(firsts).all(); bright = it }
+        engine.put("b", "120", "Perfil MAX"); assertEquals(mapOf("b" to "40"), there)
+        engine.put("b", "90", "Perfil MAX"); assertEquals("el primero es el que cuenta", mapOf("b" to "40"), there)
+        obeys = { }; val m = engine.put("b", "77", "Perfil MAX"); assertEquals(Got.REFUSED, m.got); assertEquals("sigue sin estar como al principio", mapOf("b" to "40"), Origins(firsts).all())
+    }
+
     @Test fun the_hand_of_the_person_is_told_apart() {
         engine.refresh(); until("leer") { engine.live(slide).value.value == 40 }
         engine.change(slide, 77); until("mano") { hand == listOf("b") }

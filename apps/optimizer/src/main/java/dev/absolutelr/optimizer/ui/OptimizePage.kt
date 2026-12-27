@@ -121,11 +121,11 @@ private fun produce(id: String, c: Choices): androidx.compose.runtime.State<Move
 }
 
 @Composable
-private fun Move(l: dev.absolutelr.optimizer.work.Line, dim: Boolean = false) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) { LrText(l.title, style = Lr.type.label, color = if (dim) Space.Titanium else Space.Ice); LrText(l.why, style = Lr.type.caption, color = Space.Dim) }
-    Spacer(Modifier.width(12.dp))
-    LrText(listOfNotNull(l.was, l.now).joinToString(" → "), Modifier.width(132.dp), style = Lr.type.label, color = Space.Titanium, textAlign = TextAlign.End)
-}
+private fun Move(l: dev.absolutelr.optimizer.work.Line, dim: Boolean = false) = Sides(
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
+    { Column { LrText(l.title, style = Lr.type.label, color = if (dim) Space.Titanium else Space.Ice); LrText(l.why, style = Lr.type.caption, color = Space.Dim) } },
+    { LrText(listOfNotNull(l.was, l.now).joinToString(" → "), style = Lr.type.label, color = Space.Titanium, textAlign = TextAlign.End) },
+)
 
 /** Each thing that a profile can move: left alone, or in the way that the person says. Only what this phone has. */
 @Composable

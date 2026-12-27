@@ -105,7 +105,7 @@ class RecordJob : JobService() {
 
     override fun onStartJob(p: JobParameters): Boolean {
         val m = App.get(this).machine
-        going = CoroutineScope(Dispatchers.IO).launch {
+        going = CoroutineScope(Dispatchers.IO + App.get(this).calm).launch {
             try { m.quarter() } catch (e: Exception) { m.keep.note(Note.Kind.FAULT, "El registro falló: ${e.javaClass.simpleName} ${e.message.orEmpty()}") } finally { jobFinished(p, false) }
         }
         return true

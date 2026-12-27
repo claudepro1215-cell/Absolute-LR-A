@@ -73,7 +73,8 @@ class Speeds(val mhz: IntArray, val time: LongArray) {
     companion object {
         fun parse(text: String): Speeds? {
             val rows = text.lineSequence().mapNotNull { l -> l.trim().split(Regex("\\s+")).takeIf { it.size == 2 }?.let { (f, t) -> (f.toLongOrNull() ?: return@let null) to (t.toLongOrNull() ?: return@let null) } }.toList()
-            return if (rows.isEmpty()) null else Speeds(IntArray(rows.size) { (rows[it].first / 1000).toInt() }, LongArray(rows.size) { rows[it].second })
+            // some phones, and the ones made of software, have the table and nothing in it
+            return if (rows.none { it.first > 0 }) null else Speeds(IntArray(rows.size) { (rows[it].first / 1000).toInt() }, LongArray(rows.size) { rows[it].second })
         }
     }
 }

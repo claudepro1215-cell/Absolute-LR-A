@@ -75,6 +75,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Locale
 import kotlin.math.abs
 
@@ -106,7 +107,17 @@ class Machine(private val app: App) : Asks {
         scope.launch { keep.choices.collect { deck.choices.value = it } }
         scope.launch { keep.notes.collect { deck.notes.value = it } }
         scope.launch { Link.state.collect { access() } }
-        scope.launch(io) { glance(); deck.apps.value = apps.load(); keep.load(); deck.samples.value = keep.samples(); records.schedule(keep.choices.value.watch) }
+        scope.launch(io) { glance(); deck.apps.value = apps.load(); keep.load(); deck.samples.value = keep.samples(); records.schedule(keep.choices.value.watch); mend() }
+    }
+
+    /** The process ended in the middle of something: what is said about it, and what is finished. */
+    private suspend fun mend() {
+        val f = File(app.filesDir, App.FALL)
+        if (f.exists()) { val l = try { f.readLines() } catch (_: Exception) { emptyList() }; f.delete(); keep.note(Note.Kind.FAULT, "LR Optimizer se cerró: ${l.drop(1).filter { it.isNotBlank() }.take(6).joinToString(" ") { it.trim() }.take(600)}", l.firstOrNull()?.toLongOrNull() ?: System.currentTimeMillis()) }
+        if (keep.prefs.getBoolean(HALF, false)) {
+            val id = keep.choices.value.profile; val m = runner.go(id, pilot.over(), chosen = false); keep.prefs.edit().remove(HALF).apply()
+            keep.note(Note.Kind.ENGINE, "Quedó a medias ${if (id == null) "sacar el perfil" else "poner el perfil ${m.title}"}: lo terminé ahora, con ${m.done.size} ${if (m.done.size == 1) "cambio" else "cambios"}.")
+        }
     }
 
     /** The app is in sight, or it is not: then nothing of this is read. */
@@ -290,9 +301,10 @@ class Machine(private val app: App) : Asks {
     override suspend fun preview(id: String?): Moves = withContext(io) { runner.preview(id, pilot.over()) }
 
     override fun profile(id: String?) = long(if (id == null) "Volviendo a como estaba" else "Aplicando el perfil") {
+        keep.prefs.edit().putBoolean(HALF, true).commit()
         if (id != keep.choices.value.profile) keep.choose { it.copy(profile = id, since = System.currentTimeMillis()) }
         if (keep.choices.value.watch) { records.take(); deck.samples.value = keep.samples() } // so that «before» ends here and «after» begins here
-        val m = runner.go(id, pilot.over(), chosen = true)
+        val m = runner.go(id, pilot.over(), chosen = true); keep.prefs.edit().remove(HALF).apply()
         keep.note(Note.Kind.ENGINE, (if (id == null) "Sin perfil" else "Perfil ${m.title}") + ": ${m.done.size} cambios" + (if (m.waiting.isEmpty()) "" else ", ${m.waiting.size} esperan un permiso") + (if (m.refused.isEmpty()) "" else ", ${m.refused.size} que el teléfono no aceptó") + ".")
         Outcome(
             if (id == null) "Sin perfil" else "Perfil ${m.title}",
@@ -488,5 +500,5 @@ class Machine(private val app: App) : Asks {
         appendLine(); appendLine("Últimos sucesos"); keep.notes.value.take(14).forEach { appendLine("- ${java.text.SimpleDateFormat("d/M HH:mm", Locale("es")).format(it.at)} ${it.kind.title}: ${it.text}") }
     }
 
-    companion object { private val WHAT = listOf(AppItems.BACK, AppItems.AUTO, AppItems.DOZE, AppItems.LIVE) }
+    companion object { private const val HALF = "halfway"; private val WHAT = listOf(AppItems.BACK, AppItems.AUTO, AppItems.DOZE, AppItems.LIVE) }
 }

@@ -118,7 +118,20 @@ def back(): sh('input keyevent 4'); time.sleep(1.2)
 def home(): sh('input keyevent 3'); time.sleep(1.2)
 def meminfo(k='MemAvailable'): return int(re.search(rf'{k}:\s+(\d+)', sh('cat /proc/meminfo')).group(1))
 def cpu(p):
+    if not p: return None
     x = sh(f'cat /proc/{p}/stat').rsplit(')', 1)[-1].split(); return int(x[11]) + int(x[12]) if len(x) > 12 else None
+def spent(p, sec):
+    """% of one core that a process takes for a while, and the threads that take the most."""
+    def threads():
+        out = {}
+        for l in sh(f'cat /proc/{p}/task/*/stat 2>/dev/null').splitlines():
+            m = re.match(r'(\d+) \((.*)\) \S (.*)', l)
+            if m: f = m.group(3).split(); out[m.group(1)] = (m.group(2), int(f[10]) + int(f[11]))
+        return out
+    a = threads(); time.sleep(sec); b = threads(); d = {}
+    for t, (name, v) in b.items(): d[name] = d.get(name, 0) + v - a.get(t, (name, 0))[1]
+    top = sorted(d.items(), key=lambda x: -x[1])[:5]
+    return sum(d.values()) / sec, ', '.join(f'{k} {v / sec:.1f} %' for k, v in top if v > 0)
 def pss(p=PKG): m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo {p}')); return int(m.group(1)) // 1024 if m else None
 def outcome(sec=60):
     """Waits for the sheet that says how something went, and reads it."""
@@ -141,7 +154,10 @@ def alive(pkgs): l = sh('ps -A -o NAME').split(); return [p for p in pkgs if p i
 # how the phone comes out of the box, written down to know at the end that nothing is left behind
 KEYS = [('global', k) for k in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale', 'disable_window_blurs', 'adaptive_battery_management_enabled', 'app_standby_enabled', 'mobile_data_always_on', 'ble_scan_always_enabled', 'low_power')] + [('secure', 'long_press_timeout'), ('system', 'screen_off_timeout'), ('system', 'screen_brightness_mode'), ('system', 'peak_refresh_rate')]
 def picture(): return {k: sh(f'settings get {t} {k}') for t, k in KEYS} | {'wifi_scan': sh('cmd wifi status | head -3').count('scanning is always available') and 'si' or 'no'}
-def apart(a, b): return {k: (a[k], b[k]) for k in a if a[k] != b[k] and not (a[k] in ('null', '') and b[k] in ('null', '')) and number(a[k]) != number(b[k])}
+# Android takes these two as on when nobody has written them
+ON = {'adaptive_battery_management_enabled', 'app_standby_enabled'}
+def worth(k, v): return 1.0 if k in ON and v in ('null', '') else number(v)
+def apart(a, b): return {k: (a[k], b[k]) for k in a if a[k] != b[k] and not (a[k] in ('null', '') and b[k] in ('null', '')) and worth(k, a[k]) != worth(k, b[k])}
 
 adb('root'); time.sleep(4); adb('wait-for-device') # only to look at its files and to prepare things: the app never has it
 r = adb('install', '-r', APK, timeout=180); ok('Success' in r, 'instalar', r.strip()[-80:])
@@ -177,8 +193,8 @@ if 'basico' in PARTS:
     touch('permiso.ir', scroll=False); time.sleep(1.5); ok(find('pagina.advanced', scroll=False) is not None, 'lleva a cómo se da'); shot('como_se_da')
     page('processes', 3); touch('cuales.1', scroll=False); time.sleep(1.5); w = words(); shot('instaladas'); many = len(sh('pm list packages').splitlines()); own = len(sh('pm list packages -3').splitlines()); m = re.search(r'(\d+) las instalaste vos y (\d+) vinieron', w)
     ok(m is not None and abs(int(m.group(1)) + int(m.group(2)) - many) <= 1, 'todas las apps instaladas, sin ningún permiso', f'app {m.group() if m else w[:120]}; Android {many}, {own} de la persona')
-    page(); time.sleep(3); p = pid(); a = cpu(p); time.sleep(20); b = cpu(p); note(f'inicio a la vista, quieto: {(b - a) / 20:.2f} % de un núcleo (lee cada 2 s)')
-    home(); time.sleep(5); a = cpu(p); time.sleep(20); b = cpu(p) if pid() == p else a; ok(b - a <= 2, 'fuera de la vista no gasta procesador', f'{(b - a) * 10} ms en 20 s')
+    page(); time.sleep(3); p = pid(); u, w = spent(p, 30); note(f'inicio a la vista, quieto: {u:.2f} % de un núcleo, dibujando sin placa de video ({w})'); page('history'); p = pid(); u, w = spent(p, 20); note(f'una página quieta: {u:.2f} % ({w})')
+    home(); time.sleep(5); p = pid(); a = cpu(p) or 0; time.sleep(20); b = (cpu(p) or a) if pid() == p else a; ok(b - a <= 2, 'fuera de la vista no gasta procesador', f'{(b - a) * 10} ms en 20 s')
     ok('ServiceRecord' not in sh(f'dumpsys activity services {PKG}'), 'y no deja ningún servicio')
 
 # ================================================================ what stayed behind
@@ -355,8 +371,8 @@ if 'solo' in PARTS:
     page('auto', 13); w = all_words(8); shot('lo_que_gasta'); note('  ' + w[w.find('Lo que gasta'):][:500])
 
     part('Lo que cuesta el motor en vivo')
-    sh('dumpsys battery reset'); home(); time.sleep(10); p = pid(); a = cpu(p); m0 = pss(); time.sleep(180); b = cpu(p); note(f'pantalla encendida, app cerrada: {(b - a) / 180:.3f} % de un núcleo en 3 min · {m0} MB'); ok((b - a) / 180 < 1.0, 'mirar cada 30 s cuesta menos del 1 % de un núcleo')
-    sh('svc power stayon false; input keyevent 223'); time.sleep(8); a = cpu(p); time.sleep(120); b = cpu(p); ok(b - a <= 3, 'con la pantalla apagada no hace nada', f'{(b - a) * 10} ms en 2 min'); sh('input keyevent 224; input keyevent 82; svc power stayon true'); time.sleep(3)
+    sh('dumpsys battery reset'); home(); time.sleep(10); p = pid(); m0 = pss(); u, w = spent(p, 180); note(f'pantalla encendida, app cerrada: {u:.3f} % de un núcleo en 3 min · {m0} MB ({w})'); ok(p != '' and u < 1.0, 'mirar cada 30 s cuesta menos del 1 % de un núcleo', f'{u:.3f} %')
+    sh('svc power stayon false; input keyevent 223'); time.sleep(8); a = cpu(p); time.sleep(120); b = cpu(p); ok(a is not None and b is not None and b - a <= 3, 'con la pantalla apagada no hace nada', f'{(b - a) * 10} ms en 2 min'); sh('input keyevent 224; input keyevent 82; svc power stayon true'); time.sleep(3)
 
 # ================================================================ for a while
 if 'largo' in PARTS:
@@ -366,7 +382,7 @@ if 'largo' in PARTS:
     while time.time() - t0 < 900:
         for q in APPS: sh(f'monkey -p {q} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1'); time.sleep(3); sh('input swipe 305 1000 305 400 300')
         home(); sh(f'cmd jobscheduler run -f {PKG} 21'); time.sleep(6); page(['ram', 'cpu', 'battery', 'optimize'][rounds % 4], 5); home(); rounds += 1
-    q = pid(); b = cpu(q); m1 = pss(); mins = (time.time() - t0) / 60
+    q = pid(); a = a or 0; b = cpu(q) or 0; m1 = pss(); mins = (time.time() - t0) / 60
     ok(q == p, 'el mismo proceso todo el tiempo', f'{p} → {q}'); note(f'{rounds} vueltas en {mins:.0f} min: {((b - a) / (mins * 60)) if q == p else 0:.2f} % de un núcleo, abriendo la app {rounds} veces · memoria {m0} → {m1} MB'); ok(m1 is None or m0 is None or m1 < m0 + 90, 'no pierde memoria', f'{m0} → {m1} MB')
     s = [l.split('\t') for l in file('muestras').splitlines()]; ok(len(s) >= rounds, 'los registros se guardaron', f'{len(s)}'); page('ram', 6); shot('ram_despues_de_un_rato'); page('compare', 4); shot('antes_y_despues'); note('  ' + all_words(6)[:800])
     note('  sucesos:\n' + '\n'.join('    ' + l[14:] for l in file('sucesos').splitlines()[-10:]))

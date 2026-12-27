@@ -67,7 +67,7 @@ class Vitals(context: Context) {
     @Synchronized
     fun read(linked: Boolean): Vital {
         val m = memory(); val info = ActivityManager.MemoryInfo().also { activity.getMemoryInfo(it) }
-        val clusters = cpus.read().clusters.value.orEmpty()
+        val clusters = cpus.read().clusters.value.orEmpty().filter { (it.maxMhz ?: 0) > 0 }
         val disk = try { StatFs(Environment.getDataDirectory().path) } catch (_: Exception) { null }
         return Vital(
             System.currentTimeMillis(), m, room(m.available, m.total, info.threshold / 1024, info.lowMemory), info.threshold / 1024, cpu(linked, clusters), clusters, gpu(linked), batteries.read(), heat.read(),

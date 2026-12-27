@@ -56,6 +56,8 @@ gradle --continue $TESTS :apps:optimizer:assemblePrueba :apps:optimizer:assemble
 
 cp "$(find apps/optimizer/build/outputs/apk/prueba -name '*.apk' | head -1)" "$OUT/$NAME-prueba.apk"
 cp "$(find apps/optimizer/build/outputs/apk/release -name '*.apk' | head -1)" "$OUT/$NAME-sin-firmar.apk"
+# R8 shortens the names: without this, what a phone says about an error cannot be read
+gzip -c apps/optimizer/build/outputs/mapping/release/mapping.txt > "$OUT/$NAME-nombres.txt.gz" || true
 BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
 {
   for A in "$OUT/$NAME-prueba.apk" "$OUT/$NAME-sin-firmar.apk"; do

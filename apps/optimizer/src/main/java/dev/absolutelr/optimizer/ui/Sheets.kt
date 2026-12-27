@@ -115,7 +115,7 @@ fun OutcomeSheet() {
         Row(verticalAlignment = Alignment.CenterVertically) { Pip(if (o.good) Space.Mint else Space.Amber); Spacer(Modifier.width(10.dp)); LrText(o.title, Modifier.testTag("resultado.titulo"), style = Lr.type.title) }
         Spacer(Modifier.height(8.dp)); LrText(o.text, Modifier.testTag("resultado.texto"), color = Space.Titanium)
         if (o.lines.isNotEmpty()) { Spacer(Modifier.height(12.dp)); LazyColumn(Modifier.heightIn(max = 340.dp)) { items(o.lines) { (name, value, good) ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { LrText(name, Modifier.weight(1f), style = Lr.type.label); Spacer(Modifier.width(12.dp)); LrText(value, Modifier.weight(1f), style = Lr.type.label, color = if (good) Space.Titanium else Space.Amber, textAlign = TextAlign.End) }
+            Sides(Modifier.fillMaxWidth().padding(vertical = 6.dp), { LrText(name, style = Lr.type.label) }, { LrText(value, style = Lr.type.label, color = if (good) Space.Titanium else Space.Amber, textAlign = TextAlign.End) })
         } } }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {

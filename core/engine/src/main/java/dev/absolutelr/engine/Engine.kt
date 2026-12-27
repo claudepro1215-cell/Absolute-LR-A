@@ -211,6 +211,9 @@ class Engine(
     private suspend fun <T : Any> carry(s: Setting<T>, want: T, before: T?, undoes: Long? = null, by: String = "", group: Long = 0): Boolean {
         quietly { s.text(want) }?.let { t -> if (!overtaken(s)) flow(s).update { it.copy(text = t) } }
         var why: String? = null
+        // written down before it is moved: if the process ends halfway, what there was is not lost
+        val fresh = origins != null && before != null && !s.same(before, want) && s.id !in origins.all()
+        if (fresh) origins?.note(s.id, s.code.pack(before!!))
         try { s.write(want) } catch (e: Refused) { why = e.message } catch (_: SecurityException) { why = "Android no permitió este cambio." } catch (e: Exception) { why = "Android rechazó el cambio (${e.javaClass.simpleName})." }
         var ok = why == null && settled(s, want)
         if (!ok && why == null) why = "El teléfono no aceptó el cambio: sigue como estaba."
@@ -222,7 +225,10 @@ class Engine(
             id = 0, setting = s.id, title = s.title, before = s.code.pack(before), after = s.code.pack(want),
             was = quietly { s.text(before) }.orEmpty(), now = quietly { s.text(want) }.orEmpty(), at = clock(), ok = ok, why = why, undoes = undoes, by = by, group = group,
         )) else null
-        if (ok && before != null && origins != null && !s.same(before, want)) { val first = origins.all()[s.id]; if (first == null) origins.note(s.id, s.code.pack(before)) else if (same(s, first, s.code.pack(want))) origins.forget(s.id) }
+        if (origins != null) {
+            if (ok) { if (origins.all()[s.id]?.let { same(s, it, s.code.pack(want)) } == true) origins.forget(s.id) }
+            else if (fresh && quietly(s.read)?.let { s.same(it, before!!) } == true) origins.forget(s.id) // it never moved
+        }
         if (ok && by.isEmpty()) onHand(s.id)
         if (ok && undoes != null) journal.edit(undoes) { it.copy(undone = true) }
         show(s, why, force = true)
