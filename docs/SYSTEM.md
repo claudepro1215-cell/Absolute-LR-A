@@ -223,7 +223,9 @@ instalada no se dibujan, igual que el de LR Center sin LR Center. `[ecosistema]`
 
 ### El panel no abría a la primera
 
-Eran varias causas distintas, y todas terminaban igual: el primer gesto no servía y el segundo sí.
+Eran varias causas distintas, y todas terminaban igual: el primer gesto no servía y el segundo sí. Con la 0.2.7 en Android 15 se reprodujeron tres: el gesto
+corto (0 de 5), al salir de una app en pantalla completa sin el permiso de mostrar sobre otras apps (0 de 6) y en el instante de desbloquear (0 de 6). El resto
+sale de leer el código. Cuál de todas pasaba en el 12T Pro lo dice el teléfono.
 
 - **Franja apartada de más** (`PanelWindow.listen`). Al ocultarse la barra (video, juego) la franja se aparta. Para volver se miraba una sola vez, y Android avisa
   por un camino y contesta por otro: si todavía decía «oculta», quedaba apartada hasta la próxima novedad. Sin el permiso de mostrar sobre otras apps, además,

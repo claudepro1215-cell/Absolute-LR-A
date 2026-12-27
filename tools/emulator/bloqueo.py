@@ -101,7 +101,7 @@ def pin(): sh('input text 1234'); time.sleep(.5); sh('input keyevent 66'); retur
 ok(pin() or pin(), 'con el PIN se desbloquea', 'no se desbloqueó'); time.sleep(2); shot('desbloqueado')
 # what was touched is done after the PIN, and only then
 off(); on(); clean(); sh(pull(RIGHT)); until(panel, 8); time.sleep(3); sh(f'input tap {int(W * .19)} {int(H * .813)}'); until(lambda: 'lock: asked' in log(), 10); time.sleep(3); shot('personalizar_pide_pin'); a = '.MainActivity' in front() and not locked()
-pin() or pin(); t = until(lambda: f'{PKG}/.MainActivity' in front(), 10); time.sleep(2); shot('personalizar_abierto'); note('  LR: ' + ' | '.join(log()[-6:]))
+pin() or pin(); t = until(lambda: f'{PKG}/.MainActivity' in front(), 10); time.sleep(2); shot('personalizar_abierto'); note('  LR: ' + ' | '.join(log()[-9:]))
 ok(not a and t is not None, 'lo que se tocó se abre solo después del PIN', f'lo que se tocó: antes {a}, después {front().strip()[-120:]}'); sh('input keyevent 4'); time.sleep(1); sh(f'am force-stop {FAKE}')
 for o in ('chat', 'download'): sh(f'am broadcast -n {FAKE}/.Say -a {o}')
 time.sleep(1)

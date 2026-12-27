@@ -72,8 +72,7 @@ jobs:
       - name: APK de prueba, con una clave descartable que no sale de esta máquina
         run: |
           mkdir -p emu; cp out/LR-System-*.apk emu/ahora.apk
-          A=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq ".[]|select(.tag_name==\"$ANTES\")|.assets[]|select(.name|endswith(\".apk\"))|.id" | head -1)
-          gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$A" > emu/antes.apk
+          gh release download "$ANTES" -p '*.apk' -O emu/antes.apk
           keytool -genkeypair -noprompt -keystore emu/prueba.jks -storepass emulador -alias p -keyalg RSA -validity 2 -dname CN=prueba 2>/dev/null
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for f in antes ahora; do "$BT/zipalign" -f -p 4 emu/$f.apk emu/$f-a.apk; "$BT/apksigner" sign --ks emu/prueba.jks --ks-pass pass:emulador emu/$f-a.apk; done
@@ -114,8 +113,7 @@ jobs:
       - name: APK de prueba, con una clave descartable que no sale de esta máquina
         run: |
           mkdir -p emu; cp out/LR-System-*.apk emu/ahora.apk
-          A=$(gh api "repos/$GH_REPO/releases?per_page=60" --jq ".[]|select(.tag_name==\"$ANTES\")|.assets[]|select(.name|endswith(\".apk\"))|.id" | head -1)
-          gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$A" > emu/antes.apk
+          gh release download "$ANTES" -p '*.apk' -O emu/antes.apk
           G=$(ls -d "$HOME"/.lr-gradle/gradle-*/bin/gradle | head -1); "$G" --no-daemon --console=plain -q :tools:fakerecorder:assembleDebug
           cp tools/fakerecorder/build/outputs/apk/debug/fakerecorder-debug.apk emu/grabador.apk
           # Shizuku's official release, a fixed version, only inside this throwaway emulator
@@ -159,8 +157,7 @@ jobs:
       - name: APK de prueba, con una clave descartable que no sale de esta máquina
         run: |
           mkdir -p emu; cp out/LR-System-*.apk emu/ahora.apk
-          A=$(gh api "repos/$GH_REPO/releases?per_page=60" --jq ".[]|select(.tag_name==\"$ANTES\")|.assets[]|select(.name|endswith(\".apk\"))|.id" | head -1)
-          gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$A" > emu/antes.apk
+          gh release download "$ANTES" -p '*.apk' -O emu/antes.apk
           G=$(ls -d "$HOME"/.lr-gradle/gradle-*/bin/gradle | head -1); "$G" --no-daemon --console=plain -q :tools:fakeisland:assembleDebug
           cp tools/fakeisland/build/outputs/apk/debug/fakeisland-debug.apk emu/isla.apk
           keytool -genkeypair -noprompt -keystore emu/prueba.jks -storepass emulador -alias p -keyalg RSA -validity 2 -dname CN=prueba 2>/dev/null
@@ -202,8 +199,7 @@ jobs:
       - name: APK de prueba, con una clave descartable que no sale de esta máquina
         run: |
           mkdir -p emu; cp out/LR-System-*.apk emu/ahora.apk
-          A=$(gh api "repos/$GH_REPO/releases?per_page=60" --jq ".[]|select(.tag_name==\"$ANTES\")|.assets[]|select(.name|endswith(\".apk\"))|.id" | head -1)
-          gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$A" > emu/antes.apk
+          gh release download "$ANTES" -p '*.apk' -O emu/antes.apk
           G=$(ls -d "$HOME"/.lr-gradle/gradle-*/bin/gradle | head -1); "$G" --no-daemon --console=plain -q :tools:fakeisland:assembleDebug
           cp tools/fakeisland/build/outputs/apk/debug/fakeisland-debug.apk emu/isla.apk
           keytool -genkeypair -noprompt -keystore emu/prueba.jks -storepass emulador -alias p -keyalg RSA -validity 2 -dname CN=prueba 2>/dev/null
