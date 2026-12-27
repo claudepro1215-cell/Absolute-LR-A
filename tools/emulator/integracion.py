@@ -49,7 +49,14 @@ def all_said(): return [said(e) for e in nodes() if said(e)]
 def find(label, exact=True): return next((e for e in nodes() if (said(e) == label if exact else label in said(e))), None)
 def tap(e, wait=2.5): a, b, c, d = map(int, re.findall(r'-?\d+', e['bounds'])); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); time.sleep(wait)
 def front(): m = re.search(r'topResumedActivity=.*? ([\w.]+)/([\w.$]+)', sh('dumpsys activity activities')); return m.group(1) if m else ''
-def home(): sh('input keyevent 3'); time.sleep(2.5)
+def home():
+    sh('input keyevent 3'); time.sleep(2.5)
+    # when a package changes, this Android sometimes forgets which one is the home and asks again. A person answers it once
+    if front() == 'android':
+        note('  Android volvió a preguntar cuál es el Inicio')
+        for label in ('LR Launcher prueba', 'Always'):
+            e = find(label); e and tap(e, 1.5)
+        time.sleep(1.5)
 def until(f, sec=20):
     t = time.time()
     while time.time() - t < sec:
