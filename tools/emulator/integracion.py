@@ -82,7 +82,10 @@ def pin(keys):
     """The favourites of a person, in the file of the app."""
     uid = sh(f'stat -c %u /data/data/{PKG}'); xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"layout_v2\">" + '&#10;'.join('A|' + quote_plus(k) for k in keys) + '</string>\n</map>\n'
     open(os.path.join(OUT, 'lr_launcher.xml'), 'w').write(xml); sh(f'am force-stop {PKG}'); adb('push', os.path.join(OUT, 'lr_launcher.xml'), '/data/local/tmp/l.xml')
-    P = f'/data/data/{PKG}/shared_prefs/lr_launcher.xml'; sh(f'mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/l.xml {P}; chown -R {uid}:{uid} /data/data/{PKG}/shared_prefs; chmod 660 {P}; restorecon -R /data/data/{PKG}/shared_prefs'); home(); time.sleep(6)
+    # and the hole drawn once: moving, without a graphics card, it takes the whole processor of this machine, and the question of Android before uninstalling did not get to answer
+    open(os.path.join(OUT, 'ajustes.xml'), 'w').write("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"settings_v2\">v=3&#10;holePower=STILL</string>\n</map>\n"); adb('push', os.path.join(OUT, 'ajustes.xml'), '/data/local/tmp/s.xml')
+    sh(f'mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/s.xml /data/data/{PKG}/shared_prefs/lr_launcher_settings.xml')
+    P = f'/data/data/{PKG}/shared_prefs/lr_launcher.xml'; sh(f'mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/l.xml {P}; chown -R {uid}:{uid} /data/data/{PKG}/shared_prefs; chmod 660 /data/data/{PKG}/shared_prefs/*; restorecon -R /data/data/{PKG}/shared_prefs'); home(); time.sleep(6)
 def menu():
     """The one of the start: holding down where there is nothing."""
     home()
