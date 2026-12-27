@@ -32,7 +32,7 @@ class Clearing(private val apps: Apps, private val vitals: Vitals, private val k
 
     /** Ends the ones that are waiting. Android itself refuses the ones that are doing something: `am kill` only takes what is safe to take. */
     fun close(pkgs: List<String>): Cleared {
-        val before = vitals.available(); val failed = mutableListOf<String>()
+        SystemClock.sleep(SETTLE); val before = vitals.available(); val failed = mutableListOf<String>()
         for (p in pkgs) if (!Link.run("am", "kill", "--user", "0", p).ok) failed += p
         SystemClock.sleep(1_800)
         val still = Census.parse(Link.census())?.let { c -> c.apps { apps.owner(it) }.filter { it.weight == Weight.READY || it.weight == Weight.RECENT }.map { it.pkg }.toSet() }.orEmpty()
@@ -46,13 +46,17 @@ class Clearing(private val apps: Apps, private val vitals: Vitals, private val k
 
     /** Packs the memory of the ones that wait into the zram: they stay open and take less. Coming back to one costs a little more the first time. */
     fun pack(all: List<AppLoad>): Cleared {
-        val before = vitals.available(); val done = mutableListOf<String>(); val failed = mutableListOf<String>()
+        SystemClock.sleep(SETTLE); val before = vitals.available(); val done = mutableListOf<String>(); val failed = mutableListOf<String>()
         for (a in all) { var ok = false; for (p in a.procs) if (p.anon > 10_000 && !p.aside && Link.run("am", "compact", "full", "${p.pid}", ms = 12_000).ok) ok = true; if (ok) done += a.pkg else failed += a.pkg }
         SystemClock.sleep(1_500)
         return Cleared(before, vitals.available(), done, failed)
     }
 
     companion object {
+        /** ms. The sheet that says that something is going on takes memory too: it has to be there both before and after. */
+        const val SETTLE = 900L
+        /** kB still loose, among all the chosen ones, from which packing them is worth it. */
+        const val LOOSE = 60_000L
         /** Less than this comes and goes by itself: it is not a result. kB. */
         const val NOISE = 25_000L
         fun words(r: Cleared, mb: (Long) -> String): String = when {

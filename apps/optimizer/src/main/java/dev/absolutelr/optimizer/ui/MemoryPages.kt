@@ -45,6 +45,7 @@ import dev.absolutelr.engine.Setting
 import dev.absolutelr.engine.phone.AppItems
 import dev.absolutelr.optimizer.phone.AppInfo
 import dev.absolutelr.optimizer.phone.Apps
+import dev.absolutelr.optimizer.work.Clearing
 import kotlin.math.roundToInt
 
 @Composable private fun name(pkg: String): String { val all by LocalDesk.current.deck.apps.collectAsStateWithLifecycle(); return all[pkg]?.title ?: if (pkg == Apps.SYSTEM) "Android y servicios del sistema" else pkg }
@@ -118,11 +119,15 @@ private fun Making(loads: Loads?, linked: Boolean, room: Room?) {
         }
     }
     if (can.isNotEmpty()) {
+        val loose = go.sumOf { it.loose }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            WordButton("Compactar", Modifier.weight(1f).testTag("compactar"), enabled = go.isNotEmpty()) { desk.asks.pack(go.map { it.pkg }) }
+            WordButton("Compactar", Modifier.weight(1f).testTag("compactar"), enabled = loose >= Clearing.LOOSE) { desk.asks.pack(go.map { it.pkg }) }
             WordButton(if (go.isEmpty()) "Cerrar" else "Cerrar ${go.size}", Modifier.weight(1f).testTag("cerrar"), strong = true, enabled = go.isNotEmpty()) { desk.asks.close(go.map { it.pkg }) }
         }
-        Say("Compactar las deja abiertas y comprime lo que no usan. Cerrar las termina. En los dos casos mido la memoria antes y después, y te digo cuánto cambió.")
+        Say(
+            "Cerrar las termina. Compactar las deja abiertas y comprime lo que tienen suelto" + (if (go.isEmpty()) "." else if (loose < Clearing.LOOSE) ": en estas queda poco (${mem(loose)}), porque Android ya lo hizo solo. No ganarías nada." else ": en estas son ${mem(loose)}, y comprimido también ocupa algo.") +
+                " En los dos casos mido la memoria antes y después, y te digo cuánto cambió.",
+        )
     }
     val kept = loads.choices.filter { it.spare != null && it.spare != Spare.VITAL && it.spare != Spare.SMALL }.groupBy { it.spare!! }
     if (kept.isNotEmpty()) Fold("Las que dejo en paz", kept.entries.joinToString(" · ") { many(it.key, it.value.size) }, tag = "dejo") { kept.forEach { (s, l) -> Say("${s.title}: ${l.map { name(it.app.pkg) }.joinToString()}.") } }
@@ -285,13 +290,13 @@ fun AppPage(pkg: String) {
         if (i?.vital != true) part("acts", list, "Hacer ahora", depth = 3) {
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 WordButton("Cerrar", Modifier.weight(1f).testTag("app.cerrar"), enabled = load?.idle == true && pkg !in c.protected) { desk.asks.close(listOf(pkg)) }
-                WordButton("Compactar", Modifier.weight(1f).testTag("app.compactar"), enabled = load?.idle == true) { desk.asks.pack(listOf(pkg)) }
+                WordButton("Compactar", Modifier.weight(1f).testTag("app.compactar"), enabled = load?.idle == true && load.loose >= Clearing.LOOSE / 3) { desk.asks.pack(listOf(pkg)) }
             }
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 WordButton("Detener", Modifier.weight(1f).testTag("app.detener"), enabled = pkg !in c.protected) { desk.sure(Sure("¿Detener ${i?.title ?: pkg}?", "Se cierra aunque esté haciendo algo, y no recibe avisos hasta que la abras. No se borra nada.", "Detener") { desk.asks.stop(pkg) }) }
                 WordButton("Preparar", Modifier.weight(1f).testTag("app.preparar"), enabled = access.linked) { desk.asks.prepare(listOf(pkg)) }
             }
-            Say("Cerrar y compactar solo se ofrecen si está en espera. Preparar traduce la app entera de antemano y ocupa algo más de lugar: en algunas se nota al abrir y en otras no. Medila antes y después.")
+            Say("Cerrar y compactar solo se ofrecen si está en espera, y compactar si todavía tiene bastante sin comprimir: Android lo hace solo un rato después de que la dejás. Preparar traduce la app entera de antemano y ocupa algo más de lugar: en algunas se nota al abrir y en otras no. Medila antes y después.")
             if (i?.opens == true) {
                 Thin(); Go("Medir cuánto tarda en abrir", "La cierra y la abre desde cero tres veces", tag = "app.medir") { desk.sure(Sure("¿Medir la apertura?", "${i.title} se va a cerrar y abrir tres veces seguidas. Si tenías algo sin guardar ahí, guardalo antes.", "Medir") { desk.asks.time(pkg) }) }
                 Thin(); Go(if (counting == pkg) "Ver cómo fueron los cuadros" else "Contar los cuadros", if (counting == pkg) "Está contando. Volvé acá después de usarla" else "La abre, la usás un rato y volvés: dice cuántos llegaron tarde", tag = "app.cuadros") { desk.asks.frames(pkg) }

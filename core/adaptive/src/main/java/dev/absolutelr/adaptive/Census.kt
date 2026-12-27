@@ -78,4 +78,6 @@ class AppLoad(val pkg: String, val procs: List<Proc>, /** % of one core, or null
     val weight: Weight = Weight.of(adj)
     /** All of it is waiting: closing it takes nothing away from what is going on. */
     val idle: Boolean = its.all { it.adj >= 700 }
+    /** kB of its own that are still loose in the memory. Android packs by itself the ones that wait, a while after they are left: what is already packed cannot be packed again. */
+    val loose: Long = its.sumOf { it.anon }
 }

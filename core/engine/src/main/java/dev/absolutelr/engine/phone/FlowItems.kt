@@ -41,7 +41,7 @@ class FlowItems(private val app: Context, private val hands: Hands) {
 
     private val window = scale("flow.window", "Ventanas", Settings.Global.WINDOW_ANIMATION_SCALE, "Abrir y cerrar apps, menús y avisos", "abrir", "cerrar")
     private val transition = scale("flow.transition", "Cambios de pantalla", Settings.Global.TRANSITION_ANIMATION_SCALE, "Pasar de una pantalla a otra", "transición")
-    private val animator = scale("flow.animator", "Dentro de las apps", Settings.Global.ANIMATOR_DURATION_SCALE, "Lo que cada app mueve por su cuenta", "duración")
+    private val animator = scale("flow.animator", "Dentro de las apps", Settings.Global.ANIMATOR_DURATION_SCALE, "Lo que cada app mueve por su cuenta. En las pruebas, por debajo de 1× algunas apps tardaron más en abrir", "duración")
 
     // ------------------------------------------------------------ touch
 

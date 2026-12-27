@@ -21,8 +21,10 @@ object Profiles {
     private const val LEARN = "Android aprende qué apps usás poco y las deja trabajar menos"
     private const val WAIT = "Las apps que no usás esperan su turno para trabajar de fondo"
 
+    // MAX does not touch flow.animator: at 0,75× the apps took longer to open (17 shuffled rounds on Android 15: Calendar 630 → 740 ms, Settings 685 → 724), and at
+    // the same time shorter changes of screen made them open sooner (630 → 515 ms). docs/OPTIMIZER.md
     val MAX = Profile("max", "MAX", "Respuesta rápida, memoria para lo que usás y nada trabajando de más.", listOf(
-        Wish("flow.window", "0.5", SHORT, true), Wish("flow.transition", "0.5", STEPS, true), Wish("flow.animator", "0.75", "Los movimientos dentro de las apps son un poco más cortos", true),
+        Wish("flow.window", "0.5", SHORT, true), Wish("flow.transition", "0.5", STEPS, true),
         Wish("flow.hold", "350", "Mantener apretado responde antes", true), Wish("flow.rate", Wish.TOP, "La pantalla puede llegar a su máximo cuando hay movimiento"),
         Wish("power.saver", "0", "El ahorro baja la frecuencia y frena al procesador"), Wish("power.adaptive", "1", LEARN), Wish("power.standby", "1", WAIT),
         Wish("radio.wifi", "0", SCAN), Wish("radio.ble", "0", BEACON), Wish("radio.data", "0", CELL),
@@ -59,7 +61,7 @@ object Profiles {
 
 /** Three ways of moving, for whoever wants to choose how it feels and not three numbers. The first two are the ones of MAX and of Equilibrado. */
 enum class Motion(val title: String, val about: String, val window: String, val transition: String, val animator: String) {
-    FAST("Rápida", "Abrir, cerrar y pasar de pantalla tarda la mitad.", "0.5", "0.5", "0.75"),
+    FAST("Rápida", "Abrir, cerrar y pasar de pantalla tarda la mitad. Dentro de las apps, como vienen.", "0.5", "0.5", "1.0"),
     EVEN("Equilibrada", "Se espera un cuarto menos, y el movimiento se sigue viendo.", "0.75", "0.75", "1.0"),
     SMOOTH("Fluida", "Las animaciones enteras, como fueron pensadas.", "1.0", "1.0", "1.0");
 

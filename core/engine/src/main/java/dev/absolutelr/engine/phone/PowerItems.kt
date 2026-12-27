@@ -1,6 +1,8 @@
 package dev.absolutelr.engine.phone
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
@@ -34,7 +36,7 @@ class PowerItems(private val app: Context, private val hands: Hands) {
 
     // ------------------------------------------------------------ modes
 
-    private fun little(): Boolean = app.getSystemService(BatteryManager::class.java).let { b -> !b.isCharging && b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 0..30 }
+    private fun little(): Boolean = app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { b -> b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) == 0 && b.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / b.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1) <= 30 } == true
     private val saver = flag(
         "power.saver", "Ahorro de batería", Place.BATTERY, "Frena el fondo, el procesador y algunos efectos", listOf("economizar", "bajo consumo"), Signal.POWER, if (Build.MANUFACTURER.equals("Xiaomi", true)) Permit.LINK else Permit.DEEP, battery, patience = 3000,
         // on with little charge left: HyperOS or the person did it because of that, and it goes off with the cable. Months later nobody wants it back

@@ -50,11 +50,15 @@ datos (las cachés sí: las apps las vuelven a crear) ni que toque telefonía, c
 
 ## Decisiones
 
-- **La RAM libre no es la meta.** Con lugar de sobra, LR propone y no elige nada, y lo que vuelve solo no se cierra más. *Compactar* está primero porque no
-  cierra nada, y no porque siempre gane: con apps chicas dio entre −48 y +72 MB según la vez. Por eso cada acción se mide y dice lo que pasó, también si no ganó.
+- **La RAM libre no es la meta.** Con lugar de sobra, LR propone y no elige nada, y lo que vuelve solo no se cierra más. *Compactar* solo se ofrece si a las apps
+  les queda memoria suelta: Android 15 comprime solo las que esperan, y repetirlo no ganaba nada (entre −48 y +3 MB en cinco pruebas). Cada acción se mide y dice
+  lo que pasó, también si no ganó.
 - **Un perfil rápido pone techos, no valores.** Si ya tenías algo más rápido que MAX, queda como estaba.
+- **Cada pieza de un perfil se midió por separado.** MAX acortaba también las animaciones de adentro de las apps: con eso abrían más lento, así que ya no.
 - **Lo último que eligió la persona es lo que cuenta.** El motor y la revisión al reiniciar miran qué perfil hay cuando les toca, no cuando empezaron. Android 15
   avisa «encendí el teléfono» también al abrir una app cerrada a la fuerza: LR lo distingue contando los encendidos.
+- **El motor mueve solo lo que cambia el momento.** No repasa el perfil entero cada vez: lo que la persona movió desde Ajustes queda, y el ahorro de batería lo
+  prende y lo apaga quien corresponda, no el motor.
 - **Lo que lee una página termina cuando la app deja de verse**, aunque el motor en vivo la mantenga despierta.
 - **Todo lo que actúa solo viene apagado.** Encendido queda solo lo que mira: un registro cada 15 minutos (sin él no hay «antes») y revisar el perfil al reiniciar.
 - **El motor en vivo es un servicio con aviso**, y solo existe si se enciende: Android no deja otra manera honesta. Con la pantalla apagada no hace nada.

@@ -1,11 +1,12 @@
 """LR Optimizer used as a person would, on an Android 15: first with nothing given, then with the permissions that are given once, then with the real Shizuku.
 Each thing is touched in the app and what happened is read from outside, with ADB: what the app says about itself is not a proof.
-Arguments: LR-OPTIMIZER.apk SHIZUKU.apk OUTDIR [part…]   parts: basico archivos fijo shizuku medir solo largo reinicio (all of them, if none is named)"""
-import atexit, os, re, subprocess, sys, time
+Arguments: LR-OPTIMIZER.apk SHIZUKU.apk OUTDIR [part…]   parts: basico archivos fijo automatico shizuku medir solo largo reinicio (all of them, if none is named)"""
+import atexit, os, re, subprocess, sys, tempfile, time
+from glob import glob as files
 import xml.etree.ElementTree as ET
 
 APK, SHI_APK, OUT = sys.argv[1:4]
-PARTS = sys.argv[4:] or ['basico', 'archivos', 'fijo', 'shizuku', 'medir', 'solo', 'largo', 'reinicio']
+PARTS = sys.argv[4:] or ['basico', 'archivos', 'fijo', 'automatico', 'shizuku', 'medir', 'solo', 'largo', 'reinicio']
 PKG = 'dev.absolutelr.optimizer.prueba'
 ACT = f'{PKG}/dev.absolutelr.optimizer.MainActivity'
 SHI = 'moe.shizuku.privileged.api'
@@ -233,7 +234,7 @@ if 'fijo' in PARTS:
     page('processes', 6); w = words(); shot('procesos_promedio'); ok('Sin Shizuku en marcha' in w or 'sin Shizuku en marcha' in w, 'y quién está en marcha', w[:200])
     page('flow'); stop('flow.window.control', 2, 6); ok(until(lambda: number(glob('window_animation_scale')) == 0.5), 'animación de ventanas, con el dedo', glob('window_animation_scale')); shot('fluidez')
     three = lambda: [number(glob(k)) for k in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale')]
-    for i, (name, v) in ((1, ('Equilibrada', [0.75, 0.75, 1.0])), (2, ('Fluida', [1.0, 1.0, 1.0])), (0, ('Rápida', [0.5, 0.5, 0.75]))): touch(f'sensacion.{i}'); ok(until(lambda: three() == v), f'interfaz {name}', str(three()))
+    for i, (name, v) in ((1, ('Equilibrada', [0.75, 0.75, 1.0])), (2, ('Fluida', [1.0, 1.0, 1.0])), (0, ('Rápida', [0.5, 0.5, 1.0]))): touch(f'sensacion.{i}'); ok(until(lambda: three() == v), f'interfaz {name}', str(three()))
     shot('fluidez_rapida')
     stop('flow.hold.control', 1, 6); ok(until(lambda: secure('long_press_timeout') == '300'), 'toque largo', secure('long_press_timeout'))
     touch('flow.blur'); ok(until(lambda: glob('disable_window_blurs') == '1'), 'desenfoque apagado', glob('disable_window_blurs')); touch('flow.blur'); ok(until(lambda: glob('disable_window_blurs') in ('null', '0')), 'y encendido', glob('disable_window_blurs'))
@@ -243,7 +244,7 @@ if 'fijo' in PARTS:
     page('optimize'); shot('perfiles'); touch('perfil.max'); time.sleep(2); shot('perfil_max_antes'); note('  ' + all_words(5)[:900])
     page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); o = outcome(); shot('perfil_max_resultado'); note(f'  {o}')
     now = picture(); ok(o is not None and 'MAX' in o, 'el perfil MAX dice qué hizo')
-    want = {'window_animation_scale': 0.5, 'transition_animation_scale': 0.5, 'animator_duration_scale': 0.75, 'long_press_timeout': 300, 'ble_scan_always_enabled': 0, 'mobile_data_always_on': 0}
+    want = {'window_animation_scale': 0.5, 'transition_animation_scale': 0.5, 'animator_duration_scale': 1.0, 'long_press_timeout': 300, 'ble_scan_always_enabled': 0, 'mobile_data_always_on': 0}
     bad = {k: now[k] for k, v in want.items() if number(now[k]) != v}; ok(not bad, 'y Android tiene cada valor; lo que la persona ya tenía más rápido que MAX, queda', str(bad or {k: now[k] for k in want}))
     w = words(); shot('perfil_max_falta'); ok('Falta' in w, 'lo que no pudo hacer, lo dice', w[:400]); done()
     page('flow'); stop('flow.transition.control', 4, 6); ok(until(lambda: number(glob('transition_animation_scale')) == 1.0), 'la persona mueve una a mano', glob('transition_animation_scale'))
@@ -299,13 +300,19 @@ if 'shizuku' in PARTS:
             if find('cerrar', scroll=False) is not None and not off: return
             if not off: sh('input swipe 305 1000 305 700 260'); time.sleep(0.8)
     if can:
-        choose(); a = meminfo(); was = alive(can); touch('compactar'); o = outcome(120); b = meminfo(); shot('compactado'); note(f'  compactar: {o}'); done(); time.sleep(1); ok(set(alive(can)) == set(was), 'compactar no cierra ninguna', f'{len(was)} antes, {len(alive(can))} después; desde afuera {a // 1024} → {b // 1024} MB')
+        choose(); was = alive(can); k = find('compactar')
+        if k is not None and k.enabled:
+            a = meminfo(); tap(k); o = outcome(120); b = meminfo(); shot('compactado'); note(f'  compactar: {o}'); done(); time.sleep(1); ok(set(alive(can)) == set(was), 'compactar no cierra ninguna', f'{len(was)} antes, {len(alive(can))} después; desde afuera {a // 1024} → {b // 1024} MB')
+        else: w = words(); shot('ya_compactadas'); ok('Android ya lo hizo solo' in w, 'no ofrece compactar lo que Android ya comprimió', (re.findall(r'en estas queda poco[^.]*', w) or [w[-300:]])[0])
         choose(); touch('cerrar'); o = outcome(60); shot('cerrado'); note(f'  cerrar: {o}'); a2 = alive(can); done(); ok(o is not None and len(a2) < len(was), 'cerrar las termina de verdad', f'vivas {len(was)} → {len(a2)} {a2}')
         time.sleep(80); note(f'  un minuto y medio después volvieron solas: {[p for p in alive(can) if p not in a2]}; aprendido: {file("vueltas")!r}')
     page('processes', 6); shot('procesos_todos'); page('cpu', 7); shot('cpu_con_apps'); note('  ' + all_words(6)[:700])
 
     part('Una app')
     A = 'com.google.android.apps.maps'; sh(f'monkey -p {A} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1'); time.sleep(5); home(); time.sleep(2)
+    loose = lambda: int(sh(f'grep RssAnon /proc/{pid(A)}/status | tr -dc 0-9') or 0) // 1024
+    page(f'app:{A}', 7); k = find('app.compactar'); p0, l0, f0 = pid(A), loose(), meminfo() // 1024
+    if ok(k is not None and k.enabled, 'una app recién dejada se puede compactar', f'{l0} MB sueltos'): tap(k); o = outcome(60); l1, f1 = loose(), meminfo() // 1024; shot('compactada'); done(); ok(pid(A) == p0 and l1 < l0 * 0.6, 'se comprime y sigue abierta', f'sueltos {l0} → {l1} MB; disponible, desde afuera {f0} → {f1} MB · {o}')
     page(f'app:{A}', 7); shot('app'); note('  ' + all_words(12)[:1500])
     page(f'app:{A}', 5); touch(f'app:{A}:back'); ok(until(lambda: 'ignore' in sh(f'cmd appops get {A} RUN_ANY_IN_BACKGROUND')), 'restringir', sh(f'cmd appops get {A} RUN_ANY_IN_BACKGROUND')[:80]); shot('app_restringida'); touch(f'app:{A}:back', scroll=False); ok(until(lambda: 'ignore' not in sh(f'cmd appops get {A} RUN_ANY_IN_BACKGROUND')), 'y permitir')
     touch(f'app:{A}:doze'); ok(until(lambda: A in sh('dumpsys deviceidle whitelist')), 'batería sin restricciones'); touch(f'app:{A}:doze', scroll=False); ok(until(lambda: A not in sh('dumpsys deviceidle whitelist')), 'y con ellas')
@@ -365,8 +372,50 @@ if 'medir' in PARTS:
         ready = [cold(A) for _ in range(6)]; note(f"  abrir {A.split('.')[-1]} desde cero: sin preparar {median(raw)} ms {raw}, preparada por LR {median(ready)} ms {ready} · {o}")
     without()
 
-# ================================================================ by itself
+# ================================================================ each automation, with what sets it off happening for real
 def level(l, plugged): sh('dumpsys battery ' + ('reset' if plugged else 'unplug')); sh(f'dumpsys battery set level {l}'); sh('dumpsys battery set ac 1' if plugged else 'dumpsys battery set ac 0')
+def chosen(k): m = re.search(rf'<boolean name="{k}" value="(\w+)"', sh(f'cat /data/data/{PKG}/shared_prefs/optimizer.xml')); return m is not None and m.group(1) == 'true'
+def turn(tag, k, on):
+    if chosen(k) != on: touch(tag); until(lambda: chosen(k) == on, 6)
+    return ok(chosen(k) == on, f'{tag}: {"encendido" if on else "apagado"}')
+def record(): sh(f'cmd jobscheduler run -f {PKG} 21')
+def news(): return sh('dumpsys notification --noredact | grep -E "android.(title|text)="')
+def game():
+    """An app without a line of code that says that it is a game: its only screen is the empty one of Android."""
+    H = os.environ['ANDROID_HOME']; last = lambda l: max(l, key=lambda f: [int(x) for x in re.findall(r'\d+', os.path.relpath(f, H))]); d = tempfile.mkdtemp(); run = lambda *a: subprocess.run(a, capture_output=True, text=True)
+    b = last(files(f'{H}/build-tools/*')); jar = last(files(f'{H}/platforms/android-*/android.jar'))
+    open(f'{d}/AndroidManifest.xml', 'w').write('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.prueba.juego"><application android:label="Juego de prueba" android:hasCode="false" android:appCategory="game"><activity android:name="android.app.Activity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
+    said = [run(f'{b}/aapt2', 'link', '-I', jar, '--manifest', f'{d}/AndroidManifest.xml', '--min-sdk-version', '33', '--target-sdk-version', '34', '-o', f'{d}/a.apk'),
+            run('keytool', '-genkeypair', '-keystore', f'{d}/k', '-storepass', 'prueba', '-keypass', 'prueba', '-alias', 'a', '-keyalg', 'RSA', '-dname', 'CN=prueba'), run(f'{b}/apksigner', 'sign', '--ks', f'{d}/k', '--ks-pass', 'pass:prueba', f'{d}/a.apk')]
+    return adb('install', '-r', f'{d}/a.apk', timeout=120) + ' '.join((r.stdout + r.stderr)[-200:] for r in said if r.returncode)
+if 'automatico' in PARTS:
+    part('Las automatizaciones, una por una')
+    if SHI not in sh('pm list packages'): adb('install', '-r', SHI_APK)
+    ok(start_shizuku(), 'Shizuku corre como ADB'); sh(GIVE + f'pm grant {PKG} moe.shizuku.manager.permission.API_V23; appops set {PKG} GET_USAGE_STATS allow; pm grant {PKG} android.permission.POST_NOTIFICATIONS; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1')
+    r = game(); ok('Success' in r, 'instalar un juego de prueba', r.strip()[-300:]); level(80, True); sh(f'am force-stop {PKG}')
+
+    note('  Hacer lugar, con la memoria llena de verdad'); page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done(); page('auto', 4); turn('auto.vivo', 'live', True); turn('auto.lugar', 'room', True); home(); time.sleep(3)
+    procs = lambda: set(l for l in sh('ps -A -o NAME').split() if '.' in l); there = procs(); lines = len(file('sucesos').splitlines()); free = meminfo() // 1024; total = meminfo('MemTotal') // 1024
+    many = int(free - total * 0.115); sh(f'dd if=/dev/urandom of=/dev/relleno bs=1048576 count={many}', timeout=180); note(f'  disponible {free} MB de {total}; ocupé {many} MB: quedan {meminfo() // 1024} MB'); t = time.time()
+    said = lambda: [l for l in file('sucesos').splitlines()[lines:] if '\tMEMORY\t' in l or 'Cerré' in l or 'Falta lugar' in l]
+    ok(until(lambda: said(), 150, 3), 'se da cuenta de que falta lugar', f'{time.time() - t:.0f} s'); time.sleep(3); got = said(); went = there - procs(); note('  ' + ' / '.join(l[14:] for l in got)[:500]); note(f'  dejaron de estar: {sorted(went)}'); shot('lugar')
+    ok(bool(got) and ('Cerré nada' not in got[0]), 'cierra lo que no hace nada, o dice que no conviene cerrar nada'); ok(not went & {'com.android.systemui', 'com.android.phone', PKG, 'com.google.android.gms', 'com.google.android.inputmethod.latin', 'com.google.android.apps.nexuslauncher'}, 'nada de lo que hace andar al teléfono'); sh('rm -f /dev/relleno'); page('auto', 4); turn('auto.lugar', 'room', False); turn('auto.vivo', 'live', False); page('optimize'); touch('perfil.balanced'); time.sleep(1.5); touch('aplicar.balanced'); outcome(); done()
+
+    note('  LR Adaptativo sin el motor en vivo: mira con cada registro')
+    page('auto', 4); turn('auto.adaptar', 'adaptive', True); ok(not chosen('live'), 'sin motor en vivo'); home(); level(12, False); time.sleep(2); record(); t = time.time()
+    ok(until(lambda: glob('ble_scan_always_enabled') == '0' and glob('mobile_data_always_on') == '0', 30), 'batería baja: alivia en el registro siguiente', f'{time.time() - t:.0f} s'); level(80, True); time.sleep(2); record(); ok(until(lambda: glob('ble_scan_always_enabled') == '1', 30), 'y con el cable vuelve en el siguiente')
+
+    note('  Gaming al jugar'); page('auto', 4); turn('auto.vivo', 'live', True); turn('auto.juegos', 'games', True); shot('automaticas'); home(); time.sleep(2); a = number(glob('window_animation_scale')); sh('am start -W -n dev.prueba.juego/android.app.Activity'); t = time.time()
+    ok(until(lambda: number(glob('window_animation_scale')) == 0.5, 60), 'con un juego a la vista pone Gaming solo', f'ventanas {a} → {glob("window_animation_scale")} en {time.time() - t:.0f} s'); ok('Gaming' in news(), 'y el aviso lo dice'); home(); t = time.time()
+    ok(until(lambda: number(glob('window_animation_scale')) == a, 120), 'al salir vuelve el perfil de antes', f'{glob("window_animation_scale")} en {time.time() - t:.0f} s'); page('auto', 4); turn('auto.juegos', 'games', False)
+
+    note('  Diagnóstico diario'); turn('auto.diario', 'daily', True); sh('settings put global always_finish_activities 1'); home(); time.sleep(2); record(); ok(until(lambda: 'No conservar actividades' in news(), 90, 3), 'encuentra algo importante y avisa', next((l.strip()[:160] for l in news().splitlines() if 'conservar' in l), 'sin aviso')); sh('settings put global always_finish_activities 0'); page('auto', 4); turn('auto.diario', 'daily', False); turn('auto.vivo', 'live', False); turn('auto.adaptar', 'adaptive', False)
+
+    # somebody opens LR because the phone is slow, with little charge and the saver on because of that. Weeks later, taking the profile off must not turn the saver on
+    level(15, False); sh('settings put global low_power 1'); time.sleep(3); using_max(); a = glob('low_power'); level(90, True); without(); ok(a == '0' and glob('low_power') == '0', 'el ahorro que se encendió por la batería no vuelve al sacar el perfil', f'con MAX {a}, después {glob("low_power")}'); sh('settings put global low_power 0; dumpsys battery reset')
+
+    page('advanced'); touch('restaurar'); time.sleep(0.6); touch('seguro.si', scroll=False); o = outcome(90); done(); d = apart(BEFORE, picture()); d.pop('screen_off_timeout', None); ok(not d and not chosen('live') and not chosen('room'), 'restaurar apaga todo y deja el teléfono como estaba', f'{o} {d}'); adb('uninstall', 'dev.prueba.juego'); sh('dumpsys battery reset')
+
 if 'solo' in PARTS:
     part('El motor, solo')
     sh(GIVE + f'appops set {PKG} GET_USAGE_STATS allow; pm grant {PKG} android.permission.POST_NOTIFICATIONS; settings put global ble_scan_always_enabled 1; settings put global mobile_data_always_on 1')
@@ -413,8 +462,6 @@ if 'largo' in PARTS:
 if 'reinicio' in PARTS:
     part('Después de actualizar, y después de reiniciar')
     if SHI not in sh('pm list packages'): adb('install', '-r', SHI_APK); start_shizuku()
-    # somebody opens LR because the phone is slow, with little charge and the saver on because of that. Weeks later, taking the profile off must not turn the saver on
-    level(15, False); sh('settings put global low_power 1'); time.sleep(3); using_max(); a = glob('low_power'); level(90, True); without(); ok(a == '0' and glob('low_power') == '0', 'el ahorro que se encendió por la batería no vuelve al sacar el perfil', f'con MAX {a}, después {glob("low_power")}'); sh('settings put global low_power 0; dumpsys battery reset')
     # Android 15 says «the phone came on» to an app that is opened after being closed by force. It did not, and nothing may be put on again behind the person's back
     using_max(); home(); sh(f'am force-stop {PKG}'); time.sleep(2); without(); time.sleep(16); d = apart(BEFORE, picture()); d.pop('screen_off_timeout', None); ok(not d, 'cerrada a la fuerza y vuelta a abrir: al sacar el perfil todo vuelve, y nada lo pone de nuevo', str(d))
     page('optimize'); touch('perfil.max'); time.sleep(1.5); touch('aplicar.max'); outcome(); done(); had = picture(); home(); time.sleep(2)

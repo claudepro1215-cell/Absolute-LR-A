@@ -69,7 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { cual: 1, partes: basico archivos fijo }
+          - { cual: 1, partes: basico archivos fijo automatico }
           - { cual: 2, partes: shizuku medir }
           - { cual: 3, partes: solo largo reinicio }
     env:

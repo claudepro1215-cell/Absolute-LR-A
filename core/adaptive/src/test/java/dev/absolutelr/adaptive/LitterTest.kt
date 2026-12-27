@@ -51,9 +51,11 @@ class LitterTest {
     }
 
     @Test fun threeWaysOfMoving() {
-        assertEquals(Motion.FAST, Motion.of(0.5f, 0.5f, 0.75f)); assertEquals(Motion.EVEN, Motion.of(0.75f, 0.75f, 1f)); assertEquals(Motion.SMOOTH, Motion.of(1f, 1f, 1f)); assertNull(Motion.of(0f, 0.5f, 1f)); assertNull(Motion.of(null, 1f, 1f))
+        assertEquals(Motion.FAST, Motion.of(0.5f, 0.5f, 1f)); assertEquals(Motion.EVEN, Motion.of(0.75f, 0.75f, 1f)); assertEquals(Motion.SMOOTH, Motion.of(1f, 1f, 1f)); assertNull(Motion.of(0f, 0.5f, 1f)); assertNull(Motion.of(null, 1f, 1f))
         // the profiles and the three ways say the same, so choosing one of them does not fight with a profile
-        fun of(p: Profile) = Motion.of(p.wishes.first { it.setting == "flow.window" }.value.toFloat(), p.wishes.first { it.setting == "flow.transition" }.value.toFloat(), p.wishes.first { it.setting == "flow.animator" }.value.toFloat())
+        fun of(p: Profile) = Motion.of(p.wishes.first { it.setting == "flow.window" }.value.toFloat(), p.wishes.first { it.setting == "flow.transition" }.value.toFloat(), p.wishes.firstOrNull { it.setting == "flow.animator" }?.value?.toFloat() ?: 1f) // MAX leaves it as the person has it
         assertEquals(Motion.FAST, of(Profiles.MAX)); assertEquals(Motion.EVEN, of(Profiles.BALANCED)); assertTrue(Motion.entries.all { m -> m.scales.keys.all { it in Profiles.levers } })
+        // measured: under 1× the apps took longer to open. No way of moving and no profile that LR makes asks for it
+        assertTrue(Motion.entries.all { it.animator.toFloat() == 1f }); assertTrue(Profiles.made.flatMap { it.wishes }.none { it.setting == "flow.animator" && it.value.toFloat() < 1f })
     }
 }

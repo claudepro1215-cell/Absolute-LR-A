@@ -373,7 +373,7 @@ class Machine(private val app: App) : Asks {
     override fun stop(pkg: String) = long("Deteniendo ${apps.title(pkg)}") {
         if (apps.vital(pkg)) return@long Outcome("No se detiene", "${apps.title(pkg)} es parte de lo que hace andar al teléfono.", good = false)
         if (!Link.usable) { openApp(pkg); return@long null }
-        val before = vitals.available(); val s = Link.run("am", "force-stop", "--user", "0", pkg); SystemClock.sleep(1_500); val r = Cleared(before, vitals.available(), listOf(pkg))
+        SystemClock.sleep(Clearing.SETTLE); val before = vitals.available(); val s = Link.run("am", "force-stop", "--user", "0", pkg); SystemClock.sleep(1_500); val r = Cleared(before, vitals.available(), listOf(pkg))
         if (!s.ok) return@long Outcome("El teléfono no lo aceptó", s.text.take(200), good = false)
         keep.note(Note.Kind.APPS, "Detuviste ${apps.title(pkg)}. ${Clearing.words(r, ::mb)}"); loads()
         Outcome("${apps.title(pkg)} detenida", Clearing.words(r, ::mb) + " No recibe avisos hasta que la abras.", listOf(Triple("Antes", mb(r.before), true), Triple("Después", mb(r.after), true)))
