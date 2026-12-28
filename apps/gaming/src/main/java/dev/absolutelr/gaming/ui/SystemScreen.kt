@@ -101,7 +101,7 @@ private fun LinkBlock(a: Allowed, o: Orders) {
         Spacer(Modifier.height(6.dp))
         Say("Con él: FPS y tiempo de cada cuadro, CPU y GPU, temperaturas, tope de FPS, resolución, modo rendimiento, liberar memoria, frenar el segundo plano y Vivid. Solo puede dar una lista cerrada de órdenes, y ninguna toca datos de otras apps.", style = Type.small, color = Horizon.Titanium)
         Spacer(Modifier.height(8.dp))
-        if (a.owed && !on) Say("Una partida se cortó y quedaron cambios sin reponer. Al iniciar Shizuku, vuelven solos.", style = Type.small, color = Horizon.Alarm, modifier = Modifier.padding(bottom = 8.dp))
+        if (a.owed) Say(if (!on) "Una partida se cortó y quedaron cambios sin reponer. Al iniciar Shizuku, vuelven solos." else "Quedan cambios por reponer. Si este aviso sigue, HyperOS no lo permite: activá «Depuración USB (ajustes de seguridad)».", style = Type.small, color = Horizon.Alarm, modifier = Modifier.padding(bottom = 8.dp))
         when (a.link) {
             LinkState.ABSENT -> { Act("Conseguir Shizuku", { o.allow(Permit.LINK) }, weight = Weight.MAIN); Say("Es una app gratuita y de código abierto. Después de instalarla, volvé acá.", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp)) }
             LinkState.STOPPED -> {

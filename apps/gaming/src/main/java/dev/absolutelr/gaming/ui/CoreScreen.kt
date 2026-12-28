@@ -136,7 +136,7 @@ private fun Left(ui: Ui, o: Orders, tight: Boolean, modifier: Modifier) {
             run {
                 val out = live?.outcomes
                 val steps = out?.map { it.step } ?: Plan.of(ui.fullOf(live?.pkg ?: game?.pkg))
-                val done = out?.count { it.good }
+                val done = out?.count { it.active }
                 val can = Plan.ready(steps, ui.allowed.have)
                 Say(
                     when { live != null && out == null -> "Aplicando el modo"; done != null -> "$done de ${steps.size} cambios activos"; steps.isEmpty() -> "Este modo no cambia nada"; can == steps.size -> "Al iniciar, ${if (can == 1) "1 cambio" else "$can cambios"}"; else -> "Al iniciar, $can de ${steps.size} cambios posibles" },
@@ -157,7 +157,7 @@ private fun Left(ui: Ui, o: Orders, tight: Boolean, modifier: Modifier) {
 
 @Composable
 private fun Right(ui: Ui, modifier: Modifier) {
-    val v = ui.live?.vitals ?: ui.vitals
+    val v = ui.now
     val live = ui.live
     val last = ui.heads.firstOrNull { it.pkg == ui.chosen?.pkg && it.summary.avgFps != null }
     Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {

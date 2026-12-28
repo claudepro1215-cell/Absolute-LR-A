@@ -111,8 +111,13 @@ def link():
     if not os.path.exists(SHIZUKU): return False
     note('shizuku: ' + adb('install', '-r', SHIZUKU).strip().split('\n')[-1])
     sh(f'pm grant {PKG} moe.shizuku.manager.permission.API_V23')
-    base = os.path.dirname(sh(f'pm path {SHI}').strip().split(':', 1)[-1])
     sh(f'am start -W -n {SHI}/moe.shizuku.manager.MainActivity'); time.sleep(4)
+    return shizuku()
+
+
+def shizuku():
+    """Starts its service, as the person does after each restart."""
+    base = os.path.dirname(sh(f'pm path {SHI}').strip().split(':', 1)[-1])
     out = sh(f'su 2000 {base}/lib/x86_64/libshizuku.so', timeout=40)
     note('shizuku: ' + (out.strip().split('\n') or ['?'])[-1][:120]); time.sleep(3)
     return 'shizuku_server' in sh('ps -A -o NAME')

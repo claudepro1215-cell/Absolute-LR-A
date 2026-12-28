@@ -46,6 +46,11 @@ class ProfileTest {
         assertFalse("intensidad 0 es apagado", Plan.of(p).any { it.change == Change.VIVID })
     }
 
+    /** What is about to be closed must already be held back, or it comes back while the game loads. */
+    @Test fun holdsBeforeClosing() { for (p in Profile.MODES.filter { it.hold }) Plan.of(p).map { it.change }.let { assertTrue(p.id, it.indexOf(Change.HOLD) in 0 until it.indexOf(Change.SWEEP)) } }
+
+    @Test fun nothingToDoIsNotActive() { val s = Plan.of(Profile.MAX).first(); assertTrue(Outcome(s, Result.DONE, "").active); for (r in Result.entries - Result.DONE) assertFalse(r.name, Outcome(s, r, "").active) }
+
     @Test fun saysHowMuchIsPossible() {
         val s = Plan.of(Profile.STEADY)
         assertEquals("sin permisos, solo el Wi-Fi", listOf(Change.WIFI), s.filter { it.need == Need.NOTHING }.map { it.change })

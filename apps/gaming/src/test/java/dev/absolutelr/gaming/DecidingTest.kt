@@ -79,6 +79,28 @@ class DecidingTest {
         assertTrue("sin referencia no hay veredicto", Ranking.rows(b.copy(runs = b.runs.drop(1))) { data[it] }.all { it.verdict == Mark.SHORT })
     }
 
+    /** Stable FPS holds the game at 60 on purpose: judged by the mean it would always lose, which is not what it is for. */
+    @Test fun stableIsJudgedByTheSlowestFrames() {
+        val (s0, t0) = turn(90f); val (s1, t1) = turn(60f)
+        val data = mapOf("0" to (s0.copy(lowFps = 38f) to t0), "1" to (s1.copy(lowFps = 52f) to t1), "2" to (s1.copy(lowFps = 39f) to t1), "3" to (s1.copy(lowFps = 52f) to t1))
+        fun row(mode: String, id: String, missed: List<String> = emptyList()) = Ranking.rows(Bench("g", 5, listOf(Run("none", "0", 1000, 32f, 80), Run(mode, id, 2000, 32f, 80, missed = missed)))) { data[it] }.last()
+        row("steady", "1").let { assertEquals(Mark.BETTER, it.verdict); assertTrue(it.byLow); assertEquals(36.8f, it.judged!!, 0.5f); assertEquals(100f, it.held!!, 3f) }
+        assertEquals("3 % en un solo número puede ser suerte", Mark.SAME, row("steady", "2").verdict)
+        assertEquals("los demás, por el promedio", Mark.WORSE, row("max", "3").verdict)
+        assertTrue("lo que no se aplicó, se dice", row("extreme", "3", listOf("Resolución al 80 %")).doubts.single().contains("resolución al 80 %"))
+        val b = Bench("g", 3, listOf(Run("max", "3", 5, 30f, 50, true, listOf("Tope", "Otra")))); assertEquals(b, Bench.read(Bench.write(listOf(b))).getValue("g"))
+    }
+
+    @Test fun whatAGameAlreadyHadComesBack() {
+        fun line(scale: String, fps: Int) = "com.g interventions:  [Name:com.g Modes: {4=[Game Mode:4,Scaling:$scale,Use Angle:false,Fps:$fps,Loading Boost Duration:-1]}]"
+        assertEquals("1", GameModes.custom("No intervention found for package com.g")); assertEquals("1", GameModes.custom(line("-1.0", 0)))
+        assertEquals("0.9|60", GameModes.custom(line("0.9", 60))); assertEquals("disable|45", GameModes.custom(line("-1.0", 45))); assertEquals("0.7|0", GameModes.custom(line("0.7", 0)))
+    }
+
+    @Test fun theSameSlidersWrittenInAnotherOrder() {
+        assertTrue(Expert.same("""{"color_saturation":30,"gamma":220}""", """{"gamma":220,"color_saturation":30}""")); assertFalse(Expert.same("""{"color_saturation":30}""", """{"color_saturation":29}""")); assertFalse(Expert.same(null, "{}")); assertFalse(Expert.same("""{"color_saturation":30}""", """{"color_saturation":30,"gamma":1}"""))
+    }
+
     @Test fun saysWhatHurtsAndWhatCanBeDone() {
         fun ids(s: Scene) = Checkup.of(s) { it }.map { it.id }
         assertEquals("todo bien, nada que decir", emptyList<String>(), ids(Scene(linked = true, freeShare = 0.5f, status = 0, temp = 33f, level = 80, hz = 120, topHz = 120)))

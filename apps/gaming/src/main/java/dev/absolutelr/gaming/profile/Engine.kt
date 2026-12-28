@@ -17,6 +17,7 @@ import dev.absolutelr.gaming.memory.Cleared
 import dev.absolutelr.gaming.memory.Keeper
 import dev.absolutelr.gaming.overlay.Anchor
 import dev.absolutelr.gaming.perf.GameModes
+import dev.absolutelr.gaming.session.Live
 import dev.absolutelr.gaming.session.SessionService
 import dev.absolutelr.gaming.vivid.Vivid
 import kotlinx.coroutines.Dispatchers
@@ -48,11 +49,21 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
     private var wifi: WifiManager.WifiLock? = null
 
     /** [running]: the game was already open, so what needs a fresh start will wait for the next one. [also]: apps that only this game leaves alone. */
-    suspend fun apply(p: Profile, pkg: String, have: Set<Need>, anchor: Anchor, running: Boolean, also: Set<String> = emptySet()): List<Outcome> = one.withLock { Plan.of(p).map { s ->
+    suspend fun apply(p: Profile, pkg: String, have: Set<Need>, anchor: Anchor, running: Boolean, also: Set<String> = emptySet()): List<Outcome> = one.withLock { put(p, pkg, have, anchor, running, also) }
+
+    /** Another mode in the middle of a game: puts back the one before and applies this one, with nobody in between. null = the session ended meanwhile, and nothing was touched. */
+    suspend fun swap(l: Live, p: Profile, have: Set<Need>, anchor: Anchor, also: Set<String>): List<Outcome>? = one.withLock {
+        fun on() = SessionService.live.value.let { it != null && it.start == l.start && !it.over }
+        if (!on()) return@withLock null
+        undo(anchor)
+        if (on()) put(p, l.pkg, have, anchor, running = true, also) else null
+    }
+
+    private suspend fun put(p: Profile, pkg: String, have: Set<Need>, anchor: Anchor, running: Boolean, also: Set<String>): List<Outcome> = Plan.of(p).map { s ->
         if (s.need !in have) return@map Outcome(s, Result.MISSING, s.need.missing)
         val done = when (s.change) {
             Change.GAME_MODE -> withContext(Dispatchers.IO) { gameMode(s, pkg, if (p.mode == ModeWish.PERFORMANCE) "performance" else "battery") }
-            Change.SCALE, Change.CAP -> withContext(Dispatchers.IO) { custom(s, p, pkg) }
+            Change.SCALE, Change.CAP -> withContext(Dispatchers.IO) { custom(s, p, pkg) }.let { o -> if (s.change == Change.CAP && o.result == Result.DONE && Captain.limitPossible() == false) Outcome(s, Result.ABSENT, "Android lo anotó, pero Xiaomi apagó este límite en tu sistema: no frena nada") else o }
             Change.REFRESH -> refresh(s, p.refresh, anchor)
             Change.QUIET -> quiet(s, p.quiet)
             Change.BRIGHTNESS -> withContext(Dispatchers.Main) { anchor.brightness = p.brightness!! / 100f; Outcome(s, Result.DONE, "Solo durante la sesión") }
@@ -70,7 +81,7 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
             Change.SUSTAINED -> withContext(Dispatchers.IO) { sustained(s) }
         }
         if (s.reopen && running && done.result == Result.DONE) Outcome(s, Result.REOPEN, "El juego ya estaba abierto: cerralo y abrilo de nuevo para verlo") else done
-    } }
+    }
 
     private fun gameMode(s: Step, pkg: String, mode: String): Outcome {
         val before = GameModes.parse(Link.run("cmd", "game", "list-modes", pkg).text)
@@ -91,7 +102,7 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
         if (s.change == first) {
             val before = GameModes.parse(Link.run("cmd", "game", "list-modes", pkg).text)
             note("mode:$pkg", before.current ?: "standard")
-            note("custom:$pkg", "1")
+            note("custom:$pkg", GameModes.custom(Link.run("cmd", "game", "list-configs", pkg).text))
             val scale = if (p.scale < 1f) String.format(java.util.Locale.US, "%.2f", p.scale) else "disable"
             val mode = if (Build.VERSION.SDK_INT >= 34) emptyArray() else arrayOf("--mode", "2")
             Link.run("cmd", "game", "set", *mode, "--downscale", scale, "--fps", p.cap.toString(), pkg)
@@ -134,7 +145,7 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
     private fun limit(p: Profile, pkg: String, cap: Int): Pair<Boolean, String> {
         val before = GameModes.parse(Link.run("cmd", "game", "list-modes", pkg).text)
         note("mode:$pkg", before.current ?: "standard")
-        note("custom:$pkg", "1")
+        note("custom:$pkg", GameModes.custom(Link.run("cmd", "game", "list-configs", pkg).text))
         val old = Build.VERSION.SDK_INT < 34
         val scale = if (p.scale < 1f) String.format(java.util.Locale.US, "%.2f", p.scale) else "disable"
         Link.run("cmd", "game", "set", *(if (old) arrayOf("--mode", "2") else emptyArray()), "--downscale", scale, "--fps", cap.toString(), pkg)
@@ -172,11 +183,14 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
         return Outcome(s, if (good) Result.DONE else Result.REFUSED, if (good) "La pantalla está a ${now.roundToInt()} Hz" else "La pantalla sigue a ${now.roundToInt()} Hz: la decide HyperOS")
     }
 
-    private fun quiet(s: Step, q: Quiet): Outcome = try {
+    private suspend fun quiet(s: Step, q: Quiet): Outcome = try {
         when {
             !quiet.isNotificationPolicyAccessGranted -> Outcome(s, Result.MISSING, "Falta: acceso a No molestar")
             quiet.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL && !journal.contains("quiet") -> Outcome(s, Result.DONE, "Ya lo tenías activado: no se toca")
-            else -> { note("quiet", "1"); quiet.setInterruptionFilter(if (q == Quiet.TOTAL) NotificationManager.INTERRUPTION_FILTER_NONE else NotificationManager.INTERRUPTION_FILTER_PRIORITY); Outcome(s, Result.DONE, "Activo") }
+            else -> { note("quiet", "1"); quiet.setInterruptionFilter(if (q == Quiet.TOTAL) NotificationManager.INTERRUPTION_FILTER_NONE else NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                for (i in 0 until 8) { if (isQuiet) break; delay(80) } // Android takes a moment
+                if (isQuiet) Outcome(s, Result.DONE, "Activo") else Outcome(s, Result.REFUSED, "Android no lo activó")
+            }
         }
     } catch (e: SecurityException) { Outcome(s, Result.REFUSED, "Android lo rechazó") }
 
@@ -190,9 +204,18 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
     }
     val isQuiet: Boolean get() = quiet.currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
 
+    /** Vivid changed in the middle of a game: it is of this session, and goes away with it. */
+    suspend fun vividNow(level: Int?): String? = one.withLock { note("vivid", "1"); if (level == null) { if (vivid.off()) null else "Falta Shizuku" } else vivid.on(level, simple) }
+
     /** Vivid with HyperOS's «Saturado» instead of the sliders. */ var simple = false
 
     // ---------------------------------------------------------------- memory
+
+    /** Protected in the middle of a game: they stop being held back at once, and not only when it ends. */
+    suspend fun release(pkgs: Collection<String>) = one.withLock {
+        val l = pkgs.filter { journal.contains("hold:$it") }
+        if (l.isNotEmpty() && Link.ready()) withContext(Dispatchers.IO) { for (p in l) if (keeper.behind(p, journal.getString("hold:$p", null) ?: "default")) journal.edit().remove("hold:$p").commit() }
+    }
 
     private fun names(l: List<String>) = l.size.let { if (it == 1) "1 app" else "$it apps" }
 
@@ -246,7 +269,7 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
             val ok = swap("system", FAST, "1") == true
             if (setting("system", EVEN) == "1") swap("system", EVEN, "0")
             Thread.sleep(300)
-            return if (ok && setting("system", FAST) == "1") Outcome(s, Result.DONE, if (saving) "HyperOS lo anotó, y apagó el ahorro de batería" else "HyperOS lo anotó como encendido") else Outcome(s, Result.REFUSED, "HyperOS lo volvió a apagar")
+            return if (ok && setting("system", FAST) == "1") Outcome(s, Result.DONE, if (saving && !power.isPowerSaveMode) "HyperOS lo anotó, y apagó el ahorro de batería" else if (saving) "HyperOS lo anotó, pero el ahorro de batería sigue" else "HyperOS lo anotó como encendido") else Outcome(s, Result.REFUSED, "HyperOS lo volvió a apagar")
         }
         if (!saving) return Outcome(s, Result.ABSENT, "Tu sistema no tiene este modo. El ahorro de batería ya estaba apagado")
         note("saver", "1"); Link.run("settings", "put", "global", "low_power", "0"); Thread.sleep(200)
@@ -348,10 +371,10 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
                 for ((key, value) in journal.all.mapValues { it.value.toString() }.toList().sortedBy { it.first.startsWith("mode:") }) {
                     val part = key.split(':', limit = 3)
                     val ok = when (part[0]) {
-                        "custom" -> Link.run("cmd", "game", "set", *(if (Build.VERSION.SDK_INT >= 34) emptyArray() else arrayOf("--mode", "2")), "--downscale", "disable", "--fps", "0", part[1]).code != -1
+                        "custom" -> value.split('|').let { v -> Link.run("cmd", "game", "set", *(if (Build.VERSION.SDK_INT >= 34) emptyArray() else arrayOf("--mode", "2")), "--downscale", v[0].takeIf { it.toFloatOrNull() != null && v.size == 2 } ?: "disable", "--fps", v.getOrNull(1) ?: "0", part[1]).code != -1 }
                         "mode" -> { Link.run("cmd", "game", "mode", value, part[1]); GameModes.parse(Link.run("cmd", "game", "list-modes", part[1]).text).current.let { it == null || it == value } }
-                        "set" -> (if (value == "null") Link.run("settings", "delete", part[1], part[2]) else Link.run("settings", "put", part[1], part[2], value)).code != -1
-                        "saver" -> Link.run("settings", "put", "global", "low_power", value).code != -1
+                        "set" -> (if (value == "null") Link.run("settings", "delete", part[1], part[2]) else Link.run("settings", "put", part[1], part[2], value)).ok
+                        "saver" -> Link.run("settings", "put", "global", "low_power", value).ok
                         "hold" -> keeper.behind(part[1], value) || !keeper.known(part[1])
                         "free" -> Link.run("setprop", Orders.FREE_RATE, "false").code != -1
                         "scan" -> Link.run("cmd", "wifi", "set-scan-always-available", value).code != -1

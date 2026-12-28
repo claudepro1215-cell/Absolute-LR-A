@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What was changed on this phone, and how it was before, is only of this phone: on another one it would put back values that are not its own. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="sharedpref" path="lr-restore.xml" /><exclude domain="sharedpref" path="lr-vivid.xml" /><exclude domain="sharedpref" path="lr-returns.xml" /></cloud-backup>
+    <device-transfer><exclude domain="sharedpref" path="lr-restore.xml" /><exclude domain="sharedpref" path="lr-vivid.xml" /><exclude domain="sharedpref" path="lr-returns.xml" /></device-transfer>
+</data-extraction-rules>

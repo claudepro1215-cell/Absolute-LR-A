@@ -139,6 +139,8 @@ data class Ui(
     fun profileOf(pkg: String?): Profile = modeOf(pkg).first
     /** With what the game has of its own: what is really going to be done. */
     fun fullOf(pkg: String?): Profile = profileOf(pkg).let { if (pkg == null) it else Deciding.full(it, configs[pkg]?.tweaks ?: Tweaks(), settings.vivid) }
+    /** The phone at this moment: the session measures while the game is on screen, and LR Gaming while it is itself. */
+    val now: Vitals get() = live?.takeIf { it.inGame }?.vitals ?: vitals
     val profile: Profile get() = live?.profile ?: profileOf(chosen?.pkg)
 }
 

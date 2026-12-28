@@ -20,8 +20,8 @@ import dev.absolutelr.gaming.feature.State
 /** Every function with its state on this phone. What was asked for once says what the phone answered; nothing says that it works without having checked it. */
 @Composable
 fun FeaturesScreen(ui: Ui, o: Orders) {
-    val on = ui.live?.outcomes?.filter { it.good }?.map { it.step.change }?.toSet().orEmpty()
-    fun state(f: Feature): State = f.state(ui.allowed.have, ui.answers[f.change]?.first, when (f) { Feature.FPS -> ui.live?.vitals?.fps?.isAvailable == true; Feature.HUD -> ui.live != null && ui.allowed.overlay; Feature.LOAD -> ui.vitals.cpu.isAvailable; Feature.VIVID -> f.change in on || ui.trying; else -> f.change in on })
+    val on = ui.live?.outcomes?.filter { it.active }?.map { it.step.change }?.toSet().orEmpty()
+    fun state(f: Feature): State = f.state(ui.allowed.have, ui.answers[f.change]?.first, when (f) { Feature.FPS -> ui.live != null && ui.live.avg != null; Feature.HUD -> ui.live != null && ui.allowed.overlay; Feature.LOAD -> ui.now.cpu.isAvailable; Feature.VIVID -> f.change in on || ui.trying; else -> f.change in on })
     val groups = Feature.entries.groupBy { it.group }.entries.toList()
     Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
         for (side in 0..1) {

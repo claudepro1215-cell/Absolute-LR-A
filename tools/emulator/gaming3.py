@@ -8,6 +8,7 @@ usage: gaming3.py GAMING.apk TESTGAME.apk SHIZUKU.apk OUTDIR parts...      parts
 """
 from emu import *
 from emu import n
+import html
 PARTS = sys.argv[5:] or ['modos']
 ACT = f'{PKG}/dev.absolutelr.gaming.MainActivity'
 SVC = f'{PKG}/dev.absolutelr.gaming.session.SessionService'
@@ -22,12 +23,14 @@ def dead(t='x'): sh(f'am startservice -n {SVC} -a stop'); time.sleep(9)
 def state(): return {t: sh(f'settings list {t}') for t in ('system', 'global', 'secure')}
 def answers():
     x = sh(f'cat /data/data/{PKG}/shared_prefs/lr-gaming.xml'); m = re.search(r'<string name="answers">(.*?)</string>', x, re.S)
-    return dict((l.split('\t')[0], l.split('\t')[1:]) for l in (m.group(1) if m else '').split('\n') if '\t' in l)
+    return dict((l.split('\t')[0], l.split('\t')[1:]) for l in html.unescape(m.group(1) if m else '').split('\n') if l.count('\t') > 1)
 def play(wait=14):
     sh(f'am start -W -a dev.absolutelr.gaming.START -n {ACT} --es pkg {GAME}', timeout=90)
     r = until(on_top, 60); ok(r is not None, 'el juego quedó al frente', 'el juego no se abrió'); time.sleep(wait)
 
 note(adb('install', '-r', '-g', APK, timeout=180).strip().split('\n')[-1]); note(adb('install', '-r', GAME_APK).strip().split('\n')[-1])
+SHOP, CHAT, MUSIC = 'org.ejemplo.tienda', 'org.ejemplo.mensajes', 'org.ejemplo.musica' # nobody protected it; protected; doing something for the person
+for x in ('tienda', 'mensajes', 'musica'): note(adb('install', '-r', '-g', os.path.join(os.path.dirname(GAME_APK), f'{x}-de-prueba.apk')).strip().split('\n')[-1])
 note(sh(f'dumpsys package {PKG} | grep -E "versionName|versionCode"').strip().replace('\n', ' '))
 sh('settings put system screen_off_timeout 1800000'); adb('root'); time.sleep(4); adb('wait-for-device'); sh('logcat -b main,system,crash -c')
 sh('settings put secure show_ime_with_hard_keyboard 0; settings put global ble_scan_always_enabled 1'); time.sleep(6)
@@ -39,7 +42,7 @@ sh(f'am start -W -n {ACT}', timeout=90); time.sleep(14); shot('primera_vez'); al
 W, H = size(); note(f'pantalla {W}×{H}')
 if linked: ok('link' in sh(f'ps -A -o NAME | grep {PKG}'), 'el proceso del enlace está corriendo', 'el proceso del enlace no arrancó')
 
-OTHERS = [p for p in ('com.android.chrome', 'com.google.android.youtube', 'com.google.android.apps.maps', 'com.google.android.calendar', 'com.google.android.apps.photos', 'com.google.android.gm') if p in sh('pm list packages')]
+OTHERS = [p for p in ('com.android.chrome', 'com.google.android.youtube', 'com.google.android.apps.maps', 'com.google.android.calendar', 'com.google.android.apps.photos', 'com.google.android.gm', SHOP, CHAT, MUSIC) if p in sh('pm list packages')]
 def crowd():
     for p in OTHERS: sh(f'monkey -p {p} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1'); time.sleep(5)
     sh('input keyevent HOME'); time.sleep(5)
@@ -49,14 +52,17 @@ if 'modos' in PARTS:
     for mode, wants in (('balanced', {}), ('steady', {'cap': 60}), ('max', {'cap': 0}), ('extreme', {'cap': 0})):
         note(f'\n## {mode}'); sh(f'am force-stop {PKG}; am force-stop {GAME}')
         for k, v in HYPER.items(): put(k, v)
-        mine = OTHERS[0]; before = crowd(); note('abiertas: ' + ', '.join(p for p, v in before.items() if v))
-        prefs(mode, json.dumps({'command': 'MANUAL', 'vivid': {'on': True, 'level': 60}, 'ai': {'mode': 'OFF'}}), keep=[mine])
+        mine = CHAT; before = crowd(); note('abiertas: ' + ', '.join(p for p, v in before.items() if v))
+        prefs(mode, json.dumps({'command': 'MANUAL', 'vivid': {'on': True, 'level': 60}, 'ai': {'mode': 'OFF'}}), keep=[mine, 'com.android.chrome'])
         was = state(); held0 = {p: back(p) for p in OTHERS}
         play(16)
         a = answers(); note('respuestas: ' + '; '.join(f'{k}={v[0]} ({v[1][:70]})' for k, v in a.items()))
         now = pids(OTHERS); note('siguen: ' + ', '.join(p for p, v in now.items() if v))
         ok(not before[mine] or now[mine] == before[mine], f'{mode}: la protegida sigue con el mismo proceso', f'{mode}: la protegida cambió de proceso: {before[mine]} → {now[mine]}')
         ok('ignore' not in back(mine), f'{mode}: a la protegida no se le frenó nada', f'{mode}: se frenó a la protegida')
+        ok(now[MUSIC] == before[MUSIC] and 'ignore' not in back(MUSIC), f'{mode}: la que está sonando sigue, y sin freno', f'{mode}: se tocó la que está sonando: {before[MUSIC]} → {now[MUSIC]}, {back(MUSIC)}')
+        ok(not before['com.android.chrome'] or bool(now['com.android.chrome']), f'{mode}: Chrome, protegida, sigue', f'{mode}: se cerró Chrome, protegida')
+        if mode != 'balanced': ok('ignore' in back(SHOP), f'{mode}: la que nadie protegió quedó frenada', f'{mode}: no se frenó nada: {back(SHOP)}')
         lost = [p for p in OTHERS if before[p] and not now[p]]
         if mode in ('max', 'extreme'): ok(bool(lost), f'{mode}: cerró {len(lost)} sin proteger', f'{mode}: no cerró ninguna')
         g = sh(f'cmd game list-modes {GAME}').strip() + ' | ' + sh(f'cmd game list-configs {GAME}').strip().replace('\n', ' '); note('juego: ' + g[:260])
@@ -70,11 +76,17 @@ if 'modos' in PARTS:
         w = sh('dumpsys wifi | grep -iE "low latency|lr-gaming|low_latency" | head -8'); note('wifi: ' + w.strip().replace('\n', ' | ')[:500])
         if mode in ('max', 'extreme'): note('sin tope de Android: ' + sh('getprop debug.graphics.game_default_frame_rate.disabled').strip())
         shot(f'{mode}_jugando')
+        if mode == 'steady':  # protecting an app in the middle of a game lets it go at once
+            sh(f'am start -W -a dev.absolutelr.gaming.OPEN -n {ACT} --es page exceptions', timeout=90); time.sleep(9)
+            if tap_text('Buscar una app'): sh('input text "tienda"'); time.sleep(2); sh('input keyevent BACK'); time.sleep(1); tap_text('Tienda de prueba'); time.sleep(4); ok('ignore' not in back(SHOP), 'protegida en medio de la partida, queda libre en el momento', f'sigue frenada: {back(SHOP)}'); shot('proteger_jugando')
+            sh(f'monkey -p {GAME} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1'); time.sleep(3)
+        if mode == 'max':  # the panel, to see where its modes are
+            sh(f'am startservice -n {SVC} -a panel'); time.sleep(2.5); shot('panel'); sh(f'input swipe {int(W * 0.85)} {int(H * 0.7)} {int(W * 0.85)} {int(H * 0.2)} 300'); time.sleep(1.2); shot('panel_abajo'); sh(f'am startservice -n {SVC} -a panel'); time.sleep(1)
         time.sleep(22)
         cpu = sh(f'top -b -n 3 -d 3 -o PID,%CPU,ARGS | grep {PKG}').strip().split('\n')[-2:]; note(f'{mode}: CPU de LR Gaming (% de un núcleo): ' + ', '.join(' '.join(l.split()[1:3]).replace(PKG, 'app') for l in cpu if len(l.split()) > 2) + f'; memoria {pss():.0f} MB')
         dead(); after = state()
         for t in was:
-            skip = re.compile(r'^(next_|.*(time|count|_ms|uptime|boot|token|timestamp|version|zen_duration).*)', re.I)
+            skip = re.compile(r'^(next_|volume_|.*(time|count|_ms|uptime|boot|token|timestamp|version|zen_duration|etag).*)', re.I)
             x = {l for l in was[t].split('\n') if '=' in l and not skip.match(l)}; y = {l for l in after[t].split('\n') if '=' in l and not skip.match(l)}
             diff = sorted((x ^ y), key=str)[:8]
             ok(not diff, f'{mode}: los ajustes «{t}» volvieron a como estaban', f'{mode}: quedaron distintos en {t}: {diff}')
@@ -92,13 +104,17 @@ if 'muerte' in PARTS:
     sh(f'am start -W -n {ACT}', timeout=90); time.sleep(14)
     left = {k: get(k) for k in HYPER if get(k) != HYPER[k]}; ok(not left, 'al volver a abrirla, repuso todo', f'quedó sin reponer: {left}')
     held = [p for p in OTHERS if 'ignore' in back(p)]; ok(not held, 'y soltó a las que tenía frenadas', f'siguen frenadas: {held}')
+    note('\n## Shizuku se corta en medio de una partida, y vuelve con LR Gaming abierta'); crowd(); play(14); ok(get('three_gesture_down') == 'none' and 'ignore' in back(SHOP), 'estaba todo puesto', f'la sesión no aplicó los cambios: {get("three_gesture_down")} {back(SHOP)}')
+    sh('kill -9 $(pidof shizuku_server)'); time.sleep(3); dead(); note(f'sin Shizuku no se puede reponer: gestos {get("three_gesture_down")}, Tienda {back(SHOP)}')
+    sh(f'am start -W -a dev.absolutelr.gaming.OPEN -n {ACT} --es page settings', timeout=90); time.sleep(8); shot('aviso_sin_reponer'); t = ' | '.join(e.get('text', '') for e in nodes()); ok('sin reponer' in t, 'la app lo dice', 'la app no avisa que quedó algo sin reponer')
+    shizuku(); time.sleep(16); left = {k: get(k) for k in HYPER if get(k) != HYPER[k]}; ok(not left and 'ignore' not in back(SHOP), 'cuando Shizuku vuelve, repone sola', f'quedó sin reponer: {left}, Tienda {back(SHOP)}')
 
 if 'detectar' in PARTS:
     note('\n## detectar un juego abierto desde otro lado'); sh(f'am force-stop {PKG}; am force-stop {GAME}')
     prefs('balanced', json.dumps({'command': 'AUTO', 'detect': True})); sh(f'am start -W -n {ACT}', timeout=90); time.sleep(12); sh('input keyevent HOME'); time.sleep(4)
     note('esperando: ' + sh(f'dumpsys activity services {PKG} | grep -E "ServiceRecord|isForeground"').strip().replace('\n', ' ')[:200])
     sh(f'monkey -p {GAME} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1'); time.sleep(16); shot('detectado')
-    t = sh(f'dumpsys notification --noredact | grep -A25 "pkg={PKG}" | grep -E "android.title|android.text"'); note('notificación: ' + t.strip().replace('\n', ' ')[:200])
+    t = sh(f'dumpsys notification --noredact | grep -A90 "pkg={PKG} " | grep -m6 -E "android.title|android.text"'); note('notificación: ' + t.strip().replace('\n', ' ')[:200])
     ok('Juego de prueba' in t, 'la sesión empezó sola', 'no detectó el juego'); dead()
     ok('SessionService' in sh(f'dumpsys activity services {PKG} | grep ServiceRecord'), 'al terminar sigue esperando', 'dejó de esperar')
     c = sh(f'top -b -n 4 -d 3 -o PID,%CPU,ARGS | grep {PKG}').strip().split('\n')[-1]; note('CPU esperando: ' + c[:80]); sh(f'am startservice -n {SVC} -a unwatch'); time.sleep(3)
@@ -107,19 +123,21 @@ if 'comparar' in PARTS:
     note('\n## una comparación de verdad, de un minuto por pasada'); sh('setprop debug.lr.fps 0; setprop debug.lr.px 160')
     prefs(None, json.dumps({'command': 'MANUAL'}), benches=json.dumps([{'pkg': GAME, 'min': 1, 'runs': []}]))
     for turn in ('none', 'steady'):
-        sh(f'am force-stop {PKG}; am force-stop {GAME}')
+        sh(f'am force-stop {PKG}'); pid = sh(f'pidof {GAME}').strip() # the game stays open, as with a person
         if turn == 'steady':  # skips Balanced: a minute more that shows nothing new
             x = sh(f'cat /data/data/{PKG}/shared_prefs/lr-gaming.xml'); b = json.loads(re.search(r'<string name="benches">(.*?)</string>', x, re.S).group(1).replace('&quot;', '"'))
             note('pasadas: ' + json.dumps(b)[:300]); ok(len(b[0]['runs']) == 1 and b[0]['runs'][0]['mode'] == 'none', 'quedó anotada la pasada sin LR Gaming', 'la pasada no quedó anotada')
             b[0]['runs'].append({**b[0]['runs'][0], 'mode': 'balanced'}); prefs(None, json.dumps({'command': 'MANUAL'}), benches=json.dumps(b))
         sh(f'am start -W -a dev.absolutelr.gaming.OPEN -n {ACT} --es page compare', timeout=90); time.sleep(13); shot(f'comparar_{turn}')
         if not tap_text('Empezar'): break
-        r = until(on_top, 60); ok(r is not None, f'{turn}: el juego se abrió', f'{turn}: el juego no se abrió'); time.sleep(105); shot(f'comparar_{turn}_fin'); sh('input keyevent HOME'); time.sleep(4)
+        r = until(on_top, 60); ok(r is not None, f'{turn}: el juego se abrió', f'{turn}: el juego no se abrió'); time.sleep(20); a = answers(); note(f'{turn}: ' + '; '.join(f'{k}={v[0]}' for k, v in a.items()))
+        if turn == 'steady': ok(bool(pid) and sh(f'pidof {GAME}').strip() != pid and a.get('SCALE', ['?'])[0] == 'DONE', 'la pasada cierra el juego y lo abre con su resolución', f'el juego era {pid} y es {sh(f"pidof {GAME}").strip()}; resolución {a.get("SCALE")}')
+        time.sleep(85); shot(f'comparar_{turn}_fin'); sh('input keyevent HOME'); time.sleep(4)
     sh(f'am start -W -a dev.absolutelr.gaming.OPEN -n {ACT} --es page compare', timeout=90); time.sleep(8); shot('comparar_resultado')
     t = ' | '.join(e.get('text', '') for e in nodes() if e.get('text')); note('pantalla: ' + t[:700]); ok('Stable FPS' in t and 'Referencia' in t, 'muestra las pasadas con su veredicto', 'no muestra los resultados'); sh('setprop debug.lr.fps ""; setprop debug.lr.px ""')
 
 if 'pantallas' in PARTS:
-    note('\n## todas las pantallas'); sh(f'am force-stop {PKG}'); crowd(); prefs(None, json.dumps({'command': 'AUTO'}), keep=OTHERS[:1])
+    note('\n## todas las pantallas'); sh(f'am force-stop {PKG}'); crowd(); prefs(None, json.dumps({'command': 'AUTO'}), keep=['com.android.chrome'])
     for page in ('', 'games', 'performance', 'ai', 'compare', 'exceptions', 'display', 'monitor', 'sessions', 'settings'):
         sh(f'am start -W -a dev.absolutelr.gaming.OPEN -n {ACT} --es page "{page or "x"}"', timeout=90); time.sleep(14 if not page else 6); shot('p_' + (page or 'dashboard')); alive(page or 'dashboard')
         t = [e.get('text') for e in nodes() if e.get('text')]; note(f'{page or "dashboard"}: ' + ' | '.join(t)[:420])

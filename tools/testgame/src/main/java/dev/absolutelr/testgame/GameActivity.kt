@@ -25,6 +25,8 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        if (packageName.endsWith("musica")) startForegroundService(android.content.Intent(this, Playing::class.java))
+        if (!packageName.endsWith("testgame")) { setContentView(android.widget.TextView(this).apply { text = packageName }); return }
         setContentView(SurfaceView(this).also { v ->
             val px = prop("px", 0)
             if (px > 0) v.holder.setFixedSize(px, px * 9 / 20)

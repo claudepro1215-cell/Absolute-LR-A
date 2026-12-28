@@ -96,7 +96,7 @@ jobs:
         run: |
           gh release download v13.6.0 -R RikkaApps/Shizuku -p '*.apk' -D shizuku
           timeout 900 tools/emulator/boot.sh 35
-          timeout 2400 python3 tools/emulator/gaming3.py out/LR-Gaming-*-prueba.apk out/juego-de-prueba.apk shizuku/*.apk emu ${{ matrix.partes }} || true
+          timeout 2700 python3 tools/emulator/gaming3.py out/LR-Gaming-*-prueba.apk out/juego-de-prueba.apk shizuku/*.apk emu ${{ matrix.partes }} || true
           cp emulator.log emu/ || true; zip -qr android15-${{ matrix.cual }}.zip emu; gh release upload "gaming-$GITHUB_RUN_NUMBER" android15-${{ matrix.cual }}.zip --clobber
           grep -q '^0 problemas' emu/resumen.txt
   sonda:
@@ -117,7 +117,7 @@ jobs:
           gradle --no-daemon --console=plain -q :tools:testgame:assembleDebug
           timeout 900 tools/emulator/boot.sh 35
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          timeout 1000 python3 tools/emulator/sonda3.py tools/testgame/build/outputs/apk/debug/testgame-debug.apk sonda || true
+          timeout 1000 python3 tools/emulator/sonda3.py $(ls tools/testgame/build/outputs/apk/testgame/debug/*.apk) sonda || true
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |

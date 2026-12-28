@@ -16,6 +16,12 @@ object Expert {
     fun knows(text: String?): Boolean = parse(text)?.has(SATURATION) == true
     private fun parse(text: String?): JSONObject? = try { text?.takeIf { it.trimStart().startsWith("{") }?.let { JSONObject(it) } } catch (_: Exception) { null }
 
+    /** The same sliders at the same places, however HyperOS writes them. */
+    fun same(a: String?, b: String?): Boolean {
+        val x = parse(a) ?: return false; val y = parse(b) ?: return false
+        return x.length() == y.length() && x.keys().asSequence().all { y.has(it) && x.optInt(it) == y.optInt(it) }
+    }
+
     /** The same sliders with more colour, and everything else as the person has it. [intensity]: 0–100. Brightness and temperature are not touched. */
     fun with(text: String, intensity: Int): String? {
         val o = parse(text) ?: return null

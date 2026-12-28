@@ -142,14 +142,15 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
             while (isActive) {
                 val s = _ui.value
                 val looks = s.place == Place.MONITOR
-                // during a session its own service measures: twice would be a waste
-                if (s.live == null && (looks || s.place in WATCHED)) { val v = withContext(Dispatchers.IO) { t.read() }; _ui.update { it.copy(vitals = v) } }
-                if (looks) (_ui.value.live?.vitals ?: _ui.value.vitals).let { v -> _ui.update { it.copy(past = it.past.plus(v.fps.value, v.cpu.value, v.gpu.value, v.ramUsed.value?.div(1_073_741_824f), (it.live?.pilot?.let { p -> if (p.source == dev.absolutelr.gaming.ai.Source.BATTERY) v.tBattery else v.temperature.first } ?: v.temperature.first).value)) } }
+                // with the game on screen its own service measures: twice would be a waste. With LR Gaming on screen nobody else does
+                if (s.live?.inGame != true && (looks || s.place in WATCHED)) { val v = withContext(Dispatchers.IO) { t.read() }; _ui.update { it.copy(vitals = v) } }
+                if (looks) _ui.value.now.let { v -> _ui.update { it.copy(past = it.past.plus(v.fps.value, v.cpu.value, v.gpu.value, v.ramUsed.value?.div(1_073_741_824f), (it.live?.pilot?.let { p -> if (p.source == dev.absolutelr.gaming.ai.Source.BATTERY) v.tBattery else v.temperature.first } ?: v.temperature.first).value)) } }
                 // hundreds of small files: only for who is looking at them, and not every second
                 if ((looks || s.place == Place.MEMORY || s.place == Place.LIBRARY) && n % 3 == 0 && Link.state.value == LinkState.CONNECTED) {
                     val now = withContext(Dispatchers.IO) { app.keeper.census() }
                     if (now != null) { val l = app.keeper.loads(now, before).associateBy { it.pkg }; before = now; _ui.update { it.copy(loads = l) } }
                 }
+                if (n % 3 == 0) (_ui.value.live == null && app.engine.pending).let { v -> if (v != _ui.value.allowed.owed) _ui.update { it.copy(allowed = it.allowed.copy(owed = v)) } }
                 if (looks && n % 3 == 0) _ui.update { it.copy(issues = Checkup.of(scene(it), app.library::label)) }
                 n++
                 delay(1000)
@@ -158,12 +159,12 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
     }
 
     private fun scene(s: Ui): Scene {
-        val v = s.live?.vitals ?: s.vitals
+        val v = s.now
         val total = v.ramTotal.value
         val mode = s.live?.profile ?: s.fullOf(s.chosen?.pkg)
         return Scene(
             owed = s.allowed.owed, linked = s.allowed.link == LinkState.CONNECTED || s.allowed.link == LinkState.READY, saver = app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode, freeShare = if (total != null && total > 0) v.ramFree.value?.toFloat()?.div(total) else null, status = v.thermal.value?.ordinal, temp = v.temperature.first.value,
-            charging = v.charging, level = v.level.value, hz = v.hz.value?.let { Math.round(it) }, topHz = s.rates.max(), wantsTop = s.live != null && mode.refresh == Refresh.MAX, load = s.loads.values.toList(), rival = s.rival, game = s.live?.pkg, playing = s.live != null, falling = s.live?.falling == true, steadiness = s.live?.steadiness, gpu = v.gpu.value, core = v.core.value, protected = s.keep, profile = mode.id,
+            charging = v.charging, level = v.level.value, hz = v.hz.value?.let { Math.round(it) }, topHz = s.rates.max(), wantsTop = s.live != null && mode.refresh == Refresh.MAX, load = s.loads.values.toList(), rival = s.rival, game = s.live?.pkg, playing = s.live != null, falling = s.live?.falling == true, steadiness = s.live?.steadiness, gpu = v.gpu.value, core = v.core.value, protected = s.keep + s.live?.let { app.store.game(it.pkg).keep }.orEmpty(), profile = mode.id,
         )
     }
 
@@ -212,9 +213,10 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
             // both things at the same time: the fall into the hole covers what the profile takes to apply
             val black = kotlinx.coroutines.CompletableDeferred<Unit>()
             hole.dive { black.complete(Unit) }
+            val round = turn != null // a turn does not open the game until everything is in its place
             val started = SessionService.start(app, g.pkg, turn?.first, turn?.second ?: 0)
             turn = null
-            if (started) withTimeoutOrNull(4500) { SessionService.live.first { it?.pkg == g.pkg && it.outcomes != null } }
+            if (started) withTimeoutOrNull(if (round) 15_000L else 6_000L) { SessionService.live.first { it?.pkg == g.pkg && it.outcomes != null } }
             withTimeoutOrNull(1500) { black.await() }
             games.send(intent)
             delay(2500)
@@ -226,7 +228,12 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
     override fun back() { val pkg = _ui.value.live?.pkg ?: return; app.library.intent(pkg)?.let { games.trySend(it) } }
     override fun end() = SessionService.stop(app)
     override fun assign(pkg: String, profile: String?) { app.store.game(pkg) { it.copy(profile = profile) }; hole.pulse(0.3f) }
-    override fun game(pkg: String, change: (GameConfig) -> GameConfig) = app.store.game(pkg, change)
+    override fun game(pkg: String, change: (GameConfig) -> GameConfig) {
+        val was = app.store.game(pkg).keep
+        app.store.game(pkg, change)
+        val more = app.store.game(pkg).keep - was
+        if (more.isNotEmpty() && _ui.value.live?.pkg == pkg) app.scope.launch { app.engine.release(more) }
+    }
     override fun add(g: Game) { app.store.game(g.pkg) { it.copy(added = true, hidden = false) }; reload(); say("${g.label} está en la biblioteca") }
     override fun hide(g: Game) { app.store.game(g.pkg) { it.copy(added = false, hidden = true) }; reload() }
     private fun reload() { viewModelScope.launch { app.library.load(app.access.usage()) } }
@@ -280,13 +287,15 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
 
     // ------------------------------------------------------------ memory
 
-    override fun keep(pkgs: Collection<String>, on: Boolean) = app.store.keep(pkgs, on)
+    override fun keep(pkgs: Collection<String>, on: Boolean) { app.store.keep(pkgs, on); if (on) app.scope.launch { app.engine.release(pkgs) } }
+    /** What only the game that is being played protects. */
+    private fun own() = _ui.value.live?.let { app.store.game(it.pkg).keep }.orEmpty()
 
     override fun clear() {
         if (_ui.value.clearing) return
         _ui.update { it.copy(clearing = true) }
         viewModelScope.launch {
-            val r = if (Link.ready()) withContext(Dispatchers.IO) { app.keeper.clear(Sweep.ALL, _ui.value.live?.pkg) } else null
+            val r = if (Link.ready()) withContext(Dispatchers.IO) { app.keeper.clear(Sweep.ALL, _ui.value.live?.pkg, own()) } else null
             _ui.update { it.copy(clearing = false) }
             say(r?.let(app.engine::told) ?: "Shizuku no contestó: no se cerró nada")
         }
@@ -294,8 +303,8 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
 
     override fun close(pkg: String) {
         viewModelScope.launch {
-            val r = if (Link.ready()) withContext(Dispatchers.IO) { app.keeper.clear(Sweep.RELENTLESS, _ui.value.live?.pkg, only = setOf(pkg)) } else null
-            say(if (r?.closed?.isNotEmpty() == true) "${app.library.label(pkg)} se cerró" else "Android no dejó cerrar ${app.library.label(pkg)}: está haciendo algo")
+            val r = if (Link.ready()) withContext(Dispatchers.IO) { app.keeper.clear(Sweep.RELENTLESS, _ui.value.live?.pkg, own(), only = setOf(pkg)) } else null
+            say(if (r == null) "Shizuku no contestó: no se cerró nada" else if (r.closed.isNotEmpty()) "${app.library.label(pkg)} se cerró" else "Android no dejó cerrar ${app.library.label(pkg)}: está haciendo algo")
         }
     }
 
@@ -314,13 +323,20 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
 
     override fun colours() { viewModelScope.launch { val p = app.vivid.ask(); _ui.update { it.copy(paint = p) } } }
 
+    private var coat: kotlinx.coroutines.Job? = null
     override fun vivid(change: (VividConfig) -> VividConfig) {
         val was = app.store.settings.value.vivid
         app.store.settings { it.copy(vivid = change(it.vivid)) }
         val now = app.store.settings.value.vivid
         if (now == was) return
-        // what is always on is seen at once; what is for the games waits for one
-        if (now.on && now.reach == Reach.ALWAYS || app.vivid.touched) viewModelScope.launch { app.vivid.settle(now, now.on && now.reach == Reach.ALWAYS) }
+        // what is always on is seen at once; what is for the games waits for one, or goes to the one that is open. The slider moves many times: only where it stops counts
+        coat?.cancel()
+        coat = app.scope.launch {
+            delay(350)
+            val always = now.on && now.reach == Reach.ALWAYS
+            val l = _ui.value.live
+            if (l != null && l.turn == 0 && !always) { app.engine.simple = now.simple; app.engine.vividNow(if (now.on) now.level else null)?.let(::say) } else if (always || app.vivid.touched) app.vivid.settle(now, always)
+        }
     }
 
     override fun tryVivid() {
@@ -330,7 +346,7 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
             val v = app.store.settings.value.vivid
             val why = app.vivid.on(v.level, v.simple)
             if (why != null) say(why) else delay(6000)
-            withContext(kotlinx.coroutines.NonCancellable) { app.vivid.settle(v, v.on && v.reach == Reach.ALWAYS) }
+            withContext(kotlinx.coroutines.NonCancellable) { app.store.settings.value.vivid.let { app.vivid.settle(it, it.on && it.reach == Reach.ALWAYS) } }
             _ui.update { it.copy(trying = false) }
         }
     }

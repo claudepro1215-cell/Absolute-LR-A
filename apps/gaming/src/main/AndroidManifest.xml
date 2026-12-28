@@ -37,6 +37,7 @@
     <application
         android:name=".App"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/backup"
         android:icon="@mipmap/ic_launcher"
         android:label="LR Gaming"
         android:supportsRtl="true"

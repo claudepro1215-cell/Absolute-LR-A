@@ -121,6 +121,13 @@ object GameModes {
     /** Limit of FPS that Android has written down for a game in its custom mode: "… {4=[Game Mode:4,…,Fps:60,…]}". */
     fun fps(configs: String): Int? = Regex("4=\\[[^]]*Fps:(\\d+)").find(configs)?.groupValues?.get(1)?.toIntOrNull()
 
+    /** What a game already had in its custom mode, to give it back: "0.9|60". "1" = nothing of its own. */
+    fun custom(configs: String): String {
+        val s = Regex("4=\\[[^]]*Scaling:(-?[0-9.]+)").find(configs)?.groupValues?.get(1)?.toFloatOrNull()?.takeIf { it in 0.3f..0.95f }
+        val f = fps(configs)?.takeIf { it > 0 }
+        return if (s == null && f == null) "1" else "${s ?: "disable"}|${f ?: 0}"
+    }
+
     class State(val current: String?, val available: Set<String>)
 
     fun parse(text: String): State {

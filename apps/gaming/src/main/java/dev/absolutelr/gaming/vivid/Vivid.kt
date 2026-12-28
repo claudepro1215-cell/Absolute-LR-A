@@ -4,6 +4,8 @@ import android.content.Context
 import dev.absolutelr.gaming.data.VividConfig
 import dev.absolutelr.gaming.link.Link
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** How this phone can have more intense colours. */
@@ -20,8 +22,9 @@ enum class Paint(val title: String, val about: String, val dial: Boolean) {
  */
 class Vivid(c: Context) {
     private val prefs = c.getSharedPreferences("lr-vivid", Context.MODE_PRIVATE)
+    /** Turning on and off never cross: what the person had is written once, and erased only after it is back. */ private val one = Mutex()
     private fun get(key: String): String? = Link.run("settings", "get", "system", key).let { if (it.ok && it.text != "null" && it.text.isNotBlank()) it.text else null }
-    private fun put(key: String, v: String): Boolean { Link.run("settings", "put", "system", key, v); return get(key) == v }
+    private fun put(key: String, v: String): Boolean { Link.run("settings", "put", "system", key, v); return get(key).let { it == v || key == DATA && Expert.same(it, v) } }
 
     /** null = the link is not there, and it cannot be known. */
     suspend fun ask(): Paint? = withContext(Dispatchers.IO) { if (Link.ready(1500)) way() else null }
@@ -33,14 +36,17 @@ class Vivid(c: Context) {
     }
 
     /** null = done and checked; otherwise, why not. [intensity]: 0–100. */
-    suspend fun on(intensity: Int, simple: Boolean = false): String? = withContext(Dispatchers.IO) {
-        if (!Link.ready()) return@withContext "Falta Shizuku"
-        when (way().let { if (simple && it == Paint.EXPERT) Paint.SCHEME else it }) {
+    suspend fun on(intensity: Int, simple: Boolean = false): String? = one.withLock { withContext(Dispatchers.IO) { paint(intensity, simple) } }
+
+    private suspend fun paint(intensity: Int, simple: Boolean): String? {
+        if (!Link.ready()) return "Falta Shizuku"
+        return when (way().let { if (simple && it == Paint.EXPERT) Paint.SCHEME else it }) {
             Paint.EXPERT -> {
                 // always from what the person had, so that moving the slider does not add up
-                val was = prefs.getString(DATA, null) ?: get(DATA) ?: return@withContext "HyperOS no contestó"
+                val was = prefs.getString(DATA, null) ?: get(DATA) ?: return "HyperOS no contestó"
                 keep(SCHEME, get(SCHEME)); keep(DATA, was)
-                val want = Expert.with(was, intensity) ?: return@withContext "HyperOS guarda estos ajustes de una forma que LR no conoce"
+                val want = Expert.with(was, intensity) ?: return "HyperOS guarda estos ajustes de una forma que LR no conoce"
+                if (get(SCHEME) == ADVANCED && Expert.same(get(DATA), want)) return null // already like that
                 if (get(SCHEME) == ADVANCED) put(SCHEME, prefs.getString(SCHEME, null)?.takeIf { it != ADVANCED } ?: "1") // it only looks at the sliders when the scheme changes
                 if (put(DATA, want) && put(SCHEME, ADVANCED)) null else "HyperOS no lo permitió"
             }
@@ -52,15 +58,17 @@ class Vivid(c: Context) {
 
     private fun keep(key: String, v: String?) { if (v != null && !prefs.contains(key)) prefs.edit().putString(key, v).commit() }
 
-    /** Puts back what the person had. false = the link is not there: it stays written down for the next time. */
-    suspend fun off(): Boolean = withContext(Dispatchers.IO) {
-        if (!touched) return@withContext true
-        if (!Link.ready()) return@withContext false
-        if (prefs.contains(ROOT)) Link.saturation(1f)
-        prefs.getString(DATA, null)?.let { put(DATA, it) }
-        prefs.getString(SCHEME, null)?.let { was -> if (get(SCHEME) == was) put(SCHEME, if (was == "1") "3" else "1"); put(SCHEME, was) }
-        prefs.edit().clear().commit()
-        true
+    /** Puts back what the person had, and forgets it only once it is there. false = not yet: it stays written down for the next time. */
+    suspend fun off(): Boolean = one.withLock { withContext(Dispatchers.IO) { clean() } }
+
+    private suspend fun clean(): Boolean {
+        if (!touched) return true
+        if (!Link.ready()) return false
+        if (prefs.contains(ROOT) && Link.saturation(1f) == -2) return false // refused is as good as done: without root it could not be on
+        var ok = prefs.getString(DATA, null)?.let { put(DATA, it) } ?: true
+        prefs.getString(SCHEME, null)?.let { was -> if (get(SCHEME) == was) put(SCHEME, if (was == "1") "3" else "1"); ok = put(SCHEME, was) && ok }
+        if (ok) prefs.edit().clear().commit()
+        return ok
     }
     val touched: Boolean get() = prefs.all.isNotEmpty()
 

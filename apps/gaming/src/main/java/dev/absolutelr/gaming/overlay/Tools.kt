@@ -43,6 +43,7 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
         landscape.value = overlays.anchor.landscape
         brightness.value = overlays.anchor.brightness
         closing.value = false
+        asked = null
         message.value = null
     }
 
@@ -93,9 +94,13 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
         CaptureActivity.open(app, record = true)
     }
 
+    private var asked: String? = null
     override fun use(p: Profile) {
         val l = live.value ?: return
         if (busy.value || p.id == l.profile.id) return
+        // the same warning as in the app, in the words that fit here
+        if (p.experimental && asked != p.id) { asked = p.id; say("${p.name} es experimental: gasta mucho más y calienta más. Tocalo otra vez para usarlo."); return }
+        asked = null
         busy.value = true
         if (l.turn > 0) { say("Es una pasada de la comparativa: el modo no se cambia"); busy.value = false; return }
         app.store.game(l.pkg) { it.copy(profile = p.id) }
@@ -103,8 +108,8 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
         app.scope.launch {
             try {
                 delay(1200) // the engine writes down what it learned with the other profile, and starts again with this one as its ceiling
-                app.engine.restore(overlays.anchor)
-                val out = app.engine.apply(app.store.full(l.pkg, p), l.pkg, app.access.have(), overlays.anchor, running = true, also = app.store.game(l.pkg).keep)
+                val out = app.engine.swap(l, app.store.full(l.pkg, p), app.access.have(), overlays.anchor, app.store.game(l.pkg).keep) ?: return@launch
+                app.store.answered(out)
                 SessionService.retune(p, out)
                 live.value = SessionService.live.value
                 refreshAfter()

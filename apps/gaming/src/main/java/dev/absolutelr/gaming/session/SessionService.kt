@@ -23,6 +23,7 @@ import dev.absolutelr.gaming.ai.Study
 import dev.absolutelr.gaming.auto.Chooser
 import dev.absolutelr.gaming.auto.Ground
 import dev.absolutelr.gaming.bench.Bench
+import dev.absolutelr.gaming.bench.Run
 import dev.absolutelr.gaming.data.Reach
 import dev.absolutelr.gaming.link.Link
 import dev.absolutelr.gaming.overlay.Overlays
@@ -41,6 +42,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,9 +82,11 @@ class SessionService : Service() {
             ACCEPT -> scope.launch { captain?.let { it.accept(); show(it) } }
             PANEL -> if (_live.value != null) overlays.togglePanel() else rest()
             STOP -> finish()
+            // Android ended the app in the middle of something and brings the service back: the session is not resumed, but the phone goes back to how it was
+            null -> scope.launch { App.get(this@SessionService).engine.heal(); withContext(Dispatchers.Main) { if (_live.value == null) rest() } }
             else -> if (_live.value == null) rest()
         }
-        return START_NOT_STICKY // a session that Android killed does not come back by itself
+        return START_STICKY
     }
 
     /** With no session: goes back to watching, or goes away. */
@@ -99,6 +104,8 @@ class SessionService : Service() {
             var last: String? = null
             if (app.library.games.value == null) app.library.load(false)
             while (isActive) {
+                // the game of a session is not news when it ends: otherwise it would start again by itself after «Terminar»
+                _live.value?.let { last = it.pkg }
                 // asleep, or with a session of its own that already looks: nothing to do
                 if (screen.isInteractive && _live.value == null && app.access.usage()) {
                     val now = front.now()
@@ -139,34 +146,40 @@ class SessionService : Service() {
 
     private suspend fun run(first: Live, app: App) {
         Link.hold("session")
-        val have = app.access.have()
-        if (Need.LINK in have) Link.ready()
-        val running = Need.LINK in have && withContext(Dispatchers.IO) { Link.run("pidof", first.pkg).ok }
-        app.vault.load()
-        // what LR AI wants to compare with whole sessions goes in from the start, over the profile of the person
-        val conf = app.store.game(first.pkg)
-        val wish = full(app, first)
-        val ai = brain(app, first.pkg, wish)
-        val (scale, why) = Study.sharpness(app.vault.of(first.pkg), (wish.scale * 100).toInt(), ai.autonomy == Autonomy.AUTO && ai.stance == Stance.CARE && Lever.SCALE in ai.levers && Need.LINK in have && !running && first.turn == 0)
-        val profile = if (scale < (wish.scale * 100).toInt()) wish.copy(scale = scale / 100f) else wish
-        app.engine.simple = app.store.settings.value.vivid.simple
-        val began = ground(app)
         val rec = Recorder(first.pkg, first.label, first.start, first.profile)
         recorder = rec
-        withContext(Dispatchers.Main) { overlays.open(first) }
+        var began: Ground? = null
         try {
+            val have = app.access.have()
+            if (Need.LINK in have) Link.ready()
+            var running = Need.LINK in have && open(first.pkg)
+            // a turn starts with the game closed: the resolution is only read when it opens, and the one of the turn before would stay
+            if (running && first.turn > 0) { withContext(Dispatchers.IO) { Link.run("am", "stop-app", "--user", "0", first.pkg) }; delay(600); running = open(first.pkg) }
+            app.vault.load()
+            // what LR AI wants to compare with whole sessions goes in from the start, over the profile of the person
+            val conf = app.store.game(first.pkg)
+            val wish = full(app, first)
+            val ai = brain(app, first.pkg, wish)
+            val (scale, why) = Study.sharpness(app.vault.of(first.pkg), (wish.scale * 100).toInt(), ai.autonomy == Autonomy.AUTO && ai.stance == Stance.CARE && Lever.SCALE in ai.levers && Need.LINK in have && !running && first.turn == 0)
+            val profile = if (scale < (wish.scale * 100).toInt()) wish.copy(scale = scale / 100f) else wish
+            app.engine.simple = app.store.settings.value.vivid.simple
+            began = ground(app)
+            withContext(Dispatchers.Main) { overlays.open(first) }
             val outcomes = app.engine.apply(profile, first.pkg, app.access.have(), overlays.anchor, running, conf.keep).map { o -> if (why != null && o.step.change == Change.SCALE) o.copy(note = "$why ${o.note}") else o }
-            _live.value = _live.value?.copy(outcomes = outcomes)
+            _live.update { it?.copy(outcomes = outcomes) }
             app.store.answered(outcomes)
             captain = Captain(app, first.pkg, first.start, profile, app.access.have(), overlays.anchor, ai)
             measure(first, rec, app, ai)
         } finally {
             withContext(NonCancellable) {
-                if (first.turn > 0 && rec.track.size >= first.turn * 0.8f) app.store.bench(first.pkg) { it.with(dev.absolutelr.gaming.bench.Run(first.profile.id, first.start.toString(), first.start, began.temp, began.level ?: -1, began.charging)) }
+                val b = began
+                if (b != null && first.turn > 0 && rec.track.size >= first.turn * 0.8f) app.store.bench(first.pkg) { it.with(Run(first.profile.id, first.start.toString(), first.start, b.temp, b.level ?: -1, b.charging, _live.value?.outcomes.orEmpty().filter { o -> !o.good }.map { o -> o.step.title })) }
                 leave(rec, app) // whatever happened, the phone goes back to how it was
             }
         }
     }
+
+    private suspend fun open(pkg: String) = withContext(Dispatchers.IO) { Link.run("pidof", pkg).ok }
 
     /** LR AI for this session: what the person set, with the priority of the mode. Without LR Gaming there is no LR AI either. */
     private fun brain(app: App, pkg: String, p: Profile): AiSettings = app.store.settings.value.ai.let { s -> app.store.game(pkg).ai?.let { s.copy(autonomy = it) } ?: s }.let { s ->
@@ -214,18 +227,17 @@ class SessionService : Service() {
                     looked = rec.track.size
                     scope.launch(Dispatchers.IO) {
                         if (!app.keeper.again(wish.sweep)) return@launch
-                        val r = app.keeper.clear(if (wish.sweep == Sweep.SHORT) Sweep.HEAVY else wish.sweep, first.pkg, app.store.game(first.pkg).keep) ?: return@launch
+                        val r = app.keeper.clear(wish.sweep, first.pkg, app.store.game(first.pkg).keep) ?: return@launch
                         pause = if (r.gained >= 100) 60 else (pause * 2).coerceAtMost(900)
-                        if (r.closed.isNotEmpty()) _live.value = _live.value?.copy(room = app.engine.told(r))
+                        if (r.closed.isNotEmpty()) _live.update { it?.copy(room = app.engine.told(r)) }
                     }
                 }
                 if (first.turn > 0 && rec.track.size >= first.turn) { withContext(Dispatchers.Main) { overlays.say("Pasada terminada: volvé a LR Gaming") }; delay(5000); return }
-                captain?.beat(vitals, early + f.second, telemetry)?.let { p -> _live.value = _live.value?.copy(pilot = p) }
+                captain?.beat(vitals, early + f.second, telemetry)?.let { p -> _live.update { it?.copy(pilot = p) } }
                 // without access to the usage record, a picture that does not move for a long time means that the game is over
                 away = if (!canSee && (vitals.fps.value ?: 1f) < 1f) away + 1 else 0
             } else { away++; gone++ }
-            val now = (_live.value ?: return).copy(inGame = here).let { if (here) rec.live(it, vitals) else it }
-            _live.value = now
+            val now = _live.updateAndGet { l -> l?.copy(inGame = here)?.let { if (here) rec.live(it, vitals) else it } } ?: return
             withContext(Dispatchers.Main) { overlays.update(now) }
             if (rec.track.size > 0 && rec.track.size % 60 == 0 && here) app.sessions.save(rec.data()) // if the phone turns off, at most a minute is lost
             if (System.currentTimeMillis() - shown > 30_000) { shown = System.currentTimeMillis(); notify(now) }
@@ -235,6 +247,7 @@ class SessionService : Service() {
     }
 
     private suspend fun leave(rec: Recorder, app: App) {
+        _live.update { l -> if (l?.start.toString() == rec.data().head.id) l?.copy(over = true) else l }
         withContext(Dispatchers.Main) { overlays.close() }
         captain?.leave()
         captain = null
@@ -246,7 +259,7 @@ class SessionService : Service() {
         if (_live.value?.start == rec.data().head.start) { _live.value = null; withContext(Dispatchers.Main) { rest() } }
     }
 
-    private fun show(c: Captain) { c.view?.let { p -> _live.value = _live.value?.copy(pilot = p); _live.value?.let { l -> scope.launch(Dispatchers.Main) { overlays.update(l) } } } }
+    private fun show(c: Captain) { c.view?.let { p -> _live.update { it?.copy(pilot = p) }; _live.value?.let { l -> scope.launch(Dispatchers.Main) { overlays.update(l) } } } }
 
     private fun finish() { val w = work; if (w == null || !w.isActive) { _live.value = null; rest() } else w.cancel() }
 
@@ -322,6 +335,6 @@ class SessionService : Service() {
         fun ownFront(on: Boolean) { own.value = on }
 
         /** For the panel: a change of profile without leaving the game. */
-        fun retune(p: Profile, outcomes: List<dev.absolutelr.gaming.profile.Outcome>?) { _live.value = _live.value?.copy(profile = p, outcomes = outcomes) }
+        fun retune(p: Profile, outcomes: List<dev.absolutelr.gaming.profile.Outcome>?) { _live.update { it?.copy(profile = p, outcomes = outcomes) } }
     }
 }

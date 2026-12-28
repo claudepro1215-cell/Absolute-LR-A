@@ -79,7 +79,7 @@ data class Profile(
             mode = ModeWish.PERFORMANCE, refresh = Refresh.MAX, quiet = Quiet.PRIORITY, sweep = Sweep.ALL, hold = true, fast = true, wifi = true, scans = true, gestures = true, stance = Stance.LATE,
         )
         val EXTREME = Profile(
-            "extreme", "Extreme", "Experimental. Todo lo que Android y HyperOS dejan pedir, a la vez: menos píxeles para la GPU, memoria repasada durante la partida y ningún freno por temperatura propio de LR. Las protecciones del teléfono siguen activas.", true,
+            "extreme", "Extreme", "Experimental. Lo más que se puede pedir junto: menos píxeles para la GPU, modo rendimiento de HyperOS, memoria repasada durante la partida y ningún freno por temperatura propio de LR. Las protecciones del teléfono siguen activas.", true,
             scale = 0.8f, refresh = Refresh.MAX, quiet = Quiet.PRIORITY, sweep = Sweep.RELENTLESS, hold = true, fast = true, wifi = true, scans = true, gestures = true, stance = Stance.LAST, experimental = true,
         )
         val SAVING = Profile(
@@ -138,6 +138,8 @@ object Plan {
         if (p.fast) add(Step(Change.FAST, "Modo rendimiento de HyperOS", "El mismo que está en Batería. Saca el ahorro y le pide al sistema más velocidad: las frecuencias las sigue decidiendo Xiaomi.", Need.LINK))
         if (p.sustained) add(Step(Change.SUSTAINED, "Rendimiento sostenido", "Frecuencias parejas, por debajo del máximo, para que no haya picos y bajones. Depende de que Xiaomi lo incluya: si no está, se avisa.", Need.LINK))
         if (p.saver) add(Step(Change.SAVER, "Ahorro de batería de Android", "Baja el rendimiento máximo y frena el segundo plano.", Need.LINK))
+        // before closing: what is about to be closed must not come back by itself
+        if (p.hold) add(Step(Change.HOLD, "Frenar el segundo plano", "Las apps que no protegiste no pueden arrancar tareas mientras jugás, y sus avisos pueden llegar más tarde. Al terminar vuelve todo.", Need.LINK))
         when (p.sweep) {
             Sweep.NONE -> Unit
             Sweep.SHORT -> add(Step(Change.SWEEP, "Liberar memoria si falta", "Con poca memoria, cierra las apps en espera más pesadas hasta recuperar lugar. Con memoria de sobra no hace nada.", Need.LINK))
@@ -145,7 +147,6 @@ object Plan {
             Sweep.ALL -> add(Step(Change.SWEEP, "Cerrar las apps en espera", "Todas las que no están haciendo nada. Van a tardar más en volver a abrir.", Need.LINK))
             Sweep.RELENTLESS -> add(Step(Change.SWEEP, "Cerrar todo lo no esencial", "También las que tienen algo andando atrás, y lo repasa si vuelve a faltar memoria. Lo que protegiste no se toca.", Need.LINK))
         }
-        if (p.hold) add(Step(Change.HOLD, "Frenar el segundo plano", "Las apps que no protegiste no pueden arrancar tareas mientras jugás, y sus avisos pueden llegar más tarde. Al terminar vuelve todo.", Need.LINK))
         if (p.wifi) add(Step(Change.WIFI, "Wi-Fi de baja latencia", "Le pide al Wi-Fi que no duerma entre paquetes: menos picos de ping. Con datos móviles no cambia nada.", Need.NOTHING))
         if (p.scans) add(Step(Change.SCANS, "Sin búsqueda de redes", "El teléfono deja de buscar Wi-Fi y Bluetooth cercanos de fondo, que da tirones y saltos de ping.", Need.LINK))
         if (p.gestures) add(Step(Change.GESTURES, "Sin gestos de tres dedos", "HyperOS retiene los toques cuando hay tres dedos en la pantalla, para ver si es una captura. En juegos se siente como un toque perdido.", Need.LINK))
@@ -166,4 +167,6 @@ object Plan {
 enum class Result { DONE, REOPEN, /** nothing had to be done */ IDLE, /** this phone does not have it */ ABSENT, REFUSED, MISSING }
 
 /** What really happened with a change, checked after making it. */
-data class Outcome(val step: Step, val result: Result, val note: String) { val good: Boolean get() = result == Result.DONE || result == Result.IDLE }
+data class Outcome(val step: Step, val result: Result, val note: String) { val good: Boolean get() = result == Result.DONE || result == Result.IDLE
+    /** Something changed on the phone, and it was checked. */ val active: Boolean get() = result == Result.DONE
+}

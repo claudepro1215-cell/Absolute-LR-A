@@ -40,12 +40,12 @@ import kotlin.math.roundToInt
 @Composable
 fun MonitorScreen(ui: Ui, o: Orders) {
     val live = ui.live
-    val v = live?.vitals ?: ui.vitals
+    val v = ui.now
     val p = ui.past
     Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Cell("FPS", v.fps, number(v.fps.value), Modifier.weight(1.45f), live?.trend ?: p.fps, tone = if (live?.falling == true) Horizon.Alarm else Horizon.Ice, more = if (live == null) null else "promedio ${number(live.avg)}   1 % bajo ${number(live.low)}   ${number(live.pace, 1)} ms", empty = if (live == null) "Se miden con un juego abierto" else null)
+                Cell("FPS", v.fps, number(v.fps.value), Modifier.weight(1.45f), live?.trend ?: p.fps, tone = if (live?.falling == true) Horizon.Alarm else Horizon.Ice, more = if (live == null) null else "promedio ${number(live.avg)}   1 % bajo ${number(live.low)}   ${number(live.pace, 1)} ms", empty = if (live == null) "Se miden con un juego abierto" else if (!live.inGame) "En pausa. Promedio ${number(live.avg)}, 1 % bajo ${number(live.low)}" else null)
                 Cell("CPU", v.cpu, v.cpu.value?.let { "${it.roundToInt()} %" }, Modifier.weight(1f), p.cpu, 100f, more = v.cpuMhz.value?.let { "$it MHz el más rápido" })
                 Cell("GPU", v.gpu, v.gpu.value?.let { "${it.roundToInt()} %" }, Modifier.weight(1f), p.gpu, 100f, more = v.gpuMhz.value?.let { "$it MHz" })
             }

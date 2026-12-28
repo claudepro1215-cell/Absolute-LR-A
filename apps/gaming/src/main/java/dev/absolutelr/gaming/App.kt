@@ -18,7 +18,9 @@ import dev.absolutelr.gaming.vivid.Vivid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The pieces that live as long as the process. Each one is created when it is first used. */
@@ -40,12 +42,14 @@ class App : Application() {
         Link.init(this)
         // a session that ended badly: put back whatever it left changed
         scope.launch { engine.heal() }
-        // colours that are always wanted: the compositor forgets them when the phone restarts, and the link comes later. The same for what was left to put back
+        // each time that the link comes back: what was left to put back, and the colours that are always wanted
         scope.launch {
-            Link.state.first { it == LinkState.READY || it == LinkState.CONNECTED }
-            engine.heal()
-            val v = store.settings.value.vivid
-            if (v.on && v.reach == Reach.ALWAYS || vivid.touched && SessionService.live.value == null) { Link.hold("vivid"); try { vivid.settle(v, v.on && v.reach == Reach.ALWAYS) } finally { Link.drop("vivid") } }
+            Link.state.map { it == LinkState.READY || it == LinkState.CONNECTED }.distinctUntilChanged().filter { it }.collect {
+                engine.heal()
+                val v = store.settings.value.vivid
+                val always = v.on && v.reach == Reach.ALWAYS
+                if (SessionService.live.value == null && (always || vivid.touched)) { Link.hold("vivid"); try { vivid.settle(v, always) } finally { Link.drop("vivid") } }
+            }
         }
         if (store.settings.value.detect) SessionService.watch(this, true)
     }

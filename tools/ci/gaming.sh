@@ -58,7 +58,7 @@ gradle --continue $TESTS :apps:gaming:assemblePrueba :apps:gaming:assembleReleas
 
 cp "$(find apps/gaming/build/outputs/apk/prueba -name '*.apk' | head -1)" "$OUT/$NAME-prueba.apk"
 cp "$(find apps/gaming/build/outputs/apk/release -name '*.apk' | head -1)" "$OUT/$NAME-sin-firmar.apk"
-[ -z "${LR_TESTGAME:-}" ] || cp tools/testgame/build/outputs/apk/debug/testgame-debug.apk "$OUT/juego-de-prueba.apk"
+[ -z "${LR_TESTGAME:-}" ] || { cp tools/testgame/build/outputs/apk/testgame/debug/*.apk "$OUT/juego-de-prueba.apk"; for x in tienda mensajes musica; do cp tools/testgame/build/outputs/apk/$x/debug/*.apk "$OUT/$x-de-prueba.apk"; done; }
 # R8 shortens the names: without this, what a phone says about an error cannot be read
 gzip -c apps/gaming/build/outputs/mapping/release/mapping.txt > "$OUT/$NAME-nombres.txt.gz" || true
 BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)

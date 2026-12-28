@@ -20,7 +20,8 @@ plugins {
  * Without them the build falls back to the machine's default debug key.
  *
  * Versioning — versionCode follows the CI run number, so each APK installs over the
- * previous one and you can tell builds apart in Settings › Apps.
+ * previous one and you can tell builds apart in Settings › Apps. LR Gaming counts minutes since 2026, as LR Launcher
+ * and LR System do: the run number starts again with each workflow, and Android does not install a smaller one.
  */
 val lrKeystore: String? = System.getenv("LR_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
 val ciRun: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
@@ -28,7 +29,7 @@ val ciRun: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
 subprojects {
     plugins.withId("com.android.application") {
         // after the module has said its own number, which would win otherwise
-        if (ciRun != null) extensions.configure<ApplicationAndroidComponentsExtension> { finalizeDsl { it.defaultConfig.versionCode = ciRun } }
+        if (ciRun != null) extensions.configure<ApplicationAndroidComponentsExtension> { finalizeDsl { it.defaultConfig.versionCode = if (path == ":apps:gaming") ((System.currentTimeMillis() - 1_767_225_600_000L) / 60_000L).toInt() else ciRun } }
         extensions.configure<ApplicationExtension> {
             val ks = lrKeystore
             if (ks != null) {

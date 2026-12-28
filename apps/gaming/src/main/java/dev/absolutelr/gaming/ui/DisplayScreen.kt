@@ -73,7 +73,7 @@ fun DisplayScreen(ui: Ui, o: Orders) {
             if (paint == Paint.EXPERT) Toggle("Usar el esquema Saturado en vez de los deslizadores", v.simple, { on -> o.vivid { it.copy(simple = on) } }, detail = "El que trae Xiaomi, sin intensidad")
 
             Head("Frecuencia de pantalla")
-            Say("Tu pantalla puede ir a ${ui.rates.joinToString(", ")} Hz. Ahora está a ${ui.vitals.hz.value?.roundToInt() ?: "—"} Hz.")
+            Say("Tu pantalla puede ir a ${ui.rates.joinToString(", ")} Hz. Ahora está a ${ui.now.hz.value?.roundToInt() ?: "—"} Hz.")
             ui.answers[Change.REFRESH]?.let { (r, note) -> Say("La última vez que un modo pidió otra: ${note.replaceFirstChar(Char::lowercase)}.", style = Type.small, color = if (r == Result.DONE) Horizon.Titanium else Horizon.Warm) }
             Say("Cada modo pide la suya, y en Game Profiles se puede elegir otra para un juego. HyperOS tiene su propia lista por app y puede no hacer caso: por eso siempre se comprueba cuál quedó.", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 2.dp))
         }

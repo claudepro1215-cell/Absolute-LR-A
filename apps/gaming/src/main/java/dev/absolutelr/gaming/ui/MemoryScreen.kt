@@ -54,7 +54,7 @@ fun MemoryScreen(ui: Ui, o: Orders) {
         }
         Spacer(Modifier.width(30.dp))
         Column(Modifier.width(276.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
-            val v = ui.vitals
+            val v = ui.now
             Head("Memoria ahora", Modifier.padding(top = 0.dp))
             Datum("Libre", v.ramFree, v.ramFree.value?.let { gb(it) }, share = v.ramTotal.value?.let { t -> v.ramFree.value?.toFloat()?.div(t) }, suffix = v.ramTotal.value?.let { "de ${gb(it)}" })
             Spacer(Modifier.height(6.dp))

@@ -32,6 +32,7 @@ data class Live(
     /** Why LR chose this mode, if it did. */ val why: String? = null,
     /** Turn of the comparison: seconds that it lasts. 0 = an ordinary session. */ val turn: Int = 0,
     /** What the last look at the memory did. */ val room: String? = null,
+    /** Leaving: everything is being put back, and nothing else may be applied. */ val over: Boolean = false,
 )
 
 /** The temperature to show: the same one that the engine follows, if it is working. */
