@@ -191,6 +191,10 @@ apksigner verify --print-certs LR-Gaming-3.0.0.apk     # SHA-256: ad27f83e…be3
 
 La LR Gaming 2.0 se firmó con otra clave: hay que desinstalarla una vez.
 
+**Instalar en el teléfono:** desinstalar la LR Gaming 2.0, instalar `…-prueba.apk` y abrirla. En Settings, dar los permisos de la lista. Para el resto
+de las funciones, instalar Shizuku, iniciarlo por depuración inalámbrica y activar «Depuración USB (ajustes de seguridad)». Antes de jugar,
+elegir en Exceptions qué apps no se tocan.
+
 ## 12. Investigación
 
 | Tema | Qué se encontró | Qué se hizo |
@@ -222,7 +226,7 @@ La app real en un Android 15 (emulador), con Shizuku 13.6, un juego de ritmo con
 | Los cuatro modos | Cada uno puso lo suyo, preguntado a Android: tope de 60 y 90 % en Stable FPS, 80 % en Extreme, tope de Android 15 afuera en Max y Extreme |
 | Memory Exceptions | En los cuatro modos la app protegida siguió con el mismo proceso y sin freno; también al cambiar de modo en medio de la partida |
 | Una app que está sonando | No se cerró ni se frenó en ningún modo |
-| Sin proteger | En Max cerró 19 apps y ganó 124 MB, medidos; en Extreme, 6 y 43 MB. Con memoria de sobra, Balanced y Stable no cierran nada y lo dicen |
+| Sin proteger | En Max cerró 22 apps y ganó 44 MB, medidos; en Extreme, 6 y 44 MB. Se gana poco porque ahí sobra memoria. Con memoria de sobra, Balanced y Stable no cierran nada y lo dicen |
 | Proteger en medio de la partida | Queda libre en el momento |
 | Al terminar | Ajustes del sistema, modo de juego, segundo plano, No molestar y colores como estaban, comparados uno por uno; ningún servicio vivo |
 | La app muere en medio de una partida | Android la reinicia y repone todo |
@@ -231,7 +235,7 @@ La app real en un Android 15 (emulador), con Shizuku 13.6, un juego de ritmo con
 | Detección | Empieza sola al abrir el juego desde otro lado y sigue esperando al terminar; esperando, 0 % de CPU |
 | Comparativa | Dos pasadas reales: cierra el juego, lo abre con su resolución y termina sola. La misma pasada repetida da «Sin diferencia clara» |
 | Vivid | Mueve los deslizadores, prueba 6 segundos y vuelve |
-| Costo durante el juego | 1,6 a 2,3 % de un núcleo de esa máquina y unos 30 MB. El agujero no existe |
+| Costo durante el juego | 1,6 a 2,0 % de un núcleo de esa máquina para la app, hasta 0,6 % para el enlace, y 31 a 36 MB. El agujero no existe |
 | Uso al azar (1.200 toques) | Ningún cierre |
 | LR AI de punta a punta | Ver [LR-AI.md](LR-AI.md) §8 |
 | LR Launcher 2.4.1 con LR Gaming 3 | 0 problemas: abre la de prueba y la definitiva, los atajos, LR Optimizer y LR Settings como antes |
