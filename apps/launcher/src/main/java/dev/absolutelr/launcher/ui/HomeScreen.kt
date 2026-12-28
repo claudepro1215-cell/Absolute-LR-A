@@ -195,9 +195,9 @@ internal fun HomeContent(
 private fun Modifier.dusk() = drawBehind {
     if (size.height <= 0f) return@drawBehind
     val middle = Offset(size.width * 0.32f, size.height * 0.55f)
-    val far = size.width * 0.66f
-    scale(1f, size.height * 1.05f / far, middle) {
-        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.66f), 0.5f to Color.Black.copy(alpha = 0.52f), 0.8f to Color.Black.copy(alpha = 0.18f), 1f to Color.Transparent, center = middle, radius = far), far, middle)
+    val far = size.width * 0.58f
+    scale(1f, size.height * 0.78f / far, middle) {
+        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.50f), 0.5f to Color.Black.copy(alpha = 0.38f), 0.8f to Color.Black.copy(alpha = 0.12f), 1f to Color.Transparent, center = middle, radius = far), far, middle)
     }
 }
 

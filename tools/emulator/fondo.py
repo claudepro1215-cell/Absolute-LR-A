@@ -33,8 +33,8 @@ def shot(name):
 @atexit.register
 def end():
     log = adb('logcat', '-d', '-b', 'crash', '-v', 'brief')
-    if f'Process: {PKG}' in log: bads.append('la app se cerró'); open(os.path.join(OUT, 'cierre.txt'), 'w').write(log[-9000:])
-    open(os.path.join(OUT, 'logcat.txt'), 'w').write(adb('logcat', '-d', '-t', '4000', '-v', 'time'))
+    if f'Process: {PKG}' in log or f'>>> {PKG}' in log: bads.append('la app se cerró'); open(os.path.join(OUT, 'cierre.txt'), 'w').write(log[-9000:])
+    open(os.path.join(OUT, 'logcat.txt'), 'w').write(adb('logcat', '-d', '-b', 'main,system,events,crash', '-v', 'time', timeout=200))
     open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(bads)} problemas\n' + '\n'.join(bads))
 
 def nodes():
@@ -122,7 +122,12 @@ ok(len(l) > 20 and not locked() and min(l) > .72 * sorted(l)[len(l) // 2], 'el a
 note('== Lo que cuesta')
 sh('logcat -c'); off(); time.sleep(6); t = ticks(); k0 = who_works(); time.sleep(10); u = ticks(); k1 = who_works(); note('  por hilo: ' + ', '.join(f'{a} {(k1[a] - k0.get(a, 0)) * 10} ms' for a in k1 if k1[a] > k0.get(a, 0))); note('  LrHole: ' + ' | '.join(i.split('LrHole')[-1].lstrip(' :') for i in sh('logcat -d -s LrHole').split('\n')[-4:])); ok(0 <= u - t <= 12, 'con la pantalla apagada no trabaja', f'{(u - t) * 10} ms de procesador en 10 s'); on(); unlock()
 sh('am start -W -a android.settings.SETTINGS'); time.sleep(5); t = ticks(); time.sleep(10); u = ticks(); ok(0 <= u - t <= 25, 'con una app adelante, tampoco', f'{(u - t) * 10} ms en 10 s'); home()
-m = memory(); who = pid()
-for _ in range(30): off(); on(); unlock(); sh('input keyevent 3'); time.sleep(.8)
+m = memory(); who = pid(); changed = []
+sh('logcat -G 8M')
+for i in range(30):
+    off(); on(); unlock(); sh('input keyevent 3'); time.sleep(.8)
+    if pid() != who and not changed: changed.append(i + 1); note(f'  el proceso cambió en la vuelta {i + 1}: {who} → {pid()}')
+x = sh(f'dumpsys activity exit-info {PKG}'); open(os.path.join(OUT, 'salidas.txt'), 'w').write(x)
+note('  salidas, según Android: ' + (' || '.join(re.sub(r'\s+', ' ', i)[:330] for i in re.split(r'ApplicationExitInfo #\d+:', x)[1:4]) or 'ninguna'))
 time.sleep(6); k = memory(); ok(pid() == who and threads() <= 2, 'después de 30 bloqueos sigue el mismo proceso, sin hilos de más', f'{threads()} hilos'); ok(k[0] < m[0] * 1.25 + 15, 'y la memoria no crece', f'de {m} a {k} MB'); shot('despues_de_30')
 note('  LrHole: ' + ' | '.join(i.split('LrHole')[-1].lstrip(' :') for i in sh('logcat -d -s LrHole').split('\n')[-6:]))
