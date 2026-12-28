@@ -241,31 +241,32 @@ private fun FreeHome(
     fun nameAt(n: NameAt) = if (n != NameAt.AUTO) n else if (settings.homeStyle != HomeStyle.GRID) NameAt.SIDE else if (settings.showLabels) NameAt.BELOW else NameAt.NONE
     val base = if (settings.homeStyle == HomeStyle.GRID) large else icon
     val railHeight = railHeight(free.letters.size, screen)
+    val lit = settings.backdrop == Backdrop.HOLE
     val pieces = buildList {
         if (settings.clockStyle != ClockStyle.HIDDEN) add(DeskPiece(Desk.CLOCK, "Reloj") {
             Box(if (settings.backdrop == Backdrop.HOLE) Modifier.dusk(331.dp, if (settings.showBattery || settings.showNextAlarm) 22.dp else 0.dp) else Modifier) { ClockHeader(settings, preview, wrap = true) }
         })
-        if (settings.showBattery || settings.showNextAlarm) add(DeskPiece(Desk.INFO, "Batería y alarma") { InfoLine(settings, preview, wrap = true) })
+        if (settings.showBattery || settings.showNextAlarm) add(DeskPiece(Desk.INFO, "Batería y alarma") { Box(Modifier.shade(lit)) { InfoLine(settings, preview, wrap = true) } })
         if (settings.eco != EcoStyle.HIDDEN) lrApps.forEach { slot ->
             if (settings.eco == EcoStyle.CARDS) add(DeskPiece(Desk.LR + slot.app.name, slot.label, Grip.WIDTH, Extent(151f, 56f)) { LrCardAlone(slot, repo, onOpenLr, onAppMenu, Modifier.fillMaxWidth()) })
-            else add(DeskPiece(Desk.LR + slot.app.name, slot.label) { LrRows(listOf(slot), repo, icon, settings.showFavoriteIcons, onOpenLr, onAppMenu, free = true) })
+            else add(DeskPiece(Desk.LR + slot.app.name, slot.label) { Box(Modifier.shade(lit)) { LrRows(listOf(slot), repo, icon, settings.showFavoriteIcons, onOpenLr, onAppMenu, free = true) } })
         }
         if (settings.showWidgets && !preview) free.widgets.forEach { (id, h, name) -> add(DeskPiece(Desk.WIDGET + id, name, Grip.BOX, Extent(299f, h)) { free.widget(id) }) }
         if (settings.homeStyle != HomeStyle.MINIMAL) home.favorites.forEach { c ->
             when (c) {
                 is HomeCell.AppCell -> add(DeskPiece(c.id, c.entry.label) { n ->
                     when (nameAt(n)) {
-                        NameAt.BELOW -> AppTile(c.entry, repo, base, true, onOpen, onAppMenu, Modifier.width(base + 32.dp), shadow = true, place = IconPlace.HOME)
+                        NameAt.BELOW -> AppTile(c.entry, repo, base, true, onOpen, onAppMenu, Modifier.shade(lit).width(base + 32.dp), shadow = true, place = IconPlace.HOME)
                         NameAt.NONE -> AppTile(c.entry, repo, base, false, onOpen, onAppMenu, Modifier.width(base + 12.dp), place = IconPlace.HOME)
-                        else -> AppListRow(c.entry, repo, base, onOpen, onAppMenu, large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true, place = IconPlace.HOME, free = true)
+                        else -> AppListRow(c.entry, repo, base, onOpen, onAppMenu, modifier = Modifier.shade(lit), large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true, place = IconPlace.HOME, free = true)
                     }
                 })
                 is HomeCell.FolderCell -> add(DeskPiece(c.id, c.name) { n ->
                     val open = { onOpenFolder(c.id) }; val menu = { onFolderMenu(c.id) }
                     when (nameAt(n)) {
-                        NameAt.BELOW -> FolderTile(c.name, c.apps, repo, base, true, open, menu, Modifier.width(base + 32.dp), shadow = true)
+                        NameAt.BELOW -> FolderTile(c.name, c.apps, repo, base, true, open, menu, Modifier.shade(lit).width(base + 32.dp), shadow = true)
                         NameAt.NONE -> FolderTile(c.name, c.apps, repo, base, false, open, menu, Modifier.width(base + 12.dp))
-                        else -> FolderRow(c.name, c.apps, repo, base, open, menu, large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true, free = true)
+                        else -> Box(Modifier.shade(lit)) { FolderRow(c.name, c.apps, repo, base, open, menu, large = true, showIcon = settings.showFavoriteIcons, shadow = true, follow = true, free = true) }
                     }
                 })
             }
@@ -292,6 +293,18 @@ private fun wish(id: String, all: Map<String, Plot>, f: Frame, settings: Launche
         id.startsWith(Desk.LR) -> below(all[Desk.INFO] ?: all[Desk.CLOCK], 18f)
         id.startsWith(Desk.WIDGET) -> null
         else -> below(lastApp, 6f) ?: below(all[Desk.LR + "GAMING"], 14f)
+    }
+}
+
+/**
+ * The same, behind what can be put anywhere: a name that the person leaves over the white light of the disk still has to be read. Black over black is nothing, so
+ * in the rest of the screen it is not seen.
+ */
+private fun Modifier.shade(on: Boolean): Modifier = if (!on) this else drawBehind {
+    if (size.width <= 0f || size.height <= 0f) return@drawBehind
+    val far = size.width * 0.66f
+    scale(1f, size.height * 0.92f / far, center) {
+        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.62f), 0.55f to Color.Black.copy(alpha = 0.52f), 0.82f to Color.Black.copy(alpha = 0.17f), 1f to Color.Transparent, center = center, radius = far), far, center)
     }
 }
 

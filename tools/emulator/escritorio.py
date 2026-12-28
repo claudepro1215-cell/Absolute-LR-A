@@ -210,7 +210,9 @@ empty = lambda: (sh('input tap 230 960'), time.sleep(1))
 empty(); hold(*grab_point(clock_name)[0]); ok(chosen(find('Mover ' + clock_name)), 'mantener pulsado elige'); hold(*grab_point(chrome_name)[0]); ok(find('2 elementos') is not None, 'y mantener pulsado otro lo suma'); shot('dos_elegidos')
 n0 = find(r'Separaci.n -?\d+'); press('Más separación', 1); n1 = find(r'Separaci.n -?\d+'); note(f'  {find("Choca con.*") is not None and said(find("Choca con.*"))}'); ok(n0 is not None and (n1 is not None and said(n0) != said(n1) or find('Choca con.*') is not None), 'la separación entre ellos se ajusta, sin tapar a otro', f'{n0 and said(n0)} → {n1 and said(n1)}')
 empty(); at, q = grab_point('LR Optimizer'); a = pieces()['Barra flotante']; x, y = at; tx, ty = x + a[2] - q[2] + 6, y - 50
-sh(f'input motionevent DOWN {x} {y}; ' + '; '.join(f'input motionevent MOVE {x + (tx - x) * i // 8} {y + (ty - y) * i // 8}' for i in range(1, 9))); time.sleep(1); shot('guias'); sh(f'input motionevent UP {tx} {ty}'); time.sleep(1); b = pieces()['LR Optimizer']; ok(abs(b[2] - a[2]) <= 1, 'cerca del borde de otro, se alinea solo', f'{a[2]} y {b[2]} px, soltado a {q[2] + tx - x}'); press('Deshacer', 1)
+sh(f'input motionevent DOWN {x} {y}; ' + '; '.join(f'input motionevent MOVE {x + (tx - x) * i // 8} {y + (ty - y) * i // 8}' for i in range(1, 9))); time.sleep(1); shot('guias'); sh(f'input motionevent UP {tx} {ty}'); time.sleep(1); b = pieces()['LR Optimizer']; raw = q[2] + tx - x
+lines = [v for k, p in pieces().items() if k != 'LR Optimizer' for v in (p[0], p[2], (p[0] + p[2]) / 2)]; near = min(min(abs(b[0] - v), abs(b[2] - v), abs((b[0] + b[2]) / 2 - v)) for v in lines)
+ok(b[2] != raw and abs(b[2] - raw) <= 9 and near <= 1.5, 'cerca de otro elemento, se alinea solo con él', f'soltado a {raw}, quedó a {b[2]} px, a {near} px de una línea de otro'); press('Deshacer', 1)
 press('Cuadrícula', 1); got = drag('LR Optimizer', 0, -33); b = pieces()['LR Optimizer']; shot('cuadricula'); press('Deshacer', 1); ok(got is not None and got != (0, 0), 'con la cuadrícula, cae en sus pasos', f'{got} · izquierda {b[0] / K:.0f} dp'); press('Cuadrícula', 1)
 before = clear(); press('Márgenes', 1.5); e = find('Margen a los lados'); sl = [x for x in nodes() if x.get('class', '').endswith('SeekBar')]; note('  deslizadores: ' + ' '.join(x['bounds'] for x in sl)[:200])
 if ok(e is not None and len(sl) >= 3, 'los márgenes están a mano'): a, b, c, d = rect(sl[2]); sh(f'input tap {a + (c - a) * 2 // 3} {(b + d) // 2}'); time.sleep(1.5); shot('margenes')
@@ -311,6 +313,8 @@ def hole():
     """What the hole says of itself in Personalizar, and the work of home at rest."""
     home(6); a = ticks(); time.sleep(12); b = ticks(); m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo {PKG}')); mb = int(m.group(1)) // 1024 if m else 0
     sh(f'dumpsys gfxinfo {PKG} reset >/dev/null'); time.sleep(8); g = sh(f'dumpsys gfxinfo {PKG}'); f = re.search(r'Total frames rendered: (\d+)', g); return (b - a) * 10 / 12, mb, int(f.group(1)) if f else -1
+note('== Con el agujero, a la resolución de siempre')
+put(LAYOUT, STILL + '\nbackdrop=HOLE\ndesk=' + MINE); clock_at(); home(4); shot('agujero_mi_escritorio'); editor(); shot('agujero_editor'); press('Cancelar', 2)
 # a small screen with the same dp: this machine has no graphics card, and at the size of before it draws one frame per second whatever is on top
 sh('wm size 244x542; wm density 96'); time.sleep(6)
 MOVE = 'v=5\nholePower=BALANCED\nfloating=true\nbackdrop=HOLE\nholeVisits=NEVER\nmaxRefresh=false'
