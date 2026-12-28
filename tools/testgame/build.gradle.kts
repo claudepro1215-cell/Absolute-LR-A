@@ -14,7 +14,7 @@ android {
     flavorDimensions += "cual"
     productFlavors {
         for ((id, name, kind) in listOf(Triple("dev.absolutelr.testgame", "Juego de prueba", "game"), Triple("org.ejemplo.tienda", "Tienda de prueba", "productivity"), Triple("org.ejemplo.mensajes", "Mensajes de prueba", "social"), Triple("org.ejemplo.musica", "Música de prueba", "audio")))
-            create(id.substringAfterLast('.')) { dimension = "cual"; applicationId = id; manifestPlaceholders["label"] = name; manifestPlaceholders["kind"] = kind }
+            create(id.substringAfterLast('.').replace("testgame", "juego")) { dimension = "cual"; applicationId = id; manifestPlaceholders["label"] = name; manifestPlaceholders["kind"] = kind }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
