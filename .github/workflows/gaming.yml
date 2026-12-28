@@ -84,6 +84,7 @@ jobs:
         run: |
           gradle --no-daemon --console=plain -q :tools:testgame:assembleDebug
           timeout 900 tools/emulator/boot.sh 35
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           timeout 1000 python3 tools/emulator/sonda3.py tools/testgame/build/outputs/apk/debug/testgame-debug.apk sonda || true
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
