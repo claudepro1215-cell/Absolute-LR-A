@@ -8,7 +8,7 @@ usage: fondo.py BETA.apk OUTDIR
 """
 import atexit, io, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 
 APK, OUT = sys.argv[1:3]
 PKG = 'dev.absolutelr.launcher.beta'
@@ -74,7 +74,7 @@ def window():
     w = sh('dumpsys window windows'); i = w.find(f'{PKG}/dev.absolutelr.launcher.LauncherActivity'); return w[i:i + 2500]
 W, H = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
 hole = lambda i: i.crop((int(W * .44), int(H * .30), int(W * .86), int(H * .56)))   # the ring and the shadow, with nothing written on top
-floor = lambda i: i.crop((int(W * .50), int(H * .74), int(W * .88), int(H * .88)))   # below: the clock of the lock screen does not get there
+edge = lambda i: i.crop((int(W * .60), int(H * .64), int(W * .97), int(H * .75))).filter(ImageFilter.GaussianBlur(1)).filter(ImageFilter.FIND_EDGES)   # the lower edge of the shadow: it does not move, and the clock of the lock screen does not get there
 light = lambda i: ImageStat.Stat(i).mean[0]
 diff = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).mean[0]
 def shift(a, b):
@@ -106,7 +106,7 @@ b = shot('inicio_con_fondo'); ok(light(hole(b)) > 14, 'se ve detrás del inicio'
 ok(shift(hole(a), hole(b)) == (0, 0), 'en el mismo lugar que el del Launcher', f'corrido {shift(hole(a), hole(b))}')
 off(); on(); time.sleep(3); ok(locked(), 'bloqueado'); c = shot('bloqueo'); ok(light(hole(c)) > 14, 'se ve en el bloqueo', f'luz {light(hole(c)):.0f}'); time.sleep(2); d = picture()
 ok(diff(hole(c), hole(d)) > .25, 'y se mueve', f'cambio {diff(hole(c), hole(d)):.2f}')
-ok(shift(floor(b), floor(d)) == (0, 0), 'en el mismo lugar que en el inicio', f'corrido {shift(floor(b), floor(d))}')
+ok(shift(edge(b), edge(d)) == (0, 0), 'en el mismo lugar que en el inicio', f'corrido {shift(edge(b), edge(d))}')
 
 note('== Al desbloquear')
 sh('rm -f /sdcard/u.mp4'); r = subprocess.Popen([ADB, 'shell', 'screenrecord --time-limit 7 /sdcard/u.mp4']); time.sleep(2.5); sh('wm dismiss-keyguard'); r.wait(timeout=60); time.sleep(1)
