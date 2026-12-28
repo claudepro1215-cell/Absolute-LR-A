@@ -120,6 +120,13 @@ class HomeLayoutTest {
         assertEquals(listOf("a", heir), o.sections[0].keys); assertEquals(mapOf("a" to "games", heir to "tools"), o.categoryOverride); assertTrue(heir !in o.hidden)
     }
 
+    @Test fun lr_gaming_has_a_trial_too() {
+        val trial = "dev.absolutelr.gaming.prueba"; val final = "dev.absolutelr.gaming"
+        assertEquals(trial, LrApp.GAMING.among(listOf("x", trial)) { it }); assertEquals(final, LrApp.GAMING.among(listOf(trial, final)) { it })
+        assertTrue(LrApp.isPast(trial, final)); assertFalse(LrApp.isPast(final, trial))
+        assertFalse("LR Gaming no hereda el lugar de LR Center", LrApp.isPast(LrApp.CENTER, final)); assertFalse(LrApp.isPast(LrApp.CENTER, trial)); assertFalse(LrApp.isPast("dev.absolutelr.optimizer.prueba", final))
+    }
+
     @Test fun the_final_one_goes_before_the_trial_one() {
         val all = listOf("x", "dev.absolutelr.optimizer.prueba", "dev.absolutelr.optimizer")
         assertEquals("dev.absolutelr.optimizer", LrApp.OPTIMIZER.among(all) { it }); assertEquals("dev.absolutelr.optimizer.prueba", LrApp.OPTIMIZER.among(all.dropLast(1)) { it })

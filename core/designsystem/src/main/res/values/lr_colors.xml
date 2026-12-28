@@ -10,9 +10,4 @@
     <color name="lr_center_ground">#161616</color>
     <color name="lr_center_teal">#0DBD97</color>
     <color name="lr_center_deep_teal">#0A6E59</color>
-    <!-- LR Gaming (reference: violet → crimson → orange shield on deep navy) -->
-    <color name="lr_gaming_ground">#0A0838</color>
-    <color name="lr_gaming_violet">#3A1BCB</color>
-    <color name="lr_gaming_crimson">#D40008</color>
-    <color name="lr_gaming_orange">#F08A00</color>
 </resources>

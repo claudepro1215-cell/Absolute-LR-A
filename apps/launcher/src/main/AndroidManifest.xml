@@ -14,6 +14,7 @@
         </intent>
         <!-- to tell "not installed" from "turned off": a turned off app is not in the list above -->
         <package android:name="dev.absolutelr.gaming" />
+        <package android:name="dev.absolutelr.gaming.prueba" />
         <package android:name="dev.absolutelr.optimizer" />
         <package android:name="dev.absolutelr.optimizer.prueba" />
     </queries>

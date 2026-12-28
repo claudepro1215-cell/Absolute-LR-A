@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="h" gradientUnits="userSpaceOnUse" x1="78" y1="300" x2="420" y2="150"><stop offset="0" stop-color="#FFC9B8"/><stop offset=".10" stop-color="#FF4A3C"/><stop offset=".36" stop-color="#E0101E"/><stop offset=".74" stop-color="#8A0713"/><stop offset="1" stop-color="#52040C"/></linearGradient>
+<linearGradient id="b" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="492" y2="0"><stop offset="0" stop-color="#8E0814" stop-opacity="0"/><stop offset=".14" stop-color="#D20F1C"/><stop offset=".35" stop-color="#FFF4EE"/><stop offset=".47" stop-color="#FF4A3C"/><stop offset=".80" stop-color="#C40D1A"/><stop offset="1" stop-color="#8E0814" stop-opacity="0"/></linearGradient></defs>
+<circle cx="272" cy="244" r="150" fill="#000"/>
+<path d="M70,256 A186,186 0 1,1 442,256 A186,186 0 1,1 70,256 Z M132,240 A146,146 0 1,0 424,240 A146,146 0 1,0 132,240 Z" fill="url(#h)" fill-rule="evenodd"/>
+<path d="M2,351 Q243.3,382.7 510,167 Q191.9,240.5 2,351 Z" fill="#030102"/>
+<path d="M6,350 Q224.5,327.9 506,168 Q199.5,259.4 6,350 Z" fill="url(#b)"/>
+</svg>

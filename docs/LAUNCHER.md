@@ -58,7 +58,11 @@ Desde la 2.3, **LR Optimizer ocupa el lugar de LR Center**, que quedó absorbido
   (`HomeLayout.replace`, `Organization.replace`). Se hace recién cuando LR Optimizer está instalada, una sola vez, y sin repetirla si
   ya estaba fijada. Lo mismo cuando se instala la definitiva y la que estaba fijada era la de prueba.
 - LR Center no se desinstala ni se esconde: si sigue instalada, aparece en la caja como cualquier otra app.
-- LR Gaming, la distribución y el estilo de las tarjetas no cambiaron.
+- La distribución y el estilo de las tarjetas no cambiaron.
+
+Desde la 2.4.1, **LR Gaming también tiene nombre de prueba** (`dev.absolutelr.gaming.prueba`) y sigue la misma regla: la tarjeta abre la
+de prueba solo si la definitiva no está, y el lugar donde estaba fijada pasa a la definitiva cuando se instala. Al mantener la tarjeta
+aparecen las páginas que LR Gaming 3 declara (Exceptions, Monitor, Comparativa): el Launcher no tiene una lista propia.
 
 ## Límites de Android
 
@@ -97,3 +101,11 @@ filtros, búsqueda, abecedario, presupuesto del agujero) y capturas de las panta
   mismo menú que cualquier app, con sus atajos primero (LR Settings, Optimización, RAM, Diagnóstico).
 - **Prueba en Android 15** (`[integracion]`): el conflicto reproducido, la beta al lado, la siguiente encima con los favoritos en su lugar, cada acceso a LR Optimizer, la
   copia guardada y traída a una instalación vacía, y la definitiva sobre la 2.2.0.
+
+## 2.4.1 (rama `launcher-8-gaming`)
+
+- **LR Gaming 3**: ícono de respaldo nuevo (el anillo rojo cortado por una hoja de luz; antes, el azul de la 2.0) y su nombre de prueba, con la misma regla que LR
+  Optimizer. Sin esto, la tarjeta diría «No instalada» con la de prueba puesta.
+- **Fijadas**: `isPast` vale para todas las apps de LR, no solo para LR Optimizer. LR Center sigue pasándole su lugar solo a LR Optimizer.
+- El acceso a LR Optimizer, a LR Settings y a LR System no cambió.
+- Si en el teléfono sigue la LR Gaming 2.0 (`dev.absolutelr.gaming`), la tarjeta abre esa: hay que desinstalarla para que abra la de prueba.
