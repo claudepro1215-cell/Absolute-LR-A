@@ -39,7 +39,7 @@ void main() {
     float cloud = fbm(vUv, vec2(5.0, 5.0), 71.0);
     float ridge = 1.0 - abs(2.0 * fbm(vUv, vec2(4.0, 9.0), 131.0) - 1.0);
     vec2 lean = vec2(vUv.x, vUv.y + vUv.x);
-    float broken = strokes(lean, 13.0, 29.0, 211.0) * 0.30 + strokes(lean, 23.0, 61.0, 307.0) * 0.42 + strokes(lean, 47.0, 127.0, 409.0) * 0.28;
+    float broken = strokes(lean, 19.0, 47.0, 211.0) * 0.26 + strokes(lean, 43.0, 109.0, 307.0) * 0.40 + strokes(lean, 101.0, 229.0, 547.0) * 0.34;
     float gathered = value(vUv * vec2(9.0, 7.0), vec2(9.0, 7.0), 251.0);
     oNoise = vec4(streak, cloud, ridge * ridge, smoothstep(0.24, 0.82, broken + 0.24 * (gathered - 0.5)));
 }

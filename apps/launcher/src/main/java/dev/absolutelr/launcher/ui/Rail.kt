@@ -21,8 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -52,6 +54,8 @@ import kotlin.math.sin
 /** Distance between letters when there is room: the same as in the reference. */
 private val IdealPitch = 19.dp
 internal val RailWidth = 46.dp
+/** The letters go over the whitest part of the disk: they carry their own dark with them. */
+private val InkShadow = Shadow(Color.Black, Offset.Zero, 7f)
 /** From the edge of the screen to the middle of the letters. */
 private val RailCentre = 27.dp
 
@@ -102,7 +106,7 @@ internal fun BoxScope.AlphabetRail(
     val tick by rememberUpdatedState(feel.haptics)
     val rest = Lr.colors.textSecondary
     val on = Lr.colors.accent
-    val shadow = LabelShadow
+    val shadow = InkShadow
 
     Box(
         modifier
@@ -173,7 +177,11 @@ internal fun BoxScope.AlphabetRail(
                             drawPath(path, color, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
                         }
                         t == null -> drawCircle(color, p * 0.17f, at, style = Stroke(1.5.dp.toPx()))
-                        else -> drawText(t, color, Offset(at.x - t.size.width / 2f, at.y - t.size.height / 2f), shadow = shadow)
+                        else -> {
+                            val corner = Offset(at.x - t.size.width / 2f, at.y - t.size.height / 2f)
+                            drawText(t, Color.Black, corner, alpha = color.alpha * 0.75f, shadow = shadow) // twice: a dark edge all around
+                            drawText(t, color, corner, shadow = shadow)
+                        }
                     }
                 }
             }
