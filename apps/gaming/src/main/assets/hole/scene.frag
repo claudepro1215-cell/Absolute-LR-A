@@ -40,7 +40,7 @@ vec3 stars(vec3 d, float cells, float keep, float px) {
     if (size > 0.24) return vec3(0.0);                     // the lens squeezes the sky here: less than a pixel each
     float glow = exp(-dist * dist / (size * size)) * min(1.0, pow((0.030 + 0.050 * mag) / size, 1.2));
     float beat = 0.84 + 0.16 * sin(uTime * (0.4 + 1.3 * h / keep) + h * 900.0);
-    return mix(vec3(0.30, 0.42, 1.0), vec3(0.85, 0.92, 1.0), hash1(c + 17.0)) * glow * (0.10 + 1.9 * mag) * beat;
+    return mix(vec3(1.0, 0.46, 0.40), vec3(1.0, 0.93, 0.90), hash1(c + 17.0)) * glow * (0.10 + 1.9 * mag) * beat;
 }
 
 /** Light of the disk at a point of its plane. a = how much it hides what is behind. */
@@ -69,20 +69,20 @@ vec4 disk(vec2 at, float order) {
     float matter = body * (0.07 + 1.75 * pow(n.x, 2.3) * lanes + 0.55 * n.z * fine + 1.5 * thread);
     float heat = pow(INNER / r, 1.35);
 
-    // Doppler: the side that comes towards you is brighter and bluer, the one that leaves, dimmer.
+    // Doppler: the side that comes towards you is brighter and hotter, the one that leaves, dimmer.
     float v = sqrt(0.5 / max(r - 1.0, 0.6));
     float los = v * (at.x / r) * -cos(uElev);
     float dop = sqrt(max(1.0 - 1.5 / r, 0.05)) / (1.0 - los);
     float beam = pow(dop, 2.3);
 
     float t = clamp(heat * (0.72 + 0.4 * n.x) * dop * (1.0 + 0.35 * uEnergy), 0.0, 1.6);
-    vec3 cold = vec3(0.012, 0.012, 0.40), mid = vec3(0.030, 0.060, 1.45), hot = vec3(0.17, 0.46, 1.95), white = vec3(1.15, 1.42, 1.85);
+    vec3 cold = vec3(0.085, 0.001, 0.002), mid = vec3(0.62, 0.006, 0.013), hot = vec3(1.95, 0.085, 0.060), white = vec3(2.70, 1.15, 0.78);   // embers, and only the very edge gets to white
     vec3 c = mix(cold, mid, smoothstep(0.05, 0.38, t));
     c = mix(c, hot, smoothstep(0.42, 0.92, t));
-    c = mix(c, white, smoothstep(0.88, 1.45, t));
+    c = mix(c, white, smoothstep(0.96, 1.55, t));
 
-    // a drop of performance stretches the wavelength of the outer disk for a moment
-    c = mix(c, vec3(0.95, 0.20, 0.34) * (0.35 + t), uShift * smoothstep(0.02, 0.55, x) * 0.62);
+    // a drop of performance: the light loses energy, falls out of what can be seen, and the outer disk goes out for a moment
+    c = mix(c, vec3(0.26, 0.085, 0.030) * (0.35 + t), uShift * smoothstep(0.02, 0.55, x) * 0.90);
 
     float e = matter * beam * (1.55 + 1.5 * heat) * (1.0 + 0.8 * uEnergy);
     if (uWave > 0.0) { float d = (r - uWave) / 0.75; e += exp(-d * d) * (0.5 + n.x) * 1.5 * smoothstep(uOuter, uOuter * 0.6, r); }
@@ -113,14 +113,14 @@ void main() {
         vec2 de = vec2(length(dFdx(e)), length(dFdy(e)));
         float w = clamp(max(de.x, de.y), 0.0004, 0.006);
         vec3 s = stars(dir, 30.0, 0.13, w) + stars(dir.zxy, 71.0, 0.05, w) * 0.55;
-        // nebula: the only colour of the sky is the ultramarine of the house
+        // nebula: a trace of red, almost nothing: the ground is black
         vec2 nv = dir.xy * 0.62 + vec2(0.17, 0.41);
         float cloud = textureLod(uNoise, nv, 1.0).y, veil = textureLod(uNoise, nv * 2.3 + 0.2, 1.0).z;
         float neb = smoothstep(0.50, 1.0, cloud) * (0.25 + 0.75 * veil);
-        s += neb * vec3(0.004, 0.007, 0.105) + vec3(0.0003, 0.0006, 0.0058);
+        s += neb * vec3(0.0085, 0.0005, 0.0009) + vec3(0.0004, 0.0001, 0.0001);
         col += s * open * through * uSkyGain * smoothstep(0.0, 0.5, uReveal);
     }
     float ringOn = smoothstep(0.05, 0.45, uReveal);
-    col += cover.w * mix(vec3(0.20, 0.42, 1.70), vec3(1.0, 0.40, 0.62), uShift * 0.5) * (0.85 + 0.5 * uEnergy) * ringOn * mix(1.0, through, 0.65);
+    col += cover.w * mix(vec3(1.95, 0.20, 0.15), vec3(0.62, 0.22, 0.10), uShift * 0.7) * (0.85 + 0.5 * uEnergy) * ringOn * mix(1.0, through, 0.65);
     oColor = vec4(col, 1.0);
 }

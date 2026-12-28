@@ -146,7 +146,7 @@ private fun Readings(l: Live) {
         Say(l.label, style = Type.title, lines = 1)
         Say("${HudText.clock(l.seconds)} de sesión", style = Type.small, color = Horizon.Titanium)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
-            Figure(v.fps.value?.roundToInt()?.toString() ?: "—", style = Type.huge, color = if (l.falling) Horizon.Red else Horizon.Ice)
+            Figure(v.fps.value?.roundToInt()?.toString() ?: "—", style = Type.huge, color = if (l.falling) Horizon.Alarm else Horizon.Ice)
             Column(Modifier.padding(start = 10.dp, bottom = 10.dp)) {
                 Say("FPS", style = Type.title, color = Horizon.Titanium)
                 Say(l.pace?.let { "${number(it, 1)} ms por cuadro" } ?: v.fps.note.orEmpty(), style = Type.small, color = Horizon.Titanium, lines = 2)
@@ -161,7 +161,7 @@ private fun Readings(l: Live) {
         Datum("GPU", v.gpu, v.gpu.value?.let { "${it.roundToInt()} %" }, share = v.gpu.value?.div(100f))
         val (temp, where) = l.temperature
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Small("RAM en uso", v.ramUsed.value?.let { gb(it) } ?: "—"); Small(where.replaceFirstChar(Char::uppercase), temp.value?.let { "${number(it, 1)} °C" } ?: "—", if ((v.thermal.value?.ordinal ?: 0) >= 2) Horizon.Red else Horizon.Ice)
+            Small("RAM en uso", v.ramUsed.value?.let { gb(it) } ?: "—"); Small(where.replaceFirstChar(Char::uppercase), temp.value?.let { "${number(it, 1)} °C" } ?: "—", if ((v.thermal.value?.ordinal ?: 0) >= 2) Horizon.Alarm else Horizon.Ice)
             Small("Pantalla", v.hz.value?.let { "${it.roundToInt()} Hz" } ?: "—"); Small(v.power.value?.let { "≈ ${number(it, 1)} W" } ?: "Carga", v.level.value?.let { "$it %" } ?: "—")
         }
     }
@@ -175,7 +175,7 @@ private fun Engine(p: PilotView, t: Deck) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Say("LR AI", color = Horizon.Titanium)
-            Say(if (p.phase == Phase.HOLDING) "Sosteniendo ${p.tune.words}" else p.phase.title, style = Type.title, lines = 1, color = if (p.phase == Phase.GUARDING) Horizon.Red else Horizon.Ice)
+            Say(if (p.phase == Phase.HOLDING) "Sosteniendo ${p.tune.words}" else p.phase.title, style = Type.title, lines = 1, color = if (p.phase == Phase.GUARDING) Horizon.Alarm else Horizon.Ice)
         }
         Act(if (hands) "Automático" else "Manual", t::aiSwitch)
     }
@@ -226,7 +226,7 @@ private fun Controls(t: Deck, leave: () -> Unit) {
             Orb(Glyphs.Dot, "Punto fijo", dot, t::toggleDot, size = 46.dp)
             Orb(Glyphs.Eye, "Color", color != ColorHelp.NONE, t::nextColor, size = 46.dp, locked = Need.LINK !in have, note = if (color != ColorHelp.NONE) color.label else null)
         }
-        AnimatedVisibility(message != null, enter = fadeIn(), exit = fadeOut()) { Say(message.orEmpty(), style = Type.small, color = Horizon.Electric, modifier = Modifier.padding(top = 10.dp)) }
+        AnimatedVisibility(message != null, enter = fadeIn(), exit = fadeOut()) { Say(message.orEmpty(), style = Type.small, color = Horizon.Flare, modifier = Modifier.padding(top = 10.dp)) }
         Spacer(Modifier.height(14.dp))
         Say("Perfil", color = Horizon.Titanium)
         Spacer(Modifier.height(6.dp))

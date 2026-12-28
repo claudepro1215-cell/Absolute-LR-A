@@ -62,7 +62,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); act(intent) }
 
-    private fun act(i: Intent?) { if (i?.action == START) i.getStringExtra(PKG)?.let(hub::launchFrom) }
+    /** START: a game, from its shortcut or the widget. OPEN: a page, for the other apps of LR (docs/GAMING.md, «Puerta para las otras apps»). */
+    private fun act(i: Intent?) {
+        when (i?.action) {
+            START -> i.getStringExtra(PKG)?.let(hub::launchFrom)
+            OPEN -> hub.page(i.getStringExtra("page"))
+        }
+    }
 
     override fun onStop() { hub.hidden(); super.onStop() }
     // also when coming back from the permissions of Android
@@ -93,5 +99,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val START = "dev.absolutelr.gaming.START"
         const val PKG = "pkg"
+        const val OPEN = "dev.absolutelr.gaming.OPEN"
     }
 }

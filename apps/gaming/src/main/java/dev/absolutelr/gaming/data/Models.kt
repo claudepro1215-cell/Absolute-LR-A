@@ -2,7 +2,9 @@ package dev.absolutelr.gaming.data
 
 import dev.absolutelr.gaming.ai.AiSettings
 import dev.absolutelr.gaming.ai.Autonomy
+import dev.absolutelr.gaming.auto.Command
 import dev.absolutelr.gaming.hole.HoleQuality
+import dev.absolutelr.gaming.profile.Tweaks
 
 enum class HudItem(val label: String, val short: String, val needsLink: Boolean) {
     FPS("FPS", "FPS", true),
@@ -18,6 +20,7 @@ enum class HudItem(val label: String, val short: String, val needsLink: Boolean)
     TIME("Tiempo de sesión", "", false),
     CLOCK("Hora", "", false),
     ENGINE("Ajuste de LR AI", "AI", false),
+    MODE("Modo", "", false),
 }
 
 enum class HudLayout(val label: String) { ROW("Línea"), COLUMN("Columna") }
@@ -38,7 +41,16 @@ data class HudConfig(
 
 enum class Side(val label: String) { LEFT("Izquierda"), RIGHT("Derecha") }
 
+enum class Reach(val label: String) { GAME("Al jugar"), ALWAYS("Siempre") }
+
+/** Intense colours. [level]: 10–100. [simple]: HyperOS's own «Saturado» instead of the sliders. */
+data class VividConfig(val on: Boolean = false, val level: Int = 45, val reach: Reach = Reach.GAME, val simple: Boolean = false) { companion object { const val LEAST = 10; const val MOST = 100 } }
+
 data class Settings(
+    val command: Command = Command.AUTO,
+    /** The mode of the games that have none of their own, when the person decides everything. */ val general: String = "balanced",
+    /** Notices by itself when a game opens, and starts its session. */ val detect: Boolean = false,
+    val vivid: VividConfig = VividConfig(),
     val hole: HoleQuality = HoleQuality.AUTO,
     val reducedMotion: Boolean = false,
     val handle: Boolean = true,
@@ -64,4 +76,8 @@ data class GameConfig(
     val edges: Boolean? = null,
     val timer: Int? = null,
     /** Whether LR AI may act in this game; null = as in the rest. */ val ai: Autonomy? = null,
+    /** What this game has of its own, over its mode. */ val tweaks: Tweaks = Tweaks(),
+    /** Apps that are left alone only while this game runs, besides the ones of Memory Exceptions. */ val keep: Set<String> = emptySet(),
+    /** false = it does not start its session by itself. */ val detect: Boolean = true,
+    /** Android was asked to translate all of its code beforehand. */ val prepared: Boolean = false,
 )

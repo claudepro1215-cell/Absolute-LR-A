@@ -29,6 +29,9 @@ data class Live(
     val drops: Int = 0,
     /** Right now, well under its own pace. */ val falling: Boolean = false,
     /** What the adaptive engine is doing. */ val pilot: PilotView? = null,
+    /** Why LR chose this mode, if it did. */ val why: String? = null,
+    /** Turn of the comparison: seconds that it lasts. 0 = an ordinary session. */ val turn: Int = 0,
+    /** What the last look at the memory did. */ val room: String? = null,
 )
 
 /** The temperature to show: the same one that the engine follows, if it is working. */

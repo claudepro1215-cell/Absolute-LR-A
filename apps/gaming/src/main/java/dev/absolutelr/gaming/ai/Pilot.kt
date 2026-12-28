@@ -1,5 +1,6 @@
 package dev.absolutelr.gaming.ai
 
+import dev.absolutelr.gaming.profile.Stance
 import dev.absolutelr.gaming.perf.Limit
 import kotlin.math.roundToInt
 
@@ -62,7 +63,7 @@ class Pilot(
     private var limitWorks: Boolean? = null
     private var share: Float? = null
     private var first = Float.NaN
-    private val opening = if (ai.autonomy == Autonomy.AUTO && Lever.LIMIT in levers) Study.opening(memory, base) else null
+    private val opening = if (ai.autonomy == Autonomy.AUTO && Lever.LIMIT in levers && ai.stance == Stance.CARE) Study.opening(memory, base) else null
     private val onset get() = source?.let { Study.onset(memory, it) }
 
     /** The temperature it works for: the person's, or a bit less if this game has shown that it loses frames before that. */
@@ -212,6 +213,7 @@ class Pilot(
 
     /** Heat is seen by where it is going, not by the number it shows. */
     private fun tooHot(): Boolean {
+        if (ai.stance == Stance.LAST) return false // the person asked for everything: only [guard] acts, when Android itself says that it is serious
         val f = forecast
         val last = beats.lastOrNull() ?: return false
         val charge = if (last.charging) " Está cargando, y eso también calienta." else ""
@@ -300,7 +302,7 @@ class Pilot(
 
     /** The game goes up and down: would it be more even with a limit that it can always keep? */
     private fun rough(): Order? {
-        if (Lever.LIMIT !in levers) return null
+        if (Lever.LIMIT !in levers || ai.stance != Stance.CARE) return null
         val l = recent(BEFORE)
         val now = Frames.shot(l) ?: return null
         if (now.seconds < BEFORE * 3 / 4) return null

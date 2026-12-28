@@ -113,7 +113,7 @@ object Analysis {
             if (c != null) out += Advice("Limitar a $c FPS", "El ritmo varió mucho: promedio de ${avg.roundToInt()} FPS, pero el 1 % más lento fue de ${low.roundToInt()}. Un límite que siempre se cumpla se ve más fluido que un máximo que sube y baja.", cap = c)
         }
         if (b.limit == Limit.CPU) out += Advice("Bajar distancia de dibujado o cantidad de objetos en el juego", "Frena la CPU: reducir la resolución no ayudaría. Esa opción la tiene el propio juego.")
-        if (drops.any { it.cause == Cause.MEMORY }) out += Advice("Cerrar apps en caché antes de jugar", "Hubo caídas con muy poca memoria libre. El perfil puede cerrarlas al iniciar, con el enlace avanzado.")
+        if (drops.any { it.cause == Cause.MEMORY }) out += Advice("Cerrar apps en caché antes de jugar", "Hubo caídas con muy poca memoria libre. El perfil puede cerrarlas al iniciar, con Shizuku.")
         return out
     }
 

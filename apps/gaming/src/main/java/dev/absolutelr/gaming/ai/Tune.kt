@@ -1,11 +1,13 @@
 package dev.absolutelr.gaming.ai
 
+import dev.absolutelr.gaming.profile.Stance
+
 /** What the engine may touch. Each one is a real switch of Android, and the person decides which ones are allowed. */
 enum class Lever(val title: String, val about: String) {
-    LIMIT("Límite de FPS", "Android frena al juego en un ritmo parejo. Se cambia con el juego abierto. Necesita el enlace avanzado."),
+    LIMIT("Límite de FPS", "Android frena al juego en un ritmo parejo. Se cambia con el juego abierto. Necesita Shizuku."),
     SCREEN("Frecuencia de pantalla", "Pide 60, 90 o 120 Hz según el ritmo elegido. Se cambia con el juego abierto."),
     LIGHT("Brillo", "La pantalla también calienta. Lo baja un cuarto si el calor no afloja con lo demás. Solo con un brillo fijo en el perfil o en el panel."),
-    SCALE("Resolución interna", "Menos píxeles para la GPU. Se ve más blando y solo cambia al volver a abrir el juego. Necesita el enlace avanzado."),
+    SCALE("Resolución interna", "Menos píxeles para la GPU. Se ve más blando y solo cambia al volver a abrir el juego. Necesita Shizuku."),
 }
 
 enum class Autonomy(val title: String) { OFF("Apagado"), ADVISE("Solo sugiere"), AUTO("Automático") }
@@ -16,6 +18,7 @@ data class AiSettings(
     /** null = the best one that this phone has. */ val source: Source? = null,
     /** The engine never asks for less than this, except in an emergency. */ val floor: Int = 40,
     val levers: Set<Lever> = setOf(Lever.LIMIT, Lever.SCREEN),
+    /** What the mode of the session puts first. It is not a setting: each session brings its own. */ val stance: Stance = Stance.CARE,
 )
 
 /** The adjustments that are on. 0 = left alone. */

@@ -50,6 +50,7 @@ class Access(private val c: Context) {
     fun details() = open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
     fun askBattery() = open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) || details()
     fun askPopup() = open(Intent("miui.intent.action.APP_PERM_EDITOR").setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")).putExtra("extra_pkgname", c.packageName)) || details()
+    fun saver() = open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
     fun developer() = open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) || open(Intent(Settings.ACTION_SETTINGS))
 
     fun openShizuku(): Boolean = c.packageManager.getLaunchIntentForPackage(Link.SHIZUKU)?.let { open(it) } ?: false

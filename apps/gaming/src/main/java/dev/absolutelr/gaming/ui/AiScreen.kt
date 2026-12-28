@@ -106,12 +106,11 @@ fun AiScreen(ui: Ui, o: Orders) {
 private fun Pilot(ui: Ui, o: Orders, p: PilotView?, memory: GameMemory?, name: String?, modifier: Modifier) {
     val mode = ui.settings.ai.autonomy
     Column(modifier) {
-        Say("LR AI", style = Type.place)
         Say(name ?: "Sin juego elegido", style = Type.small, color = Horizon.Titanium, lines = 1)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 18.dp)) {
             val stage = p?.stage ?: Study.stage(memory ?: GameMemory(""))
             if (p != null) {
-                Say(if (p.phase == Phase.HOLDING) "Sosteniendo ${p.tune.words}" else p.phase.title, style = Type.name.copy(fontSize = 24.sp, lineHeight = 28.sp), color = if (p.phase == Phase.GUARDING) Horizon.Red else Horizon.Ice)
+                Say(if (p.phase == Phase.HOLDING) "Sosteniendo ${p.tune.words}" else p.phase.title, style = Type.name.copy(fontSize = 24.sp, lineHeight = 28.sp), color = if (p.phase == Phase.GUARDING) Horizon.Alarm else Horizon.Ice)
                 Spacer(Modifier.height(6.dp))
                 Say(p.said.ifEmpty { "Mirando cómo empieza." }, color = Horizon.Titanium)
                 p.advice?.let { Spacer(Modifier.height(10.dp)); Act("Probar ${it.tune.words}", o::aiAccept, weight = Weight.MAIN) }
@@ -151,9 +150,9 @@ private fun Fall(p: PilotView?, ui: Ui, left: Dp, right: Dp, line: Dp, bottom: D
         Canvas(Modifier.fillMaxSize()) {
             val x0 = left.toPx(); val xm = middle.toPx(); val x1 = right.toPx(); val yt = line.toPx()
             // the horizon, brighter as it gets to the hole
-            drawLine(Brush.horizontalGradient(listOf(Horizon.Line, Horizon.Electric.copy(alpha = 0.75f)), x0, x1), Offset(x0, yt), Offset(x1, yt), 1.2.dp.toPx())
+            drawLine(Brush.horizontalGradient(listOf(Horizon.Line, Horizon.Flare.copy(alpha = 0.75f)), x0, x1), Offset(x0, yt), Offset(x1, yt), 1.2.dp.toPx())
             for (k in 0..1) { val x = if (k == 0) x0 else xm; drawLine(Horizon.Line, Offset(x, yt), Offset(x, bottom.toPx()), 1.dp.toPx()) }
-            fun hue(t: Float) = if (t >= target) Horizon.Red else if (t >= target - 1.5f) Horizon.Warm else Horizon.Electric
+            fun hue(t: Float) = if (t >= target) Horizon.Alarm else if (t >= target - 1.5f) Horizon.Warm else Horizon.Flare
             // measured
             if (temps.size >= 2) {
                 var last: Offset? = null
@@ -172,7 +171,7 @@ private fun Fall(p: PilotView?, ui: Ui, left: Dp, right: Dp, line: Dp, bottom: D
                 for (i in 0..AHEAD) { val x = xm + i * dx; val t = f.path[i]; if (i == 0) { cone.moveTo(x, y(t + f.spread[i]).toPx()); path.moveTo(x, y(t).toPx()) } else { cone.lineTo(x, y(t + f.spread[i]).toPx()); path.lineTo(x, y(t).toPx()) } }
                 for (i in AHEAD downTo 0) cone.lineTo(xm + i * dx, y(f.path[i] - f.spread[i]).toPx())
                 cone.close()
-                drawPath(cone, Brush.horizontalGradient(listOf(Horizon.Ultramarine.copy(alpha = 0.42f), Horizon.Ultramarine.copy(alpha = 0.10f)), xm, x1))
+                drawPath(cone, Brush.horizontalGradient(listOf(Horizon.Crimson.copy(alpha = 0.42f), Horizon.Crimson.copy(alpha = 0.10f)), xm, x1))
                 drawPath(path, Brush.horizontalGradient(listOf(hue(f.now), hue(f.path[AHEAD])), xm, x1), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 6.dp.toPx()))))
             }
             if (now != null) { val c = Offset(xm, y(now).toPx()); halo(c, 5.dp.toPx(), 2.2f, 0.7f); drawCircle(Horizon.Void, 5.dp.toPx(), c); photon(c, 5.dp.toPx(), 2.dp.toPx(), -50f) }
@@ -183,7 +182,7 @@ private fun Fall(p: PilotView?, ui: Ui, left: Dp, right: Dp, line: Dp, bottom: D
             // the number goes on the side of the line where there is room
             val at = if (y(now) < bottom - 60.dp) y(now) + 8.dp else if (y(now) - 54.dp > line + 2.dp) y(now) - 54.dp else line - 60.dp
             Column(Modifier.offset(middle + 12.dp, at)) {
-                Figure("${number(now, 1)} °C", style = Type.big.copy(fontSize = 28.sp, lineHeight = 32.sp), color = if (now >= target) Horizon.Red else Horizon.Ice)
+                Figure("${number(now, 1)} °C", style = Type.big.copy(fontSize = 28.sp, lineHeight = 32.sp), color = if (now >= target) Horizon.Alarm else Horizon.Ice)
                 Say(source.replaceFirstChar(Char::uppercase) + ", medido", style = Type.small, color = Horizon.Titanium, lines = 1)
             }
         }
@@ -211,11 +210,11 @@ private fun Now(p: PilotView?, ui: Ui, memory: GameMemory?, modifier: Modifier) 
             n("ms por cuadro", number(s?.avg?.let { 1000f / it } ?: last?.avg?.let { 1000f / it }, 1))
             n("Microtirones por min", number(s?.hitches ?: last?.hitches))
         }
-        Say(if (p != null) "Del último minuto de juego" else if (last != null) "De tu última sesión, ${day(last.start)}" else "Se miden durante el juego, con el enlace avanzado", style = Type.small, color = Horizon.Dim, modifier = Modifier.padding(top = 1.dp, bottom = 7.dp))
+        Say(if (p != null) "Del último minuto de juego" else if (last != null) "De tu última sesión, ${day(last.start)}" else "Se miden durante el juego, con Shizuku", style = Type.small, color = Horizon.Dim, modifier = Modifier.padding(top = 1.dp, bottom = 7.dp))
         val d = p?.diagnosis
         if (d != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Say("Lo frena: ${d.limit.title.replaceFirstChar(Char::lowercase)}", style = Type.title, color = if (d.limit == Limit.HEAT) Horizon.Red else Horizon.Ice, lines = 1)
+                Say("Lo frena: ${d.limit.title.replaceFirstChar(Char::lowercase)}", style = Type.title, color = if (d.limit == Limit.HEAT) Horizon.Alarm else Horizon.Ice, lines = 1)
                 Spacer(Modifier.width(12.dp)); Trust(d.trust)
             }
             Say(d.evidence, style = Type.small, color = Horizon.Titanium)
@@ -232,7 +231,7 @@ private fun Now(p: PilotView?, ui: Ui, memory: GameMemory?, modifier: Modifier) 
 private fun Trust(v: Float, modifier: Modifier = Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
     Canvas(Modifier.size(38.dp, 8.dp)) {
         val r = 3.dp.toPx(); val on = when { v >= 0.75f -> 3; v >= 0.45f -> 2; v > 0f -> 1; else -> 0 }
-        for (i in 0..2) { val c = Offset(r + 1.dp.toPx() + i * 13.dp.toPx(), size.height / 2); if (i < on) drawCircle(Horizon.Electric, r, c) else drawCircle(Horizon.Dim, r - 0.5.dp.toPx(), c, style = Stroke(1.dp.toPx())) }
+        for (i in 0..2) { val c = Offset(r + 1.dp.toPx() + i * 13.dp.toPx(), size.height / 2); if (i < on) drawCircle(Horizon.Flare, r, c) else drawCircle(Horizon.Dim, r - 0.5.dp.toPx(), c, style = Stroke(1.dp.toPx())) }
     }
     Spacer(Modifier.width(6.dp))
     Say(when { v >= 0.75f -> "confianza alta"; v >= 0.45f -> "confianza media"; v > 0f -> "confianza baja"; else -> "sin datos" }, style = Type.small, color = Horizon.Titanium, lines = 1)
@@ -242,11 +241,11 @@ private fun Trust(v: Float, modifier: Modifier = Modifier) = Row(modifier, verti
 
 @Composable
 private fun Portrait(m: GameMemory?, name: String?, o: Orders) {
-    if (m == null || m.visits.isEmpty()) { Empty("Todavía no conoce ${name ?: "ningún juego"}", "Jugá una sesión de más de 3 minutos iniciada desde LR Gaming. Con el enlace avanzado aprende de los cuadros; sin él, solo del calor."); return }
+    if (m == null || m.visits.isEmpty()) { Empty("Todavía no conoce ${name ?: "ningún juego"}", "Jugá una sesión de más de 3 minutos iniciada desde LR Gaming. Con Shizuku aprende de los cuadros; sin él, solo del calor."); return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 12.dp)) {
         val stage = Study.stage(m)
         Say("${stage.title}, con ${if (m.lessons == 1) "1 sesión" else "${m.lessons} sesiones"}", style = Type.title)
-        Say(listOfNotNull(m.picture?.let { "Dibuja a $it" }, m.thread?.let { "su hilo principal es «$it»" }, if (m.ram > 0) "ocupa ${number(m.ram / 1024f, 1)} GB" else null).joinToString(", ").replaceFirstChar(Char::uppercase).ifEmpty { "Sin datos de cómo dibuja: faltan sesiones con el enlace avanzado." }, style = Type.small, color = Horizon.Titanium)
+        Say(listOfNotNull(m.picture?.let { "Dibuja a $it" }, m.thread?.let { "su hilo principal es «$it»" }, if (m.ram > 0) "ocupa ${number(m.ram / 1024f, 1)} GB" else null).joinToString(", ").replaceFirstChar(Char::uppercase).ifEmpty { "Sin datos de cómo dibuja: faltan sesiones con Shizuku." }, style = Type.small, color = Horizon.Titanium)
 
         val rungs = m.rungs.filter { it.stable.isFinite() && it.seconds >= 60 }
         if (rungs.isNotEmpty()) {
@@ -268,7 +267,7 @@ private fun Portrait(m: GameMemory?, name: String?, o: Orders) {
             Say("Sesión a sesión", style = Type.title)
             val a = v.first(); val b = v.last()
             Say("FPS estables: de ${number(a.stable)} a ${number(b.stable)}." + (if (a.source == b.source && a.tempMax.isFinite() && b.tempMax.isFinite()) " Temperatura máxima: de ${number(a.tempMax, 1)} a ${number(b.tempMax, 1)} °C." else "") + " Son partidas distintas: importa la tendencia, no cada una.", style = Type.small, color = Horizon.Titanium)
-            Evolution("FPS estables", v.map { it.stable }, Horizon.Electric, 0)
+            Evolution("FPS estables", v.map { it.stable }, Horizon.Flare, 0)
             val t = v.map { it.tempMax }
             if (t.count { it.isFinite() } >= 2) Evolution("Temperatura máxima, °C", t, Horizon.Warm, 1)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Say(day(a.start), style = Type.small, color = Horizon.Dim); Say(day(b.start), style = Type.small, color = Horizon.Dim) }
@@ -285,7 +284,7 @@ private fun RungLine(r: Rung, top: Float) = Row(Modifier.fillMaxWidth().padding(
     Canvas(Modifier.weight(1f).height(14.dp)) {
         val y = size.height / 2; val x = size.width * (r.stable / top).coerceIn(0f, 1f); val l = size.width * (r.low / top).coerceIn(0f, 1f)
         drawLine(Horizon.Line, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
-        drawLine(Brush.horizontalGradient(listOf(Horizon.Ultramarine, Horizon.Electric), 0f, x + 1f), Offset(0f, y), Offset(x, y), 5.dp.toPx(), StrokeCap.Round)
+        drawLine(Brush.horizontalGradient(listOf(Horizon.Crimson, Horizon.Flare), 0f, x + 1f), Offset(0f, y), Offset(x, y), 5.dp.toPx(), StrokeCap.Round)
         drawLine(Horizon.Ice, Offset(l, 1f), Offset(l, size.height - 1f), 2.dp.toPx())
     }
     Spacer(Modifier.width(14.dp))
@@ -323,7 +322,7 @@ private fun Log(l: List<Decision>, name: String?) {
                 Column(Modifier.width(98.dp)) { Say(day(d.at).substringBefore(','), style = Type.small, color = Horizon.Titanium, lines = 1); Figure(if (d.second == 0) "sesión" else HudText.clock(d.second), style = Type.small, color = Horizon.Dim) }
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Say(d.verdict.title, style = Type.title, lines = 1, color = when (d.verdict) { Verdict.HELPED -> Horizon.Electric; Verdict.COST -> Horizon.Warm; Verdict.HURT -> Horizon.Red; Verdict.RUNNING -> Horizon.Ice; else -> Horizon.Titanium })
+                        Say(d.verdict.title, style = Type.title, lines = 1, color = when (d.verdict) { Verdict.HELPED -> Horizon.Flare; Verdict.COST -> Horizon.Warm; Verdict.HURT -> Horizon.Alarm; Verdict.RUNNING -> Horizon.Ice; else -> Horizon.Titanium })
                         if (d.verdict != Verdict.RUNNING && d.trust > 0f) { Spacer(Modifier.width(12.dp)); Trust(d.trust) }
                     }
                     Say("${d.goal.title}: ${d.from.words} → ${d.to.words}" + (if (!d.kept && d.verdict != Verdict.RUNNING) ". Ya no está puesto" else ""), lines = 2)
@@ -387,7 +386,7 @@ private fun Control(ui: Ui, o: Orders, pkg: String?, name: String?) {
         Say("Qué puede tocar", style = Type.title)
         val have = ui.allowed.have
         Lever.entries.forEach { l ->
-            val missing = when (l) { Lever.LIMIT, Lever.SCALE -> if (Need.LINK in have) null else "Falta el enlace avanzado. "; else -> if (Need.OVERLAY in have) null else "Falta permiso para mostrarse sobre otras apps. " }
+            val missing = when (l) { Lever.LIMIT, Lever.SCALE -> if (Need.LINK in have) null else "Falta Shizuku. "; else -> if (Need.OVERLAY in have) null else "Falta permiso para mostrarse sobre otras apps. " }
             Toggle(l.title, l in s.levers, { on -> o.ai { it.copy(levers = if (on) it.levers + l else it.levers - l) } }, detail = missing.orEmpty() + l.about)
         }
         if (pkg != null) Line("En ${name ?: "este juego"}", detail = "Por si con un juego preferís otra cosa") {

@@ -40,7 +40,7 @@ object Survey {
                 else -> "Publicado por el fabricante."
             } + (if (!real) " Informa un valor imposible: está apagado." else ""), s.value, if (s.type == 3 && real) Source.SKIN else null)
         }
-        if (sensors.none { it.type == 3 }) out += Finding("Temperaturas", "Carcasa", "Sensor de carcasa", null, Quality.UNAVAILABLE, if (linked) "El fabricante no lo publica. Se sigue la batería." else "Hace falta el enlace avanzado para verlo.")
+        if (sensors.none { it.type == 3 }) out += Finding("Temperaturas", "Carcasa", "Sensor de carcasa", null, Quality.UNAVAILABLE, if (linked) "El fabricante no lo publica. Se sigue la batería." else "Hace falta Shizuku para verlo.")
         out += Finding("Temperaturas", "Superficie", "Lo que toca la mano", null, Quality.UNAVAILABLE, "Ningún teléfono la mide: solo se puede saber con un termómetro externo.")
 
         val now = power.getThermalHeadroom(0); delay(650); val soon = power.getThermalHeadroom(60)
@@ -57,7 +57,7 @@ object Survey {
         val possible = if (linked) Captain.limitPossible() else null
         val works = app.vault.phone.value.limitWorks
         out += Finding("Ajustes", "Límite de FPS en vivo", "Modo de juego de Android", when { works == true -> "Funciona"; works == false || possible == false -> null; linked -> "Se comprueba jugando"; else -> null }, if (works == true) Quality.MEASURED else if (works == false || possible == false || !linked) Quality.UNAVAILABLE else Quality.ESTIMATED,
-            when { works == true -> "Comprobado en este teléfono: el juego cumplió el límite."; works == false -> "Android lo acepta y el juego no lo cumple. LR AI usa la frecuencia de pantalla en su lugar."; possible == false -> "El fabricante lo apagó en este sistema. LR AI usa la frecuencia de pantalla en su lugar."; linked -> "La primera vez que LR AI lo use va a medir si el juego lo cumple."; else -> "Hace falta el enlace avanzado." })
+            when { works == true -> "Comprobado en este teléfono: el juego cumplió el límite."; works == false -> "Android lo acepta y el juego no lo cumple. LR AI usa la frecuencia de pantalla en su lugar."; possible == false -> "El fabricante lo apagó en este sistema. LR AI usa la frecuencia de pantalla en su lugar."; linked -> "La primera vez que LR AI lo use va a medir si el juego lo cumple."; else -> "Hace falta Shizuku." })
         if (linked) Captain.defaultLimit()?.let { out += Finding("Ajustes", "Límite de Android para todos los juegos", "Activo en este sistema", "$it FPS", Quality.MEASURED, "Desde Android 15 un teléfono puede limitar todos los juegos. Se apaga en Opciones de desarrollador, «Inhabilitar la velocidad de fotogramas predeterminada para juegos».", it.toFloat()) }
         out += Finding("Ajustes", "Frecuencias de pantalla", "Las que se pueden pedir", app.engine.rates().joinToString(", ") + " Hz", Quality.MEASURED, "HyperOS puede no hacer caso en algunos juegos: durante la sesión se ve la real.")
 

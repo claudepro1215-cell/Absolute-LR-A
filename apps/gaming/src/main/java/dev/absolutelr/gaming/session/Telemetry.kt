@@ -45,6 +45,8 @@ class Telemetry(context: Context) {
 
     private val linked get() = Link.state.value == LinkState.CONNECTED
 
+    /** In the modes that go for everything, LR Gaming itself does less: what changes slowly is asked for every five seconds. */ var lean = false
+    private var heat = ""
     private var tail: Float? = null
     private val threads = ThreadLoad()
     private var pid = 0
@@ -64,7 +66,7 @@ class Telemetry(context: Context) {
 
     /** What the threads of [pkg] do. Reading hundreds of small files is not free: every three seconds. */
     private fun game(pkg: String) {
-        if (looks % 3 != 0) return
+        if (looks % (if (lean) 6 else 3) != 0) return
         if (pid == 0) pid = Link.run("pidof", pkg).text.trim().split(' ').firstOrNull()?.toIntOrNull() ?: 0
         if (pid == 0) { lastThreads = null; return }
         val text = Link.threads(pid)
@@ -131,7 +133,7 @@ class Telemetry(context: Context) {
         )
         if (!linked) return base
         val l = load.push(Link.read("/proc/stat"))
-        val heat = Link.dump("thermalservice")
+        if (heat.isEmpty() || !lean || looks % 5 == 0) heat = Link.dump("thermalservice")
         val t = ThermalDump.parse(heat)
         sensors = ThermalSensors.parse(heat)
         val th = lastThreads.takeIf { pkg != null }

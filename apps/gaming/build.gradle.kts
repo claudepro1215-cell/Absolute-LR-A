@@ -15,13 +15,22 @@ android {
         minSdk = 33
         targetSdk = 35
         versionCode = 1
-        versionName = "2.0.0"
+        versionName = "3.0.0"
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // What can be installed without the key of LR: made exactly as the final one, but with the key of the trial versions and a name of its own, so that it
+        // lives beside the final app without replacing it (docs/GAMING.md, «Firma»).
+        create("prueba") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".prueba"
+            versionNameSuffix = "-prueba"
         }
     }
     compileOptions {

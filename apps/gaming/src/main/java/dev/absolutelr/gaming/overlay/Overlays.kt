@@ -120,6 +120,9 @@ class Overlays(service: Context) {
 
     fun close() { hide(); anchor.close(); live = null }
 
+    /** Something that has to be known while playing, for a few seconds, where the HUD is. */
+    fun say(text: String) { notice = text; noticeUntil = (live?.seconds ?: 0) + 7; live?.let(::update) }
+
     fun setTimer(minutes: Int) { nextNotice = if (minutes == 0) 0 else ((live?.seconds ?: 0) / (minutes * 60) + 1) * minutes * 60 }
 
     // ------------------------------------------------------------ HUD
@@ -251,7 +254,7 @@ class Overlays(service: Context) {
         if (!on) return
         val v = object : View(context) {
             private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-            override fun onDraw(c: Canvas) { val x = width / 2f; p.color = 0xFF02030B.toInt(); c.drawCircle(x, x, x, p); p.color = 0xFF8FC6FF.toInt(); c.drawCircle(x, x, x * 0.62f, p) }
+            override fun onDraw(c: Canvas) { val x = width / 2f; p.color = 0xFF030102.toInt(); c.drawCircle(x, x, x, p); p.color = 0xFFFF4A44.toInt(); c.drawCircle(x, x, x * 0.62f, p) }
         }
         if (add(v, params(dp(7f), dp(7f), LayoutParams.FLAG_NOT_TOUCHABLE) { gravity = Gravity.CENTER; alpha = 0.8f; title = "LR Gaming punto" })) dot = v
     }
@@ -272,11 +275,11 @@ private class HandleView(context: Context, private val left: Boolean) : View(con
         val y = height / 2f
         val r = 19f * d
         p.style = Paint.Style.FILL; p.shader = null
-        p.color = 0xD902030B.toInt()
+        p.color = 0xD9030102.toInt()
         c.drawCircle(x, y, r, p)
         p.style = Paint.Style.STROKE
         p.strokeWidth = (if (lit) 3f else 2f) * d
-        p.shader = SweepGradient(x, y, intArrayOf(0xFF2A35FF.toInt(), 0xFF55A8FF.toInt(), 0xFFFFFFFF.toInt(), 0xFF55A8FF.toInt(), 0xFF2A35FF.toInt()), if (left) floatArrayOf(0f, 0.7f, 0.86f, 0.95f, 1f) else floatArrayOf(0f, 0.4f, 0.62f, 0.8f, 1f))
+        p.shader = SweepGradient(x, y, intArrayOf(0xFF8E0814.toInt(), 0xFFFF4A44.toInt(), 0xFFFFFFFF.toInt(), 0xFFFF4A44.toInt(), 0xFF8E0814.toInt()), if (left) floatArrayOf(0f, 0.7f, 0.86f, 0.95f, 1f) else floatArrayOf(0f, 0.4f, 0.62f, 0.8f, 1f))
         p.alpha = if (lit) 255 else 170
         c.drawCircle(x, y, r, p)
         p.alpha = 255
@@ -311,9 +314,9 @@ private class CurtainView(context: Context, private val onEnd: () -> Unit) : Vie
         val fresh = (1f - (now - shownAt - 2600) / 500f).coerceIn(0f, 1f)
         val a = maxOf(0.22f, fresh)
         val r = 20f * d
-        p.shader = null; p.style = Paint.Style.FILL; p.color = 0xFF02030B.toInt(); p.alpha = (200 * a).toInt()
+        p.shader = null; p.style = Paint.Style.FILL; p.color = 0xFF030102.toInt(); p.alpha = (200 * a).toInt()
         c.drawCircle(cx, cy, r, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = 2f * d; p.color = 0xFF7C88FF.toInt(); p.alpha = (150 * a).toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = 2f * d; p.color = 0xFFFFA39B.toInt(); p.alpha = (150 * a).toInt()
         c.drawCircle(cx, cy, r, p)
         if (since > 0) {
             val k = ((now - since) / 750f).coerceIn(0f, 1f)
@@ -322,7 +325,7 @@ private class CurtainView(context: Context, private val onEnd: () -> Unit) : Vie
             if (k >= 1f) { performHapticFeedback(HapticFeedbackConstants.CONFIRM); post(onEnd); return }
         }
         if (fresh > 0f) {
-            p.style = Paint.Style.FILL; p.typeface = font; p.textSize = 15f * d; p.textAlign = Paint.Align.CENTER; p.color = 0xFFF2F5FF.toInt(); p.alpha = (255 * fresh).toInt()
+            p.style = Paint.Style.FILL; p.typeface = font; p.textSize = 15f * d; p.textAlign = Paint.Align.CENTER; p.color = 0xFFFBF4F2.toInt(); p.alpha = (255 * fresh).toInt()
             p.setShadowLayer(6f * d, 0f, 0f, 0xFF000000.toInt())
             c.drawText("Toques bloqueados. Mantené presionado para seguir jugando", cx, cy - 32f * d, p)
             p.clearShadowLayer()

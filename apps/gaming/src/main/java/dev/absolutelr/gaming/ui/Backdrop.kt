@@ -41,7 +41,7 @@ private fun Still(pose: Pose) = BoxWithConstraints(Modifier.fillMaxSize()) {
     Canvas(Modifier.fillMaxSize()) {
         val c = Offset(size.width * pose.cx, size.height * pose.cy)
         drawRect(Horizon.Void)
-        drawCircle(Brush.radialGradient(listOf(Horizon.Ultramarine.copy(alpha = 0.45f * pose.gain), Color.Transparent), c, size.height * pose.shadow * 4.6f), size.height * pose.shadow * 4.6f, c)
+        drawCircle(Brush.radialGradient(listOf(Horizon.Crimson.copy(alpha = 0.45f * pose.gain), Color.Transparent), c, size.height * pose.shadow * 4.6f), size.height * pose.shadow * 4.6f, c)
     }
     Box(Modifier.offset(maxWidth * pose.cx - w / 2, maxHeight * pose.cy - w / 2).size(w).graphicsLayer { alpha = pose.gain; rotationZ = -Math.toDegrees(pose.roll.toDouble()).toFloat() }) { HoleMark(Modifier.fillMaxSize()) }
 }

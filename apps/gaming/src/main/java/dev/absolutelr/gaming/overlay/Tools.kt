@@ -6,6 +6,7 @@ import dev.absolutelr.gaming.capture.CaptureService
 import dev.absolutelr.gaming.link.Link
 import dev.absolutelr.gaming.profile.Need
 import dev.absolutelr.gaming.profile.Profile
+import dev.absolutelr.gaming.profile.Sweep
 import dev.absolutelr.gaming.session.Live
 import dev.absolutelr.gaming.session.SessionService
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +48,7 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
 
     private fun say(text: String) { message.value = text }
 
-    override fun toggleQuiet() { val on = !quiet.value; if (app.engine.setQuiet(on)) quiet.value = on else say("Falta el acceso a No molestar. Se da en LR Gaming, sección Permisos.") }
+    override fun toggleQuiet() { val on = !quiet.value; if (app.engine.setQuiet(on)) quiet.value = on else say("Falta el acceso a No molestar. Se da en LR Gaming, en Settings.") }
 
     override fun setBrightness(v: Float?) { brightness.value = v; overlays.anchor.brightness = v?.coerceIn(0.01f, 1f) }
 
@@ -64,16 +65,16 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
     override fun nextTimer() { val steps = listOf(0, 30, 45, 60, 90, 120); timer.value = steps[(steps.indexOf(timer.value) + 1) % steps.size]; overlays.setTimer(timer.value) }
 
     override fun nextColor() {
-        if (Need.LINK !in have.value) { say("Necesita el enlace avanzado."); return }
+        if (Need.LINK !in have.value) { say("Necesita Shizuku."); return }
         val next = ColorHelp.entries[(color.value.ordinal + 1) % ColorHelp.entries.size]
         app.scope.launch { if (app.engine.color(next.code)) color.value = next else say("HyperOS no permitió cambiarlo. Activá «Depuración USB (ajustes de seguridad)» en las opciones de desarrollador.") }
     }
 
     override fun closeCached() {
-        if (Need.LINK !in have.value) { say("Necesita el enlace avanzado."); return }
+        if (Need.LINK !in have.value) { say("Necesita Shizuku."); return }
         if (busy.value) return
         busy.value = true
-        app.scope.launch { try { if (Link.ready()) say(withContext(Dispatchers.IO) { app.engine.closeCached().second }) } finally { busy.value = false } }
+        app.scope.launch { try { if (Link.ready()) say(withContext(Dispatchers.IO) { val l = live.value; app.keeper.clear(Sweep.ALL, l?.pkg, l?.let { app.store.game(it.pkg).keep }.orEmpty())?.let(app.engine::told) } ?: "No se pudo leer qué hay abierto") } finally { busy.value = false } }
     }
 
     /** With the link, Android's own capture, at once. Without it, Android asks for permission every time. */
@@ -96,13 +97,14 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
         val l = live.value ?: return
         if (busy.value || p.id == l.profile.id) return
         busy.value = true
+        if (l.turn > 0) { say("Es una pasada de la comparativa: el modo no se cambia"); busy.value = false; return }
         app.store.game(l.pkg) { it.copy(profile = p.id) }
         SessionService.retune(p, null)
         app.scope.launch {
             try {
                 delay(1200) // the engine writes down what it learned with the other profile, and starts again with this one as its ceiling
                 app.engine.restore(overlays.anchor)
-                val out = app.engine.apply(p, l.pkg, app.access.have(), overlays.anchor, running = true)
+                val out = app.engine.apply(app.store.full(l.pkg, p), l.pkg, app.access.have(), overlays.anchor, running = true, also = app.store.game(l.pkg).keep)
                 SessionService.retune(p, out)
                 live.value = SessionService.live.value
                 refreshAfter()

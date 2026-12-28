@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Inicia tu último juego con su perfil</string>
+    <string name="shortcut_exceptions">Exceptions</string>
+    <string name="shortcut_exceptions_long">Memory Exceptions</string>
+    <string name="shortcut_monitor">Monitor</string>
+    <string name="shortcut_monitor_long">Monitor en vivo</string>
+    <string name="shortcut_compare">Comparativa</string>
+    <string name="shortcut_compare_long">Comparar los modos</string>
 </resources>

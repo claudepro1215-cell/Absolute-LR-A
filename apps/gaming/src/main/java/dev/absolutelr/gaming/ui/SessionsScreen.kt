@@ -50,8 +50,7 @@ fun SessionsScreen(ui: Ui, o: Orders) {
     LaunchedEffect(ui.heads.firstOrNull()?.id) { if (ui.opened == null) ui.heads.firstOrNull()?.let { o.open(it.id) } }
     Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
         Column(Modifier.width(224.dp).fillMaxHeight()) {
-            Say(if (pairing) "Comparar con" else "Sesiones", style = Type.place)
-            Spacer(Modifier.height(8.dp))
+            if (pairing) Say("Elegí con cuál comparar", style = Type.title, modifier = Modifier.padding(bottom = 8.dp))
             if (ui.heads.isEmpty()) {
                 Say("Todavía no hay sesiones", style = Type.title)
                 Say("Iniciá un juego desde el Núcleo. Al terminar, vas a ver acá cómo rindió. Las de menos de 20 segundos no se guardan.", color = Horizon.Titanium, modifier = Modifier.padding(top = 4.dp))
@@ -96,7 +95,7 @@ private fun Numbers(s: Summary) = FlowRow(Modifier.fillMaxWidth().padding(vertic
     n("1 % más lento", number(s.lowFps))
     n("Mínimo y máximo", if (s.minFps == null) "—" else "${number(s.minFps)} a ${number(s.maxFps)}")
     n("Estabilidad", s.steadiness?.let { "${number(it * 100)} %" } ?: "—")
-    n("Caídas", if (s.avgFps == null) "—" else "${s.drops}", if (s.drops > 0) Horizon.Red else Horizon.Ice)
+    n("Caídas", if (s.avgFps == null) "—" else "${s.drops}", if (s.drops > 0) Horizon.Alarm else Horizon.Ice)
 }
 
 @Composable
@@ -115,7 +114,7 @@ private fun One(a: Opened, heads: List<SessionHead>, o: Orders, made: List<Decis
     val s = a.data.head.summary
     Numbers(s)
     Costs(s)
-    if (s.avgFps == null) Say("Esta sesión se jugó sin el enlace avanzado: Android no dejó medir los cuadros del juego.", style = Type.small, color = Horizon.Titanium)
+    if (s.avgFps == null) Say("Esta sesión se jugó sin Shizuku: Android no dejó medir los cuadros del juego.", style = Type.small, color = Horizon.Titanium)
     val there = remember(a) { Shown.filter { t.has(it) } }
     var metric by remember(a) { mutableStateOf(there.firstOrNull() ?: Metric.FPS) }
     if (there.isNotEmpty()) {
@@ -137,7 +136,7 @@ private fun One(a: Opened, heads: List<SessionHead>, o: Orders, made: List<Decis
         Spacer(Modifier.height(12.dp))
         val lim = a.report.bottleneck
         Say("Qué limitó el rendimiento", style = Type.small, color = Horizon.Titanium)
-        Say(lim.limit.title, style = Type.title, color = if (lim.limit == Limit.HEAT) Horizon.Red else Horizon.Ice)
+        Say(lim.limit.title, style = Type.title, color = if (lim.limit == Limit.HEAT) Horizon.Alarm else Horizon.Ice)
         Say(lim.detail, color = Horizon.Titanium)
         if (a.report.drops.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
@@ -179,7 +178,7 @@ private fun Chart(t: Track, m: Metric, a: Opened) {
     val floor = if (hot) 20f else 0f
     Row(Modifier.fillMaxWidth().height(132.dp)) {
         Column(Modifier.fillMaxHeight().width(46.dp), verticalArrangement = Arrangement.SpaceBetween) { Figure(number(top, if (m == Metric.POWER) 1 else 0), style = Type.small, color = Horizon.Titanium); Figure(number(floor), style = Type.small, color = Horizon.Dim) }
-        Box(Modifier.weight(1f)) { Trace(v, Modifier.fillMaxSize().semantics { contentDescription = "${m.label} durante la sesión, máximo ${number(top)}" }, top = if (m.unit == "%") 100f else null, falls = a.report.drops.map { it.start..it.end }, floor = floor, color = if (hot) Horizon.Warm else Horizon.Electric) }
+        Box(Modifier.weight(1f)) { Trace(v, Modifier.fillMaxSize().semantics { contentDescription = "${m.label} durante la sesión, máximo ${number(top)}" }, top = if (m.unit == "%") 100f else null, falls = a.report.drops.map { it.start..it.end }, floor = floor, color = if (hot) Horizon.Warm else Horizon.Flare) }
     }
     Row(Modifier.fillMaxWidth().padding(start = 46.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Say("0:00", style = Type.small, color = Horizon.Dim)
@@ -193,7 +192,7 @@ private fun Two(a: Opened, b: Opened) {
     val rows = remember(a, b) { Compare.rows(b.data.head.summary, a.data.head.summary) }
     Spacer(Modifier.height(8.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        Legend(Horizon.Electric, a.data.head, Modifier.weight(1f)); Legend(Horizon.UltramarineSoft, b.data.head, Modifier.weight(1f))
+        Legend(Horizon.Flare, a.data.head, Modifier.weight(1f)); Legend(Horizon.Rose, b.data.head, Modifier.weight(1f))
     }
     if (a.data.track.has(Metric.FPS) && b.data.track.has(Metric.FPS)) Trace(a.data.track.column(Metric.FPS), Modifier.fillMaxWidth().height(110.dp).padding(vertical = 6.dp), second = b.data.track.column(Metric.FPS), fill = false)
     if (a.data.head.pkg != b.data.head.pkg) Say("Son juegos distintos: la comparación no dice cuál perfil es mejor.", style = Type.small, color = Horizon.Warm)
@@ -202,7 +201,7 @@ private fun Two(a: Opened, b: Opened) {
             Say(r.label, color = Horizon.Titanium, modifier = Modifier.weight(1.3f), lines = 1)
             fun show(v: Float?) = if (v == null) "—" else number(v, r.decimals) + if (r.unit.isEmpty()) "" else " ${r.unit}"
             Figure(show(r.b), modifier = Modifier.weight(0.7f)); Figure(show(r.a), color = Horizon.Titanium, modifier = Modifier.weight(0.7f))
-            Say(when (r.verdict) { Compare.Verdict.BETTER -> "Mejor"; Compare.Verdict.WORSE -> "Peor"; Compare.Verdict.EVEN -> "Sin diferencia clara"; Compare.Verdict.NO_DATA -> "Sin datos" }, style = Type.label, color = when (r.verdict) { Compare.Verdict.BETTER -> Horizon.Electric; Compare.Verdict.WORSE -> Horizon.Red; else -> Horizon.Dim }, modifier = Modifier.weight(1f), lines = 1)
+            Say(when (r.verdict) { Compare.Verdict.BETTER -> "Mejor"; Compare.Verdict.WORSE -> "Peor"; Compare.Verdict.EVEN -> "Sin diferencia clara"; Compare.Verdict.NO_DATA -> "Sin datos" }, style = Type.label, color = when (r.verdict) { Compare.Verdict.BETTER -> Horizon.Flare; Compare.Verdict.WORSE -> Horizon.Alarm; else -> Horizon.Dim }, modifier = Modifier.weight(1f), lines = 1)
         }
         Hairline()
     }

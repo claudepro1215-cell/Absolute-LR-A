@@ -11,4 +11,8 @@ interface ILink {
     String threads(int pid) = 5;
     /** Name and value of each thermal zone of the kernel, or why it cannot be read. */
     String zones() = 6;
+    /** Every process, with its memory, its processor and what it is for the person. */
+    String census() = 7;
+    /** Intensity of the colours of the screen, 1 = as they are. */
+    int saturation(float value) = 8;
 }

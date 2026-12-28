@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark of LR Gaming (tools/brand/gaming_mark.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="23.792" android:translateY="23.792" android:scaleX="0.118" android:scaleY="0.118">
+    <path android:pathData="M70,256 A186,186 0 1,1 442,256 A186,186 0 1,1 70,256 Z M132,240 A146,146 0 1,0 424,240 A146,146 0 1,0 132,240 Z" android:fillType="evenOdd" android:fillColor="#FFFFFFFF" android:fillAlpha="0.75"/>
+    <path android:pathData="M6,350 Q224.5,327.9 506,168 Q199.5,259.4 6,350 Z" android:fillColor="#FFFFFFFF"/>
+  </group>
+</vector>

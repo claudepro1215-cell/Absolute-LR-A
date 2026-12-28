@@ -108,6 +108,11 @@ object Link {
 
     fun zones(): String = call { it.zones() } ?: ""
 
+    fun census(): String = call { it.census() } ?: ""
+
+    /** 0 = done. Anything else says why not: [LinkService.saturation]. */
+    fun saturation(v: Float): Int = call { it.saturation(v) } ?: -3
+
     class Result(val code: Int, val text: String) { val ok get() = code == 0 }
 
     fun run(vararg command: String, timeoutMs: Int = 4000): Result {

@@ -17,7 +17,7 @@ vec3 soft(sampler2D t, vec2 uv) {   // the glow is tiny: a tent filter hides its
     return 0.25 * (texture(t, uv + h).rgb + texture(t, uv - h).rgb + texture(t, uv + vec2(h.x, -h.y)).rgb + texture(t, uv + vec2(-h.x, h.y)).rgb);
 }
 void main() {
-    vec3 c = texture(uScene, vUv).rgb + (texture(uGlow, vUv).rgb * 0.38 + soft(uWide, vUv) * 0.30) * (1.0 - 0.80 * texture(uCover, vUv).z);   // nothing shines from inside the horizon
+    vec3 c = texture(uScene, vUv).rgb + (texture(uGlow, vUv).rgb * 0.38 + soft(uWide, vUv) * 0.30) * (1.0 - 0.985 * texture(uCover, vUv).z);   // nothing shines from inside the horizon: the core is the blackest thing on the screen
     c *= uGain;
     vec2 q = vUv;
     float s = uShade.x * smoothstep(uReach, uReach - 0.42, q.x) + uShade.y * smoothstep(0.58, 1.0, q.x) + uShade.z * smoothstep(0.72, 1.0, q.y) + uShade.w * smoothstep(0.36, 0.0, q.y);

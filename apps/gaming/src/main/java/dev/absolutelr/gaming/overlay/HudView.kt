@@ -42,6 +42,7 @@ object HudText {
             HudItem.TIME -> HudCell(i, "", clock(l.seconds), 0)
             HudItem.CLOCK -> HudCell(i, "", SimpleDateFormat("H:mm", Locale.getDefault()).format(Date()), 0)
             HudItem.ENGINE -> HudCell(i, "AI", l.pilot?.let { if (it.phase == Phase.OFF || it.phase == Phase.MANUAL || it.phase == Phase.YIELDED) "–" else if (it.tune.cap > 0) "${it.tune.cap}" else "ok" } ?: "–", if (l.pilot?.phase == Phase.GUARDING) 2 else 0)
+            HudItem.MODE -> HudCell(i, "", l.profile.name, 0)
             HudItem.GRAPH -> error("")
         }
     }
@@ -116,7 +117,7 @@ class HudView(context: Context, private var config: HudConfig) : View(context) {
         if (cells.isEmpty() && !graph && notice == null) return
         box.set(0f, 0f, width.toFloat(), height.toFloat())
         val r = minOf(13f * u, height / 2f)
-        fill.color = if (config.contrast) 0xFF000000.toInt() else 0xE604061A.toInt()
+        fill.color = if (config.contrast) 0xFF000000.toInt() else 0xE6080405.toInt()
         c.drawRoundRect(box, r, r, fill)
         notice?.let { value(); ink.color = WHITE; c.drawText(it, 10f * u, 18.4f * u, ink); return }
         if (config.layout == HudLayout.ROW) {
@@ -152,12 +153,12 @@ class HudView(context: Context, private var config: HudConfig) : View(context) {
             val py = y + h - h * (frames[i] / (pace * 3f)).coerceIn(0.04f, 1f)
             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
         }
-        line.color = if (config.contrast) WHITE else ELECTRIC
+        line.color = if (config.contrast) WHITE else FLARE
         line.strokeWidth = 1.2f * unit
         drawPath(path, line)
     }
 
-    private fun tone(state: Int) = when (state) { 2 -> 0xFFFF6B7A.toInt(); 1 -> 0xFFFFC36B.toInt(); else -> WHITE }
+    private fun tone(state: Int) = when (state) { 2 -> 0xFFFFA22E.toInt(); 1 -> 0xFFFFCB7D.toInt(); else -> WHITE }
 
-    private companion object { const val WHITE = 0xFFF2F5FF.toInt(); const val SOFT = 0xFF9AA8D8.toInt(); const val ELECTRIC = 0xFF55A8FF.toInt() }
+    private companion object { const val WHITE = 0xFFFBF4F2.toInt(); const val SOFT = 0xFFC9A9A5.toInt(); const val FLARE = 0xFFFF4A44.toInt() }
 }

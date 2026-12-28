@@ -37,7 +37,7 @@ data class Vitals(
     }
 
     companion object {
-        const val LINK = "Android solo lo muestra con el enlace avanzado"
+        const val LINK = "Android solo lo muestra con Shizuku"
         private fun <T> none(why: String) = Reading.unavailable<T>(why)
     }
 }

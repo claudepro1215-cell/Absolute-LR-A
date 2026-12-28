@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import dev.absolutelr.gaming.auto.Command
 import dev.absolutelr.gaming.hole.HoleQuality
 import dev.absolutelr.gaming.link.LinkState
 
@@ -27,8 +28,6 @@ fun SystemScreen(ui: Ui, o: Orders) {
     val a = ui.allowed
     Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-            Say("Sistema", style = Type.place)
-            Spacer(Modifier.height(8.dp))
             Permission("Mostrar sobre otras apps", "HUD, panel, brillo, orientación y frecuencia de pantalla durante el juego.", a.overlay) { o.allow(Permit.OVERLAY) }
             Permission("Acceso al uso de apps", "Saber cuándo entrás y salís del juego, y cuánto jugaste. Sin esto, la sesión no se pausa sola.", a.usage) { o.allow(Permit.USAGE) }
             Permission("No molestar", "Silenciar notificaciones mientras jugás.", a.quiet) { o.allow(Permit.QUIET) }
@@ -41,6 +40,13 @@ fun SystemScreen(ui: Ui, o: Orders) {
         }
         Spacer(Modifier.width(36.dp))
         Column(Modifier.weight(0.86f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            Say("Quién decide", style = Type.title)
+            Spacer(Modifier.height(6.dp))
+            Choice(Command.entries.map { it to it.title }, ui.settings.command, o::command)
+            Say(ui.settings.command.about, style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp))
+            Toggle("Detectar cuando abrís un juego", ui.settings.detect, o::detect, detail = if (!a.usage) "Necesita el acceso al uso de apps" else "Aplica su modo aunque lo abras desde otro lado. Deja una notificación fija y mira qué hay en pantalla cada dos segundos y medio, solo con la pantalla encendida")
+            Toggle("Cuidar los bordes en todos los juegos", ui.settings.edges, { v -> o.settings { it.copy(edges = v) } }, detail = "Dos franjas que se tragan los toques de las palmas")
+            Hairline(Modifier.padding(vertical = 6.dp))
             Say("El agujero negro", style = Type.title)
             Say("Se detiene y libera su memoria al salir de la app: durante un juego no usa nada.", style = Type.small, color = Horizon.Titanium)
             Spacer(Modifier.height(8.dp))
@@ -59,7 +65,7 @@ fun SystemScreen(ui: Ui, o: Orders) {
             Hairline(Modifier.padding(vertical = 6.dp))
             Say("Lo que ninguna app puede hacer", style = Type.title)
             Say(
-                "Cambiar frecuencias o voltajes de la CPU y la GPU, elegir gobernadores, mover los límites de temperatura o de frecuencia que fija HyperOS. Para eso hace falta root y un kernel que lo permita, y puede dañar el teléfono: LR Gaming no lo intenta.\n\nTampoco hay un botón que “limpie” la RAM y acelere el juego. Cerrar apps solo ayuda si falta memoria, y por eso se muestra cuánta se liberó.",
+                "Cambiar frecuencias o voltajes de la CPU y la GPU, elegir gobernadores, mover los límites de temperatura. Para eso hace falta root y un kernel que lo permita, y puede dañar el teléfono: LR Gaming no lo intenta.\n\nCerrar apps solo ayuda si falta memoria: por eso siempre se dice cuánta se ganó.",
                 color = Horizon.Titanium, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
             )
         }
@@ -87,13 +93,13 @@ private fun LinkBlock(a: Allowed, o: Orders) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Light(on)
         Spacer(Modifier.width(14.dp))
-        Say("Enlace avanzado", style = Type.title, modifier = Modifier.weight(1f))
-        if (on) Say(if (a.root) "Activo con root" else "Activo por ADB", style = Type.label, color = Horizon.Electric)
+        Say("Shizuku", style = Type.title, modifier = Modifier.weight(1f))
+        if (on) Say(if (a.root) "Activo con root" else "Activo por ADB", style = Type.label, color = Horizon.Flare)
     }
     Column(Modifier.padding(start = 30.dp)) {
-        Say("Android no deja que una app común vea los cuadros, la carga ni el modo de otra. ADB sí puede, y Shizuku le presta ese permiso a LR Gaming, sin root y sin PC.", style = Type.small, color = Horizon.Titanium)
+        Say("Es opcional. Android no deja que una app común vea los cuadros, la carga ni el modo de otra. ADB sí puede, y Shizuku le presta ese permiso a LR Gaming, sin root y sin PC.", style = Type.small, color = Horizon.Titanium)
         Spacer(Modifier.height(6.dp))
-        Say("Con él: FPS y tiempo de cada cuadro, uso de CPU y GPU, temperaturas, límite de FPS, resolución y modo de juego, cerrar apps en caché, filtros de color.", style = Type.small, color = Horizon.Titanium)
+        Say("Con él: FPS y tiempo de cada cuadro, CPU y GPU, temperaturas, tope de FPS, resolución, modo rendimiento, liberar memoria, frenar el segundo plano y Vivid. Solo puede dar una lista cerrada de órdenes, y ninguna toca datos de otras apps.", style = Type.small, color = Horizon.Titanium)
         Spacer(Modifier.height(8.dp))
         when (a.link) {
             LinkState.ABSENT -> { Act("Conseguir Shizuku", { o.allow(Permit.LINK) }, weight = Weight.MAIN); Say("Es una app gratuita y de código abierto. Después de instalarla, volvé acá.", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp)) }

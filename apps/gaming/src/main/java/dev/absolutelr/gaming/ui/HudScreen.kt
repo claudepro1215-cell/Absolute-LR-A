@@ -62,16 +62,15 @@ fun HudScreen(ui: Ui, o: Orders) {
     val h = ui.settings.hud
     Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
         Column(Modifier.weight(0.44f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 26.dp, bottom = 10.dp)) {
-            Say("HUD", style = Type.place)
             Toggle("Mostrar durante el juego", h.enabled, { v -> o.hud { it.copy(enabled = v) } }, detail = if (ui.allowed.overlay) null else "Falta el permiso para mostrar sobre otras apps")
             if (!ui.allowed.overlay) Act("Dar permiso", { o.allow(Permit.OVERLAY) }, weight = Weight.MAIN)
-            Group("Datos", if (Need.LINK in ui.allowed.have) "En el orden en que los elegís." else "En el orden en que los elegís. Los que tienen un punto necesitan el enlace avanzado y mientras tanto muestran una raya.") {
+            Group("Datos", if (Need.LINK in ui.allowed.have) "En el orden en que los elegís." else "En el orden en que los elegís. Los que tienen un punto necesitan Shizuku y mientras tanto muestran una raya.") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     HudItem.entries.forEach { i ->
                         val on = i in h.items
                         Box(
                             Modifier.semantics { stateDescription = if (on) "Se muestra" else "Oculto" }.lrPressable(role = Role.Checkbox) { o.hud { it.copy(items = if (on) it.items - i else it.items + i) } }.clip(LrShapes.pill)
-                                .background(if (on) Horizon.Ultramarine else Horizon.Marine.copy(alpha = 0.85f)).padding(horizontal = 13.dp, vertical = 9.dp),
+                                .background(if (on) Horizon.Crimson else Horizon.Coal.copy(alpha = 0.85f)).padding(horizontal = 13.dp, vertical = 9.dp),
                         ) { Say(i.label + if (i.needsLink && Need.LINK !in ui.allowed.have) " •" else "", style = Type.label, color = if (on) Horizon.Ice else Horizon.Titanium, lines = 1) }
                     }
                 }
@@ -96,7 +95,7 @@ fun HudScreen(ui: Ui, o: Orders) {
 @Composable
 private fun Preview(h: HudConfig, modifier: Modifier, onMove: (Float, Float) -> Unit) {
     val move by rememberUpdatedState(onMove)
-    BoxWithConstraints(modifier.border(1.5.dp, Horizon.UltramarineSoft.copy(alpha = 0.5f), LrShapes.large).clip(LrShapes.large)) {
+    BoxWithConstraints(modifier.border(1.5.dp, Horizon.Rose.copy(alpha = 0.5f), LrShapes.large).clip(LrShapes.large)) {
         val w = constraints.maxWidth.toFloat()
         val tall = constraints.maxHeight.toFloat()
         // the real HUD measures itself for the real screen; here it is reduced as much as the screen is

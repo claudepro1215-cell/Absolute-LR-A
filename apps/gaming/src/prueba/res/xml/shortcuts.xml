@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the launcher shows when the icon is held, besides the last games. Android does not take the name of the package from the build here: there is one for each. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="exceptions" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_exceptions" android:shortcutLongLabel="@string/shortcut_exceptions_long">
+        <intent android:action="dev.absolutelr.gaming.OPEN" android:targetPackage="dev.absolutelr.gaming.prueba" android:targetClass="dev.absolutelr.gaming.MainActivity"><extra android:name="page" android:value="exceptions" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="monitor" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_monitor" android:shortcutLongLabel="@string/shortcut_monitor_long">
+        <intent android:action="dev.absolutelr.gaming.OPEN" android:targetPackage="dev.absolutelr.gaming.prueba" android:targetClass="dev.absolutelr.gaming.MainActivity"><extra android:name="page" android:value="monitor" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="compare" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_compare" android:shortcutLongLabel="@string/shortcut_compare_long">
+        <intent android:action="dev.absolutelr.gaming.OPEN" android:targetPackage="dev.absolutelr.gaming.prueba" android:targetClass="dev.absolutelr.gaming.MainActivity"><extra android:name="page" android:value="compare" /></intent>
+    </shortcut>
+</shortcuts>

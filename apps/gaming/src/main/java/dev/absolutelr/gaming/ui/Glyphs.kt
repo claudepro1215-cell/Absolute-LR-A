@@ -40,5 +40,12 @@ object Glyphs {
     val Shield by lazy { icon("shield") { moveTo(12f, 3.2f); lineTo(19f, 6f); lineTo(19f, 11.4f); curveTo(19f, 16f, 15.8f, 19.2f, 12f, 20.8f); curveTo(8.2f, 19.2f, 5f, 16f, 5f, 11.4f); lineTo(5f, 6f); close() } }
     val Compare by lazy { icon("compare") { moveTo(3.5f, 8f); lineTo(8f, 8f); lineTo(11f, 12f); lineTo(20.5f, 12f); moveTo(3.5f, 16f); lineTo(9f, 16f); lineTo(13f, 6.5f); lineTo(20.5f, 6.5f) } }
     val Pencil by lazy { icon("pencil") { moveTo(5f, 19f); lineTo(5.8f, 15.4f); lineTo(16f, 5.2f); lineTo(18.8f, 8f); lineTo(8.6f, 18.2f); close() } }
+    /** The four modes. */
+    val Balance by lazy { icon("balance") { line(12f, 4f, 12f, 20f); line(8.5f, 20f, 15.5f, 20f); line(4.5f, 7f, 19.5f, 7f); moveTo(4.5f, 7f); lineTo(2.4f, 13f); lineTo(6.6f, 13f); close(); moveTo(19.5f, 7f); lineTo(17.4f, 13f); lineTo(21.6f, 13f); close() } }
+    val Even by lazy { icon("even") { moveTo(2.8f, 12f); curveTo(4.6f, 6f, 6.6f, 6f, 8.4f, 12f); curveTo(10.2f, 18f, 12.2f, 18f, 14f, 12f); curveTo(15.8f, 6f, 17.8f, 6f, 19.6f, 12f); line(2.8f, 20f, 21.2f, 20f) } }
+    val Rise by lazy { icon("rise") { moveTo(5.5f, 12f); lineTo(12f, 5.5f); lineTo(18.5f, 12f); moveTo(5.5f, 18.5f); lineTo(12f, 12f); lineTo(18.5f, 18.5f) } }
+    val Burst by lazy { icon("burst") { circle(12f, 12f, 3f); line(12f, 2.6f, 12f, 6f); line(12f, 18f, 12f, 21.4f); line(2.6f, 12f, 6f, 12f); line(18f, 12f, 21.4f, 12f); line(5.4f, 5.4f, 7.7f, 7.7f); line(16.3f, 16.3f, 18.6f, 18.6f); line(18.6f, 5.4f, 16.3f, 7.7f); line(7.7f, 16.3f, 5.4f, 18.6f) } }
+    val Leaf by lazy { icon("leaf") { moveTo(5f, 19f); curveTo(4f, 9f, 10f, 4.6f, 19.4f, 4.6f); curveTo(19.8f, 14.6f, 14.4f, 19.6f, 7.4f, 17.4f); moveTo(5f, 19f); curveTo(7.6f, 14.6f, 10.4f, 12f, 14f, 10f) } }
+    fun of(p: dev.absolutelr.gaming.profile.Profile): ImageVector = when (p.id) { "balanced" -> Balance; "steady" -> Even; "max" -> Rise; "extreme" -> Burst; "saving" -> Leaf; else -> dev.absolutelr.design.LrIcons.Sliders }
     val Stop by lazy { icon("stop") { rect(6.5f, 6.5f, 17.5f, 17.5f, 2f) } }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="void_black">#02030B</color>
+    <color name="void_black">#030102</color>
     <style name="Theme.LrGaming" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/void_black</item>
         <item name="android:colorBackground">@color/void_black</item>

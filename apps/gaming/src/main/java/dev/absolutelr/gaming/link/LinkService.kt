@@ -71,9 +71,45 @@ class LinkService() : ILink.Stub() {
         return out.toString()
     }
 
+    private val hertz by lazy { try { android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK).toInt() } catch (_: Exception) { 100 } }
+    private fun small(path: String): String? = try { File(path).readText() } catch (_: Exception) { null }
+
+    /** First line: moment and ticks per second. Then, per process: pid, uid, what it is doing for the person, memory of its own (kB) loose and packed, processor, birth and name. */
+    override fun census(): String {
+        val out = StringBuilder(48_000).append(android.os.SystemClock.elapsedRealtime()).append('\t').append(hertz)
+        for (pid in File("/proc").list().orEmpty()) {
+            if (!pid[0].isDigit()) continue
+            val stat = small("/proc/$pid/stat") ?: continue // it ended in the meantime
+            val end = stat.lastIndexOf(')'); if (end < 0) continue
+            val f = stat.substring(end + 2).split(' ')
+            if (f.size < 20 || f[1] == "2" || pid == "2") continue // the ones of the core have no memory of their own
+            val status = small("/proc/$pid/status") ?: continue
+            fun kb(k: String): String { val i = status.indexOf("\n$k:"); return if (i < 0) "" else status.substring(i + k.length + 2).trimStart().takeWhile(Char::isDigit) }
+            val anon = kb("RssAnon"); if (anon.isEmpty()) continue
+            val name = small("/proc/$pid/cmdline")?.substringBefore('\u0000')?.trim().orEmpty().ifEmpty { stat.substring(stat.indexOf('(') + 1, end) }
+            out.append('\n').append(pid).append('\t').append(kb("Uid")).append('\t').append(small("/proc/$pid/oom_score_adj")?.trim() ?: "0").append('\t').append(anon).append('\t').append(kb("VmSwap").ifEmpty { "0" })
+                .append('\t').append((f[11].toLongOrNull() ?: 0) + (f[12].toLongOrNull() ?: 0)).append('\t').append(f[19]).append('\t').append(name.replace('\t', ' ').replace('\n', ' ').take(120))
+        }
+        return out.toString()
+    }
+
+    /**
+     * How intense the colours of the whole screen are: the message that Android sends to its compositor. Android 15 only takes it
+     * from root. 0 = done; 1 = the compositor does not know it; -1 = it is not allowed; -2 = something else.
+     */
+    override fun saturation(value: Float): Int {
+        if (!(value in 0.5f..2f)) return -2
+        val flinger = find("SurfaceFlinger") ?: return -2
+        val data = android.os.Parcel.obtain(); val reply = android.os.Parcel.obtain()
+        return try {
+            data.writeInterfaceToken("android.ui.ISurfaceComposer"); data.writeFloat(value)
+            if (flinger.transact(SATURATION, data, reply, 0)) 0 else 1
+        } catch (_: SecurityException) { -1 } catch (_: Exception) { synchronized(services) { services.remove("SurfaceFlinger") }; -2 } finally { data.recycle(); reply.recycle() }
+    }
+
     /** First line: exit code. The rest: what the program printed. */
     override fun run(command: Array<String>, timeoutMs: Int): String {
-        if (command.isEmpty() || command[0] !in PROGRAMS) return "-1\nno permitido"
+        if (!Orders.accepts(command.toList())) return "-1\nno permitido"
         return try {
             val p = ProcessBuilder(*command).redirectErrorStream(true).start()
             p.outputStream.close()
@@ -105,6 +141,6 @@ class LinkService() : ILink.Stub() {
     private companion object {
         const val MAX = 400_000 // under the size limit of one Binder call
         val READABLE = setOf("SurfaceFlinger", "thermalservice")
-        val PROGRAMS = setOf("settings", "cmd", "am", "input", "pidof", "dumpsys", "getprop")
+        const val SATURATION = 1022
     }
 }

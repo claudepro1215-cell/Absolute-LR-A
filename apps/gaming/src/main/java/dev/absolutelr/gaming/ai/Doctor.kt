@@ -18,7 +18,7 @@ class Usual { var gpuMhz = 0f; var cpuMhz = 0f
 object Doctor {
     fun look(beats: List<Beat>, usual: Usual, cap: Int): Diagnosis {
         val on = beats.filter { it.active }
-        if (on.size < 20) return if (beats.none { it.fps.isFinite() } && beats.size >= 20) Diagnosis(Limit.UNKNOWN, 0f, "Sin el enlace avanzado, Android no deja ver los cuadros ni la carga del juego.", listOf("cuadros", "GPU", "CPU")) else Diagnosis.NONE
+        if (on.size < 20) return if (beats.none { it.fps.isFinite() } && beats.size >= 20) Diagnosis(Limit.UNKNOWN, 0f, "Sin Shizuku, Android no deja ver los cuadros ni la carga del juego.", listOf("cuadros", "GPU", "CPU")) else Diagnosis.NONE
         fun mean(get: (Beat) -> Float): Float? = on.map(get).filter { it.isFinite() }.takeIf { it.size >= on.size / 2 }?.average()?.toFloat()
         val shot = Frames.shot(on) ?: return Diagnosis.NONE
         val gpu = mean { it.gpu }; val thread = mean { it.thread }; val core = mean { it.core }; val gm = mean { it.gpuMhz }; val cm = mean { it.cpuMhz }; val free = mean { it.free }; val temp = mean { it.temp }

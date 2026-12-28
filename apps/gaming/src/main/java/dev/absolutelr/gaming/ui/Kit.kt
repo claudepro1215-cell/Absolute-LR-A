@@ -74,12 +74,12 @@ import dev.absolutelr.sysinfo.Reading
 
 /** The ring of light of a hole: brighter on the side that turns towards you. Everything that is on in LR Gaming is lit like this. */
 fun DrawScope.photon(c: Offset, r: Float, w: Float, angle: Float, alpha: Float = 1f) = rotate(angle, c) {
-    drawCircle(Brush.sweepGradient(0f to Color.White, 0.16f to Horizon.Electric, 0.5f to Horizon.Ultramarine, 0.84f to Horizon.Electric, 1f to Color.White, center = c), r, c, alpha, Stroke(w))
+    drawCircle(Brush.sweepGradient(0f to Color.White, 0.16f to Horizon.Flare, 0.5f to Horizon.Crimson, 0.84f to Horizon.Flare, 1f to Color.White, center = c), r, c, alpha, Stroke(w))
 }
 
 fun DrawScope.halo(c: Offset, r: Float, reach: Float, alpha: Float) {
     val far = r * reach
-    drawCircle(Brush.radialGradient(0f to Color.Transparent, 0.96f / reach to Color.Transparent, 1f / reach to Horizon.Ultramarine.copy(alpha = alpha), 1f to Color.Transparent, center = c, radius = far), far, c)
+    drawCircle(Brush.radialGradient(0f to Color.Transparent, 0.96f / reach to Color.Transparent, 1f / reach to Horizon.Crimson.copy(alpha = alpha), 1f to Color.Transparent, center = c, radius = far), far, c)
 }
 
 // ---------------------------------------------------------------- text
@@ -100,8 +100,8 @@ enum class Weight { MAIN, PLAIN, QUIET }
 
 @Composable
 fun Act(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, weight: Weight = Weight.PLAIN, icon: ImageVector? = null, enabled: Boolean = true, tone: Color? = null) {
-    val ink = when { !enabled -> Horizon.Dim; tone != null -> tone; weight == Weight.QUIET -> Horizon.Electric; else -> Horizon.Ice }
-    val ground = when { weight == Weight.MAIN && enabled -> Modifier.background(Brush.horizontalGradient(listOf(Horizon.Ultramarine, Color(0xFF1B24D6)))); weight == Weight.QUIET -> Modifier; else -> Modifier.background(Horizon.MarineHigh.copy(alpha = 0.75f)) }
+    val ink = when { !enabled -> Horizon.Dim; tone != null -> tone; weight == Weight.QUIET -> Horizon.Flare; else -> Horizon.Ice }
+    val ground = when { weight == Weight.MAIN && enabled -> Modifier.background(Brush.horizontalGradient(listOf(Horizon.Crimson, Color(0xFF8E0814)))); weight == Weight.QUIET -> Modifier; else -> Modifier.background(Horizon.CoalHigh.copy(alpha = 0.75f)) }
     Row(
         modifier.heightIn(min = 44.dp).lrPressable(enabled, Role.Button, onClick = onClick).clip(LrShapes.pill).then(ground).padding(horizontal = if (weight == Weight.QUIET) 8.dp else 18.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +133,7 @@ fun Orb(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit, modi
                 val r = this.size.minDimension / 2 - 4.dp.toPx()
                 val v = lit.value.coerceIn(0f, 1f)
                 if (v > 0f) halo(c, r, 1.34f, 0.55f * v)
-                drawCircle(if (v > 0.5f) Horizon.Void else Horizon.Marine.copy(alpha = 0.9f), r, c)
+                drawCircle(if (v > 0.5f) Horizon.Void else Horizon.Coal.copy(alpha = 0.9f), r, c)
                 drawCircle(if (locked) Horizon.Line else Horizon.Dim.copy(alpha = 0.55f), r, c, 1f - v, Stroke(1.2.dp.toPx()))
                 if (v > 0f) photon(c, r * (1.16f - 0.16f * lit.value), 2.4.dp.toPx(), turn.value, v)
             }
@@ -142,17 +142,17 @@ fun Orb(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit, modi
         if (bare) return@Column
         Spacer(Modifier.height(5.dp))
         Say(label, style = Type.small, color = if (on) Horizon.Ice else if (locked) Horizon.Dim else Horizon.Titanium, lines = if (note == null) 2 else 1, align = TextAlign.Center)
-        if (note != null) Say(note, style = Type.small, color = Horizon.Electric, lines = 1, align = TextAlign.Center)
+        if (note != null) Say(note, style = Type.small, color = Horizon.Flare, lines = 1, align = TextAlign.Center)
     }
 }
 
 /** A few options, one chosen. */
 @Composable
 fun <T> Choice(options: List<Pair<T, String>>, chosen: T?, onChoose: (T) -> Unit, modifier: Modifier = Modifier, fill: Boolean = false) {
-    Row(modifier.clip(LrShapes.pill).background(Horizon.Marine.copy(alpha = 0.85f)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(modifier.clip(LrShapes.pill).background(Horizon.Coal.copy(alpha = 0.85f)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { (v, name) ->
             val on = v == chosen
-            val ground by animateColorAsState(if (on) Horizon.Ultramarine else Color.Transparent, tween(180), label = "choice")
+            val ground by animateColorAsState(if (on) Horizon.Crimson else Color.Transparent, tween(180), label = "choice")
             Box(
                 Modifier.then(if (fill) Modifier.weight(1f) else Modifier).heightIn(min = 38.dp).semantics { stateDescription = if (on) "Elegido" else "" }.lrPressable(role = Role.RadioButton) { onChoose(v) }.clip(LrShapes.pill).background(ground).padding(horizontal = if (fill) 4.dp else 14.dp),
                 contentAlignment = Alignment.Center,
@@ -162,13 +162,13 @@ fun <T> Choice(options: List<Pair<T, String>>, chosen: T?, onChoose: (T) -> Unit
 }
 
 @Composable
-private fun SwitchFace(on: Boolean) {
+internal fun SwitchFace(on: Boolean) {
     val x by animateFloatAsState(if (on) 1f else 0f, spring(0.8f, 600f), label = "switch")
     Canvas(Modifier.size(46.dp, 26.dp)) {
         val h = size.height
         val r = h / 2
-        drawRoundRect(Horizon.MarineHigh, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
-        if (x > 0f) drawRoundRect(Horizon.Ultramarine, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r), alpha = x.coerceIn(0f, 1f))
+        drawRoundRect(Horizon.CoalHigh, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+        if (x > 0f) drawRoundRect(Horizon.Crimson, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r), alpha = x.coerceIn(0f, 1f))
         val c = Offset(r + (size.width - h) * x, r)
         drawCircle(Horizon.Void, r - 3.dp.toPx(), c)
         if (x > 0.02f) photon(c, r - 4.dp.toPx(), 2.dp.toPx(), -50f + 180f * x, x.coerceIn(0f, 1f)) 
@@ -229,14 +229,36 @@ fun Slide(value: Float, onChange: (Float) -> Unit, name: String, modifier: Modif
         val pad = 14.dp.toPx()
         val y = size.height / 2
         val x = pad + (size.width - 2 * pad) * ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
-        drawLine(Horizon.MarineHigh, Offset(pad, y), Offset(size.width - pad, y), 3.dp.toPx(), StrokeCap.Round)
-        drawLine(Brush.horizontalGradient(listOf(Horizon.Ultramarine.copy(alpha = 0.5f), Horizon.Electric), pad, x + 1f), Offset(pad, y), Offset(x, y), 3.dp.toPx(), StrokeCap.Round)
+        drawLine(Horizon.CoalHigh, Offset(pad, y), Offset(size.width - pad, y), 3.dp.toPx(), StrokeCap.Round)
+        drawLine(Brush.horizontalGradient(listOf(Horizon.Crimson.copy(alpha = 0.5f), Horizon.Flare), pad, x + 1f), Offset(pad, y), Offset(x, y), 3.dp.toPx(), StrokeCap.Round)
         val r = 9.dp.toPx() * (1f + 0.22f * grow)
         halo(Offset(x, y), r, 1.7f, 0.45f + 0.3f * grow)
         drawCircle(Horizon.Void, r, Offset(x, y))
         photon(Offset(x, y), r, 2.dp.toPx(), -50f + 140f * grow)
     }
 }
+
+/** A word that says how something is. The colour never goes alone: the word is what counts. */
+@Composable
+fun Tag(text: String, tone: Color = Horizon.Titanium, modifier: Modifier = Modifier) = Box(modifier.border(1.dp, tone.copy(alpha = 0.55f), LrShapes.pill).padding(horizontal = 9.dp, vertical = 2.dp)) { Say(text, style = Type.small, color = tone, lines = 1) }
+
+/** Something to write in. */
+@Composable
+fun Field(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, icon: ImageVector? = null) = Row(modifier.heightIn(min = 44.dp).clip(LrShapes.pill).background(Horizon.Coal.copy(alpha = 0.9f)).border(1.dp, Horizon.Line, LrShapes.pill).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (icon != null) { LrIcon(icon, tint = Horizon.Titanium, size = 17.dp); Spacer(Modifier.width(10.dp)) }
+    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+        if (value.isEmpty()) Say(hint, color = Horizon.Dim, lines = 1)
+        androidx.compose.foundation.text.BasicTextField(value, onChange, Modifier.fillMaxWidth().semantics { contentDescription = hint }, textStyle = Type.body.copy(color = Horizon.Ice), singleLine = true, cursorBrush = androidx.compose.ui.graphics.SolidColor(Horizon.Flare))
+    }
+}
+
+/** The switch alone, for a row that has something else to touch. */
+@Composable
+fun Flip(on: Boolean, name: String, enabled: Boolean = true, onChange: (Boolean) -> Unit) = Box(Modifier.size(62.dp, 46.dp).semantics { contentDescription = name; toggleableState = ToggleableState(on) }.lrPressable(enabled, Role.Switch) { onChange(!on) }, contentAlignment = Alignment.Center) { SwitchFace(on) }
+
+/** A part of a page. */
+@Composable
+fun Head(text: String, modifier: Modifier = Modifier) = Say(text, modifier.padding(top = 14.dp, bottom = 4.dp), style = Type.title)
 
 // ---------------------------------------------------------------- data
 
@@ -259,7 +281,7 @@ fun Datum(label: String, reading: Reading<*>, text: String?, modifier: Modifier 
             val v by animateFloatAsState(share.coerceIn(0f, 1f), tween(500), label = "share")
             Canvas(Modifier.fillMaxWidth().padding(top = 3.dp).height(2.dp)) {
                 drawLine(Horizon.Line, Offset(0f, 1f), Offset(size.width, 1f), size.height)
-                drawLine(Brush.horizontalGradient(listOf(Horizon.Ultramarine, if (tone == Horizon.Ice) Horizon.Electric else tone), 0f, size.width), Offset(0f, 1f), Offset(size.width * v, 1f), size.height)
+                drawLine(Brush.horizontalGradient(listOf(Horizon.Crimson, if (tone == Horizon.Ice) Horizon.Flare else tone), 0f, size.width), Offset(0f, 1f), Offset(size.width * v, 1f), size.height)
             }
         }
         if (open) Say(when (reading.quality) { Quality.MEASURED -> "Medido. "; Quality.ESTIMATED -> "Estimado. "; Quality.UNAVAILABLE -> "No disponible. " } + reading.note.orEmpty(), style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 3.dp))
@@ -268,7 +290,7 @@ fun Datum(label: String, reading: Reading<*>, text: String?, modifier: Modifier 
 
 /** FPS over time. The band behind marks the seconds in which it fell; the gaps are seconds that were not measured. */
 @Composable
-fun Trace(values: FloatArray, modifier: Modifier = Modifier, top: Float? = null, falls: List<IntRange> = emptyList(), second: FloatArray? = null, fill: Boolean = true, floor: Float = 0f, color: Color = Horizon.Electric) {
+fun Trace(values: FloatArray, modifier: Modifier = Modifier, top: Float? = null, falls: List<IntRange> = emptyList(), second: FloatArray? = null, fill: Boolean = true, floor: Float = 0f, color: Color = Horizon.Flare) {
     Canvas(modifier) {
         val all = (values.asSequence() + (second?.asSequence() ?: emptySequence())).filter { it.isFinite() }
         val hi = maxOf(top ?: 0f, (all.maxOrNull() ?: 1f) * 1.06f, floor + 1f)
@@ -276,7 +298,7 @@ fun Trace(values: FloatArray, modifier: Modifier = Modifier, top: Float? = null,
         if (n < 2) return@Canvas
         fun x(i: Int) = size.width * i / (n - 1)
         fun y(v: Float) = size.height * (1f - ((v - floor) / (hi - floor)).coerceIn(0f, 1f))
-        for (f in falls) drawRect(Horizon.Red.copy(alpha = 0.20f), Offset(x(f.first), 0f), Size((x(f.last) - x(f.first)).coerceAtLeast(3.dp.toPx()), size.height))
+        for (f in falls) drawRect(Horizon.Alarm.copy(alpha = 0.20f), Offset(x(f.first), 0f), Size((x(f.last) - x(f.first)).coerceAtLeast(3.dp.toPx()), size.height))
         fun draw(v: FloatArray, c: Color, w: Float, under: Boolean) {
             // a point per pixel at most, keeping the worst value of each group: a hitch must not disappear when zooming out
             val step = maxOf(1, v.size / (size.width / 1.5f).toInt().coerceAtLeast(1))
@@ -291,7 +313,7 @@ fun Trace(values: FloatArray, modifier: Modifier = Modifier, top: Float? = null,
             }
             if (from >= 0) finish(line, x(from), x(last), under, c, w)
         }
-        second?.let { draw(it, Horizon.UltramarineSoft, 1.5.dp.toPx(), false) }
+        second?.let { draw(it, Horizon.Rose, 1.5.dp.toPx(), false) }
         draw(values, color, 1.8.dp.toPx(), fill)
     }
 }
@@ -299,7 +321,7 @@ fun Trace(values: FloatArray, modifier: Modifier = Modifier, top: Float? = null,
 private fun DrawScope.finish(line: Path, from: Float, to: Float, under: Boolean, c: Color, w: Float) {
     if (under && to > from) {
         val area = Path().apply { addPath(line); lineTo(to, size.height); lineTo(from, size.height); close() }
-        drawPath(area, Brush.verticalGradient(listOf(Horizon.Ultramarine.copy(alpha = 0.42f), Horizon.Ultramarine.copy(alpha = 0f))))
+        drawPath(area, Brush.verticalGradient(listOf(Horizon.Crimson.copy(alpha = 0.40f), Horizon.Crimson.copy(alpha = 0f))))
     }
     drawPath(line, c, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }

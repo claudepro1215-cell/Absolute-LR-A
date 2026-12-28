@@ -3,14 +3,21 @@ package dev.absolutelr.gaming.profile
 import android.app.NotificationManager
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
 import android.view.Display
 import dev.absolutelr.gaming.ai.Tune
+import dev.absolutelr.gaming.ai.Captain
 import dev.absolutelr.gaming.link.Link
+import dev.absolutelr.gaming.link.Orders
+import dev.absolutelr.gaming.memory.Cleared
+import dev.absolutelr.gaming.memory.Keeper
 import dev.absolutelr.gaming.overlay.Anchor
 import dev.absolutelr.gaming.perf.GameModes
-import dev.absolutelr.sysinfo.MemoryReader
+import dev.absolutelr.gaming.vivid.Vivid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -21,7 +28,7 @@ import kotlin.math.roundToInt
  * app, its previous value is written down on disk: if the phone runs out of battery in the middle of a game, the next time the
  * app starts it is put back.
  */
-class Engine(private val app: Context) {
+class Engine(private val app: Context, private val keeper: Keeper, private val vivid: Vivid) {
     private val journal = app.getSharedPreferences("lr-restore", Context.MODE_PRIVATE)
     private val quiet = app.getSystemService(NotificationManager::class.java)
     private val power = app.getSystemService(PowerManager::class.java)
@@ -33,9 +40,11 @@ class Engine(private val app: Context) {
 
     private fun note(key: String, before: String) { if (!journal.contains(key)) journal.edit().putString(key, before).commit() }
 
-    /** [running]: the game was already open, so what needs a fresh start will wait for the next one. */
-    suspend fun apply(p: Profile, pkg: String, have: Set<Need>, anchor: Anchor, running: Boolean): List<Outcome> = Plan.of(p).map { s ->
-        if (s.need !in have) return@map Outcome(s, Result.MISSING, "Falta: ${s.need.label.lowercase()}")
+    private var wifi: WifiManager.WifiLock? = null
+
+    /** [running]: the game was already open, so what needs a fresh start will wait for the next one. [also]: apps that only this game leaves alone. */
+    suspend fun apply(p: Profile, pkg: String, have: Set<Need>, anchor: Anchor, running: Boolean, also: Set<String> = emptySet()): List<Outcome> = Plan.of(p).map { s ->
+        if (s.need !in have) return@map Outcome(s, Result.MISSING, "Falta: ${if (s.need == Need.LINK) "Shizuku" else s.need.label.lowercase()}")
         val done = when (s.change) {
             Change.GAME_MODE -> withContext(Dispatchers.IO) { gameMode(s, pkg, if (p.mode == ModeWish.PERFORMANCE) "performance" else "battery") }
             Change.SCALE, Change.CAP -> withContext(Dispatchers.IO) { custom(s, p, pkg) }
@@ -43,7 +52,15 @@ class Engine(private val app: Context) {
             Change.QUIET -> quiet(s, p.quiet)
             Change.BRIGHTNESS -> withContext(Dispatchers.Main) { anchor.brightness = p.brightness!! / 100f; Outcome(s, Result.DONE, "Solo durante la sesión") }
             Change.ORIENTATION -> withContext(Dispatchers.Main) { anchor.landscape = true; Outcome(s, Result.DONE, "Solo durante la sesión") }
-            Change.CACHED -> withContext(Dispatchers.IO) { closeCached().let { (ok, text) -> Outcome(s, if (ok) Result.DONE else Result.REFUSED, text) } }
+            Change.SWEEP -> withContext(Dispatchers.IO) { sweep(s, p.sweep, pkg, also) }
+            Change.HOLD -> withContext(Dispatchers.IO) { hold(s, pkg, also) }
+            Change.FREE -> withContext(Dispatchers.IO) { free(s) }
+            Change.FAST -> withContext(Dispatchers.IO) { fast(s) }
+            Change.SCANS -> withContext(Dispatchers.IO) { scans(s) }
+            Change.GESTURES -> withContext(Dispatchers.IO) { gestures(s) }
+            Change.ANGLE -> withContext(Dispatchers.IO) { angle(s, pkg) }
+            Change.WIFI -> wifi(s)
+            Change.VIVID -> { note("vivid", "1"); vivid.on(p.vivid!!, simple).let { why -> Outcome(s, if (why == null) Result.DONE else if (why.startsWith("Este sistema")) Result.ABSENT else Result.REFUSED, why ?: "En toda la pantalla, hasta terminar") } }
             Change.SAVER -> withContext(Dispatchers.IO) { saver(s) }
             Change.SUSTAINED -> withContext(Dispatchers.IO) { sustained(s) }
         }
@@ -81,7 +98,7 @@ class Engine(private val app: Context) {
         return when {
             on -> Outcome(s, Result.DONE, if (s.change == Change.CAP) "Aceptado por Android" else "Se aplica al abrir el juego")
             now.current == null -> Outcome(s, Result.REFUSED, "Este sistema no permite cambiar el modo de juego" + (if (config.isNotBlank()) " (${config.lineSequence().first().take(60)})" else ""))
-            else -> Outcome(s, Result.REFUSED, "Android no lo reconoce como juego: solo acepta estos cambios en apps declaradas como tales")
+            else -> Outcome(s, Result.REFUSED, "Android solo acepta esto en apps declaradas como juego, y esta no lo está")
         }
     }
 
@@ -95,7 +112,7 @@ class Engine(private val app: Context) {
      */
     suspend fun tune(p: Profile, pkg: String, from: Tune, to: Tune, anchor: Anchor): Pair<Boolean, String> {
         if (to.cap != from.cap) {
-            if (!Link.ready(1500)) return false to "Se cortó el enlace avanzado."
+            if (!Link.ready(1500)) return false to "Se cortó Shizuku."
             val (ok, why) = withContext(Dispatchers.IO) { limit(p, pkg, to.cap) }
             if (!ok) return false to why
         }
@@ -168,16 +185,115 @@ class Engine(private val app: Context) {
     }
     val isQuiet: Boolean get() = quiet.currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
 
-    /** Closes only what Android itself considers safe to close, and says how much memory it really gave back. */
-    fun closeCached(): Pair<Boolean, String> {
-        val memory = MemoryReader(app)
-        fun free() = memory.read().availableBytes.value ?: 0L
-        val before = free()
-        val r = Link.run("am", "kill-all")
-        if (!r.ok) return false to "Android lo rechazó"
-        Thread.sleep(350)
-        val mb = (free() - before) / 1_048_576
-        return true to if (mb >= 30) "Se liberaron $mb MB" else "No había casi nada que cerrar"
+    /** Vivid with HyperOS's «Saturado» instead of the sliders. */ var simple = false
+
+    // ---------------------------------------------------------------- memory
+
+    private fun names(l: List<String>) = l.size.let { if (it == 1) "1 app" else "$it apps" }
+
+    fun told(r: Cleared): String = when { r.closed.isEmpty() -> "No hacía falta: quedan ${r.after} MB libres"; r.gained >= 30 -> "Cerró ${names(r.closed)} y liberó ${r.gained} MB: de ${r.before} a ${r.after}"; else -> "Cerró ${names(r.closed)}. Libre casi no cambió: ${r.after} MB" }
+
+    private fun sweep(s: Step, level: Sweep, pkg: String, also: Set<String>): Outcome {
+        val r = keeper.clear(level, pkg, also) ?: return Outcome(s, Result.REFUSED, "No se pudo leer qué hay abierto")
+        return Outcome(s, if (r.closed.isEmpty()) Result.IDLE else Result.DONE, told(r))
+    }
+
+    /** From now on, and until the end, what is not protected cannot start anything behind. What each app had is written down first. */
+    private fun hold(s: Step, pkg: String, also: Set<String>): Outcome {
+        val l = keeper.loose(pkg, also)
+        var n = 0; var no = 0
+        for (p in l) {
+            val was = keeper.behind(p) ?: continue
+            if (was == "ignore") continue // the person, or HyperOS, already did it: it is not ours to undo
+            note("hold:$p", was)
+            if (keeper.behind(p, "ignore") && keeper.behind(p) == "ignore") n++ else no++
+        }
+        return when { n > 0 -> Outcome(s, Result.DONE, "${names(List(n) { "" })} en pausa hasta que termines"); no > 0 -> Outcome(s, Result.REFUSED, "HyperOS no lo permitió"); else -> Outcome(s, Result.IDLE, "No había nada suelto que frenar") }
+    }
+
+    // ---------------------------------------------------------------- the rest of the phone
+
+    private fun setting(table: String, key: String): String? = Link.run("settings", "get", table, key).let { if (it.ok && it.text != "null") it.text else null }
+    /** Writes a setting that this phone already has, and checks it. null = it does not have it. */
+    private fun swap(table: String, key: String, to: String): Boolean? {
+        val was = setting(table, key) ?: return null
+        if (was == to) return true
+        note("set:$table:$key", was)
+        Link.run("settings", "put", table, key, to)
+        return setting(table, key) == to
+    }
+
+    /** Android 15 can hold every game at 60 FPS unless the game asks for more. It is its own switch of the developer options. */
+    private suspend fun free(s: Step): Outcome {
+        val top = Captain.defaultLimit() ?: return Outcome(s, Result.ABSENT, "Este sistema no les pone tope a los juegos")
+        val was = Link.run("getprop", Orders.FREE_RATE).text.trim()
+        if (was == "true") return Outcome(s, Result.DONE, "Ya estaba sacado")
+        note("free", "false")
+        Link.run("setprop", Orders.FREE_RATE, "true")
+        return if (Link.run("getprop", Orders.FREE_RATE).text.trim() == "true") Outcome(s, Result.DONE, "Sin el tope de $top FPS que trae Android 15") else Outcome(s, Result.REFUSED, "Android no lo permitió. Está en Opciones de desarrollador")
+    }
+
+    /** HyperOS keeps three switches that exclude each other: saver, balanced and performance. */
+    private fun fast(s: Step): Outcome {
+        val saving = power.isPowerSaveMode
+        if (setting("system", FAST) != null) {
+            if (setting("system", SAVE) == "1") swap("system", SAVE, "0")
+            val ok = swap("system", FAST, "1") == true
+            if (setting("system", EVEN) == "1") swap("system", EVEN, "0")
+            Thread.sleep(300)
+            return if (ok && setting("system", FAST) == "1") Outcome(s, Result.DONE, if (saving) "Encendido, y sin el ahorro de batería" else "Encendido") else Outcome(s, Result.REFUSED, "HyperOS lo volvió a apagar")
+        }
+        if (!saving) return Outcome(s, Result.ABSENT, "Tu sistema no tiene este modo. El ahorro de batería ya estaba apagado")
+        note("saver", "1"); Link.run("settings", "put", "global", "low_power", "0"); Thread.sleep(200)
+        return if (!power.isPowerSaveMode) Outcome(s, Result.DONE, "Se apagó el ahorro de batería") else Outcome(s, Result.REFUSED, "HyperOS mantiene el ahorro de batería")
+    }
+
+    fun saverOff(): Boolean { if (setting("system", SAVE) == "1") Link.run("settings", "put", "system", SAVE, "0"); Link.run("cmd", "power", "set-mode", "0"); Link.run("settings", "put", "global", "low_power", "0"); Thread.sleep(400); return !power.isPowerSaveMode }
+
+    private fun scans(s: Step): Outcome {
+        var n = 0
+        val w = app.getSystemService(WifiManager::class.java)
+        @Suppress("DEPRECATION") val always = try { w.isScanAlwaysAvailable } catch (_: Exception) { false }
+        if (always) { note("scan", "enabled"); Link.run("cmd", "wifi", "set-scan-always-available", "disabled"); Thread.sleep(120); @Suppress("DEPRECATION") if (!w.isScanAlwaysAvailable) n++ }
+        val ble = setting("global", "ble_scan_always_enabled")
+        if (ble == "1" && swap("global", "ble_scan_always_enabled", "0") == true) n++
+        return when { n > 0 -> Outcome(s, Result.DONE, "Pausada hasta que termines"); always || ble == "1" -> Outcome(s, Result.REFUSED, "El sistema no lo permitió"); else -> Outcome(s, Result.IDLE, "Ya estaba apagada") }
+    }
+
+    private fun gestures(s: Step): Outcome {
+        val all = listOf("three_gesture_down", "three_gesture_long_press").mapNotNull { k -> setting("system", k)?.let { k to it } }.filter { it.second.isNotBlank() }
+        if (all.isEmpty()) return Outcome(s, Result.ABSENT, "Tu sistema no tiene estos gestos, o no los muestra")
+        if (all.all { it.second == "none" }) return Outcome(s, Result.IDLE, "Ya estaban apagados")
+        val ok = all.map { (k, _) -> swap("system", k, "none") == true }
+        return if (ok.all { it }) Outcome(s, Result.DONE, "Apagados hasta que termines. La captura con botones sigue andando") else Outcome(s, Result.REFUSED, "HyperOS no lo permitió")
+    }
+
+    /** Which driver draws the OpenGL of this game: the switch that Android has for developers, only for this app. */
+    private fun angle(s: Step, pkg: String): Outcome {
+        if (Link.run("getprop", "ro.gfx.angle.supported").text.trim() != "true") return Outcome(s, Result.ABSENT, "Este sistema no trae ANGLE")
+        val was = setting("global", ANGLE_WHO).orEmpty()
+        if (was.isNotBlank() && was != pkg) return Outcome(s, Result.REFUSED, "Ya hay una elección tuya en las opciones de desarrollador: no se toca")
+        note("set:global:$ANGLE_WHO", was.ifBlank { "null" }); note("set:global:$ANGLE_WHAT", setting("global", ANGLE_WHAT) ?: "null")
+        Link.run("settings", "put", "global", ANGLE_WHO, pkg); Link.run("settings", "put", "global", ANGLE_WHAT, "angle")
+        return if (setting("global", ANGLE_WHO) == pkg) Outcome(s, Result.DONE, "Se usa al abrir el juego") else Outcome(s, Result.REFUSED, "Android no lo permitió")
+    }
+
+    /** Any app may ask for this one. It works while LR Gaming is measuring, and Android lets it go by itself if the app dies. */
+    private fun wifi(s: Step): Outcome = try {
+        val net = app.getSystemService(ConnectivityManager::class.java).let { it.getNetworkCapabilities(it.activeNetwork) }
+        val on = net?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        if (wifi == null) wifi = app.getSystemService(WifiManager::class.java).createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "lr-gaming").apply { setReferenceCounted(false) }
+        wifi?.acquire()
+        when { !on -> Outcome(s, Result.IDLE, "No estás por Wi-Fi: se activa solo si te conectás"); wifi?.isHeld == true -> Outcome(s, Result.DONE, "Pedido a Android hasta que termines"); else -> Outcome(s, Result.REFUSED, "Android no lo aceptó") }
+    } catch (e: Exception) { Outcome(s, Result.REFUSED, "Android no lo aceptó") }
+
+    /**
+     * Translates all the code of the game to the language of the processor beforehand, instead of while it is played. It helps the ones made in Java or
+     * Kotlin; for the ones that bring their own engine already translated there is little to win. It takes from seconds to minutes.
+     */
+    suspend fun prepare(pkg: String, on: Boolean): Boolean = withContext(Dispatchers.IO) {
+        Link.hold("prepare")
+        try { Link.ready() && (if (on) Link.run("cmd", "package", "compile", "-m", "speed", "-f", pkg, timeoutMs = 240_000) else Link.run("cmd", "package", "compile", "--reset", pkg, timeoutMs = 60_000)).let { it.ok && it.text.contains("Success", true) } } finally { Link.drop("prepare") }
     }
 
     /** Android's colour correction for the whole screen. [code] as in its accessibility settings, or -1 for none. */
@@ -203,12 +319,13 @@ class Engine(private val app: Context) {
         val r = Link.run("cmd", "power", "set-fixed-performance-mode-enabled", "true")
         val no = !r.ok || r.text.contains("Failed", true) || r.text.contains("Exception")
         if (!no) note("fixed", "0")
-        return if (no) Outcome(s, Result.REFUSED, "Xiaomi no incluye este modo en tu sistema") else Outcome(s, Result.DONE, "Aceptado por Android")
+        return if (no) Outcome(s, Result.ABSENT, "Xiaomi no incluye este modo en tu sistema") else Outcome(s, Result.DONE, "Aceptado por Android")
     }
 
     /** Puts everything back. What needs the link and cannot be done now stays written down for the next time. */
     suspend fun restore(anchor: Anchor?) {
         lightBefore = null
+        try { wifi?.takeIf { it.isHeld }?.release() } catch (_: Exception) { }; wifi = null
         if (anchor != null) withContext(Dispatchers.Main) { anchor.close() }
         if (journal.contains("quiet")) { try { if (quiet.isNotificationPolicyAccessGranted) quiet.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL) } catch (_: SecurityException) { }; journal.edit().remove("quiet").apply() }
         if (!pending || !Link.usable) return
@@ -224,6 +341,10 @@ class Engine(private val app: Context) {
                         "mode" -> { Link.run("cmd", "game", "mode", value, part[1]); GameModes.parse(Link.run("cmd", "game", "list-modes", part[1]).text).current.let { it == null || it == value } }
                         "set" -> (if (value == "null") Link.run("settings", "delete", part[1], part[2]) else Link.run("settings", "put", part[1], part[2], value)).code != -1
                         "saver" -> Link.run("settings", "put", "global", "low_power", value).code != -1
+                        "hold" -> keeper.behind(part[1], value) || !keeper.known(part[1])
+                        "free" -> Link.run("setprop", Orders.FREE_RATE, "false").code != -1
+                        "scan" -> Link.run("cmd", "wifi", "set-scan-always-available", value).code != -1
+                        "vivid" -> vivid.off()
                         "fixed" -> Link.run("cmd", "power", "set-fixed-performance-mode-enabled", "false").code != -1
                         else -> true
                     }
@@ -231,5 +352,10 @@ class Engine(private val app: Context) {
                 }
             }
         } finally { Link.drop("restore") }
+    }
+
+    private companion object {
+        const val FAST = "POWER_PERFORMANCE_MODE_OPEN"; const val SAVE = "POWER_SAVE_MODE_OPEN"; const val EVEN = "POWER_BALANCED_MODE_OPEN"
+        const val ANGLE_WHO = "angle_gl_driver_selection_pkgs"; const val ANGLE_WHAT = "angle_gl_driver_selection_values"
     }
 }

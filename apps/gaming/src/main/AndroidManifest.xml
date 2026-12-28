@@ -14,6 +14,14 @@
     <!-- the sound of the game in the recordings; the microphone is never used -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Wi-Fi without naps while playing: Android asks for these two to hold it -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- to go on noticing games after a restart, only if the person turned it on -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- no INTERNET: nothing of this app leaves the phone -->
+
     <uses-feature android:glEsVersion="0x00030000" android:required="false" />
 
     <queries>
@@ -46,6 +54,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- a page of LR Gaming, for the other apps of LR: extra "page" -->
+            <intent-filter>
+                <action android:name="dev.absolutelr.gaming.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <activity
@@ -80,6 +94,15 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".entry.Boot"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".entry.HoleWidget"

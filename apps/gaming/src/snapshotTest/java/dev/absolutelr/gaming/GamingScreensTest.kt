@@ -1,5 +1,24 @@
 package dev.absolutelr.gaming
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import dev.absolutelr.gaming.auto.Command
+import dev.absolutelr.gaming.auto.Pick
+import dev.absolutelr.gaming.bench.Bench
+import dev.absolutelr.gaming.bench.Ranking
+import dev.absolutelr.gaming.bench.Run
+import dev.absolutelr.gaming.check.Checkup
+import dev.absolutelr.gaming.check.Scene
+import dev.absolutelr.gaming.data.VividConfig
+import dev.absolutelr.gaming.memory.AppCard
+import dev.absolutelr.gaming.memory.AppLoad
+import dev.absolutelr.gaming.memory.Kind
+import dev.absolutelr.gaming.memory.Proc
+import dev.absolutelr.gaming.profile.Change
+import dev.absolutelr.gaming.profile.Tweaks
+import dev.absolutelr.gaming.ui.GameEditor
+import dev.absolutelr.gaming.ui.Past
+import dev.absolutelr.gaming.vivid.Paint as Colours
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -126,12 +145,16 @@ class GamingScreensTest {
         val pkg = games[0]
         return SessionData(SessionHead(id, pkg.pkg, pkg.label, now - id.toLong() * 86_400_000L - 7_200_000, 1500, profile.id, profile.name, Summary.of(t, f, Analysis.drops(t).size)), t, f)
     }
-    private val first = data("0", Profile.PERFORMANCE, 58f, listOf(300, 860, 1210))
+    private val first = data("0", Profile.MAX, 58f, listOf(300, 860, 1210))
     private val second = data("1", Profile.STEADY, 59.6f, listOf(1000))
     private fun opened(d: SessionData) = Opened(d, Analysis.report(d.track, d.frames))
     private val heads = listOf(first.head, second.head) + (2..6).map { i -> first.head.copy(id = "$i", label = games[i % 4].label, pkg = if (i % 2 == 0) games[0].pkg else games[1].pkg, start = now - i * 90_000_000L, seconds = 900 * i, summary = first.head.summary.copy(avgFps = 50f + i * 1.7f)) }
 
-    private val base = Ui(games = games, chosen = games[0], configs = mapOf("ej.0" to GameConfig("ej.0", "steady"), "ej.1" to GameConfig("ej.1", "performance")), allowed = all, vitals = vitals, heads = heads, settings = Settings(handle = true, timer = 60))
+    private val apps = listOf("Mensajes Verdes" to Kind.CHAT, "Voz y Chat" to Kind.CHAT, "Música Plus" to Kind.MUSIC, "Tienda Grande" to Kind.OTHER, "Reloj Deportivo" to Kind.OTHER, "Mapas" to Kind.OTHER, "Noticias" to Kind.OTHER, "Banco" to Kind.OTHER, "Fotos" to Kind.OTHER, "Teclado" to Kind.OTHER).mapIndexed { i, (n, k) -> AppCard("ap.$i", n, k, i == 5, i == 9) }
+    private val loads = listOf(260 to 900, 340 to 200, 210 to 920, 420 to 905, 96 to 500, 310 to 940).mapIndexed { i, (mb, adj) -> AppLoad("ap.$i", listOf(Proc(100 + i, 10_100 + i, adj, mb * 1024L, 0, 0, 1, "ap.$i")), if (i == 4) 46f else i * 0.7f) }.associateBy { it.pkg }
+
+    private val base = Ui(games = games, chosen = games[0], configs = mapOf("ej.0" to GameConfig("ej.0", "steady"), "ej.1" to GameConfig("ej.1", "max", tweaks = Tweaks(cap = 90, vivid = 60))), allowed = all, vitals = vitals, heads = heads, settings = Settings(handle = true, timer = 60),
+        apps = apps, keep = setOf("ap.0", "ap.1", "ap.4"), locked = setOf("ap.0", "ap.2"), loads = loads, pick = Pick(Profile.BALANCED, "Ya sostiene 116 FPS: no hace falta gastar más"), paint = Colours.EXPERT)
 
     @Composable
     private fun Frame(ui: Ui) = CompositionLocalProvider(LocalInspectionMode provides true, LocalIcons provides Icons(::icon) { icon(it) }) {
@@ -181,7 +204,28 @@ class GamingScreensTest {
 
     @Test fun session() = shoot("sesion-en-curso", base.copy(live = live))
     @Test fun library() = shoot("biblioteca", base.copy(place = Place.LIBRARY))
-    @Test fun profiles() = shoot("perfiles", base.copy(place = Place.PROFILES))
+    @Test fun manual() = shoot("core-manual", base.copy(settings = Settings(command = Command.MANUAL, general = "steady"), configs = emptyMap()))
+    @Test fun automatic() = shoot("core-auto", base.copy(configs = emptyMap()))
+    @Test fun extreme() = shoot("core-extreme", base.copy(configs = mapOf("ej.0" to GameConfig("ej.0", "extreme"))))
+    @Test fun extremeAsks() = shoot("extreme-aviso", base.copy(asking = Profile.EXTREME))
+    @Test fun performance() = shoot("performance", base.copy(place = Place.PROFILES, configs = emptyMap()))
+    @Test fun performanceExtreme() = shoot("performance-extreme", base.copy(place = Place.PROFILES, configs = mapOf("ej.0" to GameConfig("ej.0", "extreme")), allowed = Allowed(xiaomi = true)))
+    @Test fun exceptions() = shoot("exceptions", base.copy(place = Place.MEMORY))
+    @Test fun exceptionsWithoutLink() = shoot("exceptions-sin-shizuku", base.copy(place = Place.MEMORY, keep = emptySet(), loads = emptyMap(), locked = emptySet(), allowed = all.copy(link = LinkState.STOPPED)))
+    @Test fun display() = shoot("display", base.copy(place = Place.DISPLAY, settings = Settings(vivid = VividConfig(true, 60))))
+    @Test fun displayScheme() = shoot("display-esquema", base.copy(place = Place.DISPLAY, paint = Colours.SCHEME))
+    @Test fun displayNone() = shoot("display-no-compatible", base.copy(place = Place.DISPLAY, paint = Colours.NONE))
+    private val past = Past(FloatArray(120) { Float.NaN }, FloatArray(120) { 30f + 14 * sin(it * 0.2f) }, FloatArray(120) { 55f + 20 * sin(it * 0.11f) }, FloatArray(120) { 5.0f + 0.3f * sin(it * 0.05f) }, FloatArray(120) { 34f + it * 0.03f })
+    @Test fun monitor() = shoot("monitor", base.copy(place = Place.MONITOR, past = past, issues = Checkup.of(Scene(true, saver = true, freeShare = 0.17f, load = loads.values.toList(), protected = base.keep), { p -> apps.first { it.pkg == p }.label })))
+    @Test fun monitorPlaying() = shoot("monitor-jugando", base.copy(place = Place.MONITOR, past = past, live = live.copy(pilot = flying(400, 31f), room = "Cerró 3 apps y liberó 412 MB: de 1180 a 1592")))
+    @Test fun monitorWithoutLink() = shoot("monitor-sin-shizuku", base.copy(place = Place.MONITOR, allowed = Allowed(xiaomi = true), vitals = Vitals(cpuMhz = Reading.measured(1804), tBattery = Reading.measured(31.2f), ramTotal = vitals.ramTotal, ramFree = vitals.ramFree, level = Reading.measured(87), hz = Reading.measured(120f), thermal = Reading.measured(ThermalLevel.NONE)), loads = emptyMap(), issues = Checkup.of(Scene(false), { it })))
+    private val bench = (listOf(Profile.NONE) + Profile.MODES).foldIndexed(Bench("ej.0", 5)) { i, b, p -> b.with(Run(p.id, "$i", now + i * 900_000L, if (i == 3) 37f else 32f + i * 0.2f, 80 - i * 4)) }
+    private val ranked by lazy { val d = listOf(58f, 58.6f, 59.6f, 71f, 78f).mapIndexed { i, f -> "$i" to data("$i", Profile.MAX, f, if (i == 2) emptyList() else listOf(300)).let { it.head.summary to it.track } }.toMap(); Ranking.rows(bench) { d[it] } }
+    @Test fun comparison() = shoot("comparativa", base.copy(place = Place.BENCH, benches = mapOf("ej.0" to bench), ranking = ranked))
+    @Test fun comparisonStart() = shoot("comparativa-vacia", base.copy(place = Place.BENCH))
+    @Test fun comparisonCooling() = shoot("comparativa-enfriar", base.copy(place = Place.BENCH, benches = mapOf("ej.0" to bench.copy(runs = bench.runs.take(2))), ranking = ranked.take(2), vitals = vitals.copy(tBattery = Reading.measured(38.4f))))
+    @Test fun features() = shoot("funciones", base.copy(place = Place.FEATURES, answers = mapOf(Change.SUSTAINED to (Result.ABSENT to "Xiaomi no incluye este modo en tu sistema"), Change.ANGLE to (Result.ABSENT to "Este sistema no trae ANGLE"), Change.REFRESH to (Result.REFUSED to "La pantalla sigue a 60 Hz: la decide HyperOS"), Change.FAST to (Result.DONE to "Encendido"))))
+    @Test fun editor() = paparazzi.snapshot("editor-de-juego") { CompositionLocalProvider(LocalInspectionMode provides true, LocalIcons provides Icons(::icon) { icon(it) }) { HorizonTheme(calm = true) { Box(Modifier.fillMaxSize().background(Color(0xFF080405)).padding(20.dp)) { GameEditor(base, Orders.None, games[1]) } } } }
     @Test fun hud() = shoot("hud", base.copy(place = Place.HUD, settings = Settings(hud = HudConfig(items = listOf(HudItem.FPS, HudItem.GRAPH, HudItem.GPU, HudItem.TEMP, HudItem.BATTERY)))))
     @Test fun sessions() = shoot("sesiones", base.copy(place = Place.SESSIONS, opened = opened(first)))
     @Test fun compare() = shoot("comparar", base.copy(place = Place.SESSIONS, opened = opened(second), against = opened(first)))
@@ -196,6 +240,8 @@ class GamingScreensTest {
             shoot("$name-biblioteca", base.copy(place = Place.LIBRARY))
             shoot("$name-ai", ai(AiTab.NOW, flying(200, 31f)))
             shoot("$name-sesiones", base.copy(place = Place.SESSIONS, opened = opened(first)))
+            shoot("$name-exceptions", base.copy(place = Place.MEMORY))
+            shoot("$name-monitor", base.copy(place = Place.MONITOR, past = past))
         }
     }
 

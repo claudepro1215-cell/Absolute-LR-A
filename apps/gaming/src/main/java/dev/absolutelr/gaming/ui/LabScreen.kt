@@ -47,14 +47,13 @@ fun LabScreen(ui: Ui, o: Orders) {
             Column(Modifier.offset(y = (-26).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val res = lab.result
                 when {
-                    lab.running != null -> { Figure(lab.series.lastOrNull()?.let { score(it) } ?: "—", style = Type.big); Say(HudText.clock((lab.total - lab.series.size).coerceAtLeast(0)), style = Type.label, color = Horizon.Electric) }
+                    lab.running != null -> { Figure(lab.series.lastOrNull()?.let { score(it) } ?: "—", style = Type.big); Say(HudText.clock((lab.total - lab.series.size).coerceAtLeast(0)), style = Type.label, color = Horizon.Flare) }
                     res != null -> { Figure("${(res.kept * 100).roundToInt()} %", style = Type.huge.copy(fontSize = Type.huge.fontSize * 0.7f, lineHeight = Type.huge.lineHeight * 0.7f)); Say("se mantuvo", color = Horizon.Titanium) }
                 }
             }
         }
         Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
             Column(Modifier.width(side).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                Say("Laboratorio", style = Type.place)
                 Say("Exige el teléfono al máximo y mide cuánto rendimiento conserva cuando se calienta. Sirve para comparar tu teléfono con él mismo: con y sin funda, cargando o no, antes y después de una actualización.", color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(12.dp))
                 if (lab.running == null) {

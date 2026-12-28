@@ -20,11 +20,18 @@ import dev.absolutelr.gaming.ai.Captain
 import dev.absolutelr.gaming.ai.Lever
 import dev.absolutelr.gaming.ai.Phase
 import dev.absolutelr.gaming.ai.Study
+import dev.absolutelr.gaming.auto.Chooser
+import dev.absolutelr.gaming.auto.Ground
+import dev.absolutelr.gaming.bench.Bench
+import dev.absolutelr.gaming.data.Reach
 import dev.absolutelr.gaming.link.Link
 import dev.absolutelr.gaming.overlay.Overlays
 import dev.absolutelr.gaming.profile.Change
 import dev.absolutelr.gaming.profile.Need
 import dev.absolutelr.gaming.profile.Profile
+import dev.absolutelr.gaming.profile.Stance
+import dev.absolutelr.gaming.profile.Sweep
+import dev.absolutelr.sysinfo.BatteryReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,6 +55,8 @@ class SessionService : Service() {
     private lateinit var overlays: Overlays
     private var recorder: Recorder? = null
     private var captain: Captain? = null
+    /** Looks at what is on screen, to start the session of a game by itself. It lives in this service because Android does not let a new one start from behind. */
+    private var watcher: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -61,24 +70,57 @@ class SessionService : Service() {
         when (intent?.action) {
             START -> {
                 val pkg = intent.getStringExtra(PKG)
-                if (pkg == null) { stopSelf(); return START_NOT_STICKY }
-                enter(pkg)
+                if (pkg == null) { rest(); return START_NOT_STICKY }
+                enter(pkg, intent.getStringExtra(TURN), intent.getIntExtra(MINUTES, 0))
             }
+            WATCH -> watch()
+            UNWATCH -> { watcher?.cancel(); watcher = null; if (_live.value == null) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() } }
             MANUAL -> scope.launch { captain?.let { if (it.view?.phase == Phase.MANUAL || it.view?.phase == Phase.YIELDED) it.resume() else it.manual(); show(it) } }
             ACCEPT -> scope.launch { captain?.let { it.accept(); show(it) } }
-            PANEL -> if (_live.value != null) overlays.togglePanel() else stopSelf()
+            PANEL -> if (_live.value != null) overlays.togglePanel() else rest()
             STOP -> finish()
-            else -> if (_live.value == null) stopSelf()
+            else -> if (_live.value == null) rest()
         }
         return START_NOT_STICKY // a session that Android killed does not come back by itself
     }
 
-    private fun enter(pkg: String) {
+    /** With no session: goes back to watching, or goes away. */
+    private fun rest() { if (watcher?.isActive == true) alert() else { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() } }
+
+    private fun alert() = try { startForeground(ID, waiting(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); true } catch (e: Exception) { Log.w("LrSession", "Android did not allow to watch: ${e.message}"); false }
+
+    private fun watch() {
+        val app = App.get(this)
+        if (_live.value == null && !alert()) { stopSelf(); return }
+        if (watcher?.isActive == true) return
+        watcher = scope.launch {
+            val front = Foreground(this@SessionService)
+            val screen = getSystemService(PowerManager::class.java)
+            var last: String? = null
+            if (app.library.games.value == null) app.library.load(false)
+            while (isActive) {
+                // asleep, or with a session of its own that already looks: nothing to do
+                if (screen.isInteractive && _live.value == null && app.access.usage()) {
+                    val now = front.now()
+                    if (now != last) {
+                        last = now
+                        val game = app.library.games.value?.firstOrNull { it.pkg == now }
+                        if (game != null && app.store.game(game.pkg).detect && !own.value) withContext(Dispatchers.Main) { enter(game.pkg, null, 0) }
+                    }
+                }
+                delay(if (screen.isInteractive) 2500 else 15_000)
+            }
+        }
+    }
+
+    private fun ground(app: App): Ground = BatteryReader(this).read().let { b -> Ground(b.levelPercent.value, b.source.value != null && b.source.value != "Batería", b.temperatureC.value ?: Float.NaN, app.engine.maxHz().toInt()) }
+
+    private fun enter(pkg: String, turn: String?, minutes: Int) {
         val app = App.get(this)
         val label = app.library.label(pkg)
-        val profile = app.store.profileOf(pkg)
+        val (profile, why) = turn?.let { id -> (Bench.TURNS.firstOrNull { it.id == id } ?: Profile.NONE) to null } ?: app.store.mode(pkg) { Chooser.pick(app.vault.of(pkg), ground(app)) }
         val old = _live.value
-        val first = Live(pkg, label, System.currentTimeMillis(), profile)
+        val first = Live(pkg, label, System.currentTimeMillis(), profile, why = why, turn = if (turn != null) minutes.coerceIn(1, 30) * 60 else 0)
         try {
             startForeground(ID, notification(first), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } catch (e: Exception) { Log.w("LrSession", "Android did not allow the session: ${e.message}"); stopSelf(); return }
@@ -92,6 +134,9 @@ class SessionService : Service() {
         }
     }
 
+    /** The mode with what the game has of its own; in a comparison, the mode alone, so that each turn is the same for everybody. */
+    private fun full(app: App, l: Live) = if (l.turn > 0) l.profile else app.store.full(l.pkg, l.profile)
+
     private suspend fun run(first: Live, app: App) {
         Link.hold("session")
         val have = app.access.have()
@@ -99,20 +144,33 @@ class SessionService : Service() {
         val running = Need.LINK in have && withContext(Dispatchers.IO) { Link.run("pidof", first.pkg).ok }
         app.vault.load()
         // what LR AI wants to compare with whole sessions goes in from the start, over the profile of the person
-        val ai = app.store.settings.value.ai.let { s -> app.store.game(first.pkg).ai?.let { s.copy(autonomy = it) } ?: s }
-        val (scale, why) = Study.sharpness(app.vault.of(first.pkg), (first.profile.scale * 100).toInt(), ai.autonomy == Autonomy.AUTO && Lever.SCALE in ai.levers && Need.LINK in have && !running)
-        val profile = if (scale < (first.profile.scale * 100).toInt()) first.profile.copy(scale = scale / 100f) else first.profile
+        val conf = app.store.game(first.pkg)
+        val wish = full(app, first)
+        val ai = brain(app, first.pkg, wish)
+        val (scale, why) = Study.sharpness(app.vault.of(first.pkg), (wish.scale * 100).toInt(), ai.autonomy == Autonomy.AUTO && ai.stance == Stance.CARE && Lever.SCALE in ai.levers && Need.LINK in have && !running && first.turn == 0)
+        val profile = if (scale < (wish.scale * 100).toInt()) wish.copy(scale = scale / 100f) else wish
+        app.engine.simple = app.store.settings.value.vivid.simple
+        val began = ground(app)
         val rec = Recorder(first.pkg, first.label, first.start, first.profile)
         recorder = rec
         withContext(Dispatchers.Main) { overlays.open(first) }
         try {
-            val outcomes = app.engine.apply(profile, first.pkg, app.access.have(), overlays.anchor, running).map { o -> if (why != null && o.step.change == Change.SCALE) o.copy(note = "$why ${o.note}") else o }
+            val outcomes = app.engine.apply(profile, first.pkg, app.access.have(), overlays.anchor, running, conf.keep).map { o -> if (why != null && o.step.change == Change.SCALE) o.copy(note = "$why ${o.note}") else o }
             _live.value = _live.value?.copy(outcomes = outcomes)
+            app.store.answered(outcomes)
             captain = Captain(app, first.pkg, first.start, profile, app.access.have(), overlays.anchor, ai)
             measure(first, rec, app, ai)
         } finally {
-            withContext(NonCancellable) { leave(rec, app) } // whatever happened, the phone goes back to how it was
+            withContext(NonCancellable) {
+                if (first.turn > 0 && rec.track.size >= first.turn * 0.8f) app.store.bench(first.pkg) { it.with(dev.absolutelr.gaming.bench.Run(first.profile.id, first.start.toString(), first.start, began.temp, began.level ?: -1, began.charging)) }
+                leave(rec, app) // whatever happened, the phone goes back to how it was
+            }
         }
+    }
+
+    /** LR AI for this session: what the person set, with the priority of the mode. Without LR Gaming there is no LR AI either. */
+    private fun brain(app: App, pkg: String, p: Profile): AiSettings = app.store.settings.value.ai.let { s -> app.store.game(pkg).ai?.let { s.copy(autonomy = it) } ?: s }.let { s ->
+        if (p.id == Profile.NONE.id) s.copy(autonomy = Autonomy.OFF) else s.copy(stance = p.stance, target = if (p.stance == Stance.CARE) s.target else maxOf(s.target, 45f))
     }
 
     private suspend fun measure(first: Live, rec: Recorder, app: App, ai: AiSettings) {
@@ -125,6 +183,9 @@ class SessionService : Service() {
         var vitals = Vitals()
         var shown = first.start
         var ruled = first.profile // the profile that the engine takes as its ceiling
+        var wish = full(app, first)
+        telemetry.lean = wish.lean
+        var looked = 0; var pause = 60 // seconds between one look at the memory and the next
         while (scope.isActive) {
             val began = System.nanoTime()
             val on = screen.isInteractive
@@ -146,8 +207,19 @@ class SessionService : Service() {
                 val l = _live.value
                 if (l != null && l.profile != ruled) { // another profile, from the panel: what was learned with the old one is closed
                     captain?.leave(); captain = null
-                    if (l.outcomes != null) { ruled = l.profile; captain = Captain(app, first.pkg, System.currentTimeMillis(), ruled, app.access.have(), overlays.anchor, ai); telemetry.forgetGame() }
+                    if (l.outcomes != null) { ruled = l.profile; wish = full(app, l); telemetry.lean = wish.lean; captain = Captain(app, first.pkg, System.currentTimeMillis(), wish, app.access.have(), overlays.anchor, brain(app, first.pkg, wish)); telemetry.forgetGame() }
                 }
+                // room again if it is missing; if closing did not help, it insists less and less
+                if (wish.sweep != Sweep.NONE && Need.LINK in app.access.have() && rec.track.size - looked >= pause) {
+                    looked = rec.track.size
+                    scope.launch(Dispatchers.IO) {
+                        if (!app.keeper.again(wish.sweep)) return@launch
+                        val r = app.keeper.clear(if (wish.sweep == Sweep.SHORT) Sweep.HEAVY else wish.sweep, first.pkg, app.store.game(first.pkg).keep) ?: return@launch
+                        pause = if (r.gained >= 100) 60 else (pause * 2).coerceAtMost(900)
+                        if (r.closed.isNotEmpty()) _live.value = _live.value?.copy(room = app.engine.told(r))
+                    }
+                }
+                if (first.turn > 0 && rec.track.size >= first.turn) { withContext(Dispatchers.Main) { overlays.say("Pasada terminada: volvé a LR Gaming") }; delay(5000); return }
                 captain?.beat(vitals, early + f.second, telemetry)?.let { p -> _live.value = _live.value?.copy(pilot = p) }
                 // without access to the usage record, a picture that does not move for a long time means that the game is over
                 away = if (!canSee && (vitals.fps.value ?: 1f) < 1f) away + 1 else 0
@@ -168,14 +240,15 @@ class SessionService : Service() {
         captain = null
         if (rec.track.size >= SHORTEST) { app.sessions.save(rec.data()); _finished.value = rec.data().head.id }
         app.engine.restore(overlays.anchor)
+        app.store.settings.value.vivid.let { v -> if (v.on && v.reach == Reach.ALWAYS && Link.usable) app.vivid.on(v.level, v.simple) }
         Link.drop("session")
         recorder = null
-        if (_live.value?.start == rec.data().head.start) { _live.value = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+        if (_live.value?.start == rec.data().head.start) { _live.value = null; withContext(Dispatchers.Main) { rest() } }
     }
 
     private fun show(c: Captain) { c.view?.let { p -> _live.value = _live.value?.copy(pilot = p); _live.value?.let { l -> scope.launch(Dispatchers.Main) { overlays.update(l) } } } }
 
-    private fun finish() { val w = work; if (w == null || !w.isActive) { _live.value = null; stopSelf() } else w.cancel() }
+    private fun finish() { val w = work; if (w == null || !w.isActive) { _live.value = null; rest() } else w.cancel() }
 
     override fun onDestroy() {
         scope.cancel()
@@ -183,6 +256,13 @@ class SessionService : Service() {
         _live.value = null
         Link.drop("session")
         super.onDestroy()
+    }
+
+    /** The notice of watching: silent, small, and with the way to turn it off. */
+    private fun waiting(): Notification {
+        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(IDLE, "Detección de juegos", NotificationManager.IMPORTANCE_MIN).apply { description = "Se muestra mientras LR Gaming espera que abras un juego"; setShowBadge(false) })
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, IDLE).setSmallIcon(R.drawable.ic_stat_hole).setContentTitle("LR Gaming").setContentText("Listo: cuando abras un juego, aplica su modo").setContentIntent(open).setOngoing(true).setColor(RED).build()
     }
 
     private fun notify(l: Live) = getSystemService(NotificationManager::class.java).notify(ID, notification(l))
@@ -193,7 +273,7 @@ class SessionService : Service() {
         fun act(a: String) = PendingIntent.getService(this, a.hashCode(), Intent(this, SessionService::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val text = listOfNotNull(l.profile.name, l.pilot?.takeIf { it.phase == Phase.HOLDING || it.phase == Phase.TRYING || it.phase == Phase.GUARDING }?.let { "LR AI: ${it.tune.words}" }, l.avg?.let { "promedio ${Math.round(it)} FPS" }, if (l.seconds >= 60) "${l.seconds / 60} min" else null).joinToString(", ")
-        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_hole).setContentTitle(l.label).setContentText(text).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).setColor(0xFF2A3BFF.toInt())
+        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_hole).setContentTitle(l.label).setContentText(text).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).setColor(RED)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(Notification.Action.Builder(null, "Panel", act(PANEL)).build()).addAction(Notification.Action.Builder(null, "Terminar", act(STOP)).build()).build()
     }
@@ -201,6 +281,12 @@ class SessionService : Service() {
     companion object {
         private const val ID = 41
         private const val CHANNEL = "session"
+        private const val IDLE = "watch"
+        private const val RED = 0xFFE3121F.toInt()
+        private const val WATCH = "watch"
+        private const val UNWATCH = "unwatch"
+        private const val TURN = "turn"
+        private const val MINUTES = "minutes"
         private const val START = "start"
         private const val STOP = "stop"
         private const val PANEL = "panel"
@@ -217,9 +303,13 @@ class SessionService : Service() {
         val finished: StateFlow<String?> = _finished
         fun seen() { _finished.value = null }
 
-        fun start(c: Context, pkg: String): Boolean = try { c.startForegroundService(Intent(c, SessionService::class.java).setAction(START).putExtra(PKG, pkg)); true } catch (e: Exception) { Log.w("LrSession", "start: ${e.message}"); false }
+        /** [turn], [minutes]: a turn of the comparison, with that mode and nothing of the person's on top. */
+        fun start(c: Context, pkg: String, turn: String? = null, minutes: Int = 0): Boolean = try { c.startForegroundService(Intent(c, SessionService::class.java).setAction(START).putExtra(PKG, pkg).putExtra(TURN, turn).putExtra(MINUTES, minutes)); true } catch (e: Exception) { Log.w("LrSession", "start: ${e.message}"); false }
         fun stop(c: Context) { if (_live.value != null) try { c.startService(Intent(c, SessionService::class.java).setAction(STOP)) } catch (_: Exception) { } }
         fun panel(c: Context) { if (_live.value != null) try { c.startService(Intent(c, SessionService::class.java).setAction(PANEL)) } catch (_: Exception) { } }
+
+        /** Noticing games by itself, on or off. */
+        fun watch(c: Context, on: Boolean) { try { if (on) c.startForegroundService(Intent(c, SessionService::class.java).setAction(WATCH)) else c.startService(Intent(c, SessionService::class.java).setAction(UNWATCH)) } catch (e: Exception) { Log.w("LrSession", "watch: ${e.message}") } }
 
         /** Switches between the hands of the person and the engine, for this session. */
         fun manual(c: Context) = tell(c, MANUAL)

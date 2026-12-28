@@ -22,28 +22,27 @@ import dev.absolutelr.design.LrTypography
 import dev.absolutelr.gaming.R
 
 /**
- * The colours of LR Gaming: the light of the hole and the dark around it. Blue is light that approaches: what is on, what is
- * fast, what can be touched. Its opposite, the red of the light that moves away, is only for what is being lost: frames or
- * degrees. Nothing else has colour.
+ * The colours of LR Gaming: a black that is really black, and one light, the red one of what is about to fall. Red is what is on and what can be touched. What
+ * is wrong cannot be red too: it is amber, the only other colour, and it always comes with a word. Nothing else has colour.
  */
 object Horizon {
-    val Void = Color(0xFF02030B)
-    val Abyss = Color(0xFF050819)
-    val Marine = Color(0xFF0B1238)
-    val MarineHigh = Color(0xFF141E58)
-    val Ultramarine = Color(0xFF2A35FF)
-    val UltramarineSoft = Color(0xFF7C88FF)
-    val Electric = Color(0xFF55A8FF)
-    val Ice = Color(0xFFF2F5FF)
-    val Titanium = Color(0xFFABB5D4)
-    val Dim = Color(0xFF7B87B0)
-    val Line = Color(0x248FA2FF)
-    val Warm = Color(0xFFFFC36B)
-    val Red = Color(0xFFFF6B7A)
+    val Void = Color(0xFF030102)
+    val Abyss = Color(0xFF080405)
+    val Coal = Color(0xFF14090B)
+    val CoalHigh = Color(0xFF291014)
+    val Crimson = Color(0xFFC80E1B)
+    val Rose = Color(0xFFFFA39B)
+    val Flare = Color(0xFFFF4A44)
+    val Ice = Color(0xFFFBF4F2)
+    val Titanium = Color(0xFFC4B4B2)
+    val Dim = Color(0xFF937F7E)
+    val Line = Color(0x26FF8F86)
+    val Warm = Color(0xFFFFCB7D)
+    val Alarm = Color(0xFFFFA22E)
 
     val colors = DarkLrColors.copy(
-        background = Abyss, surface = Marine, surfaceRaised = MarineHigh, outline = Line, accent = Electric, accentContainer = Ultramarine,
-        textPrimary = Ice, textSecondary = Titanium, textTertiary = Dim, positive = Electric, warning = Warm, critical = Red, scrim = Color(0xE602030B),
+        background = Abyss, surface = Coal, surfaceRaised = CoalHigh, outline = Line, accent = Flare, accentContainer = Crimson,
+        textPrimary = Ice, textSecondary = Titanium, textTertiary = Dim, positive = Flare, warning = Warm, critical = Alarm, scrim = Color(0xE6030102),
     )
 }
 
@@ -70,7 +69,7 @@ private val Typography = LrTypography(display = Type.huge, title = Type.name, he
 val LocalCalm = staticCompositionLocalOf { false }
 
 @Composable
-fun HorizonTheme(calm: Boolean = false, content: @Composable () -> Unit) = LrTheme(accent = Horizon.Electric, typography = Typography) {
+fun HorizonTheme(calm: Boolean = false, content: @Composable () -> Unit) = LrTheme(accent = Horizon.Flare, typography = Typography) {
     CompositionLocalProvider(LocalLrColors provides Horizon.colors, LocalLrContentColor provides Horizon.Ice, LocalCalm provides calm, content = content)
 }
 
