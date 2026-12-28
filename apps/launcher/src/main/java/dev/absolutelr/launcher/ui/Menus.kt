@@ -81,7 +81,7 @@ internal sealed interface LauncherSheet {
     data class FolderActions(val folderId: String, val name: String) : LauncherSheet
     data class GroupActions(val group: Group, val custom: Boolean) : LauncherSheet
     data class TextInput(val title: String, val initial: String, val onDone: (String) -> Unit) : LauncherSheet
-    data class PickApp(val title: String, val onPick: (AppEntry) -> Unit, val without: Set<String> = emptySet()) : LauncherSheet
+    data class PickApp(val title: String, val without: Set<String> = emptySet(), val onPick: (AppEntry) -> Unit) : LauncherSheet
     /** [back]: where it goes once chosen. */
     data class PickIcon(val place: IconPlace, val entry: AppEntry, val back: LauncherSheet = None) : LauncherSheet
     data class Bar(val place: IconPlace) : LauncherSheet

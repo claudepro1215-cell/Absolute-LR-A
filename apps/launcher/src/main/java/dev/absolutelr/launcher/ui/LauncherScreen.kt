@@ -213,7 +213,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
         val apps = if (place == IconPlace.DOCK) home.dock else home.floating
         return BarActions(
             order = { vm.arrange(place, it) }, icon = { e -> showSheet(LauncherSheet.PickIcon(place, e, back)) }, remove = { e -> vm.takeOut(place, e) },
-            add = { showSheet(LauncherSheet.PickApp("Agregar a la ${place.title().lowercase()}", { e -> vm.addTo(place, e); showSheet(back) }, apps.map { it.key }.toSet())) },
+            add = { showSheet(LauncherSheet.PickApp("Agregar a la ${place.title().lowercase()}", apps.map { it.key }.toSet()) { e -> vm.addTo(place, e); showSheet(back) }) },
             restore = if (place == IconPlace.FLOATING) vm::restoreColumn else null,
         )
     }
@@ -757,7 +757,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                 is LauncherSheet.Bar -> BarContent(s.place, if (s.place == IconPlace.DOCK) home.dock else home.floating, vm.repo, settings, vm::updateSettings, barActions(s.place, s))
                 LauncherSheet.AddPiece -> AddPieceContent(
                     settings, onWidget = ::addWidget, update = { c -> vm.updateSettings(c); closeSheet() },
-                    onApp = { showSheet(LauncherSheet.PickApp("Agregar al escritorio", { e -> if (settings.homeStyle == HomeStyle.MINIMAL) vm.updateSettings { it.copy(homeStyle = HomeStyle.LIST) }; vm.addToHome(e); closeSheet() }, layout.grid.mapNotNull { (it as? HomeItem.App)?.key }.toSet())) },
+                    onApp = { showSheet(LauncherSheet.PickApp("Agregar al escritorio", layout.grid.mapNotNull { (it as? HomeItem.App)?.key }.toSet()) { e -> if (settings.homeStyle == HomeStyle.MINIMAL) vm.updateSettings { it.copy(homeStyle = HomeStyle.LIST) }; vm.addToHome(e); closeSheet() }) },
                 )
                 LauncherSheet.LeaveEditor -> LeaveContent({ vm.saveDesk(); closeSheet() }, { cancelEdit(); closeSheet() }, ::closeSheet)
                 is LauncherSheet.Piece -> when (s.id) {
