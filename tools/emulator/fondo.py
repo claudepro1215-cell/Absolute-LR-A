@@ -61,6 +61,12 @@ def unlock(): sh('wm dismiss-keyguard'); time.sleep(2)
 def locked(): return 'showing=true' in sh('dumpsys window policy')
 def ticks():
     f = sh(f'cat /proc/{pid()}/stat').rsplit(')', 1)[-1].split(); return int(f[11]) + int(f[12]) if len(f) > 12 else -1
+def who_works():
+    r = {}
+    for l in sh(f'cat /proc/{pid()}/task/*/stat').split('\n'):
+        m = re.match(r'\d+ \((.*)\) (.*)', l)
+        if m: f = m.group(2).split(); r[m.group(1)] = r.get(m.group(1), 0) + int(f[11]) + int(f[12])
+    return r
 def threads(): return sh(f'cat /proc/{pid()}/task/*/comm').split('\n').count('lr-hole')
 def memory():
     m = sh(f'dumpsys meminfo {PKG}'); t = re.search(r'TOTAL PSS:\s+(\d+)', m) or re.search(r'TOTAL\s+(\d+)', m); g = re.search(r'Graphics:\s+(\d+)', m); return int(t.group(1)) // 1024 if t else 0, int(g.group(1)) // 1024 if g else 0
@@ -68,6 +74,7 @@ def window():
     w = sh('dumpsys window windows'); i = w.find(f'{PKG}/dev.absolutelr.launcher.LauncherActivity'); return w[i:i + 2500]
 W, H = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
 hole = lambda i: i.crop((int(W * .44), int(H * .30), int(W * .86), int(H * .56)))   # the ring and the shadow, with nothing written on top
+floor = lambda i: i.crop((int(W * .50), int(H * .74), int(W * .88), int(H * .88)))   # below: the clock of the lock screen does not get there
 light = lambda i: ImageStat.Stat(i).mean[0]
 diff = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).mean[0]
 def shift(a, b):
@@ -99,7 +106,7 @@ b = shot('inicio_con_fondo'); ok(light(hole(b)) > 14, 'se ve detrás del inicio'
 ok(shift(hole(a), hole(b)) == (0, 0), 'en el mismo lugar que el del Launcher', f'corrido {shift(hole(a), hole(b))}')
 off(); on(); time.sleep(3); ok(locked(), 'bloqueado'); c = shot('bloqueo'); ok(light(hole(c)) > 14, 'se ve en el bloqueo', f'luz {light(hole(c)):.0f}'); time.sleep(2); d = picture()
 ok(diff(hole(c), hole(d)) > .25, 'y se mueve', f'cambio {diff(hole(c), hole(d)):.2f}')
-ok(shift(hole(b), hole(c)) == (0, 0), 'en el mismo lugar que en el inicio', f'corrido {shift(hole(b), hole(c))}')
+ok(shift(floor(b), floor(d)) == (0, 0), 'en el mismo lugar que en el inicio', f'corrido {shift(floor(b), floor(d))}')
 
 note('== Al desbloquear')
 sh('rm -f /sdcard/u.mp4'); r = subprocess.Popen([ADB, 'shell', 'screenrecord --time-limit 7 /sdcard/u.mp4']); time.sleep(2.5); sh('wm dismiss-keyguard'); r.wait(timeout=60); time.sleep(1)
@@ -110,7 +117,7 @@ for i, f in enumerate(fr):
 ok(len(l) > 20 and not locked() and min(l) > .72 * sorted(l)[len(l) // 2], 'el agujero no parpadea ni se apaga en ningún momento', f'{len(l)} cuadros, luz de {min(l or [0]):.0f} a {max(l or [0]):.0f}'); shot('desbloqueado')
 
 note('== Lo que cuesta')
-off(); time.sleep(4); t = ticks(); time.sleep(10); u = ticks(); ok(0 <= u - t <= 12, 'con la pantalla apagada no trabaja', f'{(u - t) * 10} ms de procesador en 10 s'); on(); unlock()
+sh('logcat -c'); off(); time.sleep(6); t = ticks(); k0 = who_works(); time.sleep(10); u = ticks(); k1 = who_works(); note('  por hilo: ' + ', '.join(f'{a} {(k1[a] - k0.get(a, 0)) * 10} ms' for a in k1 if k1[a] > k0.get(a, 0))); note('  LrHole: ' + ' | '.join(i.split('LrHole')[-1].lstrip(' :') for i in sh('logcat -d -s LrHole').split('\n')[-4:])); ok(0 <= u - t <= 12, 'con la pantalla apagada no trabaja', f'{(u - t) * 10} ms de procesador en 10 s'); on(); unlock()
 sh('am start -W -a android.settings.SETTINGS'); time.sleep(5); t = ticks(); time.sleep(10); u = ticks(); ok(0 <= u - t <= 25, 'con una app adelante, tampoco', f'{(u - t) * 10} ms en 10 s'); home()
 m = memory(); who = pid()
 for _ in range(30): off(); on(); unlock(); sh('input keyevent 3'); time.sleep(.8)

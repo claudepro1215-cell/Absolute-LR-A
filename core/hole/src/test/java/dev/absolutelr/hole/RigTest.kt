@@ -23,6 +23,11 @@ class RigTest {
         assertFalse(r.moved); assertTrue(r.spin > spin)
     }
 
+    @Test fun `the first time it is already in its place`() {
+        val r = Rig(); r.place(Pose(cx = 1f, under = true)); r.step(1 / 60f)
+        assertEquals(1f, r.pose.cx, 0f); assertTrue(r.pose.under); assertFalse(r.moved)
+    }
+
     @Test fun `opening the app box comes closer without moving the composition`() {
         val r = Rig(); r.run(3f) { step(it) }
         r.step(1 / 60f, depth = 1f)

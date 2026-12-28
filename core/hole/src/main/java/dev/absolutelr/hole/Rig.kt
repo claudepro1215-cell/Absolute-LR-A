@@ -69,6 +69,9 @@ class Rig(start: Pose = Pose(), internal val sky: Sky = Sky()) {
 
     fun aim(p: Pose) { target = p }
 
+    /** Right there, without travelling: for the first time. */
+    fun place(p: Pose) { pose = p; target = p; v.fill(0f) }
+
     /** Someone starts to look at this one: from now on it is the one that moves the sky. */
     fun lead() { sky.lead = this }
     fun yieldLead() { if (sky.lead === this) sky.lead = null }

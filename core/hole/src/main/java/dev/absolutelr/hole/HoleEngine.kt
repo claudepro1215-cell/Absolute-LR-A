@@ -54,7 +54,8 @@ class HoleEngine(private val context: Context, private val onTier: (Tier) -> Uni
         look = l
         post { if (again) budget(); wake() }
     }
-    fun aim(p: Pose) = post { rig.aim(p); wake() }
+    /** The first time it is already there; from then on, it travels. */
+    fun aim(p: Pose) = post { if (aimed) rig.aim(p) else { aimed = true; rig.place(p) }; wake() }
     fun pulse(strength: Float = 0.5f) = post { if (!look.calm && look.power != Power.STILL) { rig.pulse(strength); wake() } }
     /** Somebody passes by, now. */
     fun invite() = post { if (!look.calm && look.power != Power.STILL) { rig.visitors.call(); wake() } }
@@ -82,6 +83,9 @@ class HoleEngine(private val context: Context, private val onTier: (Tier) -> Uni
     private var surface: Surface? = null
     private var unsupported = false
     private var retries = 0
+    private var aimed = false
+    /** Drawn since it started to be seen. */
+    private var drawn = 0
 
     @Volatile private var scheduled = false
     /** Sleeping until the next frame is due: a gesture may wake it before. */
@@ -188,15 +192,18 @@ class HoleEngine(private val context: Context, private val onTier: (Tier) -> Uni
     private fun wake() {
         if (scheduled || !shown || surface == null || unsupported) return
         rig.lead()
+        drawn = 0
         scheduled = true; last = 0L; seen = 0L; counted = 0; countFrom = 0L; seconds = 0
         pacer.reset(); meter.reset()
         Choreographer.getInstance().postVsyncCallback(this)
     }
 
     private fun rest() {
+        val scheduledBefore = scheduled
         Choreographer.getInstance().removeVsyncCallback(this)
         handler.removeCallbacks(tick)
         scheduled = false; napping = false
+        if (scheduledBefore) Log.i(TAG, "rests after $drawn frames")
         rig.yieldLead()
         measured = measured.copy(fps = 0, resting = true)
     }
@@ -230,6 +237,7 @@ class HoleEngine(private val context: Context, private val onTier: (Tier) -> Uni
         drawnDepth = d
         renderer.timing = SystemClock.uptimeMillis() - askedAt < 2_500L
         if (!renderer.draw(rig, look, tier, due)) { lost(); return }
+        drawn++
         Sky.shared.seenAt = SystemClock.uptimeMillis()
         if (gap > 0L) meter.frame(gap / 1e6f, late, renderer.cpuMs)
         if (renderer.gpuMs > 0f) meter.gpu(renderer.gpuMs)

@@ -1,15 +1,23 @@
 # LR Launcher 2.0
 
-## 3.0, en curso (rama `launcher-8-final`, a partir de `launcher-7-optimizer`)
+## 3.0, Final Edition (rama `launcher-8-final`)
 
-- **Luz de plata sobre negro puro:** el tono Plata del agujero es neutro, su polvo es blanco y el cielo vale 0. Sin estrellas de fábrica. La ubicación no cambió: núcleo
-  en x = 100 %, y = 52,5 %, radio = 20 % del alto (`poseFor`, Lateral).
-- **Quien viene de la 2.x** pasa a Plata una sola vez (`toV4`), con una copia, «Antes de la Final Edition», para volver. Un acento elegido a mano se respeta.
-- **Tarjetas de LR Gaming y LR Optimizer:** conservan sus colores de siempre (`CardColors`), aparte de los del resto. Sobre negro dan los mismos píxeles que la 2.4.0.
-- **Ícono de LR Gaming:** es el que declara la app instalada, y se vuelve a leer cuando se actualiza. Si no está instalada: `res/drawable/lr_gaming_ground.xml` y `lr_gaming_mark.xml`.
-- **Falta:** el vídeo del fondo, la ubicación definitiva y el bloqueo.
+Junta `launcher-7-optimizer` (LR Optimizer) y `launcher-8-gaming` (LR Gaming 3 y su logo rojo). LR Gaming y LR Optimizer no se tocaron.
 
-Rama `launcher-2`, a partir de `main` (1.2). `main` y `tweak-1` no se tocaron.
+**El agujero es el del vídeo, dibujado en vivo.** El vídeo original (2160 × 3840, 60 cuadros) es un clip de 6 s repetido cuatro veces, con un salto en cada vuelta, y corta la mitad
+de arriba del agujero. En la posición del Launcher esa mitad se ve, así que no alcanzaba con reproducirlo. El motor ya calculaba un agujero negro: puesto en la cámara del vídeo y mirando el disco
+desde abajo (`Pose.under`) da la misma figura. De ahí salieron la luz quemada, los surcos, el polvo en trazos y el cuerpo oscuro. No se reproduce ningún vídeo: no hay vuelta que se note, el giro
+cambia de velocidad sin perder cuadros, y cuesta cerca de un 20 % más por cuadro que el dibujo de la 2.4 (medido con Mesa a 1220 × 2712).
+
+- **Ubicación**, la de siempre (`poseFor`, Lateral): núcleo en x = 100 %, y = 52,5 %, radio = 20 % del alto, inclinación 1,0.
+- **Velocidad de giro**: de 0,1× a 6×, primera en Personalizar › Fondo.
+- **Visitantes** (`Visitors.kt`): planeta, planeta con anillos, planeta con luna, uno que pasa por detrás y se deforma, cometa que cae, sonda y las letras LR. Entre 60 y 180 s de pantalla vista uno de
+  otro («De vez en cuando»), o entre 12 y 35 («Seguido»). El que pasa por detrás usa la misma tabla de luz que el disco: el arco no está pintado.
+- **Bloqueo e inicio** (`HoleWallpaper`): fondo animado de Android con el mismo motor. Si está detrás del inicio, el Launcher no dibuja otro: deja pasar ese. `Sky` guarda el giro y los visitantes, y
+  aunque el sistema use dos superficies, una sigue desde el cuadro que dejó la otra. No pide permisos. Que HyperOS lo acepte en el bloqueo se comprueba en el teléfono.
+- **Quien viene de la 2.x** pasa a Plata una sola vez (`toV4`), con una copia, «Antes de la Final Edition».
+- **Tarjetas de LR Gaming y LR Optimizer**: conservan sus colores (`CardColors`). El ícono es el que declara cada app instalada.
+- **Prueba en Android 15** (`[fondo]`, `tools/emulator/fondo.py`): posición, bloqueo, desbloqueo cuadro por cuadro, pantalla apagada, otra app adelante y 30 bloqueos seguidos.
 
 ## Qué cambió y por qué
 
