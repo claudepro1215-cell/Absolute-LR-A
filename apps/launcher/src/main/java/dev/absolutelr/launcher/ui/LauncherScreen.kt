@@ -82,10 +82,13 @@ import dev.absolutelr.launcher.data.HomeItem
 import dev.absolutelr.launcher.data.HomeStyle
 import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.Organization
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -213,7 +216,12 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     // our hole may be the wallpaper of Android: then this window has none, and lets that one through. The person can change it while the launcher is out
     var hosted by remember { mutableStateOf(HoleWallpaper.home) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { left[0] = true; if (hosted) HoleWallpaper.depth(0f) } // the lock screen sees it from its usual distance
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { hosted = HoleWallpaper.look(context); hole.depth(drawer.progress); if (left[0]) { left[0] = false; presence.back() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        hole.depth(drawer.progress)
+        // asked apart: while the phone unlocks, the service of the wallpapers is busy, and home has to be drawn before anything else
+        scope.launch { hosted = withContext(Dispatchers.Default) { HoleWallpaper.look(context) } }
+        if (left[0]) { left[0] = false; presence.back() }
+    }
 
     // what is behind: with a hole of its own or black, the system does not have to draw the wallpaper underneath
     LaunchedEffect(settings.backdrop, hosted) {
