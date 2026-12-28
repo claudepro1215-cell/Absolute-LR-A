@@ -62,7 +62,7 @@ class MemoryTest {
     @Test fun whatItRefuses() {
         for (s in listOf(
             "am kill-all", "am force-stop com.shop", "am kill --user 0 com.android.systemui", "am stop-app --user 0 com.google.android.gms", "am kill --user 0 dev.absolutelr.launcher", "am kill --user 0 moe.shizuku.privileged.api", "cmd appops set --user 0 com.miui.securitycenter RUN_ANY_IN_BACKGROUND ignore", "cmd appops set --user 0 com.shop CAMERA ignore",
-            "cmd thermalservice override-status 0", "setprop debug.otra.cosa 1", "settings put secure default_input_method x", "settings put global adb_enabled 0", "settings put system locked_apps x", "sh -c ls", "pm uninstall com.shop", "input tap 1 1", "cmd package compile -m speed -a", "dumpsys meminfo", "cmd game mode performance com.game;reboot", "reboot", "",
+            "cmd thermalservice override-status 0", "setprop debug.otra.cosa 1", "settings put secure default_input_method x", "settings put global adb_enabled 0", "settings put system locked_apps x", "sh -c ls", "pm uninstall com.shop", "input tap 1 1", "cmd package compile -m speed -a", "dumpsys meminfo", "dumpsys wifi", "cmd game mode performance com.game;reboot", "reboot", "",
             """settings put system expert_data {"a":"$(x)"}""",
         )) assertFalse(s, ok(s))
     }

@@ -123,7 +123,7 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
 
     private fun refresh() {
         val a = app.access
-        _ui.update { it.copy(rates = app.engine.rates(), allowed = Allowed(a.overlay(), a.quiet(), a.usage(), a.notifications(), a.battery(), a.popup(), a.xiaomi, Link.state.value, Link.uid == 0), rival = Captain.rival(app)) }
+        _ui.update { it.copy(rates = app.engine.rates(), allowed = Allowed(a.overlay(), a.quiet(), a.usage(), a.notifications(), a.battery(), a.popup(), a.xiaomi, Link.state.value, Link.uid == 0, _ui.value.live == null && app.engine.pending), rival = Captain.rival(app)) }
     }
 
     /** The app is on screen: looks at the phone once per second. When it is not, nobody looks. */
@@ -162,7 +162,7 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
         val total = v.ramTotal.value
         val mode = s.live?.profile ?: s.fullOf(s.chosen?.pkg)
         return Scene(
-            linked = s.allowed.link == LinkState.CONNECTED || s.allowed.link == LinkState.READY, saver = app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode, freeShare = if (total != null && total > 0) v.ramFree.value?.toFloat()?.div(total) else null, status = v.thermal.value?.ordinal, temp = v.temperature.first.value,
+            owed = s.allowed.owed, linked = s.allowed.link == LinkState.CONNECTED || s.allowed.link == LinkState.READY, saver = app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode, freeShare = if (total != null && total > 0) v.ramFree.value?.toFloat()?.div(total) else null, status = v.thermal.value?.ordinal, temp = v.temperature.first.value,
             charging = v.charging, level = v.level.value, hz = v.hz.value?.let { Math.round(it) }, topHz = s.rates.max(), wantsTop = s.live != null && mode.refresh == Refresh.MAX, load = s.loads.values.toList(), rival = s.rival, game = s.live?.pkg, playing = s.live != null, falling = s.live?.falling == true, steadiness = s.live?.steadiness, gpu = v.gpu.value, core = v.core.value, protected = s.keep, profile = mode.id,
         )
     }

@@ -9,6 +9,9 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.SystemClock
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.VpnService
 import android.provider.Settings
 import android.provider.Telephony
 import android.telecom.TelecomManager
@@ -58,6 +61,8 @@ class Keeper(private val c: Context, private val keep: StateFlow<Set<String>>) {
         try { add(c.getSystemService(TelecomManager::class.java)?.defaultDialerPackage.orEmpty()) } catch (_: Exception) { }
         try { add(Telephony.Sms.getDefaultSmsPackage(c).orEmpty()) } catch (_: Exception) { }
         try { add(c.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.showIntent?.creatorPackage.orEmpty()) } catch (_: Exception) { }
+        // with a VPN on, closing the app that carries it would leave the game without network. Android does not say which one it is: all the ones that can be
+        try { if (c.getSystemService(ConnectivityManager::class.java).let { m -> @Suppress("DEPRECATION") m.allNetworks.any { m.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true } }) pm.queryIntentServices(Intent(VpnService.SERVICE_INTERFACE), PackageManager.ResolveInfoFlags.of(0)).forEach { add(it.serviceInfo.packageName) } } catch (_: Exception) { }
         try { add(WallpaperManager.getInstance(c).wallpaperInfo?.packageName.orEmpty()) } catch (_: Exception) { }
         try { c.getSystemService(DevicePolicyManager::class.java)?.activeAdmins?.forEach { add(it.packageName) } } catch (_: Exception) { }
         add(c.packageName); remove("")
@@ -120,7 +125,8 @@ class Keeper(private val c: Context, private val keep: StateFlow<Set<String>>) {
         // with something running behind, `am kill` is not enough: the «Stop» of Android's active apps ends it, and leaves its alarms alone
         for (a in go) Link.run("am", if (a.idle) "kill" else "stop-app", "--user", "0", a.pkg)
         SystemClock.sleep(700)
-        val still = look()?.filter { l -> l.adj >= AppLoad.SERVICE }?.map { it.pkg }?.toSet().orEmpty()
+        // what counts as closed is what is no longer there: if that cannot be read, nothing is claimed
+        val still = look()?.filter { l -> l.procs.any { !it.aside } }?.map { it.pkg }?.toSet() ?: return null
         val gone = go.map { it.pkg }.filter { it !in still }
         synchronized(closed) { gone.forEach { closed[it] = now; count(it, back = false) } }
         return Cleared((before / 1024).toInt(), (free().first / 1024).toInt(), gone)
@@ -128,11 +134,14 @@ class Keeper(private val c: Context, private val keep: StateFlow<Set<String>>) {
 
     fun again(sweep: Sweep): Boolean = free().let { (f, t) -> Roster.again(sweep, f, t) }
 
-    /** The ones that are running, are not part of the phone, and nobody protected. */
+    /**
+     * The ones that wait or work unseen, are not part of the phone, and nobody protected. What plays music, holds a call or guides the way is left alone, in
+     * any mode: holding it back would make Android take its place in the foreground away, and it would go silent.
+     */
     fun loose(game: String?, also: Set<String>): List<String> {
         vitals()
         val l = look() ?: return emptyList()
-        return l.filter { a -> a.pkg != game && a.adj > 0 && !isVital(a.pkg) && a.pkg !in keep.value && a.pkg !in also && !system(a.pkg) }.map { it.pkg }
+        return l.filter { a -> a.pkg != game && a.adj >= AppLoad.SERVICE && !isVital(a.pkg) && a.pkg !in keep.value && a.pkg !in also && !system(a.pkg) }.map { it.pkg }
     }
     private fun system(pkg: String) = try { pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0)).flags and ApplicationInfo.FLAG_SYSTEM != 0 } catch (_: Exception) { true }
 

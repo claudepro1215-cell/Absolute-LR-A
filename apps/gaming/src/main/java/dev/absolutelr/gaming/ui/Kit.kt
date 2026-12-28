@@ -103,7 +103,7 @@ fun Act(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, weight
     val ink = when { !enabled -> Horizon.Dim; tone != null -> tone; weight == Weight.QUIET -> Horizon.Flare; else -> Horizon.Ice }
     val ground = when { weight == Weight.MAIN && enabled -> Modifier.background(Brush.horizontalGradient(listOf(Horizon.Crimson, Color(0xFF8E0814)))); weight == Weight.QUIET -> Modifier; else -> Modifier.background(Horizon.CoalHigh.copy(alpha = 0.75f)) }
     Row(
-        modifier.heightIn(min = 44.dp).lrPressable(enabled, Role.Button, onClick = onClick).clip(LrShapes.pill).then(ground).padding(horizontal = if (weight == Weight.QUIET) 8.dp else 18.dp),
+        modifier.heightIn(min = 44.dp).lrPressable(enabled, Role.Button, onClick = onClick).clip(LrShapes.pill).then(ground).padding(start = if (weight == Weight.QUIET) 0.dp else 18.dp, end = if (weight == Weight.QUIET) 12.dp else 18.dp), // the quiet ones line up with the text above them
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { LrIcon(icon, tint = ink, size = 18.dp); Spacer(Modifier.width(8.dp)) }

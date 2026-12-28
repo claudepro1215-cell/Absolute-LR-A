@@ -86,7 +86,7 @@ fun Place.poseOn(width: Dp, cut: Dp): Pose = if (this != Place.LIBRARY || width 
 
 /** What Android has allowed, at this moment. */
 @Immutable
-data class Allowed(val overlay: Boolean = false, val quiet: Boolean = false, val usage: Boolean = false, val notifications: Boolean = false, val battery: Boolean = false, /** null = HyperOS does not say */ val popup: Boolean? = true, val xiaomi: Boolean = false, val link: LinkState = LinkState.ABSENT, val root: Boolean = false) {
+data class Allowed(val overlay: Boolean = false, val quiet: Boolean = false, val usage: Boolean = false, val notifications: Boolean = false, val battery: Boolean = false, /** null = HyperOS does not say */ val popup: Boolean? = true, val xiaomi: Boolean = false, val link: LinkState = LinkState.ABSENT, val root: Boolean = false, /** a session that was cut left something changed, and it waits for the link */ val owed: Boolean = false) {
     val have: Set<Need> get() = buildSet { add(Need.NOTHING); if (overlay) add(Need.OVERLAY); if (quiet) add(Need.QUIET); if (link == LinkState.READY || link == LinkState.CONNECTED) add(Need.LINK) }
     /** How many of the ones that matter are missing. */
     val missing: Int get() = listOf(overlay, quiet, usage, notifications).count { !it }

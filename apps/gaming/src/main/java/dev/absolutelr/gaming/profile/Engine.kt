@@ -17,9 +17,12 @@ import dev.absolutelr.gaming.memory.Cleared
 import dev.absolutelr.gaming.memory.Keeper
 import dev.absolutelr.gaming.overlay.Anchor
 import dev.absolutelr.gaming.perf.GameModes
+import dev.absolutelr.gaming.session.SessionService
 import dev.absolutelr.gaming.vivid.Vivid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -34,6 +37,8 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
     private val power = app.getSystemService(PowerManager::class.java)
     private val display get() = app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
 
+    /** Changing and putting back never cross. */ private val one = Mutex()
+    /** Something was left changed by a session that ended badly, and is still waiting for the link. */
     val pending: Boolean get() = journal.all.isNotEmpty()
 
     fun maxHz(): Float = display.let { d -> val m = d.mode; d.supportedModes.filter { it.physicalWidth == m.physicalWidth }.maxOfOrNull { it.refreshRate } ?: d.refreshRate }
@@ -43,8 +48,8 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
     private var wifi: WifiManager.WifiLock? = null
 
     /** [running]: the game was already open, so what needs a fresh start will wait for the next one. [also]: apps that only this game leaves alone. */
-    suspend fun apply(p: Profile, pkg: String, have: Set<Need>, anchor: Anchor, running: Boolean, also: Set<String> = emptySet()): List<Outcome> = Plan.of(p).map { s ->
-        if (s.need !in have) return@map Outcome(s, Result.MISSING, "Falta: ${if (s.need == Need.LINK) "Shizuku" else s.need.label.lowercase()}")
+    suspend fun apply(p: Profile, pkg: String, have: Set<Need>, anchor: Anchor, running: Boolean, also: Set<String> = emptySet()): List<Outcome> = one.withLock { Plan.of(p).map { s ->
+        if (s.need !in have) return@map Outcome(s, Result.MISSING, s.need.missing)
         val done = when (s.change) {
             Change.GAME_MODE -> withContext(Dispatchers.IO) { gameMode(s, pkg, if (p.mode == ModeWish.PERFORMANCE) "performance" else "battery") }
             Change.SCALE, Change.CAP -> withContext(Dispatchers.IO) { custom(s, p, pkg) }
@@ -65,7 +70,7 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
             Change.SUSTAINED -> withContext(Dispatchers.IO) { sustained(s) }
         }
         if (s.reopen && running && done.result == Result.DONE) Outcome(s, Result.REOPEN, "El juego ya estaba abierto: cerralo y abrilo de nuevo para verlo") else done
-    }
+    } }
 
     private fun gameMode(s: Step, pkg: String, mode: String): Outcome {
         val before = GameModes.parse(Link.run("cmd", "game", "list-modes", pkg).text)
@@ -241,7 +246,7 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
             val ok = swap("system", FAST, "1") == true
             if (setting("system", EVEN) == "1") swap("system", EVEN, "0")
             Thread.sleep(300)
-            return if (ok && setting("system", FAST) == "1") Outcome(s, Result.DONE, if (saving) "Encendido, y sin el ahorro de batería" else "Encendido") else Outcome(s, Result.REFUSED, "HyperOS lo volvió a apagar")
+            return if (ok && setting("system", FAST) == "1") Outcome(s, Result.DONE, if (saving) "HyperOS lo anotó, y apagó el ahorro de batería" else "HyperOS lo anotó como encendido") else Outcome(s, Result.REFUSED, "HyperOS lo volvió a apagar")
         }
         if (!saving) return Outcome(s, Result.ABSENT, "Tu sistema no tiene este modo. El ahorro de batería ya estaba apagado")
         note("saver", "1"); Link.run("settings", "put", "global", "low_power", "0"); Thread.sleep(200)
@@ -316,14 +321,20 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
     }
 
     private fun sustained(s: Step): Outcome {
+        note("fixed", "0")
         val r = Link.run("cmd", "power", "set-fixed-performance-mode-enabled", "true")
         val no = !r.ok || r.text.contains("Failed", true) || r.text.contains("Exception")
-        if (!no) note("fixed", "0")
+        if (no) journal.edit().remove("fixed").apply()
         return if (no) Outcome(s, Result.ABSENT, "Xiaomi no incluye este modo en tu sistema") else Outcome(s, Result.DONE, "Aceptado por Android")
     }
 
     /** Puts everything back. What needs the link and cannot be done now stays written down for the next time. */
-    suspend fun restore(anchor: Anchor?) {
+    suspend fun restore(anchor: Anchor?) = one.withLock { undo(anchor) }
+
+    /** The same for what a session of before left behind, unless there is another one now: its changes are not leftovers. */
+    suspend fun heal() = one.withLock { if (SessionService.live.value == null && pending) undo(null) }
+
+    private suspend fun undo(anchor: Anchor?) {
         lightBefore = null
         try { wifi?.takeIf { it.isHeld }?.release() } catch (_: Exception) { }; wifi = null
         if (anchor != null) withContext(Dispatchers.Main) { anchor.close() }

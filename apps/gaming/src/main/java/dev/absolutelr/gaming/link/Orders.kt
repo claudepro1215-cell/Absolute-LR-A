@@ -53,7 +53,6 @@ object Orders {
             "pidof" -> o.size == 2 && app(1)
             "getprop" -> o.size == 2 && PROP.matches(p(1))
             "setprop" -> o.size == 3 && p(1) == FREE_RATE && p(2) in setOf("true", "false")
-            "dumpsys" -> o == listOf("dumpsys", "package", "dexopt") || o == listOf("dumpsys", "wifi")
             else -> false
         }
     }

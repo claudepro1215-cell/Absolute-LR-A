@@ -92,6 +92,11 @@ class DecidingTest {
     }
 
     /** In Extreme the engine does not lower anything for heat, until Android itself says that it is serious. */
+    @Test fun saysThatSomethingIsStillToBePutBack() {
+        assertEquals("owed", Checkup.of(Scene(false, owed = true), { it }).first().id)
+        assertTrue("con el enlace vuelve solo: no hay nada que avisar", Checkup.of(Scene(true, owed = true), { it }).none { it.id == "owed" })
+    }
+
     @Test fun extremeOnlyBrakesInAnEmergency() {
         fun first(stance: Stance, status: (Int) -> Int): Int? {
             val p = Pilot(AiSettings(stance = stance), GameMemory("g"), PhoneMemory(), Tune(), listOf(60, 90, 120), setOf(Lever.LIMIT, Lever.SCREEN), Source.SKIN) { 0L }

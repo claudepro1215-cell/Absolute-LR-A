@@ -97,7 +97,7 @@ fun StepLine(step: Step, possible: Boolean, outcome: Outcome? = null, full: Bool
         Spacer(Modifier.width(10.dp))
         Column {
             Say(step.title, style = if (full) Type.body else Type.small, color = if (good) Horizon.Ice else Horizon.Titanium, lines = 1)
-            val note = when { outcome != null -> outcome.note; !possible -> "Falta: ${step.need.label.lowercase()}"; full -> null; else -> null }
+            val note = when { outcome != null -> outcome.note; !possible -> step.need.missing; full -> null; else -> null }
             if (full) Say(step.effect, style = Type.small, color = Horizon.Titanium)
             if (note != null && (full || !good)) Say(note, style = Type.small, color = if (good) Horizon.Flare else Horizon.Dim, lines = if (full) 3 else 1)
         }

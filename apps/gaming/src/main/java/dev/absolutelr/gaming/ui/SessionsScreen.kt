@@ -182,7 +182,7 @@ private fun Chart(t: Track, m: Metric, a: Opened) {
     }
     Row(Modifier.fillMaxWidth().padding(start = 46.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Say("0:00", style = Type.small, color = Horizon.Dim)
-        if (a.report.drops.isNotEmpty()) Say("Franjas rojas: caídas", style = Type.small, color = Horizon.Titanium)
+        if (a.report.drops.isNotEmpty()) Say("Franjas: caídas", style = Type.small, color = Horizon.Titanium)
         Say(HudText.clock(t.size), style = Type.small, color = Horizon.Dim)
     }
 }

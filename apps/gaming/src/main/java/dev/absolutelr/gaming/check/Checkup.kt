@@ -21,7 +21,7 @@ data class Issue(val id: String, val title: String, val detail: String, val weig
 
 /** What is known at this moment. null = it could not be measured, and nothing is said about it. */
 data class Scene(
-    val linked: Boolean, val saver: Boolean = false, val freeShare: Float? = null, /** Android's thermal status */ val status: Int? = null, val temp: Float? = null, val charging: Boolean = false, val level: Int? = null,
+    val linked: Boolean, /** changes of a session that was cut, still to be put back */ val owed: Boolean = false, val saver: Boolean = false, val freeShare: Float? = null, /** Android's thermal status */ val status: Int? = null, val temp: Float? = null, val charging: Boolean = false, val level: Int? = null,
     val hz: Int? = null, val topHz: Int? = null, /** the profile asks for the fastest screen */ val wantsTop: Boolean = false, val load: List<AppLoad> = emptyList(), val rival: Boolean = false,
     val game: String? = null, val playing: Boolean = false, val falling: Boolean = false, val steadiness: Float? = null, val gpu: Float? = null, val core: Float? = null, val protected: Set<String> = emptySet(), val profile: String = "",
 )
@@ -48,6 +48,7 @@ object Checkup {
         else if (s.playing && (s.gpu ?: 0f) >= 97f) add(Issue("gpu", "La GPU está al límite", "Trabaja al ${s.gpu!!.roundToInt()} %. Para ganar FPS hay que darle menos píxeles: resolución más baja o gráficos más simples en el juego.", Weight.INFO))
         if (s.rival) add(Issue("rival", "Hay otro optimizador", "Void ADB está instalado. Si los dos ajustan a la vez, se pisan: usá uno por partida.", Weight.MILD))
         if (s.level != null && s.level <= 15 && !s.charging) add(Issue("level", "Queda ${s.level} % de batería", "HyperOS empieza a limitar con poca carga.", Weight.INFO))
+        if (s.owed && !s.linked) add(Issue("owed", "Quedaron cambios sin reponer", "Una partida se cortó de golpe. Al iniciar Shizuku y abrir LR Gaming, todo vuelve a como estaba.", Weight.BAD, Fix.Permits))
         if (!s.linked) add(Issue("link", "Falta Shizuku", "Sin él, Android no deja medir los FPS ni cerrar o frenar otras apps. Lo demás funciona.", Weight.INFO, Fix.Permits))
     }.sortedBy { it.weight.ordinal }
 

@@ -5,7 +5,9 @@ enum class Need(val label: String) {
     NOTHING("Sin permisos"),
     OVERLAY("Mostrar sobre otras apps"),
     QUIET("Acceso a No molestar"),
-    LINK("Shizuku"),
+    LINK("Shizuku");
+
+    val missing: String get() = "Falta: ${if (this == LINK) label else label.replaceFirstChar(Char::lowercase)}"
 }
 
 enum class ModeWish { NONE, PERFORMANCE, BATTERY }

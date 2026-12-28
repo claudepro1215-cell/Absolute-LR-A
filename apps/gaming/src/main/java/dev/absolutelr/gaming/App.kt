@@ -39,10 +39,11 @@ class App : Application() {
         if (getProcessName() != packageName) return
         Link.init(this)
         // a session that ended badly: put back whatever it left changed
-        scope.launch { if (SessionService.live.value == null && engine.pending) engine.restore(null) }
-        // colours that are always wanted: the compositor forgets them when the phone restarts, and the link comes later
+        scope.launch { engine.heal() }
+        // colours that are always wanted: the compositor forgets them when the phone restarts, and the link comes later. The same for what was left to put back
         scope.launch {
             Link.state.first { it == LinkState.READY || it == LinkState.CONNECTED }
+            engine.heal()
             val v = store.settings.value.vivid
             if (v.on && v.reach == Reach.ALWAYS || vivid.touched && SessionService.live.value == null) { Link.hold("vivid"); try { vivid.settle(v, v.on && v.reach == Reach.ALWAYS) } finally { Link.drop("vivid") } }
         }

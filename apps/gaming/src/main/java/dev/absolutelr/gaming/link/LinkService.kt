@@ -32,7 +32,7 @@ class LinkService() : ILink.Stub() {
     /** Same as `dumpsys service args`, without starting a program every time: it is asked for twice per second. */
     override fun dump(service: String, args: Array<String>): String {
         if (service !in READABLE) return ""
-        val binder = find(service) ?: return run(arrayOf("dumpsys", service, *args), 2500).substringAfter('\n', "")
+        val binder = find(service) ?: return ""
         val pipe = ParcelFileDescriptor.createPipe()
         worker.execute {
             try { binder.dump(pipe[1].fileDescriptor, args) } catch (_: Exception) { synchronized(services) { services.remove(service) } } finally { pipe[1].closeQuietly() }
