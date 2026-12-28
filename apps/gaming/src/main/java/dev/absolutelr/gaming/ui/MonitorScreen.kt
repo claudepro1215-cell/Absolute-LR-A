@@ -92,7 +92,7 @@ private fun Cell(label: String, r: Reading<*>, value: String?, modifier: Modifie
     val how = when { !there -> "sin dato"; r.quality == Quality.ESTIMATED -> "estimado"; else -> "medido" }
     BoxWithConstraints(modifier) {
     // where there is little room the name goes whole, and how it was obtained is told by the dash, by the ≈, and on touching it
-    val narrow = maxWidth < 132.dp
+    val narrow = maxWidth < 118.dp
     Column(Modifier.fillMaxWidth().height(112.dp).clip(LrShapes.medium).lrPressable { open = !open }.background(Horizon.Coal.copy(alpha = 0.80f)).padding(horizontal = if (narrow) 10.dp else 14.dp, vertical = 9.dp).semantics(mergeDescendants = true) { }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Say(label, style = Type.small, color = Horizon.Titanium, lines = 1, modifier = Modifier.weight(1f))

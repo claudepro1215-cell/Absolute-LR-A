@@ -54,6 +54,7 @@ if 'modos' in PARTS:
         for k, v in HYPER.items(): put(k, v)
         mine = CHAT; before = crowd(); note('abiertas: ' + ', '.join(p for p, v in before.items() if v))
         prefs(mode, json.dumps({'command': 'MANUAL', 'vivid': {'on': True, 'level': 60}, 'ai': {'mode': 'OFF'}}), keep=[mine, 'com.android.chrome'])
+        nodes()  # the tool that reads the screen lets go of the rotation lock when it leaves: before counting what was there, and not in the middle
         was = state(); held0 = {p: back(p) for p in OTHERS}
         play(16)
         a = answers(); note('respuestas: ' + '; '.join(f'{k}={v[0]} ({v[1][:70]})' for k, v in a.items()))

@@ -167,12 +167,12 @@ Sin GPU y con temperaturas inventadas: comprueba que las piezas funcionan, no cu
 
 ### El motor de punta a punta (`tools/emulator/motor.py`)
 
-Temperatura de batería inventada, que sube 2,4 °C por minuto, con objetivo de 40 °C. Todo lo demás es real.
+Temperatura de batería inventada, que sube 2,4 °C por minuto, con objetivo de 40 °C. Todo lo demás es real. Se repitió con la 3.0, sin problemas.
 
 | Qué | Resultado |
 |---|---|
 | Juego solo, y con la sesión y LR AI midiendo | 56 y 57 cuadros por segundo: el costo no se nota |
-| Limitó | A 30 FPS, 99 s después de empezar a subir. El juego pasó de 57 a 31, sin reiniciarse |
+| Limitó | A 30 FPS, 99 s después de empezar a subir; en la 3.0, a los 36 s y 37 °C, subiendo más rápido. El juego pasó de 61 a 31, sin reiniciarse |
 | Lo juzgó | «Sirvió, con un costo»: de 50 a 27 FPS estables |
 | Recuperó | A 60 cuando se enfrió, y sin límite cuatro minutos después. Volvió a 61 |
 | Estado térmico severo (simulado) | Límite de 30 FPS en 1 s |
