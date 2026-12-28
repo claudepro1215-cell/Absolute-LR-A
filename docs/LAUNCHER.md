@@ -1,5 +1,14 @@
 # LR Launcher 2.0
 
+## 3.0, en curso (rama `launcher-8-final`, a partir de `launcher-7-optimizer`)
+
+- **Luz de plata sobre negro puro:** el tono Plata del agujero es neutro, su polvo es blanco y el cielo vale 0. Sin estrellas de fábrica. La ubicación no cambió: núcleo
+  en x = 100 %, y = 52,5 %, radio = 20 % del alto (`poseFor`, Lateral).
+- **Quien viene de la 2.x** pasa a Plata una sola vez (`toV4`), con una copia, «Antes de la Final Edition», para volver. Un acento elegido a mano se respeta.
+- **Tarjetas de LR Gaming y LR Optimizer:** conservan sus colores de siempre (`CardColors`), aparte de los del resto. Sobre negro dan los mismos píxeles que la 2.4.0.
+- **Ícono de LR Gaming:** es el que declara la app instalada, y se vuelve a leer cuando se actualiza. Si no está instalada: `res/drawable/lr_gaming_ground.xml` y `lr_gaming_mark.xml`.
+- **Falta:** el vídeo del fondo, la ubicación definitiva y el bloqueo.
+
 Rama `launcher-2`, a partir de `main` (1.2). `main` y `tweak-1` no se tocaron.
 
 ## Qué cambió y por qué
