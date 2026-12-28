@@ -114,8 +114,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
       ANTES: launcher-5 # 2.2.0
       CONFLICTO: launcher-14 # 2.3.0, the one that Android did not install
-      BETA_ANTES: launcher-21 # 2.4.0, the beta that is installed: this one has to go over it and bring its choices
-      GAMING: gaming-2
+      BETA_ANTES: launcher-23 # 2.4.1, the last beta: this one has to go over it and bring its choices
+      GAMING: gaming-4 # the draft of LR Gaming that is tried
       OPTIMIZER: optimizer-36 # the draft of LR Optimizer that is tried
     steps:
       - uses: actions/checkout@v4
@@ -141,11 +141,10 @@ jobs:
           gh release download "$OPTIMIZER" -p '*.apk' -D opt; cp opt/*-prueba.apk apk/optimizer-prueba.apk
           sign huerfana antes/*-PRUEBA-SIN-FIRMA.apk apk/huerfana.apk; sign definitiva "$(ls antes/*SIN-FIRMA.apk | grep -v PRUEBA)" apk/final-antes.apk
           sign definitiva "$(ls out/*-SIN-FIRMA.apk | grep -v beta)" apk/final.apk; sign definitiva opt/*-sin-firmar.apk apk/optimizer-final.apk
-      - name: LR Gaming y LR Center, compiladas de su código
+          gh release download "$GAMING" -p '*.apk' -D gam; cp gam/LR-Gaming-*-prueba.apk apk/gaming-prueba.apk; sign definitiva gam/LR-Gaming-*-sin-firmar.apk apk/gaming.apk
+      - name: LR Center, compilada de su código
         run: |
           G=$(ls -d ~/.lr-gradle/gradle-*/bin/gradle | tail -1)
-          git fetch -q --depth 1 origin "$GAMING" && git worktree add -q ../gaming FETCH_HEAD
-          (cd ../gaming && "$G" --no-daemon --console=plain -q :apps:gaming:assembleDebug) && cp ../gaming/apps/gaming/build/outputs/apk/debug/*.apk apk/gaming.apk
           "$G" --no-daemon --console=plain -q :apps:center:assembleDebug && cp apps/center/build/outputs/apk/debug/*.apk apk/center.apk
       - name: LR Launcher en Android 15
         env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect }

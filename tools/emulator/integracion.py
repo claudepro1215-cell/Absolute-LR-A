@@ -3,7 +3,7 @@
 next version over it, LR Optimizer with its LR Settings, a copy in a file, and at last the final app over the final one of before. Everything is touched on the
 screen, and what opened is asked to Android.
 
-usage: integracion.py OUTDIR, and in the folder apk/: huerfana conflicto beta-antes beta final-antes final center gaming optimizer-prueba optimizer-final (.apk)
+usage: integracion.py OUTDIR, and in the folder apk/: huerfana conflicto beta-antes beta final-antes final center gaming-prueba gaming optimizer-prueba optimizer-final (.apk)
 """
 import atexit, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -119,9 +119,13 @@ if menu():
 
 note('== LR Optimizer y LR Settings desde el Inicio')
 home(); w = all_said(); ok('LR Optimizer, no instalada' in w, 'la tarjeta dice que falta', ' | '.join(w)[:300]); e = find('LR Optimizer, no instalada'); e and tap(e, 1.5); ok(front() == PKG, 'tocarla explica, y no rompe nada', front()); sh('input keyevent 4'); time.sleep(1)
-install('gaming', 'LR Gaming'); install('optimizer-prueba', 'LR Optimizer'); time.sleep(5); home(); w = all_said(); shot('con_optimizer'); ok(w.count('Abrir LR Optimizer') == 1 and 'Abrir LR Gaming' in w, 'las dos tarjetas, una vez cada una', ' | '.join(w)[:300])
+install('gaming-prueba', 'LR Gaming, la de prueba'); install('optimizer-prueba', 'LR Optimizer'); time.sleep(5); home(); w = all_said(); shot('con_optimizer'); ok(w.count('Abrir LR Optimizer') == 1 and 'Abrir LR Gaming' in w, 'las dos tarjetas, una vez cada una', ' | '.join(w)[:300])
 opens('Abrir LR Optimizer', OPT, 'la tarjeta abre LR Optimizer'); ok('inicio' in ids(), 'en su inicio')
-opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'la tarjeta de LR Gaming abre LR Gaming')
+GAM = 'dev.absolutelr.gaming.prueba'
+opens('Abrir LR Gaming', GAM, 'sin la definitiva, la tarjeta de LR Gaming abre la de prueba')
+for name, title in (('Exceptions', 'Memory Exceptions'), ('Monitor', 'Monitor')):
+    home(); e = find('Abrir LR Gaming'); e and hold(e); name == 'Exceptions' and shot('mantener_la_tarjeta_de_gaming'); e = find(name)
+    if ok(e is not None, f'mantener la tarjeta de LR Gaming muestra «{name}»'): tap(e, 1); ok(until(lambda: front() == GAM and title in ' | '.join(all_said()), 25), f'y abre {name}', front()); shot('gaming_' + name.lower())
 for name, page in (('LR Settings', 'settings'), ('RAM', 'ram'), ('Diagnóstico', 'diagnosis'), ('Optimización', 'optimize')):
     home(); e = find('Abrir LR Optimizer'); e and hold(e); page == 'settings' and shot('mantener_la_tarjeta'); e = find(name)
     if ok(e is not None, f'mantener la tarjeta muestra «{name}»'): tap(e, 1); ok(until(lambda: front() == OPT and f'pagina.{page}' in ids(), 25), f'y abre {name}', front()); page == 'settings' and shot('lr_settings_desde_la_tarjeta')
@@ -166,4 +170,5 @@ pins = lambda l, what: sum(what in x for x in l.splitlines())
 install('optimizer-prueba', 'LR Optimizer de prueba'); time.sleep(5); home(); l = layout(); ok(pins(l, 'absolutelr.optimizer.prueba') == 1 and 'center' not in l and 'deskclock' in l, 'el lugar fijado pasó a LR Optimizer, una vez', repr(l))
 install('optimizer-final', 'LR Optimizer definitiva'); time.sleep(5); home(); w = all_said(); shot('con_las_dos'); ok(w.count('Abrir LR Optimizer') == 1, 'con las dos instaladas, una sola tarjeta'); l = layout(); ok(pins(l, 'absolutelr.optimizer%2F') == 1 and 'prueba' not in l and 'deskclock' in l, 'el lugar fijado pasó a la definitiva', repr(l)); opens('Abrir LR Optimizer', 'dev.absolutelr.optimizer', 'y abre la definitiva')
 adb('uninstall', 'dev.absolutelr.optimizer'); adb('uninstall', OPT); time.sleep(4); home(); w = all_said(); ok('LR Optimizer, no instalada' in w and front() == PKG, 'sin LR Optimizer el Inicio sigue en pie')
+install('gaming', 'LR Gaming definitiva'); time.sleep(5); home(); w = all_said(); ok(w.count('Abrir LR Gaming') == 1, 'con las dos LR Gaming, una sola tarjeta', ' | '.join(w)[:300]); opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'y abre la definitiva'); adb('uninstall', GAM); time.sleep(3)
 sh('pm disable-user --user 0 dev.absolutelr.gaming'); time.sleep(3); home(); ok('LR Gaming, desactivada' in all_said(), 'LR Gaming desactivada se dice'); sh('pm enable dev.absolutelr.gaming'); time.sleep(3); opens('Abrir LR Gaming', 'dev.absolutelr.gaming', 'y al volver, abre')

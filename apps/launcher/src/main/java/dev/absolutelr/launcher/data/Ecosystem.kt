@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 
 /** The other apps of ABSOLUTE LR that home opens directly. [title] is only for when the app is not there to say its own. */
 enum class LrApp(val packageName: String, val title: String, /** The same app under its trial name: it only counts while the final one is not there. */ val trial: String? = null) {
-    GAMING("dev.absolutelr.gaming", "LR Gaming"),
+    GAMING("dev.absolutelr.gaming", "LR Gaming", "dev.absolutelr.gaming.prueba"),
     /** What LR Center and LR Settings were. */
     OPTIMIZER("dev.absolutelr.optimizer", "LR Optimizer", "dev.absolutelr.optimizer.prueba");
 
@@ -24,8 +24,8 @@ enum class LrApp(val packageName: String, val title: String, /** The same app un
         /** Trial versions of this Launcher that no other version can update: they were signed with a key that was not kept. */
         val ORPHANS = setOf("dev.absolutelr.launcher.prueba")
 
-        /** Whether the places of [pkg] are now of [heir], which is the LR Optimizer that is installed. */
-        fun isPast(pkg: String, heir: String): Boolean = pkg == CENTER || heir == OPTIMIZER.packageName && pkg == OPTIMIZER.trial
+        /** Whether the places of [pkg] are now of [heir], which is the LR app that is installed: a trial leaves its place to its final app, and LR Center to LR Optimizer. */
+        fun isPast(pkg: String, heir: String): Boolean = pkg == CENTER && (heir == OPTIMIZER.packageName || heir == OPTIMIZER.trial) || entries.any { heir == it.packageName && pkg == it.trial }
     }
 }
 
