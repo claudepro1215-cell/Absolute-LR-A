@@ -212,7 +212,7 @@ el teléfono: esa máquina no tiene GPU ni HyperOS, así que los ajustes propios
 | Prueba | Resultado |
 |---|---|
 | Lógica (JVM) | 100 pruebas, sin fallas |
-| Pantallas | 70 capturas en seis tamaños, miradas una por una |
+| Pantallas | 70 capturas de todas las secciones y sus estados; las principales, también en otros cinco tamaños |
 | APK definitivo y de prueba | Compilados con R8; los dos se instalan y abren en Android 15 (el definitivo, firmado ahí con una clave descartable) |
 
 La app real en un Android 15 (emulador), con Shizuku 13.6, un juego de ritmo conocido y nueve apps abiertas atrás:

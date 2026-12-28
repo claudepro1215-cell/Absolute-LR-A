@@ -34,7 +34,7 @@ fun BenchScreen(ui: Ui, o: Orders) {
     val linked = Need.LINK in ui.allowed.have
     val b = g?.let { ui.benches[it.pkg] ?: Bench(it.pkg) }
     Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
-        Column(Modifier.width(276.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+        Column(Modifier.side(276.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
             if (g == null || b == null) { Say("Elegí un juego en Game Profiles", style = Type.title); return@Column }
             Row(verticalAlignment = Alignment.CenterVertically) { GameIcon(g.pkg, g.label, 38.dp); Spacer(Modifier.width(12.dp)); Column { Say(g.label, style = Type.title, lines = 1); Say("${b.runs.size} de ${Bench.TURNS.size} pasadas", style = Type.small, color = Horizon.Titanium) } }
             Spacer(Modifier.height(10.dp))

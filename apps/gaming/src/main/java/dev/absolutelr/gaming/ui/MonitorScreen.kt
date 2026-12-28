@@ -1,5 +1,6 @@
 package dev.absolutelr.gaming.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,7 +71,7 @@ fun MonitorScreen(ui: Ui, o: Orders) {
             }
         }
         Spacer(Modifier.width(28.dp))
-        Column(Modifier.width(292.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+        Column(Modifier.side(292.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
             Head("Qué lo perjudica", Modifier.padding(top = 0.dp))
             if (ui.issues.isEmpty()) { Say("Nada a la vista", color = Horizon.Ice); Say("Se mira el calor, la memoria, el ahorro de batería, la pantalla y lo que trabaja atrás.", style = Type.small, color = Horizon.Titanium) }
             ui.issues.forEach { Trouble(it, o) }
@@ -88,15 +89,20 @@ fun MonitorScreen(ui: Ui, o: Orders) {
 private fun Cell(label: String, r: Reading<*>, value: String?, modifier: Modifier, past: FloatArray?, top: Float? = null, floor: Float = 0f, more: String? = null, tone: androidx.compose.ui.graphics.Color = Horizon.Ice, empty: String? = null) {
     var open by remember { mutableStateOf(false) }
     val there = r.isAvailable && value != null
-    Column(modifier.height(112.dp).clip(LrShapes.medium).lrPressable { open = !open }.background(Horizon.Coal.copy(alpha = 0.80f)).padding(horizontal = 14.dp, vertical = 9.dp).semantics(mergeDescendants = true) { }) {
+    val how = when { !there -> "sin dato"; r.quality == Quality.ESTIMATED -> "estimado"; else -> "medido" }
+    BoxWithConstraints(modifier) {
+    // where there is little room the name goes whole, and how it was obtained is told by the dash, by the ≈, and on touching it
+    val narrow = maxWidth < 132.dp
+    Column(Modifier.fillMaxWidth().height(112.dp).clip(LrShapes.medium).lrPressable { open = !open }.background(Horizon.Coal.copy(alpha = 0.80f)).padding(horizontal = if (narrow) 10.dp else 14.dp, vertical = 9.dp).semantics(mergeDescendants = true) { }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Say(label, style = Type.small, color = Horizon.Titanium, lines = 1, modifier = Modifier.weight(1f))
-            Say(when { !there -> "sin dato"; r.quality == Quality.ESTIMATED -> "estimado"; else -> "medido" }, style = Type.small.copy(fontSize = 11.sp), color = Horizon.Dim, lines = 1)
+            if (!narrow) Say(how, style = Type.small.copy(fontSize = 11.sp), color = Horizon.Dim, lines = 1)
         }
-        if (open) { Say(r.note ?: "Sin más datos", style = Type.small, color = Horizon.Titanium, lines = 4, modifier = Modifier.padding(top = 2.dp)); return@Column }
-        Figure(if (there) (if (r.quality == Quality.ESTIMATED) "≈ $value" else value!!) else "—", style = Type.big.copy(fontSize = 25.sp, lineHeight = 29.sp), color = if (there) tone else Horizon.Dim)
+        if (open) { Say((if (narrow) how.replaceFirstChar(Char::uppercase) + ". " else "") + (r.note ?: "Sin más datos"), style = Type.small, color = Horizon.Titanium, lines = 4, modifier = Modifier.padding(top = 2.dp)); return@Column }
+        Figure(if (there) (if (r.quality == Quality.ESTIMATED) "≈ $value" else value!!) else "—", style = Type.big.copy(fontSize = if (narrow) 20.sp else 25.sp, lineHeight = 29.sp), color = if (there) tone else Horizon.Dim)
         if (past != null && past.count { it.isFinite() } > 2) Trace(past, Modifier.weight(1f).fillMaxWidth().padding(vertical = 2.dp).semantics { contentDescription = "$label, últimos dos minutos" }, top = top, floor = floor) else Spacer(Modifier.weight(1f))
         Say((if (there) more else empty ?: more).orEmpty(), style = Type.small, color = Horizon.Titanium, lines = 1)
+    }
     }
 }
 

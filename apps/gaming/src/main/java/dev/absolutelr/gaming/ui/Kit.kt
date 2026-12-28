@@ -1,5 +1,6 @@
 package dev.absolutelr.gaming.ui
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -190,6 +191,9 @@ fun Toggle(title: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Mo
         SwitchFace(on)
     }
 }
+
+/** A side column: as wide as [most], but never more than a good third of the row. On a small screen what matters is on the other side. */
+fun Modifier.side(most: Dp) = layout { m, c -> val w = minOf(most.roundToPx(), (c.maxWidth * 0.38f).toInt()); val p = m.measure(c.copy(minWidth = w, maxWidth = w)); layout(w, p.height) { p.place(0, 0) } }
 
 /** A line with something at the end. */
 @Composable

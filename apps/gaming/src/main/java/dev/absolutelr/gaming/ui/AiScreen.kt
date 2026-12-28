@@ -180,7 +180,7 @@ private fun Fall(p: PilotView?, ui: Ui, left: Dp, right: Dp, line: Dp, bottom: D
         Say("${number(target, if (target % 1f == 0f) 0 else 1)} °C, tu objetivo", style = Type.small, color = Horizon.Titanium, lines = 1, modifier = Modifier.offset(left, line - 21.dp))
         if (now != null) {
             // the number goes on the side of the line where there is room
-            val at = if (y(now) < bottom - 60.dp) y(now) + 8.dp else if (y(now) - 54.dp > line + 2.dp) y(now) - 54.dp else line - 60.dp
+            val at = if (y(now) < bottom - 44.dp) minOf(y(now) + 8.dp, bottom - 48.dp) else if (y(now) - 54.dp > line + 2.dp) y(now) - 54.dp else line + 2.dp
             Column(Modifier.offset(middle + 12.dp, at)) {
                 Figure("${number(now, 1)} °C", style = Type.big.copy(fontSize = 28.sp, lineHeight = 32.sp), color = if (now >= target) Horizon.Alarm else Horizon.Ice)
                 Say(source.replaceFirstChar(Char::uppercase) + ", medido", style = Type.small, color = Horizon.Titanium, lines = 1)
