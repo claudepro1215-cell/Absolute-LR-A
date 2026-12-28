@@ -115,7 +115,7 @@ jobs:
       ANTES: launcher-5 # 2.2.0
       CONFLICTO: launcher-14 # 2.3.0, the one that Android did not install
       BETA_ANTES: launcher-20 # the beta of before
-      GAMING: gaming-0 # the draft of LR Gaming that is tried
+      GAMING: gaming-7 # the draft of LR Gaming that is tried
       OPTIMIZER: optimizer-36 # the draft of LR Optimizer that is tried
     steps:
       - uses: actions/checkout@v4
