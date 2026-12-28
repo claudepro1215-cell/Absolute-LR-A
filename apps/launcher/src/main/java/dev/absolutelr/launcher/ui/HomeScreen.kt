@@ -26,6 +26,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +58,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -426,6 +429,15 @@ private fun FavoritesGrid(
     }
 }
 
+/** Dark glass that floats before the hole: what is behind goes through it, and the light of the disk stays on its upper edge. */
+@Composable
+private fun Modifier.glass(shape: Shape, alpha: Float): Modifier {
+    val solid = LocalFeel.current.solid
+    val light = Lr.colors.accent
+    val rim = remember(light) { Brush.verticalGradient(0f to light.copy(alpha = 0.34f), 0.35f to light.copy(alpha = 0.10f), 1f to light.copy(alpha = 0.05f)) }
+    return clip(shape).background(Lr.colors.surface.copy(alpha = if (solid) 1f else alpha)).border(0.75.dp, rim, shape)
+}
+
 /**
  * Optional second column: a few apps that float on their own edge, icons only (labels optional),
  * on a quiet capsule. Configured apart from favourites; long-press an app to add or reorder it.
@@ -448,12 +460,11 @@ private fun FloatingColumn(
             .arrive(1, presence, flat = false)
             .padding(start = if (settings.floatingSide == FloatingSide.LEFT) 14.dp else 4.dp, end = if (settings.floatingSide == FloatingSide.RIGHT) 10.dp else 4.dp, bottom = 6.dp)
             .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
-            .clip(shape)
-            .background(Lr.colors.surface.copy(alpha = if (LocalFeel.current.solid) 1f else 0.62f))
+            .glass(shape, 0.50f)
             .then(if (motion.reduced) Modifier else Modifier.animateContentSize(motion.panel()))
-            .padding(horizontal = 6.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (apps.isEmpty() && ready) {
             Box(
@@ -482,8 +493,7 @@ private fun Dock(apps: List<AppEntry>, repo: AppRepository, settings: LauncherSe
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(30.dp))
-            .background(Lr.colors.surface.copy(alpha = if (LocalFeel.current.solid) 1f else 0.5f))
+            .glass(RoundedCornerShape(30.dp), 0.50f)
             .padding(horizontal = LrSpacing.s, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {

@@ -14,8 +14,8 @@ android {
         applicationId = "dev.absolutelr.launcher"
         minSdk = 33
         targetSdk = 35
-        versionCode = 5 // the real one: minutes since 2026, in the root build file
-        versionName = "2.4.0"
+        versionCode = 6 // the real one: minutes since 2026, in the root build file
+        versionName = "3.0.0"
     }
 
     buildTypes {

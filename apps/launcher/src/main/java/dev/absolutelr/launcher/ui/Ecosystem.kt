@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.absolutelr.design.AbsoluteMark
+import dev.absolutelr.design.LocalLrColors
+import dev.absolutelr.design.LocalLrContentColor
 import dev.absolutelr.design.Lr
 import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
@@ -89,8 +92,11 @@ internal fun LrAppIcon(slot: LrSlot, repo: AppRepository, size: Dp) {
 /** LR Gaming and LR Optimizer side by side, below the clock. They open the apps; if one cannot be opened, they say why. */
 @Composable
 internal fun LrCards(slots: List<LrSlot>, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        slots.forEach { LrCard(it, repo, onOpen, onMenu, Modifier.weight(1f)) }
+    val colors = LocalCardColors.current
+    CompositionLocalProvider(LocalLrColors provides colors, LocalLrContentColor provides colors.textPrimary) {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            slots.forEach { LrCard(it, repo, onOpen, onMenu, Modifier.weight(1f)) }
+        }
     }
 }
 

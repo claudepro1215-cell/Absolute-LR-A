@@ -12,6 +12,6 @@ vec3 tone(vec3 c) {
 }
 void main() {
     vec2 p = gl_PointCoord * 2.0 - 1.0;
-    vec3 light = vec3(0.42, 0.62, 1.35) * vLight * max(1.0 - dot(p, p), 0.0);
+    vec3 light = mix(vec3(0.72, 0.73, 0.76), vec3(0.42, 0.62, 1.35), uP[13].w) * vLight * max(1.0 - dot(p, p), 0.0);
     oColor = vec4(max(tone(vBehind + light) - tone(vBehind), 0.0) * (1.0 - uP[5].y), 1.0);
 }

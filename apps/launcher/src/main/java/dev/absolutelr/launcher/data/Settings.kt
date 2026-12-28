@@ -66,6 +66,7 @@ enum class FloatingSide(val label: String) { LEFT("Izquierda"), RIGHT("Derecha")
 
 /** Accent presets that sit well on space black. The first is the light of the hole. */
 enum class AccentPreset(val label: String, val argb: Long) {
+    SILVER("Plata", 0xFFDDE1E8),
     ELECTRIC("Eléctrico", 0xFF55A8FF), ULTRAMARINE("Ultramarino", 0xFF7C88FF),
     CYAN("Cian LR", 0xFF56CFE1), ICE("Hielo", 0xFF8FB8FF), MINT("Menta", 0xFF6FE3B5), AMBER("Ámbar", 0xFFF2B35E),
     CORAL("Coral", 0xFFF07167), LAVENDER("Lavanda", 0xFFB9A6FF), WHITE("Blanco frío", 0xFFEAF3F8),
@@ -85,7 +86,7 @@ data class LauncherSettings(
     // backdrop
     val backdrop: Backdrop = Backdrop.HOLE,
     val holeFrame: HoleFrame = HoleFrame.SIDE,
-    val holeTone: HoleTone = HoleTone.ULTRAMARINE,
+    val holeTone: HoleTone = HoleTone.SILVER,
     /** Brightness: 1 = as designed. */
     val holeIntensity: Float = 1f,
     /** How fast matter turns: 1 = as designed. */
@@ -93,7 +94,7 @@ data class LauncherSettings(
     val holePower: HolePower = HolePower.SMOOTH,
     /** Goes down to 60 frames per second by itself with battery saver on or 20 % or less. */
     val holeAutoSave: Boolean = true,
-    val holeStars: Boolean = true,
+    val holeStars: Boolean = false,
     val holeDust: Boolean = true,
     // app box
     val sort: AppSort = AppSort.AZ,
@@ -120,7 +121,7 @@ data class LauncherSettings(
     val floatingLabels: Boolean = false,
     val textScale: Float = 1f,
     val font: FontChoice = FontChoice.LR,
-    val accent: AccentPreset = AccentPreset.ELECTRIC,
+    val accent: AccentPreset = AccentPreset.SILVER,
     val wallpaperDim: Float = 0.25f,
     val blur: Boolean = true,
     // clock & info
@@ -197,8 +198,20 @@ data class LauncherSettings(
         )
     }
 
+    /**
+     * What changes once when coming from 2.x: the light of the hole is silver, over plain black. Only what gave the launcher its blue; an accent that the person
+     * had chosen among the others stays, and so does everything else.
+     */
+    fun toV4(): LauncherSettings = copy(
+        holeTone = HoleTone.SILVER, holeStars = false,
+        accent = if (accent == AccentPreset.ELECTRIC || accent == AccentPreset.ULTRAMARINE) AccentPreset.SILVER else accent,
+    )
+
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
+
+        /** Which version saved this. 0 = 1.x, that did not say it. */
+        fun versionOf(text: String): Int = text.lineSequence().firstOrNull { it.startsWith("v=") }?.substring(2)?.trim()?.toIntOrNull() ?: 0
 
         /** True for what 1.x saved. */
         fun isOld(text: String): Boolean = text.lineSequence().none { it.startsWith("v=") }

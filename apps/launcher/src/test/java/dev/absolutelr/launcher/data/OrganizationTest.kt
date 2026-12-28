@@ -11,8 +11,8 @@ class SettingsTest {
     private val everythingChanged = LauncherSettings(
         homeStyle = HomeStyle.GRID, favoritesAlign = FavoritesAlign.CENTER, eco = EcoStyle.ROWS, hand = Hand.LEFT,
         showFavoriteIcons = false, showDock = false, showAlphabetRail = false, showWidgets = false,
-        backdrop = Backdrop.BLACK, holeFrame = HoleFrame.HORIZON, holeTone = HoleTone.SILVER, holeIntensity = 0.7f, holeSpeed = 2.2f,
-        holePower = HolePower.STILL, holeAutoSave = false, holeStars = false, holeDust = false,
+        backdrop = Backdrop.BLACK, holeFrame = HoleFrame.HORIZON, holeTone = HoleTone.MARINE, holeIntensity = 0.7f, holeSpeed = 2.2f,
+        holePower = HolePower.STILL, holeAutoSave = false, holeStars = true, holeDust = false,
         sort = AppSort.NEWEST, filter = AppFilter.MINE, boxTab = BoxTab.RECENTS, boxOpacity = 0.6f,
         drawerStyle = DrawerStyle.CATEGORIES, gridColumns = 5, iconSizeDp = 60, gridSpacing = 2, showLabels = false, showRecents = false,
         iconShape = IconShape.TEARDROP, iconSide = IconSide.RIGHT, rowPadDp = 14,
@@ -47,13 +47,27 @@ class SettingsTest {
         assertEquals(IconSide.LEFT, s.iconSide)
         assertEquals(Backdrop.HOLE, s.backdrop)
         assertEquals(FontChoice.LR, s.font)
-        assertEquals(AccentPreset.ELECTRIC, s.accent)
+        assertEquals(AccentPreset.SILVER, s.accent)
         // chosen on purpose
         assertEquals(IconShape.TEARDROP, s.iconShape); assertEquals(5, s.gridColumns); assertEquals(13, s.rowPadDp); assertEquals(EcoStyle.HIDDEN, s.eco)
         assertEquals(ClockStyle.STACKED, s.clockStyle); assertEquals(GestureAction.NONE, s.swipeDown); assertFalse(s.searchHistory)
         // and it happens only once
         assertFalse(LauncherSettings.isOld(s.encode()))
         assertEquals(IconSide.RIGHT, LauncherSettings.decode(s.copy(iconSide = IconSide.RIGHT).encode()).iconSide)
+    }
+
+    @Test fun comingFrom2TheLightTurnsToSilverOnceAndChoicesStay() {
+        val saved = "v=3\nholeTone=ULTRAMARINE\nholeStars=true\naccent=ELECTRIC\nholeFrame=CENTER\nholeSpeed=0.5\nfloating=true\nfont=SERIF"
+        assertEquals(3, LauncherSettings.versionOf(saved))
+        val s = LauncherSettings.decode(saved).toV4()
+        assertEquals(HoleTone.SILVER, s.holeTone); assertFalse(s.holeStars); assertEquals(AccentPreset.SILVER, s.accent)
+        assertEquals(HoleFrame.CENTER, s.holeFrame); assertEquals(0.5f, s.holeSpeed); assertTrue(s.showFloating); assertEquals(FontChoice.SERIF, s.font)
+        // an accent that was not the blue of the launcher was a choice
+        assertEquals(AccentPreset.AMBER, LauncherSettings.decode("v=3\naccent=AMBER").toV4().accent)
+        // it does not happen twice: whoever goes back to blue stays there
+        assertEquals(LauncherSettings.VERSION, LauncherSettings.versionOf(s.encode()))
+        assertEquals(HoleTone.ULTRAMARINE, LauncherSettings.decode(s.copy(holeTone = HoleTone.ULTRAMARINE).encode()).holeTone)
+        assertEquals(0, LauncherSettings.versionOf("homeStyle=LIST"))
     }
 
     @Test fun theHoleOf21MovesToFullFluidityOnlyOnce() {

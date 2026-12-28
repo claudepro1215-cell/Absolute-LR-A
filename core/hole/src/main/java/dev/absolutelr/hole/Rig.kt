@@ -16,6 +16,8 @@ data class Pose(
 enum class Tone(
     internal val cold: FloatArray, internal val mid: FloatArray, internal val hot: FloatArray, internal val white: FloatArray,
     internal val ring: FloatArray, internal val nebula: FloatArray,
+    /** Whether its dust is blue or takes the white of the light. */
+    internal val blueDust: Boolean = true,
 ) {
     ULTRAMARINE(
         floatArrayOf(0.012f, 0.012f, 0.40f), floatArrayOf(0.030f, 0.060f, 1.45f), floatArrayOf(0.17f, 0.46f, 1.95f), floatArrayOf(1.15f, 1.42f, 1.85f),
@@ -26,8 +28,9 @@ enum class Tone(
         floatArrayOf(0.12f, 0.42f, 1.05f), floatArrayOf(0.002f, 0.008f, 0.050f),
     ),
     SILVER(
-        floatArrayOf(0.040f, 0.046f, 0.075f), floatArrayOf(0.17f, 0.20f, 0.30f), floatArrayOf(0.56f, 0.64f, 0.82f), floatArrayOf(1.35f, 1.42f, 1.52f),
-        floatArrayOf(0.46f, 0.54f, 0.78f), floatArrayOf(0.010f, 0.012f, 0.024f),
+        // the light of Final Edition: silver, with a trace of cold and nothing in the dark
+        floatArrayOf(0.062f, 0.064f, 0.070f), floatArrayOf(0.300f, 0.308f, 0.330f), floatArrayOf(0.92f, 0.95f, 1.00f), floatArrayOf(1.55f, 1.58f, 1.62f),
+        floatArrayOf(0.80f, 0.83f, 0.90f), floatArrayOf(0f, 0f, 0f), blueDust = false,
     ),
 }
 

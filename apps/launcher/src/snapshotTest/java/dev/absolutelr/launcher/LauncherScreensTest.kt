@@ -238,6 +238,10 @@ class LauncherScreensTest {
 
     @Test fun home_default() = home(LauncherSettings())
 
+    /** Only what goes on top, over plain black: to see it over any hole. */
+    @Test fun home_overBlack() = home(LauncherSettings(backdrop = Backdrop.BLACK))
+    @Test fun home_floating_overBlack() = home(LauncherSettings(backdrop = Backdrop.BLACK, showFloating = true), cells = model.copy(favorites = emptyList(), dock = emptyList(), ready = true))
+
     @Test fun home_leftHand_rows_dock() = home(LauncherSettings(hand = Hand.LEFT, eco = EcoStyle.ROWS, font = FontChoice.ROUND), cells = model)
 
     @Test fun home_lrAppsMissingAndOff() = home(LauncherSettings(accent = AccentPreset.AMBER), slots = listOf(LrSlot(LrApp.GAMING, LrAppState.Missing), LrSlot(LrApp.OPTIMIZER, LrAppState.Off)))
@@ -287,7 +291,7 @@ class LauncherScreensTest {
         val r = repo()
         paparazzi.snapshot {
             LauncherTheme(LauncherSettings()) {
-                Column(Modifier.fillMaxSize().background(Space.Marine).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content(r) }
+                Column(Modifier.fillMaxSize().background(Space.Slate).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content(r) }
             }
         }
     }

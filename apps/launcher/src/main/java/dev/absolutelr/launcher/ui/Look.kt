@@ -28,6 +28,7 @@ import dev.absolutelr.design.LocalLrContentColor
 import dev.absolutelr.design.LrTheme
 import dev.absolutelr.design.LrTypography
 import dev.absolutelr.launcher.R
+import dev.absolutelr.launcher.data.AccentPreset
 import dev.absolutelr.launcher.data.FontChoice
 import dev.absolutelr.launcher.data.IconShape
 import dev.absolutelr.launcher.data.IconSide
@@ -66,29 +67,43 @@ data class Feel(val solid: Boolean = false, val haptics: Boolean = true)
 
 val LocalFeel = staticCompositionLocalOf { Feel() }
 
-/** The colours of ABSOLUTE LR in the launcher: the light of the hole and the dark around it. Shared with LR Gaming. */
+/** The colours of ABSOLUTE LR in the launcher: silver light, the grey of the matter that it lights, and black, which on this screen is a pixel turned off. */
 object Space {
-    val Void = Color(0xFF02030B)
-    val Abyss = Color(0xFF050819)
-    val Marine = Color(0xFF0B1238)
-    val MarineHigh = Color(0xFF141E58)
-    val Ultramarine = Color(0xFF2A35FF)
-    val Ice = Color(0xFFF2F5FF)
-    val Titanium = Color(0xFFB4BEDC)
-    val Dim = Color(0xFF8A96BD)
-    val Line = Color(0x248FA2FF)
+    val Void = Color(0xFF000000)
+    val Abyss = Color(0xFF050506)
+    val Slate = Color(0xFF111216)
+    val SlateHigh = Color(0xFF1F2126)
+    val Steel = Color(0xFF3C4049)
+    val Ice = Color(0xFFF5F6F8)
+    val Titanium = Color(0xFFBEC2CA)
+    val Dim = Color(0xFF90959F)
+    val Line = Color(0x26DDE1E8)
 }
 
 private val SpaceColors = DarkLrColors.copy(
-    background = Space.Abyss, surface = Space.Marine, surfaceRaised = Space.MarineHigh, outline = Space.Line,
-    accentContainer = Space.Ultramarine, warning = Color(0xFFFFC36B), critical = Color(0xFFFF6B7A), textPrimary = Space.Ice, textSecondary = Space.Titanium, textTertiary = Space.Dim, scrim = Color(0xE602030B),
+    background = Space.Abyss, surface = Space.Slate, surfaceRaised = Space.SlateHigh, outline = Space.Line,
+    accentContainer = Space.Steel, warning = Color(0xFFFFC36B), critical = Color(0xFFFF6B7A), textPrimary = Space.Ice, textSecondary = Space.Titanium, textTertiary = Space.Dim, scrim = Color(0xE6000000),
 )
 
 /** Same roles, further apart: nothing written in a tone that has to be guessed. */
 private val ContrastColors = SpaceColors.copy(
+    background = Color.Black, surface = Color(0xFF0A0A0C), surfaceRaised = Color(0xFF2E3138), outline = Color(0x99DDE1E8),
+    textPrimary = Color.White, textSecondary = Color(0xFFECEEF2), textTertiary = Color(0xFFD5D8DE),
+)
+
+/**
+ * The cards of LR Gaming and LR Optimizer keep the colours that they had when the rest of the launcher turned to silver: the design of the one of LR Gaming
+ * has its own course and is not touched from here.
+ */
+private val CardColors = DarkLrColors.copy(
+    background = Color(0xFF050819), surface = Color(0xFF0B1238), surfaceRaised = Color(0xFF141E58), outline = Color(0x248FA2FF),
+    accentContainer = Color(0xFF2A35FF), warning = Color(0xFFFFC36B), critical = Color(0xFFFF6B7A), textPrimary = Color(0xFFF2F5FF), textSecondary = Color(0xFFB4BEDC), textTertiary = Color(0xFF8A96BD), scrim = Color(0xE602030B),
+)
+private val CardContrastColors = CardColors.copy(
     background = Color.Black, surface = Color(0xFF070B22), surfaceRaised = Color(0xFF1B2670), outline = Color(0x99B9C6FF),
     textPrimary = Color.White, textSecondary = Color(0xFFE6EBFF), textTertiary = Color(0xFFCDD6F6),
 )
+internal val LocalCardColors = staticCompositionLocalOf { CardColors }
 
 /** Compose shape matching the icon silhouette (folder plates, placeholders, pressed states). */
 fun shapeFor(shape: IconShape, size: Dp): Shape = when (shape) {
@@ -156,11 +171,14 @@ fun LauncherTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
     val motion = remember(settings.motion, calm) { MotionSpeedSpec.of(if (calm) MotionSpeed.REDUCED else settings.motion) }
     val accent = Color(settings.accent.argb)
     val colors = remember(accent, settings.highContrast) { (if (settings.highContrast) ContrastColors else SpaceColors).copy(accent = accent) }
+    val cards = remember(settings.accent, settings.highContrast) {
+        (if (settings.highContrast) CardContrastColors else CardColors).copy(accent = Color((if (settings.accent == AccentPreset.SILVER) AccentPreset.ELECTRIC else settings.accent).argb))
+    }
     val list = remember(settings.iconSide, settings.rowPadDp) { ListStyle(settings.iconSide == IconSide.RIGHT, settings.rowPadDp.dp) }
     val feel = remember(settings.lessTransparency, settings.haptics) { Feel(settings.lessTransparency, settings.haptics) }
     LrTheme(accent = accent, typography = type) {
         CompositionLocalProvider(
-            LocalLrColors provides colors, LocalLrContentColor provides colors.textPrimary,
+            LocalLrColors provides colors, LocalCardColors provides cards, LocalLrContentColor provides colors.textPrimary,
             LocalMotion provides motion, LocalIconShape provides settings.iconShape, LocalListStyle provides list, LocalFeel provides feel,
             content = content,
         )

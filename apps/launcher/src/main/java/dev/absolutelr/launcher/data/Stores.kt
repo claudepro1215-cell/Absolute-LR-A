@@ -81,10 +81,13 @@ class SettingsStore(context: Context) {
     private fun load(): LauncherSettings {
         prefs.getString(KEY, null)?.let { saved ->
             val s = LauncherSettings.decode(saved)
-            if (!LauncherSettings.isOld(saved)) return s
-            // first start of 2.0: the new layout, and what there was before as a copy to go back to
-            val snaps = SettingsSnapshot.push(SettingsSnapshot.decodeAll(prefs.getString(SNAPS, "") ?: ""), SettingsSnapshot(System.currentTimeMillis(), "Antes de la 2.0", s.copy(backdrop = Backdrop.WALLPAPER)))
-            val next = s.toV2()
+            if (LauncherSettings.versionOf(saved) >= LauncherSettings.VERSION) return s
+            val old = LauncherSettings.isOld(saved)
+            if (!old && s.toV4() == s) return s.also { prefs.edit().putString(KEY, it.encode()).apply() } // it was silver already, by choice
+            // first start of 2.0 or of the Final Edition: the new look, and what there was before as a copy to go back to
+            val was = if (old) SettingsSnapshot(System.currentTimeMillis(), "Antes de la 2.0", s.copy(backdrop = Backdrop.WALLPAPER)) else SettingsSnapshot(System.currentTimeMillis(), "Antes de la Final Edition", s)
+            val snaps = SettingsSnapshot.push(SettingsSnapshot.decodeAll(prefs.getString(SNAPS, "") ?: ""), was)
+            val next = (if (old) s.toV2() else s).toV4()
             prefs.edit().putString(SNAPS, SettingsSnapshot.encodeAll(snaps)).putString(KEY, next.encode()).apply()
             return next
         }

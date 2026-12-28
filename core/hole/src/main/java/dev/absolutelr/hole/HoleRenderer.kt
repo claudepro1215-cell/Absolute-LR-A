@@ -277,7 +277,7 @@ internal class HoleRenderer(private val context: Context) {
         put(6, pose.left, pose.right, pose.top, pose.bottom)
         put(7, 1f / w, 1f / h)
         val t = look.tone
-        put(8, t.cold); put(9, t.mid); put(10, t.hot); put(11, t.white); put(12, t.ring); put(13, t.nebula)
+        put(8, t.cold); put(9, t.mid); put(10, t.hot); put(11, t.white); put(12, t.ring); put(13, t.nebula[0], t.nebula[1], t.nebula[2], if (t.blueDust) 1f else 0f)
     }
 
     /** Draws one frame, to be seen at the time [due] in ns (0 = as soon as possible). Returns false if the surface or the context is gone. */
