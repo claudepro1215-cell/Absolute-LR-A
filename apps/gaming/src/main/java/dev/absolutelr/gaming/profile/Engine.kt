@@ -205,7 +205,7 @@ class Engine(private val app: Context, private val keeper: Keeper, private val v
     val isQuiet: Boolean get() = quiet.currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
 
     /** Vivid changed in the middle of a game: it is of this session, and goes away with it. */
-    suspend fun vividNow(level: Int?): String? = one.withLock { note("vivid", "1"); if (level == null) { if (vivid.off()) null else "Falta Shizuku" } else vivid.on(level, simple) }
+    suspend fun vividNow(level: Int?): String? = one.withLock { if (SessionService.live.value.let { it == null || it.over }) return@withLock null; note("vivid", "1"); if (level == null) { if (vivid.off()) null else "Falta Shizuku" } else vivid.on(level, simple) }
 
     /** Vivid with HyperOS's «Saturado» instead of the sliders. */ var simple = false
 
