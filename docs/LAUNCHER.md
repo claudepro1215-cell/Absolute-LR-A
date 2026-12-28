@@ -17,6 +17,9 @@ primera vez en el editor.
   libre más cercano. Lo que la persona superpuso a propósito queda como lo dejó.
 - **Editor** (`DeskEditor`, `DeskSurface`, `DeskTools`): arrastrar, mantener pulsado para elegir varios, esquina para el tamaño, guías, cuadrícula, márgenes, separación, bloqueo, deshacer. Lo que sigue
   al dedo se lee al dibujar o al ubicar: no se vuelve a componer nada hasta soltar. Cancelar deja también íconos, accesos y widgets como estaban.
+- **Widgets**: «Agregar widget» dependía del selector de los Ajustes de Android, que en la prueba se cerraba sin ofrecer nada. Ahora el Launcher muestra su propia lista (`PickWidgetContent`) y Android
+  solo pregunta si lo deja. Si el widget pide algo antes de mostrarse y se cancela, no queda un hueco vacío.
+- **Nombres sobre la luz**: lo que se sube queda encima de la parte blanca del disco. Cada nombre lleva una penumbra suave detrás (`shade`), que sobre negro no se ve.
 - **En reposo cuesta lo mismo**: es una sola medida y una sola ubicación. El motor del agujero no se tocó.
 - **Abecedario**: en el inicio está donde se lo puso; en la caja va a su borde, porque ahí la lista le deja lugar.
 - **Prueba en Android 15** (`[escritorio]`, `tools/emulator/escritorio.py`): cada elemento movido con el dedo, los íconos, el reinicio del Launcher y del teléfono comparados píxel por píxel, otra

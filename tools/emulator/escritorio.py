@@ -203,6 +203,18 @@ note('== Tamaño, bloqueo, deshacer, y soltar uno encima de otro')
 p = pieces()[chrome_name]; at, _ = grab_point(chrome_name); sh(f'input tap {at[0]} {at[1]}'); time.sleep(1); shot('elegido'); q = pieces()[chrome_name]
 sh(f'input swipe {q[2]} {q[3]} {q[2] + 60} {q[3] + 24} 800'); time.sleep(1.5); r = pieces()[chrome_name]; ok((r[2] - r[0]) > (q[2] - q[0]) * 1.12, 'se agranda desde la esquina', f'{(q[2] - q[0]) / K:.0f} → {(r[2] - r[0]) / K:.0f} dp de ancho'); shot('agrandado')
 press('Deshacer', 1.5); ok(not same({'x': q}, {'x': pieces()[chrome_name]}, 3), 'deshacer vuelve atrás'); press('Rehacer', 1.5); ok(not same({'x': r}, {'x': pieces()[chrome_name]}, 3), 'y rehacer lo repite')
+def frames(do):
+    """How long the main thread works for each frame while something is done, in ms. Drawing is not in it: this machine has no graphics card."""
+    sh(f'dumpsys gfxinfo {PKG} reset >/dev/null'); do(); ui, cols = [], None
+    for l in sh(f'dumpsys gfxinfo {PKG} framestats').splitlines():
+        q = l.strip().strip(',').split(',')
+        if q[0] == 'Flags': cols = q
+        elif cols and len(q) >= len(cols) - 1 and q[0].isdigit():
+            f = dict(zip(cols, map(int, q)))
+            if f['Flags'] in (0, 1): ui.append((f['SyncQueued'] - f['HandleInputStart']) / 1e6)
+    return sorted(u for u in ui if 0 < u < 5000)
+at, q = grab_point('LR Optimizer'); u = frames(lambda: sh(f'input swipe {at[0]} {at[1]} {at[0] - 40} {at[1] - 90} 2500')); press('Deshacer', 1)
+if u: note(f'  arrastrar: {len(u)} cuadros · hilo principal: mediana {u[len(u) // 2]:.1f} ms, 95 % {u[int(len(u) * .95)]:.1f} ms · {sum(v > 8.3 for v in u)} pasan de 8,3 ms')
 at, _ = grab_point('Reloj'); sh(f'input tap {at[0]} {at[1]}'); time.sleep(1); press('Bloquear', 1); a = pieces()['Reloj']; got = drag('Reloj', 60, 200); ok(got is not None and abs(got[0]) < 1 and abs(got[1]) < 1, 'bloqueado, no se mueve', str(got)); shot('bloqueado')
 ps = pieces(); a, b = ps['LR Gaming'], ps[cont_name]; got = drag(cont_name, (a[0] - b[0]) / K + 10, (a[1] - b[1]) / K + 6); ps = pieces(); ok(not overlapped(ps), 'soltado encima de LR Gaming, se corre al lado', f'{got} · {find("Lo corr.*") is not None}'); shot('soltado_encima')
 note('== Elegir varios, guías, cuadrícula y márgenes')
@@ -257,8 +269,10 @@ sh('rm -f /sdcard/Pictures/mi_foto.png') # the launcher has its own copy
 before = column(); customize(); scroll_to(f'Ordenar {names0[2]}'); a = find(f'Ordenar {names0[2]}'); b = find(f'Ordenar {names0[0]}')
 if a and b: sh(f'input swipe {mid(a)[0]} {mid(a)[1]} {mid(b)[0]} {mid(b)[1] - 10} 1500'); time.sleep(2)
 shot('reordenada'); ok(column() == [before[2], before[0], before[1]], 'arrastrar cambia el orden', f'{before} → {column()}')
-press(f'Quitar {names0[1]}', 1.5); ok(len(column()) == 2, 'se puede quitar un acceso', str(column())); scroll_to('Agregar app'); press('Agregar app', 2.5); shot('agregar'); w = [said(e) for e in nodes() if said(e) and rect(e)[1] > 500 and said(e) not in names0]
-name = next((x for x in w if x in ('Camera', 'Contacts', 'Drive', 'Gmail', 'Google', 'Files', 'Maps')), None); press(name or 'Camera', 2); ok(len(column()) == 3, f'y agregar otro: {name}', str(column())); home(3); changed = shot('barra_cambiada'); labels |= {name}
+press(f'Quitar {names0[1]}', 1.5); ok(len(column()) == 2, 'se puede quitar un acceso', str(column())); scroll_to('Agregar app'); press('Agregar app', 2.5); shot('agregar'); ns = nodes(); t = find('Agregar a la barra flotante', ns)
+# the ones of the list, and not the ones of the page that is behind it
+e = next((x for w in ('Camera', 'Contacts', 'Drive', 'Gmail', 'Maps') for x in ns if said(x) == w and t is not None and rect(x)[1] > rect(t)[3] and rect(x)[3] < 1290), None); name = e is not None and said(e); e is not None and tap(e, 2)
+ok(len(column()) == 3, f'y agregar otro: {name}', str(column())); home(3); changed = shot('barra_cambiada'); labels |= {name}
 icons_sv, col_sv = saved('icons'), column(); note('  íconos guardados: ' + icons_sv[:300])
 
 note('== 4 y 5. Reiniciar el launcher, y el teléfono entero')
