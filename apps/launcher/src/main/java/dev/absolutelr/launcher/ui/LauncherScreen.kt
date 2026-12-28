@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.absolutelr.design.LrSheet
 import dev.absolutelr.launcher.DrawerContent
 import dev.absolutelr.launcher.HomeCell
+import dev.absolutelr.launcher.HoleWallpaper
 import dev.absolutelr.launcher.LauncherActivity
 import dev.absolutelr.launcher.LauncherEvent
 import dev.absolutelr.launcher.LauncherViewModel
@@ -209,13 +210,15 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     // home comes in when its apps are known, and settles again each time that the person comes back to it
     LaunchedEffect(home.ready) { if (!home.ready) delay(1_200); presence.ready() }
     val left = remember { booleanArrayOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { left[0] = true }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (left[0]) { left[0] = false; presence.back() } }
+    // our hole may be the wallpaper of Android: then this window has none, and lets that one through. The person can change it while the launcher is out
+    var hosted by remember { mutableStateOf(HoleWallpaper.home) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { left[0] = true; if (hosted) HoleWallpaper.depth(0f) } // the lock screen sees it from its usual distance
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { hosted = HoleWallpaper.look(context); hole.depth(drawer.progress); if (left[0]) { left[0] = false; presence.back() } }
 
-    // what is behind: with the hole or black, the system does not have to draw the wallpaper underneath
-    LaunchedEffect(settings.backdrop) {
+    // what is behind: with a hole of its own or black, the system does not have to draw the wallpaper underneath
+    LaunchedEffect(settings.backdrop, hosted) {
         val w = activity?.window ?: return@LaunchedEffect
-        if (settings.backdrop == Backdrop.WALLPAPER) w.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else w.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        if (settings.backdrop == Backdrop.WALLPAPER || settings.backdrop == Backdrop.HOLE && hosted) w.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else w.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
     }
     LaunchedEffect(settings.maxRefresh, settings.holePower) {
         // asking for 120 Hz and for low consumption at the same time would make no sense
@@ -307,7 +310,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     BackHandler(enabled = true) {}
     BoxBack(drawer) { if (state.searching && drawer.isOpen) { state.text.clear(); state.searching = false } else drawer.animateTo(0f) }
 
-    LauncherBackdrop(settings, hole, peek = customizing)
+    LauncherBackdrop(settings, hole, peek = customizing, hosted = hosted)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screenHeight = maxHeight
@@ -496,6 +499,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             val hidden by vm.hiddenApps.collectAsStateWithLifecycle()
             val snapshots by vm.snapshots.collectAsStateWithLifecycle()
             val canUndoBring by vm.canUndoBring.collectAsStateWithLifecycle()
+            val onLock = remember(hosted) { hosted && HoleWallpaper.onLock(context) }
             CustomizeScreen(
                 first = customizeTab, settings = settings, home = home, apps = apps, letters = letters, hidden = hidden, lrApps = lrApps, hole = hole, box = box,
                 customCategories = org.customCategories, snapshots = snapshots, widgetIds = widgetIds, widgets = widgets,
@@ -515,6 +519,9 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     addWidget = ::addWidget,
                     removeWidget = { id -> vm.removeWidget(id); widgets.release(id) },
                     wallpaper = { safeStart(context, Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fondo de pantalla")) },
+                    lock = LockHole(home = hosted, lock = onLock) {
+                        if (HoleWallpaper.offers(context).none { i -> runCatching { context.startActivity(i) }.isSuccess }) vm.toast("Este sistema no ofrece la pantalla de fondos animados")
+                    },
                     clearHistory = vm::clearSearchHistory,
                     clearRecents = vm::clearRecents,
                     reset = vm::resetSettings,

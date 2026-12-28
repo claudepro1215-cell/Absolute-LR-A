@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 // The picture is already on the screen, with its tone: what a grain adds is the difference that it makes there.
-uniform vec4 uP[14];
+uniform vec4 uP[20];
 in float vLight;
 in vec3 vBehind;
 out vec4 oColor;

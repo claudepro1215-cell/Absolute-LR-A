@@ -24,7 +24,8 @@ class LauncherActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         // before the first frame: otherwise the wallpaper of the phone would flash behind the hole
-        if (vm.settings.value.backdrop != Backdrop.WALLPAPER) window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        val hosted = vm.settings.value.backdrop == Backdrop.HOLE && HoleWallpaper.look(this)
+        if (vm.settings.value.backdrop != Backdrop.WALLPAPER && !hosted) window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         setContent { LauncherScreen(vm, widgets) }
     }
 

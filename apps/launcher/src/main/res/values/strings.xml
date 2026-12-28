@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LR Launcher</string>
+    <string name="wall_name">Agujero negro LR</string>
+    <string name="wall_about">El agujero negro de LR Launcher, dibujado en vivo, para el bloqueo y el inicio. Solo trabaja mientras se ve.</string>
 </resources>

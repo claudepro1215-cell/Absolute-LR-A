@@ -153,3 +153,25 @@ jobs:
           timeout 2100 python3 tools/emulator/integracion.py integracion || true
           zip -qr integracion.zip integracion; gh release upload "launcher-$GITHUB_RUN_NUMBER" integracion.zip --clobber
           grep -q '^0 problemas' integracion/resumen.txt
+  # the hole on a real Android 15, behind home and as the wallpaper of the lock screen
+  fondo:
+    needs: borrador
+    if: contains(github.event.head_commit.message, '[fondo]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: El agujero en el inicio y en el bloqueo
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 360x800, LR_EMU_DPI: "160", LR_EMU_GPU: swangle_indirect }
+        run: |
+          sudo apt-get install -y -q ffmpeg >/dev/null; pip install -q pillow
+          gh release download "launcher-$GITHUB_RUN_NUMBER" -p '*-beta.apk' -O beta.apk
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 1500 python3 tools/emulator/fondo.py beta.apk fondo || true
+          zip -qr fondo.zip fondo; gh release upload "launcher-$GITHUB_RUN_NUMBER" fondo.zip --clobber
+          grep -q '^0 problemas' fondo/resumen.txt

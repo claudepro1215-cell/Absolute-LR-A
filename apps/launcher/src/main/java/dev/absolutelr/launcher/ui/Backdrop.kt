@@ -29,22 +29,31 @@ import dev.absolutelr.hole.HoleView
 import dev.absolutelr.hole.Pose
 import dev.absolutelr.hole.Power
 import dev.absolutelr.hole.Tone
+import dev.absolutelr.hole.Traffic
+import dev.absolutelr.launcher.HoleWallpaper
 import dev.absolutelr.launcher.R
 import dev.absolutelr.launcher.data.Backdrop
 import dev.absolutelr.launcher.data.HoleFrame
 import dev.absolutelr.launcher.data.HolePower
 import dev.absolutelr.launcher.data.HoleTone
 import dev.absolutelr.launcher.data.LauncherSettings
+import dev.absolutelr.launcher.data.Visits
 
-/** What the rest of the launcher can say to the hole. Without a hole on screen, everything here does nothing. */
+/**
+ * What the rest of the launcher can say to the hole, whichever is behind: the one of this window, or the wallpaper of Android when it is ours ([wall]).
+ * Without a hole on screen, everything here does nothing.
+ */
 @Stable
 class HoleLink {
     internal var view: HoleView? = null
+    internal var wall = false
 
     /** 0 = home, 1 = app box open. Written on every frame of the gesture: no composition involved. */
-    fun depth(v: Float) { view?.depth = v }
-    fun pulse(strength: Float = 0.5f) { view?.pulse(strength) }
-    fun status(): HoleStatus? = view?.status
+    fun depth(v: Float) { view?.depth = v; if (wall) HoleWallpaper.depth(v) }
+    fun pulse(strength: Float = 0.5f) { view?.pulse(strength); if (wall) HoleWallpaper.each { pulse(strength) } }
+    /** Somebody passes by, now. */
+    fun invite() { view?.invite(); if (wall) HoleWallpaper.each { invite() } }
+    fun status(): HoleStatus? = view?.status ?: if (wall) HoleWallpaper.status() else null
 }
 
 /**
@@ -53,27 +62,42 @@ class HoleLink {
  */
 internal fun poseFor(frame: HoleFrame, peek: Boolean = false): Pose {
     val p = when (frame) {
-        HoleFrame.SIDE -> Pose(cx = 1f, cy = 0.525f, shadow = 0.200f, roll = 1.0f, elev = 0.13f, outer = 9.5f, gain = 0.58f, left = 0.40f, right = 0.22f, reach = 0.70f)
+        // the place that it always had. Seen from below, as in the film: the white light falls to the lower right of the disk, away from the names
+        HoleFrame.SIDE -> Pose(cx = 1f, cy = 0.525f, shadow = 0.200f, roll = 1.0f, elev = 0.13f, outer = 9.5f, gain = 0.58f, left = 0.62f, right = 0.22f, reach = 0.80f,
+            under = true, moonX = 0.77f, moonY = 0.915f, moon = 0.0115f)
         HoleFrame.CENTER -> Pose(cx = 0.66f, cy = 0.585f, shadow = 0.118f, roll = 0.80f, elev = 0.13f, outer = 12f, gain = 0.58f, left = 0.35f, right = 0.15f, reach = 0.62f)
         HoleFrame.HORIZON -> Pose(cx = 0.56f, cy = 0.93f, shadow = 0.175f, roll = -0.16f, elev = 0.09f, outer = 10.5f, gain = 0.58f, left = 0.20f, reach = 0.50f)
     }
     // while it is being adjusted, the whole of it in the part of the screen that the settings leave free
-    return if (peek) p.copy(cx = 0.5f, cy = 0.235f, shadow = 0.062f, left = 0f, right = 0f, roll = p.roll.coerceIn(-0.4f, 0.4f), gain = 0.72f) else p
+    return if (peek) p.copy(cx = 0.5f, cy = 0.235f, shadow = 0.062f, left = 0f, right = 0f, moon = 0f, roll = p.roll.coerceIn(-0.4f, 0.4f), gain = 0.72f) else p
 }
 
 internal fun LauncherSettings.holeLook(calm: Boolean) = HoleLook(
     intensity = holeIntensity, pace = holeSpeed, autoSave = holeAutoSave, stars = holeStars, dust = holeDust, calm = calm,
+    traffic = when (holeVisits) { Visits.NEVER -> Traffic.NONE; Visits.SOMETIMES -> Traffic.SOMETIMES; Visits.OFTEN -> Traffic.OFTEN },
     tone = when (holeTone) { HoleTone.ULTRAMARINE -> Tone.ULTRAMARINE; HoleTone.MARINE -> Tone.MARINE; HoleTone.SILVER -> Tone.SILVER },
     power = when (holePower) { HolePower.SMOOTH -> Power.SMOOTH; HolePower.BALANCED -> Power.BALANCED; HolePower.SAVER -> Power.SAVER; HolePower.STILL -> Power.STILL },
 )
 
 /** Behind everything: the hole, plain black, or nothing at all (the wallpaper of the phone shows through the window). */
 @Composable
-internal fun LauncherBackdrop(settings: LauncherSettings, link: HoleLink, peek: Boolean) {
+internal fun LauncherBackdrop(settings: LauncherSettings, link: HoleLink, peek: Boolean, hosted: Boolean = false) {
+    if (hosted && settings.backdrop == Backdrop.HOLE) { HostedHole(settings, link, peek); return }
     when (settings.backdrop) {
         Backdrop.WALLPAPER -> Unit
         Backdrop.BLACK -> Box(Modifier.fillMaxSize().background(Color.Black))
         Backdrop.HOLE -> LiveHole(settings, link, peek)
+    }
+}
+
+/** The hole is the wallpaper of Android and this window lets it through: one drawing for the lock screen and home, that never stops in between. */
+@Composable
+private fun HostedHole(settings: LauncherSettings, link: HoleLink, peek: Boolean) {
+    // how it looks, it reads by itself from what is saved
+    LaunchedEffect(settings.holeFrame, peek) { HoleWallpaper.peek(peek, settings.holeFrame) }
+    DisposableEffect(link) {
+        link.wall = true
+        onDispose { link.wall = false; HoleWallpaper.depth(0f); HoleWallpaper.peek(false, settings.holeFrame) }
     }
 }
 

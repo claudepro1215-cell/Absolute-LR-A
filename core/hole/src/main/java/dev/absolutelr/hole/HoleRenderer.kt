@@ -12,6 +12,7 @@ import android.util.Log
 import android.view.Surface
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
@@ -169,7 +170,7 @@ internal class HoleRenderer(private val context: Context) {
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, Lens.WIDTH, Lens.HEIGHT, GL_RGBA, GL_FLOAT, bytes)
         check(lens != 0)
 
-        val grain = Target(0, texture(NOISE, 512, 256, GL_RGBA8, GL_LINEAR, repeatX = true, repeatY = true, levels = 9), 512, 256).withBuffer()
+        val grain = Target(0, texture(NOISE, 1024, 512, GL_RGBA8, GL_LINEAR, repeatX = true, repeatY = true, levels = 10), 1024, 512).withBuffer()
         glUseProgram(noise.id)
         cover(grain)
         glDeleteFramebuffers(1, intArrayOf(grain.fbo), 0); glDeleteProgram(noise.id)
@@ -263,7 +264,7 @@ internal class HoleRenderer(private val context: Context) {
     /** What the shaders have to know, in the order of hole.frag. Clocks are kept in Double and arrive here already folded into one turn. */
     private fun fill(rig: Rig, look: HoleLook, w: Int, h: Int) {
         val pose = rig.pose
-        put(0, pose.cx * w, (1f - pose.cy) * h, pose.shadow * h / 2.598f * rig.zoom) // the shadow of a hole is 2.6 times its horizon
+        put(0, pose.cx * w, (1f - pose.cy) * h, pose.shadow * h / 2.598f * rig.zoom, if (pose.under) -1f else 1f) // the shadow of a hole is 2.6 times its horizon
         put(1, cos(pose.roll), sin(pose.roll), sin(pose.elev), cos(pose.elev))
         put(2, pose.outer, rig.reveal, rig.wave, rig.energy)
         val cycle = rig.spin / WIND
@@ -277,7 +278,19 @@ internal class HoleRenderer(private val context: Context) {
         put(6, pose.left, pose.right, pose.top, pose.bottom)
         put(7, 1f / w, 1f / h)
         val t = look.tone
-        put(8, t.cold); put(9, t.mid); put(10, t.hot); put(11, t.white); put(12, t.ring); put(13, t.nebula[0], t.nebula[1], t.nebula[2], if (t.blueDust) 1f else 0f)
+        put(8, t.cold); put(9, t.mid); put(10, t.hot); put(11, t.white); put(12, t.ring[0], t.ring[1], t.ring[2], rig.visitors.gather); put(13, t.nebula[0], t.nebula[1], t.nebula[2], if (t.blueDust) 1f else 0f)
+    }
+
+    /** The worlds, in radii of the hole. The one that lives there moves a little, slowly; what [Visitors] says comes ready. */
+    private fun worlds(rig: Rig, w: Int, h: Int) {
+        val pose = rig.pose
+        if (pose.moon > 0f) {
+            val u = pose.shadow / 2.598f
+            val x = pose.moonX + 0.006f * sin(rig.time * MOON * 11).toFloat(); val y = pose.moonY + 0.004f * cos(rig.time * MOON * 8).toFloat()
+            put(14, (x - pose.cx) * w / h / u, -(y - pose.cy) / u, pose.moon / u, -3f)
+            put(15, 0.5f, 0.2f + ((rig.time * 0.01) % 1.0).toFloat(), 1f, 0.4f)
+        } else { put(14, 0f, 0f, 1f); put(15, 0f, 0f) }
+        System.arraycopy(rig.visitors.worlds, 0, full, 64, 16)
     }
 
     /** Draws one frame, to be seen at the time [due] in ns (0 = as soon as possible). Returns false if the surface or the context is gone. */
@@ -291,6 +304,7 @@ internal class HoleRenderer(private val context: Context) {
         canvasW = w; canvasH = h
         shape(w, h)
         fill(rig, look, w, h)
+        worlds(rig, w, h)
         val timed = clockStart()
 
         val pose = rig.pose
@@ -323,7 +337,7 @@ internal class HoleRenderer(private val context: Context) {
         glDrawArrays(GL_TRIANGLES, 0, 3)
         if (tier.dust > 0 && look.dust && look.power != Power.STILL) {
             val d = dust!!
-            glUseProgram(d.id); glUniform4fv(d.params, PARAMS, full, 0); glUniform4f(d.grain, minOf(w, h) / 330f, 0f, 0f, 0f)
+            glUseProgram(d.id); glUniform4fv(d.params, PARAMS, full, 0); glUniform4f(d.grain, minOf(w, h) / 330f, tier.dust.toFloat(), 0f, 0f)
             glEnable(GL_BLEND)
             glDrawArrays(GL_POINTS, 0, tier.dust)
             glDisable(GL_BLEND)
@@ -358,13 +372,15 @@ internal class HoleRenderer(private val context: Context) {
 
     private companion object {
         const val TAG = "LrHole"
-        const val PARAMS = 14
+        const val PARAMS = 20
         /** Long side of the glow: an eighth of a tall screen. */
         const val GLOW = 340
         /** Seconds that a copy of the matter goes round before starting again. */
         const val WIND = 26.0
         /** Everything that repeats fits a whole number of times in it (dust.vert, hole.frag). */
         const val HOUR = 3600.0
+        /** Whole turns in an hour, too. */
+        const val MOON = 2 * PI / HOUR * 6
         // the place of each texture
         const val LENS = 0; const val NOISE = 1; const val PLATE = 2; const val HALO = 3; const val SMALL = 4; const val FREE = 5; const val WIDE = 6
         // GL_EXT_disjoint_timer_query

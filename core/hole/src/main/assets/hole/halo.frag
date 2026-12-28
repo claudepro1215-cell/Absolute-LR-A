@@ -8,5 +8,5 @@ out vec4 oColor;
 void main() {
     vec2 h = 0.5 / vec2(textureSize(uWide, 0));
     vec3 w = texture(uWide, vUv + h).rgb + texture(uWide, vUv - h).rgb + texture(uWide, vUv + vec2(h.x, -h.y)).rgb + texture(uWide, vUv + vec2(-h.x, h.y)).rgb;
-    oColor = vec4(texture(uGlow, vUv).rgb * 0.38 + w * 0.075, 1.0);
+    oColor = vec4(texture(uGlow, vUv).rgb * 0.50 + w * 0.105, 1.0);
 }

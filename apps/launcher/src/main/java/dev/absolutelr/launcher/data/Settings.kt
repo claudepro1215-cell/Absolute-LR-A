@@ -39,6 +39,9 @@ enum class HoleFrame(val label: String) { SIDE("Lateral"), CENTER("Central"), HO
 
 enum class HoleTone(val label: String) { ULTRAMARINE("Ultramarino"), MARINE("Marino"), SILVER("Plata") }
 
+/** How often a planet, or something rarer, passes by. */
+enum class Visits(val label: String) { NEVER("Nunca"), SOMETIMES("De vez en cuando"), OFTEN("Seguido") }
+
 enum class HolePower(val label: String, val detail: String) {
     SMOOTH("Fluido", "Toda la frecuencia de la pantalla, hasta 120 cuadros por segundo"),
     BALANCED("Equilibrado", "60 cuadros por segundo, con la misma definición"),
@@ -96,6 +99,7 @@ data class LauncherSettings(
     val holeAutoSave: Boolean = true,
     val holeStars: Boolean = false,
     val holeDust: Boolean = true,
+    val holeVisits: Visits = Visits.SOMETIMES,
     // app box
     val sort: AppSort = AppSort.AZ,
     val filter: AppFilter = AppFilter.ALL,
@@ -169,7 +173,7 @@ data class LauncherSettings(
         "homeStyle" to homeStyle.name, "favAlign" to favoritesAlign.name, "favIcons" to showFavoriteIcons, "eco" to eco.name, "hand" to hand.name,
         "dock" to showDock, "rail" to showAlphabetRail, "widgets" to showWidgets,
         "backdrop" to backdrop.name, "holeFrame" to holeFrame.name, "holeTone" to holeTone.name, "holeLight" to holeIntensity, "holeSpeed" to holeSpeed,
-        "holePower" to holePower.name, "holeAuto" to holeAutoSave, "holeStars" to holeStars, "holeDust" to holeDust,
+        "holePower" to holePower.name, "holeAuto" to holeAutoSave, "holeStars" to holeStars, "holeDust" to holeDust, "holeVisits" to holeVisits.name,
         "sort" to sort.name, "filter" to filter.name, "boxTab" to boxTab.name, "boxOpacity" to boxOpacity,
         "drawerStyle" to drawerStyle.name, "columns" to gridColumns, "iconSize" to iconSizeDp, "spacing" to gridSpacing,
         "labels" to showLabels, "recents" to showRecents,
@@ -230,12 +234,12 @@ data class LauncherSettings(
                 showFavoriteIcons = b("favIcons", d.showFavoriteIcons), showDock = b("dock", d.showDock),
                 showAlphabetRail = b("rail", d.showAlphabetRail), showWidgets = b("widgets", d.showWidgets),
                 backdrop = enumOr(m["backdrop"], d.backdrop), holeFrame = enumOr(m["holeFrame"], d.holeFrame), holeTone = enumOr(m["holeTone"], d.holeTone),
-                holeIntensity = f("holeLight", d.holeIntensity, 0.3f, 1.6f), holeSpeed = f("holeSpeed", d.holeSpeed, 0.1f, 3f),
+                holeIntensity = f("holeLight", d.holeIntensity, 0.3f, 1.6f), holeSpeed = f("holeSpeed", d.holeSpeed, 0.1f, 6f),
                 holePower = enumOr(m["holePower"], d.holePower).let { p ->
                     // until 2.1 "balanced" was the default, and 30 frames per second: whoever had it gets the new default, once
                     if (p == HolePower.BALANCED && (m["v"]?.toIntOrNull() ?: 0) < 3) d.holePower else p
                 }, holeAutoSave = b("holeAuto", d.holeAutoSave),
-                holeStars = b("holeStars", d.holeStars), holeDust = b("holeDust", d.holeDust),
+                holeStars = b("holeStars", d.holeStars), holeDust = b("holeDust", d.holeDust), holeVisits = enumOr(m["holeVisits"], d.holeVisits),
                 sort = enumOr(m["sort"], d.sort), filter = enumOr(m["filter"], d.filter), boxTab = enumOr(m["boxTab"], d.boxTab),
                 boxOpacity = f("boxOpacity", d.boxOpacity, 0.5f, 1f),
                 drawerStyle = enumOr(m["drawerStyle"], d.drawerStyle), gridColumns = i("columns", d.gridColumns, 3..6),

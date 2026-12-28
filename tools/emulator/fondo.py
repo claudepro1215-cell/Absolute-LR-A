@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""The black hole of LR Launcher on a real Android 15: behind home, as the wallpaper of the lock screen and of home at the same time, and in between. That it is
+in the same place in both, that unlocking does not blink, that it stops with the screen off, that who is called passes by, and that it leaves nothing behind.
+
+It proves what Android does. Whether HyperOS lets an app put its wallpaper on the lock screen is only known on the phone.
+
+usage: fondo.py BETA.apk OUTDIR
+"""
+import atexit, io, os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+from PIL import Image, ImageChops, ImageStat
+
+APK, OUT = sys.argv[1:3]
+PKG = 'dev.absolutelr.launcher.beta'
+ADB = os.path.join(os.environ['ANDROID_HOME'], 'platform-tools', 'adb')
+os.makedirs(OUT, exist_ok=True)
+notes, bads, n = [], [], [0]
+
+def adb(*a, timeout=90, text=True):
+    try: r = subprocess.run([ADB, *a], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired: note(f'sin respuesta: {a}'); return '' if text else b''
+    return (r.stdout + r.stderr).decode('utf-8', 'replace') if text else r.stdout
+def sh(c, timeout=90): return adb('shell', c, timeout=timeout).strip()
+def note(s): notes.append(s); print(s, flush=True)
+def ok(cond, what, more=''):
+    if not cond: bads.append(f'{what} {more}'.strip()); shot('mal')
+    note(f'{"bien: " if cond else "PROBLEMA: "}{what}' + (f' [{more}]' if more else '')); return bool(cond)
+def picture():
+    b = adb('exec-out', 'screencap', '-p', text=False); return Image.open(io.BytesIO(b)).convert('L') if b[:4] == b'\x89PNG' else None
+def shot(name):
+    n[0] += 1; b = adb('exec-out', 'screencap', '-p', text=False); open(os.path.join(OUT, f'{n[0]:02d}_{name}.png'), 'wb').write(b); return Image.open(io.BytesIO(b)).convert('L')
+
+@atexit.register
+def end():
+    log = adb('logcat', '-d', '-b', 'crash', '-v', 'brief')
+    if f'Process: {PKG}' in log: bads.append('la app se cerró'); open(os.path.join(OUT, 'cierre.txt'), 'w').write(log[-9000:])
+    open(os.path.join(OUT, 'logcat.txt'), 'w').write(adb('logcat', '-d', '-t', '4000', '-v', 'time'))
+    open(os.path.join(OUT, 'resumen.txt'), 'w').write('\n'.join(notes) + f'\n\n{len(bads)} problemas\n' + '\n'.join(bads))
+
+def nodes():
+    for _ in range(4):
+        x = sh('rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml >/dev/null 2>&1; cat /sdcard/w.xml', 40)
+        if '<hierarchy' in x:
+            try: return [e.attrib for e in ET.fromstring(x[x.index('<?xml'):x.rindex('>') + 1]).iter('node')]
+            except (ET.ParseError, ValueError): pass
+        time.sleep(.5)
+    return []
+def said(e): return (e.get('content-desc') or e.get('text') or '').strip()
+def press(*words, tries=5, wait=2.5):
+    for _ in range(tries):
+        for e in nodes():
+            if any(re.fullmatch(w, said(e), re.I) for w in words):
+                a, b, c, d = map(int, re.findall(r'-?\d+', e['bounds'])); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); time.sleep(wait); return said(e)
+        time.sleep(1)
+    return None
+def pid(): return sh(f'pidof {PKG}')
+def home(): sh('input keyevent 3'); time.sleep(2.5)
+def off(): sh('input keyevent 223'); time.sleep(1.5)
+def on(): sh('input keyevent 224'); time.sleep(2)
+def unlock(): sh('wm dismiss-keyguard'); time.sleep(2)
+def locked(): return 'showing=true' in sh('dumpsys window policy')
+def ticks():
+    f = sh(f'cat /proc/{pid()}/stat').rsplit(')', 1)[-1].split(); return int(f[11]) + int(f[12]) if len(f) > 12 else -1
+def threads(): return sh(f'cat /proc/{pid()}/task/*/comm').split('\n').count('lr-hole')
+def memory():
+    m = sh(f'dumpsys meminfo {PKG}'); t = re.search(r'TOTAL PSS:\s+(\d+)', m) or re.search(r'TOTAL\s+(\d+)', m); g = re.search(r'Graphics:\s+(\d+)', m); return int(t.group(1)) // 1024 if t else 0, int(g.group(1)) // 1024 if g else 0
+def window(): 
+    w = sh('dumpsys window windows'); i = w.find(f'{PKG}/dev.absolutelr.launcher.LauncherActivity'); return w[i:i + 2500]
+W, H = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
+hole = lambda i: i.crop((int(W * .44), int(H * .30), int(W * .86), int(H * .56)))   # the ring and the shadow, with nothing written on top
+light = lambda i: ImageStat.Stat(i).mean[0]
+diff = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).mean[0]
+def shift(a, b):
+    """How many pixels one has to be moved to be the other: 0, 0 = the same place."""
+    best = min((diff(a.crop((12, 12, a.width - 12, a.height - 12)), b.crop((12 + x, 12 + y, b.width - 12 + x, b.height - 12 + y))), abs(x) + abs(y), x, y) for x in range(-12, 13, 2) for y in range(-12, 13, 2)); return best[2], best[3]
+
+adb('root'); time.sleep(4); adb('wait-for-device')
+sh('settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1; settings put secure user_setup_complete 1; locksettings set-disabled false')
+ok('Success' in adb('install', '-r', '-g', APK, timeout=240), 'instalar')
+sh(f'cmd package set-home-activity {PKG}/dev.absolutelr.launcher.LauncherActivity; cmd role add-role-holder android.app.role.HOME {PKG}'); home(); time.sleep(8)
+
+note('== El agujero del Launcher, sin tocar el fondo del teléfono')
+a = shot('inicio'); ok(light(hole(a)) > 14, 'el agujero está detrás del inicio', f'luz {light(hole(a)):.0f}'); ok(threads() == 1, 'un solo hilo dibuja', str(threads())); ok('SHOW_WALLPAPER' not in window(), 'el teléfono no dibuja además su propio fondo')
+note(f'  memoria, total y gráficos: {memory()} MB')
+
+note('== Visitantes')
+sh(f'input swipe {W // 2} {int(H * .93)} {W // 2} {int(H * .93)} 900'); time.sleep(2)
+if not press('Personalizar', tries=2): sh(f'input swipe {int(W * .2)} {int(H * .12)} {int(W * .2)} {int(H * .12)} 900'); time.sleep(2); press('Personalizar')
+press('Fondo'); time.sleep(2); shot('personalizar_fondo'); x = [said(e) for e in nodes()]
+ok('Velocidad de giro' in x, 'la velocidad de giro está primera', ' | '.join(i for i in x if i)[:400])
+ok(press('Ver algo pasar ahora') is not None, 'hay un botón para ver algo pasar'); time.sleep(9); shot('alguien_pasa')
+
+note('== El mismo agujero, en el bloqueo y en el inicio')
+ok(press('Usar tambi.n en el bloqueo') is not None, 'el botón abre la pantalla de Android'); time.sleep(4); shot('vista_previa')
+p = press('set wallpaper', 'set', 'apply'); q = press('home screen and lock screen', 'home and lock screens?', 'set on both.*'); note(f'  botones: {p}, {q}'); time.sleep(5); home(); time.sleep(4)
+info = sh('dumpsys wallpaper'); open(os.path.join(OUT, 'wallpaper.txt'), 'w').write(info); ok(f'{PKG}/dev.absolutelr.launcher.HoleWallpaper' in info, 'queda puesto')
+b = shot('inicio_con_fondo'); ok(light(hole(b)) > 14, 'se ve detrás del inicio', f'luz {light(hole(b)):.0f}'); ok('SHOW_WALLPAPER' in window(), 'el inicio lo deja pasar en vez de dibujar otro'); ok(threads() <= 2, 'no quedan dibujos de más', f'{threads()} hilos')
+ok(shift(hole(a), hole(b)) == (0, 0), 'en el mismo lugar que el del Launcher', f'corrido {shift(hole(a), hole(b))}')
+off(); on(); time.sleep(3); ok(locked(), 'bloqueado'); c = shot('bloqueo'); ok(light(hole(c)) > 14, 'se ve en el bloqueo', f'luz {light(hole(c)):.0f}'); time.sleep(2); d = picture()
+ok(diff(hole(c), hole(d)) > .25, 'y se mueve', f'cambio {diff(hole(c), hole(d)):.2f}')
+ok(shift(hole(b), hole(c)) == (0, 0), 'en el mismo lugar que en el inicio', f'corrido {shift(hole(b), hole(c))}')
+
+note('== Al desbloquear')
+sh('rm -f /sdcard/u.mp4'); r = subprocess.Popen([ADB, 'shell', 'screenrecord --time-limit 7 /sdcard/u.mp4']); time.sleep(2.5); sh('wm dismiss-keyguard'); r.wait(timeout=60); time.sleep(1)
+adb('pull', '/sdcard/u.mp4', os.path.join(OUT, 'desbloqueo.mp4')); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', os.path.join(OUT, 'desbloqueo.mp4'), '-vf', 'fps=20', os.path.join(OUT, 'u%03d.png')])
+fr = sorted(f for f in os.listdir(OUT) if re.fullmatch(r'u\d+\.png', f)); l = [light(hole(Image.open(os.path.join(OUT, f)).convert('L').resize((W, H)))) for f in fr]
+for i, f in enumerate(fr):
+    if i % 8: os.remove(os.path.join(OUT, f))
+ok(len(l) > 20 and not locked() and min(l) > .72 * sorted(l)[len(l) // 2], 'el agujero no parpadea ni se apaga en ningún momento', f'{len(l)} cuadros, luz de {min(l or [0]):.0f} a {max(l or [0]):.0f}'); shot('desbloqueado')
+
+note('== Lo que cuesta')
+off(); time.sleep(4); t = ticks(); time.sleep(10); u = ticks(); ok(0 <= u - t <= 12, 'con la pantalla apagada no trabaja', f'{(u - t) * 10} ms de procesador en 10 s'); on(); unlock()
+sh('am start -W -a android.settings.SETTINGS'); time.sleep(5); t = ticks(); time.sleep(10); u = ticks(); ok(0 <= u - t <= 25, 'con una app adelante, tampoco', f'{(u - t) * 10} ms en 10 s'); home()
+m = memory(); who = pid()
+for _ in range(30): off(); on(); unlock(); sh('input keyevent 3'); time.sleep(.8)
+time.sleep(6); k = memory(); ok(pid() == who and threads() <= 2, 'después de 30 bloqueos sigue el mismo proceso, sin hilos de más', f'{threads()} hilos'); ok(k[0] < m[0] * 1.25 + 15, 'y la memoria no crece', f'de {m} a {k} MB'); shot('despues_de_30')
+note('  LrHole: ' + ' | '.join(i.split('LrHole')[-1].lstrip(' :') for i in sh('logcat -d -s LrHole').split('\n')[-6:]))

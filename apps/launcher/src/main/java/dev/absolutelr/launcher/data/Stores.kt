@@ -103,10 +103,17 @@ class SettingsStore(context: Context) {
         return migrated
     }
 
-    private companion object {
-        const val KEY = "settings_v2"
-        const val SNAPS = "snapshots"
-        const val BEFORE = "before_import"
+    companion object {
+        /** What is saved now, for whoever is not the interface (the wallpaper). It changes nothing: the first start of a version is for the launcher. */
+        fun peek(context: Context): LauncherSettings = prefs(context).getString(KEY, null)?.let {
+            val s = LauncherSettings.decode(it)
+            if (LauncherSettings.versionOf(it) < LauncherSettings.VERSION) s.toV4() else s
+        } ?: LauncherSettings()
+        fun prefs(context: Context): SharedPreferences = context.getSharedPreferences("lr_launcher_settings", Context.MODE_PRIVATE)
+
+        private const val KEY = "settings_v2"
+        private const val SNAPS = "snapshots"
+        private const val BEFORE = "before_import"
     }
 }
 

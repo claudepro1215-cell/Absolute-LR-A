@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 // Runs once. Tileable noise for the disk and the nebula: R = streaks (fine along the radius, long along the orbit),
-// G = clouds, B = filaments, A = grain.
+// G = clouds, B = filaments, A = broken strokes, as of dust combed along the orbit.
 in vec2 vUv;
 out vec4 oNoise;
 
@@ -22,9 +22,24 @@ float fbm(vec2 uv, vec2 cells, float seed) {
     for (int i = 0; i < 5; i++) { s += w * value(uv * cells, cells, seed + float(i) * 17.0); cells *= 2.0; w *= 0.5; }
     return s / 0.97;
 }
+// Strokes lying along x. Each row starts wherever it wants: on a grid they would read as a woven cloth.
+float line(float x, float cells, float seed) {
+    float i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(hash(vec2(mod(i, cells), seed)), hash(vec2(mod(i + 1.0, cells), seed)), f);
+}
+float strokes(vec2 uv, float cells, float rows, float seed) {
+    float y = uv.y * rows, j = floor(y), f = fract(y);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = mod(j, rows) + seed, b = mod(j + 1.0, rows) + seed;
+    return mix(line((uv.x + hash(vec2(a, 5.0))) * cells, cells, a), line((uv.x + hash(vec2(b, 5.0))) * cells, cells, b), f);
+}
 void main() {
     float streak = fbm(vUv, vec2(3.0, 22.0), 3.0);
     float cloud = fbm(vUv, vec2(5.0, 5.0), 71.0);
     float ridge = 1.0 - abs(2.0 * fbm(vUv, vec2(4.0, 9.0), 131.0) - 1.0);
-    oNoise = vec4(streak, cloud, ridge * ridge, hash(gl_FragCoord.xy + 9.0));
+    vec2 lean = vec2(vUv.x, vUv.y + vUv.x);
+    float broken = strokes(lean, 13.0, 29.0, 211.0) * 0.30 + strokes(lean, 23.0, 61.0, 307.0) * 0.42 + strokes(lean, 47.0, 127.0, 409.0) * 0.28;
+    float gathered = value(vUv * vec2(9.0, 7.0), vec2(9.0, 7.0), 251.0);
+    oNoise = vec4(streak, cloud, ridge * ridge, smoothstep(0.24, 0.82, broken + 0.24 * (gathered - 0.5)));
 }

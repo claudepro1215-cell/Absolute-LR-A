@@ -6,10 +6,13 @@ import kotlin.math.exp
 /**
  * Where the hole is and how it is lit. Positions are fractions of the screen; [shadow] is the radius of the dark core as a
  * fraction of the height. [left], [right], [top] and [bottom] darken that side, so that what is written over it can be read.
+ * [under]: the camera looks at the disk from below, as in the film that this hole comes from. [moonX], [moonY] and [moon]: the place and the radius of the
+ * dark world that lives near it, also fractions of the screen; without radius there is none.
  */
 data class Pose(
     val cx: Float = 0.5f, val cy: Float = 0.5f, val shadow: Float = 0.12f, val elev: Float = 0.13f, val roll: Float = 0f, val outer: Float = 12f,
     val gain: Float = 1f, val left: Float = 0f, val right: Float = 0f, val top: Float = 0f, val bottom: Float = 0f, val sky: Float = 1f, val reach: Float = 0.6f,
+    val under: Boolean = false, val moonX: Float = 0f, val moonY: Float = 0f, val moon: Float = 0f,
 )
 
 /** The light of the matter, from its cold edge to the inner rim, plus the thin ring and the sky. Linear, may go over 1. */
@@ -40,20 +43,21 @@ enum class Power { SMOOTH, BALANCED, SAVER, STILL }
 /** What the person chose. [calm]: no travelling and no entrance, for those who prefer less movement. */
 data class HoleLook(
     val intensity: Float = 1f, val pace: Float = 1f, val tone: Tone = Tone.ULTRAMARINE, val power: Power = Power.BALANCED, val autoSave: Boolean = true,
-    val stars: Boolean = true, val dust: Boolean = true, val calm: Boolean = false,
+    val stars: Boolean = true, val dust: Boolean = true, val calm: Boolean = false, val traffic: Traffic = Traffic.NONE,
 )
 
 /** The moving parts, without any graphics: given what is wanted and the time gone by, says how things are now. */
-class Rig(start: Pose = Pose()) {
+class Rig(start: Pose = Pose(), internal val sky: Sky = Sky()) {
     var pose = start; private set
     /** Turned phase of the disk. Double: after a few hours on screen, a Float can no longer tell one frame from the next. */
-    var spin = 60.0; private set
-    var time = 40.0; private set
+    val spin: Double get() = sky.spin
+    val time: Double get() = sky.time
+    val visitors: Visitors get() = sky.visitors
     var energy = 0f; private set
     var wave = -1f; private set
-    var reveal = 0f; private set
+    var reveal = if (sky.opened) 1f else 0f; private set
     /** 1 = black. A surface that has just appeared starts here and fades in, instead of popping. */
-    var black = 1f; private set
+    var black = if (sky.opened) 0f else 1f; private set
     var zoom = 1f; private set
     /** The composition moved in this step. */
     var moved = true; private set
@@ -64,6 +68,10 @@ class Rig(start: Pose = Pose()) {
     private val v = FloatArray(6)
 
     fun aim(p: Pose) { target = p }
+
+    /** Someone starts to look at this one: from now on it is the one that moves the sky. */
+    fun lead() { sky.lead = this }
+    fun yieldLead() { if (sky.lead === this) sky.lead = null }
 
     /** Light runs through the disk, from the edge to the core. */
     fun pulse(strength: Float = 0.5f) { kick = maxOf(kick, strength); wave = pose.outer }
@@ -77,16 +85,22 @@ class Rig(start: Pose = Pose()) {
      * [depth] 0 = home, 1 = inside the app box: the hole comes a little closer.
      * [frozen] stops the matter; [calm] jumps to where it was going instead of travelling.
      */
-    fun step(dt: Float, depth: Float = 0f, pace: Float = 1f, calm: Boolean = false, frozen: Boolean = false) {
+    fun step(dt: Float, depth: Float = 0f, pace: Float = 1f, calm: Boolean = false, frozen: Boolean = false, traffic: Traffic = Traffic.NONE, aspect: Float = 0.45f) {
         val d = dt.coerceIn(0f, 0.1f)
         val quiet = calm || frozen
         reveal = if (quiet) 1f else minOf(1f, reveal + d / 1.5f)
+        if (reveal >= 1f) sky.opened = true
         black = if (calm) 0f else maxOf(0f, black - d / 0.26f)
         if (quiet) { kick = 0f; wave = -1f } else kick *= exp(-d * 1.5f)
         if (!frozen) {
             speed += (pace * (1f + 5.5f * kick) - speed) * (1 - exp(-d * 3.5f))
-            time += d.toDouble() * pace
-            spin += d.toDouble() * speed
+            if (sky.lead == null) lead()
+            if (sky.lead === this) {
+                sky.time += d.toDouble() * pace
+                sky.spin += d.toDouble() * speed
+                visitors.step(d, if (calm) Traffic.NONE else traffic, target, aspect)
+                if (visitors.fell) { visitors.fell = false; pulse(0.9f) }
+            }
         }
         energy += (kick - energy) * (1 - exp(-d * 6f))
         if (wave > 0f) { wave -= d * (3.5f + 26f / wave.coerceAtLeast(1f)); if (wave < 2f) wave = -1f }
@@ -95,6 +109,7 @@ class Rig(start: Pose = Pose()) {
 
         if (pose == target && v.all { it == 0f }) { moved = false; return } // almost always: nothing to work out, and nothing to allocate
         val before = pose
+        if (target.under != pose.under) { pose = pose.copy(under = target.under); if (!calm) black = 1f } // from the other side: through black, not turning inside out
         if (calm) { pose = target; v.fill(0f) } else {
             val w = 6f
             fun go(i: Int, x: Float, to: Float): Float {

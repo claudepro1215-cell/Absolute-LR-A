@@ -86,6 +86,7 @@ import dev.absolutelr.launcher.data.Hand
 import dev.absolutelr.launcher.data.HoleFrame
 import dev.absolutelr.launcher.data.HolePower
 import dev.absolutelr.launcher.data.HoleTone
+import dev.absolutelr.launcher.data.Visits
 import dev.absolutelr.launcher.data.HomeStyle
 import dev.absolutelr.launcher.data.IconShape
 import dev.absolutelr.launcher.data.LauncherSettings
@@ -97,6 +98,7 @@ import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 internal enum class CustomizeTab(val label: String, val showsDrawer: Boolean = false) {
     HOME("Inicio"), BACKDROP("Fondo"), APPS("Caja de apps", true), LOOK("Aspecto"), CLOCK("Reloj"), SEARCH("Búsqueda"), GESTURES("Gestos"),
@@ -105,6 +107,9 @@ internal enum class CustomizeTab(val label: String, val showsDrawer: Boolean = f
 
 /** A copy of everything, in a file of the person. [undo]: null when no file was brought. */
 internal class FileCopies(val save: () -> Unit = {}, val bring: () -> Unit = {}, val undo: (() -> Unit)? = null)
+
+/** The hole as the wallpaper of Android: whether it is already behind home and on the lock screen, and the way to put it. */
+internal class LockHole(val home: Boolean = false, val lock: Boolean = false, val set: () -> Unit = {})
 
 internal class CustomizeCallbacks(
     val update: ((LauncherSettings) -> LauncherSettings) -> Unit,
@@ -125,6 +130,7 @@ internal class CustomizeCallbacks(
     val reset: () -> Unit,
     val close: () -> Unit,
     val copies: FileCopies = FileCopies(),
+    val lock: LockHole = LockHole(),
 )
 
 @Composable
@@ -211,13 +217,25 @@ internal fun CustomizeScreen(
                     Choice("Detrás de todo", Backdrop.entries, settings.backdrop, { it.label }) { v -> u { it.copy(backdrop = v) } }
                     when (settings.backdrop) {
                         Backdrop.HOLE -> {
+                            if (settings.holePower != HolePower.STILL) {
+                                Slider("Velocidad de giro", settings.holeSpeed, 0.1f..6f, { String.format(Locale.getDefault(), "%.1f×", it) }) { v -> u { it.copy(holeSpeed = (v * 10).roundToInt() / 10f) } }
+                                Choice("Planetas y sorpresas", Visits.entries, settings.holeVisits, { it.label }) { v -> u { it.copy(holeVisits = v) } }
+                                LrButton("Ver algo pasar ahora", hole::invite, Modifier.padding(vertical = LrSpacing.s))
+                            }
+                            Header("Bloqueo e inicio")
+                            Caption(when {
+                                cb.lock.lock -> "Es el mismo agujero en las dos pantallas: al desbloquear sigue desde donde estaba."
+                                cb.lock.home -> "Está en el inicio. Android dice que el bloqueo tiene otro fondo."
+                                else -> "Un solo agujero para las dos pantallas, sin corte al desbloquear. Android te pregunta dónde ponerlo."
+                            })
+                            if (!cb.lock.lock) LrButton("Usar también en el bloqueo", cb.lock.set, Modifier.padding(vertical = LrSpacing.s))
+                            Header("Rendimiento")
                             Choice("Consumo", HolePower.entries, settings.holePower, { it.label }) { v -> u { it.copy(holePower = v) } }
                             Caption(settings.holePower.detail + ".")
                             HoleReadout(hole)
                             Toggle("Bajar solo cuando hace falta", settings.holeAutoSave, "Baja a 60 cuadros por segundo con el ahorro de batería o con 20 % o menos. La definición no cambia") { v -> u { it.copy(holeAutoSave = v) } }
                             Header("Aspecto")
                             Slider("Intensidad de la luz", settings.holeIntensity, 0.3f..1.6f, ::pct) { v -> u { it.copy(holeIntensity = step(v)) } }
-                            if (settings.holePower != HolePower.STILL) Slider("Velocidad de giro", settings.holeSpeed, 0.1f..3f, { String.format(Locale.getDefault(), "%.1f×", it) }) { v -> u { it.copy(holeSpeed = step(v)) } }
                             Choice("Ubicación", HoleFrame.entries, settings.holeFrame, { it.label }) { v -> u { it.copy(holeFrame = v) } }
                             Caption("Acá arriba se ve centrado para ajustarlo. La ubicación se aplica al volver al inicio.")
                             Choice("Tono", HoleTone.entries, settings.holeTone, { it.label }) { v -> u { it.copy(holeTone = v) } }

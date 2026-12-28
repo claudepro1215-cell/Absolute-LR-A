@@ -3,7 +3,7 @@ precision highp float;
 // Runs only when the disk changes shape. What a point of the disk is worth before the matter passes through it, over (turn, log of the
 // radius): its temperature with the Doppler shift, its brightness, and its thickness. It has mipmaps, so a part of the disk that the lens squeezes into less than a
 // pixel is worth its average, and not whatever point the pixel falls on.
-uniform vec4 uP[14];
+uniform vec4 uP[20];
 in vec2 vUv;
 out vec4 oPlate;
 const float INNER = 2.45;

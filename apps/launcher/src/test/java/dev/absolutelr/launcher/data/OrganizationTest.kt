@@ -12,7 +12,7 @@ class SettingsTest {
         homeStyle = HomeStyle.GRID, favoritesAlign = FavoritesAlign.CENTER, eco = EcoStyle.ROWS, hand = Hand.LEFT,
         showFavoriteIcons = false, showDock = false, showAlphabetRail = false, showWidgets = false,
         backdrop = Backdrop.BLACK, holeFrame = HoleFrame.HORIZON, holeTone = HoleTone.MARINE, holeIntensity = 0.7f, holeSpeed = 2.2f,
-        holePower = HolePower.STILL, holeAutoSave = false, holeStars = true, holeDust = false,
+        holePower = HolePower.STILL, holeAutoSave = false, holeStars = true, holeDust = false, holeVisits = Visits.OFTEN,
         sort = AppSort.NEWEST, filter = AppFilter.MINE, boxTab = BoxTab.RECENTS, boxOpacity = 0.6f,
         drawerStyle = DrawerStyle.CATEGORIES, gridColumns = 5, iconSizeDp = 60, gridSpacing = 2, showLabels = false, showRecents = false,
         iconShape = IconShape.TEARDROP, iconSide = IconSide.RIGHT, rowPadDp = 14,

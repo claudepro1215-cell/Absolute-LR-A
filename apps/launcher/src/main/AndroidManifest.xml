@@ -51,5 +51,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- the black hole as a wallpaper of Android; only the system can start it -->
+        <service
+            android:name=".HoleWallpaper"
+            android:exported="true"
+            android:label="@string/wall_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/hole_wallpaper" />
+        </service>
     </application>
 </manifest>
