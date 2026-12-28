@@ -35,7 +35,7 @@ enum class ClockAlign(val label: String) { LEFT("Izquierda"), CENTER("Centro") }
 /** What is behind everything. */
 enum class Backdrop(val label: String) { HOLE("Agujero negro"), WALLPAPER("Fondo del teléfono"), BLACK("Negro puro") }
 
-enum class HoleFrame(val label: String) { SIDE("Lateral"), CENTER("Central"), HORIZON("Horizonte") }
+enum class HoleFrame(val label: String) { FILM("Película"), SIDE("Lateral"), CENTER("Central"), HORIZON("Horizonte") }
 
 enum class HoleTone(val label: String) { ULTRAMARINE("Ultramarino"), MARINE("Marino"), SILVER("Plata") }
 
@@ -79,7 +79,8 @@ enum class AccentPreset(val label: String, val argb: Long) {
 data class LauncherSettings(
     // home
     val homeStyle: HomeStyle = HomeStyle.LIST,
-    val favoritesAlign: FavoritesAlign = FavoritesAlign.TOP,
+    /** Below: the hole has the upper half for itself. */
+    val favoritesAlign: FavoritesAlign = FavoritesAlign.BOTTOM,
     val eco: EcoStyle = EcoStyle.CARDS,
     val hand: Hand = Hand.RIGHT,
     val showFavoriteIcons: Boolean = true,
@@ -88,7 +89,7 @@ data class LauncherSettings(
     val showWidgets: Boolean = true,
     // backdrop
     val backdrop: Backdrop = Backdrop.HOLE,
-    val holeFrame: HoleFrame = HoleFrame.SIDE,
+    val holeFrame: HoleFrame = HoleFrame.FILM,
     val holeTone: HoleTone = HoleTone.SILVER,
     /** Brightness: 1 = as designed. */
     val holeIntensity: Float = 1f,
@@ -211,8 +212,14 @@ data class LauncherSettings(
         accent = if (accent == AccentPreset.ELECTRIC || accent == AccentPreset.ULTRAMARINE) AccentPreset.SILVER else accent,
     )
 
+    /** And from the first builds of 3.0: the hole as in the film, above, and what was at the top goes below it. */
+    fun toV5(): LauncherSettings = copy(holeFrame = HoleFrame.FILM, favoritesAlign = if (favoritesAlign == FavoritesAlign.TOP) FavoritesAlign.BOTTOM else favoritesAlign)
+
+    /** From whatever [version] saved it to this one. */
+    fun upTo5(version: Int): LauncherSettings = (if (version < 4) toV4() else this).let { if (version < 5) it.toV5() else it }
+
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
 
         /** Which version saved this. 0 = 1.x, that did not say it. */
         fun versionOf(text: String): Int = text.lineSequence().firstOrNull { it.startsWith("v=") }?.substring(2)?.trim()?.toIntOrNull() ?: 0

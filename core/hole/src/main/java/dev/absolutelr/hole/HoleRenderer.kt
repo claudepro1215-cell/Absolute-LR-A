@@ -337,7 +337,7 @@ internal class HoleRenderer(private val context: Context) {
         glDrawArrays(GL_TRIANGLES, 0, 3)
         if (tier.dust > 0 && look.dust && look.power != Power.STILL) {
             val d = dust!!
-            glUseProgram(d.id); glUniform4fv(d.params, PARAMS, full, 0); glUniform4f(d.grain, minOf(w, h) / 330f, tier.dust.toFloat(), 0f, 0f)
+            glUseProgram(d.id); glUniform4fv(d.params, PARAMS, full, 0); glUniform4f(d.grain, minOf(w, h) / 330f, tier.dust.toFloat(), if (rig.pose.low) 0.735f else 0.5f, if (rig.pose.low) 0.29f else 0.885f)
             glEnable(GL_BLEND)
             glDrawArrays(GL_POINTS, 0, tier.dust)
             glDisable(GL_BLEND)

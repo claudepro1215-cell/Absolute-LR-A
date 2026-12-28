@@ -72,7 +72,7 @@ class Visitors(private val dice: Random = Random.Default) {
         val t = age / g.seconds
         // from side to side: over the dark, where nothing is read
         val x = if (way > 0) 1.16f - 1.32f * t else -0.16f + 1.32f * t
-        val y = 0.075f + 0.05f * high + (if (way > 0) 0.20f * t else 0.20f * (1 - t))
+        val y = (if (pose.low) 0.52f + 0.09f * high else 0.075f + 0.05f * high) + (if (way > 0) 0.20f * t else 0.20f * (1 - t))
         val u = pose.shadow / HALF
         fun put(slot: Int, px: Float, py: Float, size: Float, depth: Float, kind: Float, turn: Float, light: Float, tilt: Float) {
             val i = slot * 8
@@ -92,13 +92,16 @@ class Visitors(private val dice: Random = Random.Default) {
                 // straight on, behind the hole: what bends is its light
                 val up = if (way > 0) 1f else -1f
                 val i = 0
-                worlds[i] = -4.4f + 5.2f * t; worlds[i + 1] = up * (7.8f - 17f * t); worlds[i + 2] = 0.62f; worlds[i + 3] = 7f
+                if (pose.low) { val s = if (way > 0) t else 1 - t; worlds[i] = 5.4f - 11.6f * s; worlds[i + 1] = -7.0f + 6.4f * s }
+                else { worlds[i] = -4.4f + 5.2f * t; worlds[i + 1] = up * (7.8f - 17f * t) }
+                worlds[i + 2] = 0.62f; worlds[i + 3] = 7f
                 worlds[i + 4] = GAS; worlds[i + 5] = 0.1f + age * 0.012f; worlds[i + 6] = 1.5f; worlds[i + 7] = lean
             }
             Guest.COMET -> {
                 fun at(s: Float): Pair<Float, Float> {
-                    val x0 = if (way > 0) -0.05f else 0.42f; val y0 = if (way > 0) 0.06f + 0.05f * high else -0.04f
-                    val x2 = pose.cx - 1.7f * u / aspect; val y2 = pose.cy + 0.7f * u
+                    val x0 = if (pose.low) (if (way > 0) 1.05f else 0.70f) else if (way > 0) -0.05f else 0.42f
+                    val y0 = if (pose.low) (if (way > 0) 0.66f + 0.10f * high else 1.03f) else if (way > 0) 0.06f + 0.05f * high else -0.04f
+                    val x2 = pose.cx - (if (pose.low) 0.5f else 1.7f) * u / aspect; val y2 = pose.cy + (if (pose.low) 1.9f else 0.7f) * u
                     val x1 = x0 + (x2 - x0) * 0.25f; val y1 = y0 + (y2 - y0) * 0.62f
                     val r = 1 - s
                     return (r * r * x0 + 2 * r * s * x1 + s * s * x2) to (r * r * y0 + 2 * r * s * y1 + s * s * y2)
@@ -108,7 +111,7 @@ class Visitors(private val dice: Random = Random.Default) {
                 val left = ((1 - t) / 0.10f).coerceIn(0f, 1f) // the last tenth, it stretches and goes out
                 put(0, cx, cy, 0.0052f * (0.35f + 0.65f * left), -0.5f, TAIL, age * 0.35f, 1.1f * left * smooth(t / 0.06f), atan2(ny - cy, -(nx - cx) * aspect))
             }
-            Guest.PROBE -> put(0, if (way > 0) -0.06f + 1.12f * t else 1.06f - 1.12f * t, 0.62f - 0.52f * t, 0.0095f, -1f, CRAFT, (age / 2.6f) % 1f, 1f, 0.4f + age * 0.06f)
+            Guest.PROBE -> put(0, if (way > 0) -0.06f + 1.12f * t else 1.06f - 1.12f * t, if (pose.low) 0.94f - 0.44f * t else 0.62f - 0.52f * t, 0.0095f, -1f, CRAFT, (age / 2.6f) % 1f, 1f, 0.4f + age * 0.06f)
             Guest.SIGNATURE -> gather = smooth(age / 2.8f) * (1 - smooth((age - 7.2f) / 2.6f))
         }
     }

@@ -13,6 +13,8 @@ data class Pose(
     val cx: Float = 0.5f, val cy: Float = 0.5f, val shadow: Float = 0.12f, val elev: Float = 0.13f, val roll: Float = 0f, val outer: Float = 12f,
     val gain: Float = 1f, val left: Float = 0f, val right: Float = 0f, val top: Float = 0f, val bottom: Float = 0f, val sky: Float = 1f, val reach: Float = 0.6f,
     val under: Boolean = false, val moonX: Float = 0f, val moonY: Float = 0f, val moon: Float = 0f,
+    /** The empty sky is below the hole, and not above it: that is where the others pass. */
+    val low: Boolean = false,
 )
 
 /** The light of the matter, from its cold edge to the inner rim, plus the thin ring and the sky. Linear, may go over 1. */

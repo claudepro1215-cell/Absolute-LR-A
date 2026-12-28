@@ -12,6 +12,7 @@ import kotlin.random.Random
 
 class VisitorsTest {
     private val side = Pose(cx = 1f, cy = 0.525f, shadow = 0.2f, under = true)
+    private val film = Pose(cx = 0.666f, cy = 0.0792f, shadow = 0.1791f, under = true, low = true)
     private val wide = 0.45f
     private fun Visitors.run(seconds: Float, traffic: Traffic, each: () -> Unit = {}) = repeat((seconds * 60).toInt()) { step(1 / 60f, traffic, side, wide); each() }
 
@@ -63,6 +64,17 @@ class VisitorsTest {
         v.run(0.2f, Traffic.NONE); assertTrue(v.fell)
         val r = Rig(side); repeat(300) { r.step(1 / 60f) }; r.visitors.call(Guest.COMET)
         repeat(601) { r.step(1 / 60f) }; assertFalse(r.visitors.fell); assertTrue(r.energy > 0f || r.wave > 0f)
+    }
+
+    @Test fun `with the hole above, they pass below it`() {
+        val u = film.shadow / 2.598f
+        for (g in listOf(Guest.PLANET, Guest.RINGED, Guest.MOON)) for (seed in 0..9) {
+            val v = Visitors(Random(seed)); v.call(g)
+            repeat((g.seconds * 60).toInt() - 3) { v.step(1 / 60f, Traffic.NONE, film, wide); val y = film.cy - v.worlds[1] * u; assertTrue("$g $y", y in 0.5f..0.85f) }
+        }
+        val v = Visitors(Random(5)); v.call(Guest.COMET); var last = 99f
+        repeat((Guest.COMET.seconds * 60).toInt() - 3) { v.step(1 / 60f, Traffic.NONE, film, wide); last = hypot(v.worlds[0], v.worlds[1]) }
+        assertTrue("$last", last < 3.5f)
     }
 
     @Test fun `the letters are written and let go`() {

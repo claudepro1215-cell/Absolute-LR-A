@@ -70,6 +70,16 @@ class SettingsTest {
         assertEquals(0, LauncherSettings.versionOf("homeStyle=LIST"))
     }
 
+    @Test fun theHoleGoesAboveAndTheRestBelowItOnce() {
+        val s = LauncherSettings.decode("v=4\nholeTone=SILVER\nholeFrame=SIDE\nfavAlign=TOP\naccent=ELECTRIC\nholeSpeed=2.5").upTo5(4)
+        assertEquals(HoleFrame.FILM, s.holeFrame); assertEquals(FavoritesAlign.BOTTOM, s.favoritesAlign); assertEquals(2.5f, s.holeSpeed)
+        assertEquals(AccentPreset.ELECTRIC, s.accent) // from 4 on, the blue is a choice
+        assertEquals(FavoritesAlign.CENTER, LauncherSettings.decode("v=3\nfavAlign=CENTER").upTo5(3).favoritesAlign)
+        // whoever goes back to the side stays there
+        val back = LauncherSettings.decode(s.copy(holeFrame = HoleFrame.SIDE, favoritesAlign = FavoritesAlign.TOP).encode())
+        assertEquals(HoleFrame.SIDE, back.upTo5(LauncherSettings.VERSION).holeFrame); assertEquals(FavoritesAlign.TOP, back.upTo5(LauncherSettings.VERSION).favoritesAlign)
+    }
+
     @Test fun theHoleOf21MovesToFullFluidityOnlyOnce() {
         assertEquals(HolePower.SMOOTH, LauncherSettings.decode("v=2\nholePower=BALANCED").holePower)
         // chosen on purpose, before or now

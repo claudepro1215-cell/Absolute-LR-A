@@ -57,11 +57,14 @@ class HoleLink {
 }
 
 /**
- * Where the hole sits. In all three, the bright side of the disk stays away from the names of the apps: they are read over the
+ * Where the hole sits. In all of them, the bright side of the disk stays away from the names of the apps: they are read over the
  * shadow, or over the side of the disk that moves away and dims.
  */
 internal fun poseFor(frame: HoleFrame, peek: Boolean = false): Pose {
     val p = when (frame) {
+        // the framing of the film (2160 × 3840) across the whole width and from the top; what a taller screen adds goes below
+        HoleFrame.FILM -> Pose(cx = 0.666f, cy = 0.0792f, shadow = 0.1791f, roll = 1.35f, elev = 0.15f, outer = 11f, gain = 0.90f, reach = 0.60f,
+            under = true, moonX = 0.665f, moonY = 0.511f, moon = 0.0087f, low = true)
         // the place that it always had. Seen from below, as in the film: the white light falls to the lower right of the disk, away from the names
         HoleFrame.SIDE -> Pose(cx = 1f, cy = 0.525f, shadow = 0.200f, roll = 1.0f, elev = 0.13f, outer = 9.5f, gain = 0.58f, left = 0.62f, right = 0.22f, reach = 0.80f,
             under = true, moonX = 0.77f, moonY = 0.915f, moon = 0.0115f)
@@ -69,7 +72,7 @@ internal fun poseFor(frame: HoleFrame, peek: Boolean = false): Pose {
         HoleFrame.HORIZON -> Pose(cx = 0.56f, cy = 0.93f, shadow = 0.175f, roll = -0.16f, elev = 0.09f, outer = 10.5f, gain = 0.58f, left = 0.20f, reach = 0.50f)
     }
     // while it is being adjusted, the whole of it in the part of the screen that the settings leave free
-    return if (peek) p.copy(cx = 0.5f, cy = 0.235f, shadow = 0.062f, left = 0f, right = 0f, moon = 0f, roll = p.roll.coerceIn(-0.4f, 0.4f), gain = 0.72f) else p
+    return if (peek) p.copy(cx = 0.5f, cy = 0.235f, shadow = 0.062f, left = 0f, right = 0f, moon = 0f, low = false, roll = p.roll.coerceIn(-0.4f, 0.4f), gain = 0.72f) else p
 }
 
 internal fun LauncherSettings.holeLook(calm: Boolean) = HoleLook(

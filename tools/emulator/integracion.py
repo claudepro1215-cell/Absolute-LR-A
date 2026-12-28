@@ -89,7 +89,7 @@ def pin(keys):
 def menu():
     """The one of the start: holding down where there is nothing."""
     home()
-    for x, y in ((300, 1180), (300, 1240), (200, 1100), (300, 100)):
+    for x, y in ((300, 200), (300, 100), (300, 1180), (300, 1240), (200, 1100)):
         sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1.8)
         if find('Personalizar'): return True
         sh('input keyevent 4'); time.sleep(1)

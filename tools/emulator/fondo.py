@@ -73,8 +73,8 @@ def memory():
 def window(): 
     w = sh('dumpsys window windows'); i = w.find(f'{PKG}/dev.absolutelr.launcher.LauncherActivity'); return w[i:i + 2500]
 W, H = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
-hole = lambda i: i.crop((int(W * .44), int(H * .30), int(W * .86), int(H * .56)))   # the ring and the shadow, with nothing written on top
-edge = lambda i: i.crop((int(W * .60), int(H * .64), int(W * .97), int(H * .75))).filter(ImageFilter.GaussianBlur(1)).filter(ImageFilter.FIND_EDGES)   # the lower edge of the shadow: it does not move, and the clock of the lock screen does not get there
+hole = lambda i: i.crop((int(W * .36), int(H * .04), int(W * .95), int(H * .27)))   # the ring and the shadow, with nothing written on top
+edge = lambda i: i.crop((int(W * .05), int(H * .15), int(W * .36), int(H * .27))).filter(ImageFilter.GaussianBlur(1)).filter(ImageFilter.FIND_EDGES)   # the edge of the shadow, at the left: it does not move, and the clock of the lock screen does not get there
 light = lambda i: ImageStat.Stat(i).mean[0]
 diff = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).mean[0]
 def shift(a, b):
@@ -91,7 +91,7 @@ a = shot('inicio'); ok(light(hole(a)) > 14, 'el agujero está detrás del inicio
 note(f'  memoria, total y gráficos: {memory()} MB')
 
 note('== Visitantes')
-sh(f'input swipe {W // 2} {int(H * .93)} {W // 2} {int(H * .93)} 900'); time.sleep(2)
+sh(f'input swipe {W // 2} {int(H * .2)} {W // 2} {int(H * .2)} 900'); time.sleep(2)
 if not press('Personalizar', tries=2): sh(f'input swipe {int(W * .2)} {int(H * .12)} {int(W * .2)} {int(H * .12)} 900'); time.sleep(2); press('Personalizar')
 press('Fondo'); time.sleep(2); shot('personalizar_fondo'); x = [said(e) for e in nodes()]
 ok('Velocidad de giro' in x, 'la velocidad de giro está primera', ' | '.join(i for i in x if i)[:400])

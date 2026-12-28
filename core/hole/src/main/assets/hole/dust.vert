@@ -2,7 +2,7 @@
 precision highp float;
 // Dust that falls: each grain is born far away, spirals in faster and faster, and goes out before the horizon.
 uniform vec4 uP[20];           // the same as in hole.frag
-uniform vec4 uGrain;           // size, how many
+uniform vec4 uGrain;           // size, how many, where they write
 uniform highp sampler2D uSmall;      // the picture without dust, small: what each grain passes over
 uniform highp sampler2D uHalo;
 out float vLight;
@@ -44,7 +44,7 @@ void main() {
     float write = smoothstep(0.0, 1.0, clamp(uP[12].w * 1.5 - 0.5 * h(id + 57.0), 0.0, 1.0));
     if (write > 0.0) {
         vec2 at = letter((id + 0.5) / uGrain.y) - vec2(0.70, 0.5);
-        uv = mix(uv, vec2(0.5 + at.x * 0.072 * uP[7].x / uP[7].y, 0.885 + at.y * 0.072), write);
+        uv = mix(uv, uGrain.zw + at * 0.072 * vec2(uP[7].x / uP[7].y, 1.0), write);
         size = mix(size, uGrain.x * 1.7, write);
     }
     gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);

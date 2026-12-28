@@ -83,11 +83,11 @@ class SettingsStore(context: Context) {
             val s = LauncherSettings.decode(saved)
             if (LauncherSettings.versionOf(saved) >= LauncherSettings.VERSION) return s
             val old = LauncherSettings.isOld(saved)
-            if (!old && s.toV4() == s) return s.also { prefs.edit().putString(KEY, it.encode()).apply() } // it was silver already, by choice
+            if (!old && s.upTo5(LauncherSettings.versionOf(saved)) == s) return s.also { prefs.edit().putString(KEY, it.encode()).apply() } // it was like that already, by choice
             // first start of 2.0 or of the Final Edition: the new look, and what there was before as a copy to go back to
             val was = if (old) SettingsSnapshot(System.currentTimeMillis(), "Antes de la 2.0", s.copy(backdrop = Backdrop.WALLPAPER)) else SettingsSnapshot(System.currentTimeMillis(), "Antes de la Final Edition", s)
             val snaps = SettingsSnapshot.push(SettingsSnapshot.decodeAll(prefs.getString(SNAPS, "") ?: ""), was)
-            val next = (if (old) s.toV2() else s).toV4()
+            val next = (if (old) s.toV2() else s).upTo5(LauncherSettings.versionOf(saved))
             prefs.edit().putString(SNAPS, SettingsSnapshot.encodeAll(snaps)).putString(KEY, next.encode()).apply()
             return next
         }
@@ -107,7 +107,7 @@ class SettingsStore(context: Context) {
         /** What is saved now, for whoever is not the interface (the wallpaper). It changes nothing: the first start of a version is for the launcher. */
         fun peek(context: Context): LauncherSettings = prefs(context).getString(KEY, null)?.let {
             val s = LauncherSettings.decode(it)
-            if (LauncherSettings.versionOf(it) < LauncherSettings.VERSION) s.toV4() else s
+            s.upTo5(LauncherSettings.versionOf(it))
         } ?: LauncherSettings()
         fun prefs(context: Context): SharedPreferences = context.getSharedPreferences("lr_launcher_settings", Context.MODE_PRIVATE)
 
