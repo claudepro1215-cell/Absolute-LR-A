@@ -57,6 +57,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -151,8 +154,10 @@ internal fun HomeContent(
                         .rest(viewport, settings.favoritesAlign) { tooTall = it }
                         .padding(start = m.start, end = m.end, bottom = LrSpacing.m),
                 ) {
-                    ClockHeader(settings, preview)
-                    InfoLine(settings, preview)
+                    Column(if (settings.backdrop == Backdrop.HOLE) Modifier.dusk() else Modifier) {
+                        ClockHeader(settings, preview)
+                        InfoLine(settings, preview)
+                    }
                     val presence = LocalPresence.current
                     if (settings.eco == EcoStyle.CARDS) {
                         Spacer(Modifier.height(18.dp))
@@ -183,6 +188,16 @@ internal fun HomeContent(
                 Spacer(Modifier.height(LrSpacing.m))
             }
         }
+    }
+}
+
+/** Night falls softly behind the time: with many apps below, it reaches the white light of the hole, and it still has to be read. Over the dark it is not there. */
+private fun Modifier.dusk() = drawBehind {
+    if (size.height <= 0f) return@drawBehind
+    val middle = Offset(size.width * 0.32f, size.height * 0.55f)
+    val far = size.width * 0.66f
+    scale(1f, size.height * 1.05f / far, middle) {
+        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.66f), 0.5f to Color.Black.copy(alpha = 0.52f), 0.8f to Color.Black.copy(alpha = 0.18f), 1f to Color.Transparent, center = middle, radius = far), far, middle)
     }
 }
 

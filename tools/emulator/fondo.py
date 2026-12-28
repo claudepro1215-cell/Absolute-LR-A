@@ -98,7 +98,10 @@ ok('Velocidad de giro' in x, 'la velocidad de giro está primera', ' | '.join(i 
 ok(press('Ver algo pasar ahora') is not None, 'hay un botón para ver algo pasar'); time.sleep(9); shot('alguien_pasa')
 
 note('== El mismo agujero, en el bloqueo y en el inicio')
-sh(f'input swipe {W // 2} {int(H * .85)} {W // 2} {int(H * .55)} 500'); time.sleep(1.5)
+for _ in range(6):
+    if any(re.fullmatch('Usar tambi.n en el bloqueo', said(e)) for e in nodes()): break
+    sh(f'input swipe {W // 2} {int(H * .85)} {W // 2} {int(H * .60)} 700'); time.sleep(2)
+sh(f'input swipe {W // 2} {int(H * .80)} {W // 2} {int(H * .70)} 700'); time.sleep(2) # away from the edge, where the bar of Android is
 ok(press('Usar tambi.n en el bloqueo') is not None, 'está el botón'); time.sleep(4); shot('vista_previa'); note('  adelante: ' + re.sub(r'.* (\S+/\S+) .*', r'\1', sh('dumpsys activity activities | grep -m1 topResumedActivity')))
 p = press('set wallpaper', 'set', 'apply'); q = press('home screen and lock screen', 'home and lock screens?', 'set on both.*'); note(f'  botones: {p}, {q}'); time.sleep(5); home(); time.sleep(4)
 info = sh('dumpsys wallpaper'); open(os.path.join(OUT, 'wallpaper.txt'), 'w').write(info); ok(f'{PKG}/dev.absolutelr.launcher.HoleWallpaper' in info, 'queda puesto')

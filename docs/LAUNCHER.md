@@ -5,11 +5,12 @@
 Junta `launcher-7-optimizer` (LR Optimizer) y `launcher-8-gaming` (LR Gaming 3 y su logo rojo). LR Gaming y LR Optimizer no se tocaron.
 
 **El agujero es el del vídeo, dibujado en vivo.** El vídeo original (2160 × 3840, 60 cuadros) es un clip de 6 s repetido cuatro veces, con un salto en cada vuelta, y corta la mitad
-de arriba del agujero. En la posición del Launcher esa mitad se ve, así que no alcanzaba con reproducirlo. El motor ya calculaba un agujero negro: puesto en la cámara del vídeo y mirando el disco
+de arriba del agujero. Para girar más rápido, sumar planetas y no repetirse no alcanzaba con reproducirlo. El motor ya calculaba un agujero negro: puesto en la cámara del vídeo y mirando el disco
 desde abajo (`Pose.under`) da la misma figura. De ahí salieron la luz quemada, los surcos, el polvo en trazos y el cuerpo oscuro. No se reproduce ningún vídeo: no hay vuelta que se note, el giro
 cambia de velocidad sin perder cuadros, y cuesta cerca de un 20 % más por cuadro que el dibujo de la 2.4 (medido con Mesa a 1220 × 2712).
 
-- **Ubicación**, la de siempre (`poseFor`, Lateral): núcleo en x = 100 %, y = 52,5 %, radio = 20 % del alto, inclinación 1,0.
+- **Ubicación** (`poseFor`, Película): el encuadre del vídeo, entero a lo ancho y desde arriba. Núcleo en x = 66,6 %, y = 7,9 %, radio = 17,9 % del alto. El reloj y las apps van abajo
+  (`FavoritesAlign.BOTTOM`), con una penumbra detrás de la hora (`dusk`). La de antes sigue en Personalizar › Fondo › Ubicación › Lateral, y «Ubicación del contenido» la acompaña.
 - **Velocidad de giro**: de 0,1× a 6×, primera en Personalizar › Fondo.
 - **Visitantes** (`Visitors.kt`): planeta, planeta con anillos, planeta con luna, uno que pasa por detrás y se deforma, cometa que cae, sonda y las letras LR. Entre 60 y 180 s de pantalla vista uno de
   otro («De vez en cuando»), o entre 12 y 35 («Seguido»). El que pasa por detrás usa la misma tabla de luz que el disco: el arco no está pintado.

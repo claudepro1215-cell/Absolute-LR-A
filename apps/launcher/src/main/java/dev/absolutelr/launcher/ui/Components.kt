@@ -57,7 +57,7 @@ import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRepository
 import java.util.Locale
 
-internal val LabelShadow = Shadow(color = Color(0x99000000), offset = Offset(0f, 1f), blurRadius = 6f)
+internal val LabelShadow = Shadow(color = Color(0xD9000000), offset = Offset(0f, 1f), blurRadius = 9f)
 
 /** Icon from the cache when present (first frame), otherwise decoded off the main thread. */
 @Composable
