@@ -25,6 +25,7 @@ sh(f'am force-stop {GAME}')
 linked = link(); ok(linked, 'el servicio de Shizuku está corriendo', 'no se pudo iniciar Shizuku')
 # the interface is not opened: its hole brings down this way of drawing, and here only the engine is being tested
 sh(f'mkdir -p /data/data/{PKG}/shared_prefs && chown $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/shared_prefs && chmod 771 /data/data/{PKG}/shared_prefs && restorecon /data/data/{PKG}/shared_prefs')
+sh(f'am force-stop {PKG}') # Shizuku woke it up to say hello, and it would go on with the settings that it had read
 prefs('balanced', json.dumps({'ai': {'mode': 'AUTO', 'target': 40, 'source': 'BATTERY', 'floor': 30, 'levers': ['LIMIT', 'SCREEN']}}))
 sh('dumpsys battery unplug; dumpsys battery set level 80; dumpsys battery set temp 350')
 note('sesión: ' + sh(f'am start-foreground-service -n {PKG}/dev.absolutelr.gaming.session.SessionService -a start --es pkg {GAME}').strip()[:200]); time.sleep(4)

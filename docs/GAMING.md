@@ -204,3 +204,58 @@ La LR Gaming 2.0 se firmó con otra clave: hay que desinstalarla una vez.
 | Compilar el juego por adelantado | `cmd package compile`. Sirve a juegos en Java o Kotlin; poco a los que traen su motor nativo | «Preparar el juego», con esa aclaración |
 | Limpiadores de RAM | Cerrar todo sin mirar gasta más: las apps vuelven | Solo lo que espera, con excepciones, y se mide |
 
+## 13. Qué se probó
+
+**Nada de esto se midió en un Xiaomi 12T Pro.** Son pruebas de que cada cosa hace lo que dice y vuelve a como estaba. No dicen cuánto gana
+el teléfono: esa máquina no tiene GPU ni HyperOS, así que los ajustes propios de HyperOS se simularon con sus mismos nombres.
+
+| Prueba | Resultado |
+|---|---|
+| Lógica (JVM) | 100 pruebas, sin fallas |
+| Pantallas | 70 capturas en seis tamaños, miradas una por una |
+| APK definitivo y de prueba | Compilados con R8; los dos se instalan y abren en Android 15 (el definitivo, firmado ahí con una clave descartable) |
+
+La app real en un Android 15 (emulador), con Shizuku 13.6, un juego de ritmo conocido y nueve apps abiertas atrás:
+
+| Qué se comprobó | Resultado |
+|---|---|
+| Los cuatro modos | Cada uno puso lo suyo, preguntado a Android: tope de 60 y 90 % en Stable FPS, 80 % en Extreme, tope de Android 15 afuera en Max y Extreme |
+| Memory Exceptions | En los cuatro modos la app protegida siguió con el mismo proceso y sin freno; también al cambiar de modo en medio de la partida |
+| Una app que está sonando | No se cerró ni se frenó en ningún modo |
+| Sin proteger | En Max cerró 19 apps y ganó 124 MB, medidos; en Extreme, 6 y 43 MB. Con memoria de sobra, Balanced y Stable no cierran nada y lo dicen |
+| Proteger en medio de la partida | Queda libre en el momento |
+| Al terminar | Ajustes del sistema, modo de juego, segundo plano, No molestar y colores como estaban, comparados uno por uno; ningún servicio vivo |
+| La app muere en medio de una partida | Android la reinicia y repone todo |
+| Shizuku se corta | La app avisa que quedó algo pendiente y lo repone apenas vuelve |
+| Wi-Fi de baja latencia | Android la registra activa durante la partida |
+| Detección | Empieza sola al abrir el juego desde otro lado y sigue esperando al terminar; esperando, 0 % de CPU |
+| Comparativa | Dos pasadas reales: cierra el juego, lo abre con su resolución y termina sola. La misma pasada repetida da «Sin diferencia clara» |
+| Vivid | Mueve los deslizadores, prueba 6 segundos y vuelve |
+| Costo durante el juego | 1,6 a 2,3 % de un núcleo de esa máquina y unos 30 MB. El agujero no existe |
+| Uso al azar (1.200 toques) | Ningún cierre |
+| LR AI de punta a punta | Ver [LR-AI.md](LR-AI.md) §8 |
+| LR Launcher 2.4.1 con LR Gaming 3 | 0 problemas: abre la de prueba y la definitiva, los atajos, LR Optimizer y LR Settings como antes |
+
+**Revisiones.** La primera encontró que frenar el segundo plano podía callar la música, que cerrar la app de una VPN dejaba al juego sin red y que algo podía
+darse por cerrado sin mirar. La segunda, independiente, encontró 14 problemas y 8 detalles; los más serios: un cambio de modo podía aplicarse
+después de terminar la partida, las excepciones de un solo juego no valían fuera del panel, la comparativa medía resoluciones que no se habían aplicado y
+Vivid podía olvidar los colores originales. Todo eso está corregido, y casi todo tiene su prueba.
+
+## 14. Qué hay que validar en el 12T Pro
+
+1. **Settings › Funciones** después de una partida en Max FPS: dice qué aceptó el teléfono y qué no.
+2. **Vivid › Probar 6 segundos**, a ojo.
+3. **Comparativa** con un juego pesado, 10 minutos por pasada, sin cargador: es la única respuesta sobre FPS, 1 % más lento, calor y consumo.
+4. Que los 120 Hz se mantengan en cada juego: HyperOS puede bajarlos.
+5. Una partida larga en Extreme, mirando la temperatura.
+6. LR AI › Sensores › **Crear informe**: con eso se ajustan los umbrales.
+
+## 15. Límites reales
+
+- Shizuku sin root se inicia de nuevo después de cada reinicio, y la primera vez pide Wi-Fi.
+- Ninguna app puede cambiar los gráficos internos de otro juego, sus archivos ni sus shaders. Se cambia desde afuera: resolución, tope, Hz.
+- El tope de FPS y la resolución solo valen en apps declaradas como juego. Con el tope, Android solo sostiene parejo lo que divide justo a la pantalla.
+- Si el juego trae anticheat, los cambios se hacen con funciones públicas de Android y no tocan el juego; aun así, cada juego pone sus reglas.
+- HyperOS puede cerrar la detección en segundo plano si no se le sacan las restricciones de batería.
+- No se frenan las apps que vienen con el teléfono: no hay forma de saber cuáles necesita.
+
