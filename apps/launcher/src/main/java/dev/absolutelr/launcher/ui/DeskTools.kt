@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -96,7 +97,8 @@ internal fun DeskSurface(editor: DeskEditor, frame: Frame) {
     val warm = Lr.colors.warning
     fun tick(strong: Boolean = false) { if (feel) haptics.performHapticFeedback(if (strong) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove) }
     Canvas(
-        Modifier.fillMaxSize().pointerInput(editor) {
+        // a piece that is by the edge has to be taken without the gesture of going back getting in the way. Android lets a home exclude all of it
+        Modifier.fillMaxSize().systemGestureExclusion().pointerInput(editor) {
             awaitEachGesture {
                 val down = awaitFirstDown(); down.consume()
                 val k = density

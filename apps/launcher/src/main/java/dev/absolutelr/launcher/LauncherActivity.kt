@@ -48,6 +48,16 @@ class LauncherActivity : ComponentActivity() {
         }
     }
 
+    /** A widget asked for something before being shown, and the person said no: then it does not stay, empty, on the desktop. */
+    @Deprecated("The host of the widgets only answers here")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != LauncherWidgets.ASKED) return
+        val id = widgets.asking
+        widgets.asking = -1
+        if (id >= 0 && resultCode == RESULT_CANCELED) { vm.removeWidget(id); widgets.release(id) }
+    }
+
     /** singleTask: pressing Home while the launcher is in front arrives here. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

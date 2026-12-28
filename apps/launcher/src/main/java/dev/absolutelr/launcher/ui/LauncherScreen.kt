@@ -325,7 +325,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     /** It is ours now. Some ask for something before showing anything. */
     fun arrived(id: Int) {
         val info = widgets.manager.getAppWidgetInfo(id)
-        if (info?.configure != null && info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL == 0 && activity != null) runCatching { widgets.host.startAppWidgetConfigureActivityForResult(activity, id, 0, 0x4C52, null) }
+        if (info?.configure != null && info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL == 0 && activity != null) runCatching { widgets.asking = id; widgets.host.startAppWidgetConfigureActivityForResult(activity, id, 0, LauncherWidgets.ASKED, null) }
         if (!vm.settings.value.showWidgets) vm.updateSettings { it.copy(showWidgets = true) }
         vm.addWidget(id)
     }

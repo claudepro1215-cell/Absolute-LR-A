@@ -82,8 +82,12 @@ class LauncherWidgets(context: Context) {
     fun ask(id: Int, offer: WidgetOffer): Intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, offer.info.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, offer.info.profile)
 
+    /** The one that is asking the person for something before showing anything. */
+    var asking = -1
+
     companion object {
         const val HOST_ID = 0x4C52
+        const val ASKED = 0x4C52
     }
 }
 

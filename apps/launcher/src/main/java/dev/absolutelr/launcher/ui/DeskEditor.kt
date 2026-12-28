@@ -295,14 +295,20 @@ internal class DeskEditor(from: Desk, val before: Before, select: String? = null
     }
 
     /** The places before the margins began to change: making one larger and then smaller again leaves everything where it was. */
-    private var marginsFrom: Map<String, Plot>? = null
+    private var marginsFrom: Map<String, Pair<Plot, Item>>? = null
     fun rule(change: (DeskRules) -> DeskRules) {
         val next = change(rules); if (next == rules) return
         val f = frame
         if (f != null && next.area(f) != rules.area(f)) {
-            val from = marginsFrom ?: run { remember(); others(emptySet()) }
+            val from = marginsFrom ?: run { remember(); others(emptySet()).mapValues { (id, p) -> p to items.getValue(id) } }
             rules = next; marginsFrom = from
-            Desk.fit(from, next.area(f), next.overlap).forEach { (id, p) -> items[id]?.let { if (!it.locked) items[id] = it.copy(x = p.x, y = p.y) } }
+            val a = next.area(f)
+            // what has a width of its own and is wider than what is left takes what is left
+            val sized = from.mapValues { (id, v) -> val g = pieces[id]?.second; v.first.let { p -> if (g == Grip.SCALE || g == null) p else p.copy(w = minOf(p.w, a.w), h = if (g == Grip.BOX) minOf(p.h, a.h) else p.h) } }
+            Desk.fit(sized, a, next.overlap).forEach { (id, p) ->
+                val (was, i) = from.getValue(id)
+                if (!i.locked) items[id] = i.copy(x = p.x, y = p.y, w = if (p.w < was.w) p.w / i.scale else i.w, h = if (p.h < was.h) p.h / i.scale else i.h)
+            }
         } else { val from = marginsFrom; if (from == null) remember(); rules = next; marginsFrom = from }
         note = null
     }
