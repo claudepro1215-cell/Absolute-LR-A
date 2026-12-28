@@ -3,7 +3,7 @@ import atexit, json, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 APK, GAME_APK, SHIZUKU, OUT = sys.argv[1:5]
-PKG, GAME, SHI = 'dev.absolutelr.gaming', 'dev.absolutelr.testgame', 'moe.shizuku.privileged.api'
+PKG, GAME, SHI = os.environ.get('LR_PKG', 'dev.absolutelr.gaming'), 'dev.absolutelr.testgame', 'moe.shizuku.privileged.api'
 ADB = os.path.join(os.environ.get('ANDROID_HOME', ''), 'platform-tools', 'adb') if os.environ.get('ANDROID_HOME') else 'adb'
 os.makedirs(OUT, exist_ok=True)
 notes, problems, n = [], [], [0]
@@ -75,12 +75,13 @@ def pss():
 
 
 
-def prefs(profile, settings='{}'):
+def prefs(profile, settings='{}', keep=(), game=None, benches=None):
     q = lambda t: t.replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;')
-    games = json.dumps([{'pkg': GAME, 'profile': profile}])
-    open('prefs.xml', 'w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"games\">{q(games)}</string><string name=\"settings\">{q(settings)}</string></map>")
+    games = json.dumps([{'pkg': GAME, 'profile': profile, **(game or {})}])
+    more = '<set name="keep">' + ''.join(f'<string>{k}</string>' for k in keep) + '</set>' + (f'<string name="benches">{q(benches)}</string>' if benches else '')
+    open('prefs.xml', 'w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"games\">{q(games)}</string><string name=\"settings\">{q(settings)}</string>{more}</map>")
     adb('push', 'prefs.xml', '/data/local/tmp/prefs.xml')
-    sh(f'cd /data/data/{PKG}/shared_prefs && cp /data/local/tmp/prefs.xml lr-gaming.xml && chown $(stat -c %u:%g /data/data/{PKG}) lr-gaming.xml && chmod 660 lr-gaming.xml && restorecon lr-gaming.xml')
+    sh(f'mkdir -p /data/data/{PKG}/shared_prefs; chown $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/shared_prefs; cd /data/data/{PKG}/shared_prefs && cp /data/local/tmp/prefs.xml lr-gaming.xml && chown $(stat -c %u:%g /data/data/{PKG}) lr-gaming.xml && chmod 660 lr-gaming.xml && restorecon lr-gaming.xml')
 
 def limit(): m = re.search(r'Fps:(\d+)', sh(f'cmd game list-configs {GAME}')); return int(m.group(1)) if m and 'custom' in sh(f'cmd game list-modes {GAME}').split('available')[0] else 0
 def drawn(sec): sh('logcat -b main,system -c'); time.sleep(sec); v = [int(x) for x in re.findall(r'drawn=(\d+)', sh('logcat -d -s TestGame:I'))]; return v

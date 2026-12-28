@@ -47,7 +47,7 @@ if [ "$WHAT" = compilar ]; then
   gradle --continue :apps:gaming:compilePruebaKotlin $TESTS -Psnapshots :apps:gaming:compileDebugUnitTestKotlin 2>&1 | tee "$LOG" | grep -vE "^> Task|^$" || STATUS=${PIPESTATUS[0]}
   exit "$STATUS"
 fi
-gradle --continue $TESTS :apps:gaming:assemblePrueba :apps:gaming:assembleRelease 2>&1 | tee "$LOG" || STATUS=$?
+gradle --continue $TESTS :apps:gaming:assemblePrueba :apps:gaming:assembleRelease ${LR_TESTGAME:+:tools:testgame:assembleDebug} 2>&1 | tee "$LOG" || STATUS=$?
 {
   echo "$NAME"
   echo "commit: $(git rev-parse HEAD) ($(git log -1 --format=%s))"
@@ -58,6 +58,7 @@ gradle --continue $TESTS :apps:gaming:assemblePrueba :apps:gaming:assembleReleas
 
 cp "$(find apps/gaming/build/outputs/apk/prueba -name '*.apk' | head -1)" "$OUT/$NAME-prueba.apk"
 cp "$(find apps/gaming/build/outputs/apk/release -name '*.apk' | head -1)" "$OUT/$NAME-sin-firmar.apk"
+[ -z "${LR_TESTGAME:-}" ] || cp tools/testgame/build/outputs/apk/debug/testgame-debug.apk "$OUT/juego-de-prueba.apk"
 # R8 shortens the names: without this, what a phone says about an error cannot be read
 gzip -c apps/gaming/build/outputs/mapping/release/mapping.txt > "$OUT/$NAME-nombres.txt.gz" || true
 BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)

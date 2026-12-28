@@ -67,6 +67,38 @@ jobs:
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: gh release create "gaming-$GITHUB_RUN_NUMBER" ci-out/* --draft --title "LR Gaming $GITHUB_RUN_NUMBER" --notes "commit $GITHUB_SHA"
+  # the real app on two Android 15, with real apps behind and a fake game whose rhythm is known
+  telefono:
+    name: telefono ${{ matrix.cual }}
+    needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[sin emulador]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cual: 1, partes: modos muerte }
+          - { cual: 2, partes: pantallas detectar comparar }
+    env:
+      VA: ${{ !contains(github.event.head_commit.message, '[telefono ') || contains(github.event.head_commit.message, format('[telefono {0}]', matrix.cual)) }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: LR-Gaming, path: out }
+      - name: La app real en Android 15 (${{ matrix.partes }})
+        if: env.VA == 'true'
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 540x1200, LR_EMU_DPI: "210", LR_EMU_GPU: swangle_indirect, LR_PKG: dev.absolutelr.gaming.prueba }
+        run: |
+          gh release download v13.6.0 -R RikkaApps/Shizuku -p '*.apk' -D shizuku
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 2400 python3 tools/emulator/gaming3.py out/LR-Gaming-*-prueba.apk out/juego-de-prueba.apk shizuku/*.apk emu ${{ matrix.partes }} || true
+          cp emulator.log emu/ || true; zip -qr android15-${{ matrix.cual }}.zip emu; gh release upload "gaming-$GITHUB_RUN_NUMBER" android15-${{ matrix.cual }}.zip --clobber
+          grep -q '^0 problemas' emu/resumen.txt
   sonda:
     if: contains(github.event.head_commit.message, '[sonda]')
     runs-on: ubuntu-latest
