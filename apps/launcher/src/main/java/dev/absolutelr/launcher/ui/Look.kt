@@ -30,6 +30,7 @@ import dev.absolutelr.design.LrTypography
 import dev.absolutelr.launcher.R
 import dev.absolutelr.launcher.data.AccentPreset
 import dev.absolutelr.launcher.data.FontChoice
+import dev.absolutelr.launcher.data.IconPicks
 import dev.absolutelr.launcher.data.IconShape
 import dev.absolutelr.launcher.data.IconSide
 import dev.absolutelr.launcher.data.LauncherSettings
@@ -54,6 +55,9 @@ data class MotionSpeedSpec(val scale: Float) {
 
 val LocalMotion = staticCompositionLocalOf { MotionSpeedSpec.NORMAL }
 val LocalIconShape = staticCompositionLocalOf { IconShape.CIRCLE }
+
+/** The icons that the person changed. */
+val LocalIconPicks = staticCompositionLocalOf { IconPicks() }
 
 /** How app rows are laid out (home favourites list and A–Z drawer). */
 @Immutable
@@ -179,7 +183,7 @@ fun LauncherTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
     LrTheme(accent = accent, typography = type) {
         CompositionLocalProvider(
             LocalLrColors provides colors, LocalCardColors provides cards, LocalLrContentColor provides colors.textPrimary,
-            LocalMotion provides motion, LocalIconShape provides settings.iconShape, LocalListStyle provides list, LocalFeel provides feel,
+            LocalMotion provides motion, LocalIconShape provides settings.iconShape, LocalIconPicks provides settings.icons, LocalListStyle provides list, LocalFeel provides feel,
             content = content,
         )
     }

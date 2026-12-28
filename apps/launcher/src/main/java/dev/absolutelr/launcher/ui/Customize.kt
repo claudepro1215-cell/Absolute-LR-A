@@ -88,6 +88,7 @@ import dev.absolutelr.launcher.data.HolePower
 import dev.absolutelr.launcher.data.HoleTone
 import dev.absolutelr.launcher.data.Visits
 import dev.absolutelr.launcher.data.HomeStyle
+import dev.absolutelr.launcher.data.IconPlace
 import dev.absolutelr.launcher.data.IconShape
 import dev.absolutelr.launcher.data.LauncherSettings
 import dev.absolutelr.launcher.data.LrSlot
@@ -131,6 +132,10 @@ internal class CustomizeCallbacks(
     val close: () -> Unit,
     val copies: FileCopies = FileCopies(),
     val lock: LockHole = LockHole(),
+    /** To the editor of the desktop, and back to the home that lays itself out. */
+    val arrange: () -> Unit = {},
+    val original: () -> Unit = {},
+    val bar: (IconPlace) -> BarActions = { BarActions() },
 )
 
 @Composable
@@ -184,23 +189,33 @@ internal fun CustomizeScreen(
             val u = cb.update
             when (tab) {
                 CustomizeTab.HOME -> {
+                    val free = settings.desk != null
+                    Header("Escritorio")
+                    LrButton("Editar escritorio", cb.arrange, Modifier.fillMaxWidth().padding(vertical = LrSpacing.xs), style = LrButtonStyle.Primary)
+                    if (free) {
+                        Caption("Cada elemento está donde lo pusiste.")
+                        LrButton("Volver a la distribución original", cb.original, style = LrButtonStyle.Quiet)
+                    } else Caption("Mové, agrandá y ubicá cada elemento por separado. Hasta que lo guardes, el inicio queda como está.")
                     Choice("Favoritos", HomeStyle.entries, settings.homeStyle, { it.label }) { v -> u { it.copy(homeStyle = v) } }
-                    Choice("Ubicación del contenido", FavoritesAlign.entries, settings.favoritesAlign, { it.label }) { v -> u { it.copy(favoritesAlign = v) } }
+                    if (!free) Choice("Ubicación del contenido", FavoritesAlign.entries, settings.favoritesAlign, { it.label }) { v -> u { it.copy(favoritesAlign = v) } }
                     Choice("LR Gaming y LR Optimizer", EcoStyle.entries, settings.eco, { it.label }) { v -> u { it.copy(eco = v) } }
                     Choice("Mano que sostiene el teléfono", Hand.entries, settings.hand, { it.label }) { v -> u { it.copy(hand = v) } }
-                    Caption("El abecedario y el botón de búsqueda van de ese lado.")
+                    Caption(if (free) "En la caja de apps, el abecedario y el botón de búsqueda van de ese lado. En el escritorio, el abecedario está donde lo pusiste." else "El abecedario y el botón de búsqueda van de ese lado.")
                     Toggle("Íconos en la lista de favoritos", settings.showFavoriteIcons) { v -> u { it.copy(showFavoriteIcons = v) } }
                     Toggle("Abecedario", settings.showAlphabetRail, "Deslizá el dedo por las letras para llegar a cualquier app") { v -> u { it.copy(showAlphabetRail = v) } }
-                    Toggle("Barra inferior", settings.showDock, "Hasta 4 apps abajo de todo") { v -> u { it.copy(showDock = v) } }
                     if (home.favorites.isEmpty()) Caption("Para sumar favoritos, mantené presionada una app.")
-                    Header("Columna flotante")
-                    Toggle("Mostrar la columna flotante", settings.showFloating, "Hasta 7 apps aparte de favoritos, en su propio borde") { v -> u { it.copy(showFloating = v) } }
+                    Header("Barra flotante")
+                    Toggle("Mostrar la barra flotante", settings.showFloating, "Hasta 7 apps aparte de favoritos") { v -> u { it.copy(showFloating = v) } }
                     if (settings.showFloating) {
-                        Choice("Lado", FloatingSide.entries, settings.floatingSide, { it.label }) { v -> u { it.copy(floatingSide = v) } }
-                        Slider("Tamaño de los íconos", settings.floatingIconDp.toFloat(), 38f..60f, { "${it.toInt()} dp" }) { v -> u { it.copy(floatingIconDp = v.toInt()) } }
-                        Toggle("Nombres debajo de los íconos", settings.floatingLabels) { v -> u { it.copy(floatingLabels = v) } }
-                        if (home.floating.isEmpty()) Caption("Para sumar apps, mantené presionada una app y elegí «Agregar a la columna flotante».")
+                        Caption("Tocá una app para cambiarle el ícono. Arrastrala desde las dos líneas para cambiar el orden.")
+                        BarEditor(IconPlace.FLOATING, home.floating, repo, cb.bar(IconPlace.FLOATING))
+                        // on the free desktop, its side is the place where it was put
+                        if (!free) Choice("Lado", FloatingSide.entries, settings.floatingSide, { it.label }) { v -> u { it.copy(floatingSide = v) } }
+                        BarLooks(settings, u)
                     }
+                    Header("Barra inferior")
+                    Toggle("Mostrar la barra inferior", settings.showDock, "Hasta 4 apps abajo de todo") { v -> u { it.copy(showDock = v) } }
+                    if (settings.showDock) BarEditor(IconPlace.DOCK, home.dock, repo, cb.bar(IconPlace.DOCK))
                     Header("Widgets")
                     Toggle("Mostrar widgets", settings.showWidgets) { v -> u { it.copy(showWidgets = v) } }
                     val pm = androidx.compose.ui.platform.LocalContext.current.packageManager
@@ -354,11 +369,11 @@ internal fun CustomizeScreen(
                         Modifier.fillMaxWidth().padding(vertical = LrSpacing.s), style = LrButtonStyle.Primary)
                     Caption("Al salir de Personalizar se guarda una copia automática si cambiaste algo.")
                     LrButton("Volver a los valores de fábrica", cb.reset, style = LrButtonStyle.Quiet)
-                    Caption("Antes de restablecer se guarda una copia. Favoritos, carpetas y categorías no se tocan.")
+                    Caption("También vuelven la distribución y los íconos originales. Antes se guarda una copia. Favoritos, carpetas y categorías no se tocan.")
                     Spacer(Modifier.height(LrSpacing.m))
                     LrButton("Guardar todo en un archivo", cb.copies.save, Modifier.fillMaxWidth().padding(vertical = LrSpacing.xs))
                     LrButton("Traer todo de un archivo", cb.copies.bring, Modifier.fillMaxWidth().padding(vertical = LrSpacing.xs))
-                    Caption("Configuración, favoritos, carpetas, secciones y apps ocultas. Sirve para pasar a otro teléfono o a otra versión del Launcher. Los widgets no: Android los ata a cada instalación.")
+                    Caption("Configuración, escritorio, íconos, favoritos, carpetas, secciones y apps ocultas. Sirve para pasar a otro teléfono o a otra versión del Launcher. Los widgets no: Android los ata a cada instalación.")
                     cb.copies.undo?.let { LrButton("Volver a como estaba antes de traerlo", it, style = LrButtonStyle.Quiet) }
                     snapshots.forEach { s ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -431,9 +446,9 @@ private fun LivePreview(
                         if (drawer) {
                             PreviewDrawer(settings, (box.all as? DrawerContent.Alphabetical)?.model?.rows?.mapNotNull { (it as? AppRow)?.value } ?: apps, repo)
                         } else {
-                            HomeContent(home, settings, lrApps, repo, { _, _ -> }, {}, {}, {}, { _, _ -> }, null, preview = true)
+                            HomeContent(home, settings, lrApps, repo, { _, _ -> }, {}, {}, {}, { _, _ -> }, null, preview = true, free = FreeParts(letters = letters.map { it.first }, rail = true))
                         }
-                        if (settings.showAlphabetRail) AlphabetRail(letters.map { it.first }, settings.hand, false, screenH, {}, {}, {}, enabled = false)
+                        if (settings.showAlphabetRail && (drawer || settings.desk == null)) AlphabetRail(letters.map { it.first }, settings.hand, false, screenH, {}, {}, {}, enabled = false)
                     }
                 }
             }
@@ -465,7 +480,7 @@ private fun PreviewDrawer(settings: LauncherSettings, apps: List<AppEntry>, repo
 // ---------------------------------------------------------------------------- controls
 
 @Composable
-private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
+internal fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
     LrText(
         label, style = Lr.type.label, color = if (on) Lr.colors.background else Lr.colors.textSecondary,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Lr.colors.accent else Lr.colors.surface)

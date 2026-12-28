@@ -43,35 +43,56 @@ import dev.absolutelr.launcher.data.Backdrop
 import dev.absolutelr.launcher.data.BoxTab
 import dev.absolutelr.launcher.data.ClockAlign
 import dev.absolutelr.launcher.data.ClockStyle
+import dev.absolutelr.launcher.data.Desk
+import dev.absolutelr.launcher.data.DeskRules
 import dev.absolutelr.launcher.data.DrawerStyle
 import dev.absolutelr.launcher.data.EcoStyle
 import dev.absolutelr.launcher.data.FontChoice
+import dev.absolutelr.launcher.data.Frame
 import dev.absolutelr.launcher.data.Hand
 import dev.absolutelr.launcher.data.LrApp
 import dev.absolutelr.launcher.data.LrAppState
 import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.DrawerIndex
 import dev.absolutelr.launcher.data.FloatingSide
+import dev.absolutelr.launcher.data.HomeLayout
+import dev.absolutelr.launcher.data.IconPick
+import dev.absolutelr.launcher.data.IconPicks
+import dev.absolutelr.launcher.data.IconPlace
 import dev.absolutelr.launcher.data.IconShape
 import dev.absolutelr.launcher.data.IconShaper
 import dev.absolutelr.launcher.data.LauncherSettings
+import dev.absolutelr.launcher.data.NameAt
+import dev.absolutelr.launcher.data.Side
+import dev.absolutelr.launcher.data.Spot
 import dev.absolutelr.launcher.ui.AlphabetRail
 import dev.absolutelr.launcher.ui.AppBox
+import dev.absolutelr.launcher.ui.BarActions
+import dev.absolutelr.launcher.ui.BarContent
+import dev.absolutelr.launcher.ui.Before
 import dev.absolutelr.launcher.ui.BoxActions
 import dev.absolutelr.launcher.ui.BoxState
 import dev.absolutelr.launcher.ui.ClockFace
 import dev.absolutelr.launcher.ui.CustomizeCallbacks
 import dev.absolutelr.launcher.ui.CustomizeScreen
 import dev.absolutelr.launcher.ui.CustomizeTab
+import dev.absolutelr.launcher.ui.DeskEditor
+import dev.absolutelr.launcher.ui.DeskSurface
+import dev.absolutelr.launcher.ui.DeskTools
 import dev.absolutelr.launcher.ui.DrawerController
+import dev.absolutelr.launcher.ui.FreeParts
 import dev.absolutelr.launcher.ui.HoleLink
 import dev.absolutelr.launcher.ui.HoleStill
 import dev.absolutelr.launcher.ui.HomeContent
 import dev.absolutelr.launcher.ui.HomeMenuContent
 import dev.absolutelr.launcher.ui.LauncherTheme
 import dev.absolutelr.launcher.ui.LauncherWidgets
+import dev.absolutelr.launcher.ui.LeaveContent
 import dev.absolutelr.launcher.ui.LrTroubleContent
+import dev.absolutelr.launcher.ui.PickIconContent
+import dev.absolutelr.launcher.ui.PieceAppContent
 import dev.absolutelr.launcher.ui.Space
+import dev.absolutelr.launcher.ui.ToolActions
 import org.junit.Rule
 import org.junit.Test
 
@@ -256,6 +277,46 @@ class LauncherScreensTest {
     /** Apps only in the floating column: nothing to explain. */
     @Test fun home_onlyFloating() = home(LauncherSettings(showFloating = true), cells = model.copy(favorites = emptyList(), dock = emptyList(), ready = true))
 
+    // ------------------------------------------------------------------ the free desktop
+
+    /** Everything moved up and to where one likes, with other icons and another order in the floating bar. */
+    private val mine = Desk(
+        1220 / 3f, 904f, mapOf(
+            Desk.CLOCK to Spot(Side.LEFT, 24f, 300f, 0.8f), Desk.INFO to Spot(Side.RIGHT, 20f, 52f), Desk.LR + "GAMING" to Spot(Side.LEFT, 24f, 408f, w = 170f), Desk.LR + "OPTIMIZER" to Spot(Side.LEFT, 24f, 474f, w = 170f),
+            "a:test/.WhatsApp#0" to Spot(Side.LEFT, 24f, 560f, 1.4f, name = NameAt.BELOW), "a:test/.Spotify#0" to Spot(Side.LEFT, 130f, 560f, 1.4f, name = NameAt.BELOW), "a:test/.Mercado Pago#0" to Spot(Side.LEFT, 24f, 690f),
+            "a:test/.TikTok#0" to Spot(Side.LEFT, 24f, 746f, locked = true), "a:test/.Chrome#0" to Spot(Side.LEFT, 200f, 746f, name = NameAt.NONE), "a:test/.LR Camera#0" to Spot(Side.LEFT, 260f, 746f, name = NameAt.NONE),
+            Desk.COLUMN to Spot(Side.RIGHT, 14f, 330f), Desk.RAIL to Spot(Side.LEFT, 0f, 40f, 0.6f),
+        ),
+    )
+    private val changed = IconPicks().set(IconPlace.FLOATING, "test/.Gmail#0", IconPick.Drawing("mail")).set(IconPlace.FLOATING, "test/.YouTube#0", IconPick.Drawing("hole")).set(IconPlace.FLOATING, "test/.Notas#0", IconPick.Drawing("heart"))
+        .set(IconPlace.HOME, "test/.LR Camera#0", IconPick.Drawing("camera"))
+    private val moved = LauncherSettings(desk = mine, showFloating = true, icons = changed)
+
+    private fun desk(settings: LauncherSettings, editor: DeskEditor? = null) {
+        val r = repo()
+        paparazzi.snapshot {
+            LauncherTheme(settings) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    Behind(settings)
+                    HomeContent(model.copy(dock = emptyList(), ready = true), settings, both, r, { _, _ -> }, {}, {}, {}, { _, _ -> }, null, preview = true, free = FreeParts(editor, letters = letters.map { it.first }, rail = true))
+                    if (editor != null) {
+                        val f = Frame(maxWidth.value, maxHeight.value)
+                        DeskSurface(editor, f); DeskTools(editor, f, ToolActions({}, {}, {}, {}, {}, { true }))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun desk_free() = desk(moved)
+    @Test fun desk_editing() = desk(moved, DeskEditor(mine.copy(rules = DeskRules(grid = true, sides = 12)), Before(HomeLayout(), moved), Desk.CLOCK))
+    @Test fun desk_editingNothingChosen() = desk(moved, DeskEditor(mine, Before(HomeLayout(), moved)))
+    @Test fun desk_bar() = sheet(moved) { r -> BarContent(IconPlace.FLOATING, model.floating, r, moved, {}, BarActions(restore = {})) }
+    @Test fun desk_icon() = sheet(moved) { r -> PickIconContent(byName("YouTube"), IconPlace.FLOATING, apps, r, {}, {}) }
+    @Test fun desk_iconFromApps() = sheet(moved.copy(icons = IconPicks().set(IconPlace.HOME, "test/.YouTube#0", IconPick.OfApp("test/.Maps#0")))) { r -> PickIconContent(byName("YouTube"), IconPlace.HOME, apps, r, {}, {}) }
+    @Test fun desk_piece() = sheet(moved) { PieceAppContent("WhatsApp", NameAt.BELOW, {}, {}, null, {}); LeaveContent({}, {}, {}) }
+    @Test fun customize_home_bars() = customize(CustomizeTab.HOME, moved)
+
     private fun box(settings: LauncherSettings, search: SearchModel = SearchModel(), content: BoxModel = box, pinned: Int = -1, set: BoxState.() -> Unit = {}) {
         val r = repo()
         paparazzi.snapshot {
@@ -287,10 +348,10 @@ class LauncherScreensTest {
 
     @Test fun box_searchBefore() = box(LauncherSettings(), SearchModel(history = listOf("whats", "banco"), recents = box.recents)) { searching = true }
 
-    private fun sheet(content: @Composable androidx.compose.foundation.layout.ColumnScope.(AppRepository) -> Unit) {
+    private fun sheet(settings: LauncherSettings = LauncherSettings(), content: @Composable androidx.compose.foundation.layout.ColumnScope.(AppRepository) -> Unit) {
         val r = repo()
         paparazzi.snapshot {
-            LauncherTheme(LauncherSettings()) {
+            LauncherTheme(settings) {
                 Column(Modifier.fillMaxSize().background(Space.Slate).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content(r) }
             }
         }

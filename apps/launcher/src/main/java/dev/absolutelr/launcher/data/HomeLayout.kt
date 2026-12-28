@@ -46,6 +46,15 @@ data class HomeLayout(
         return copy(floating = l)
     }
 
+    /** Another order for the floating column, or other apps. What [shown] does not have because its app is not there now stays, at the end. */
+    fun arrangeFloating(shown: List<String>, order: List<String>): HomeLayout = copy(floating = (order + floating.filter { it !in shown }).distinct().take(MAX_FLOATING))
+
+    /** The same for the bottom bar. An app lives in one place of home only: the ones that come in leave the one where they were. */
+    fun arrangeDock(shown: List<String>, order: List<String>): HomeLayout {
+        val next = (order + dock.filter { it !in shown }).distinct().take(MAX_DOCK)
+        return (next - dock.toSet()).fold(this) { l, k -> l.remove(k) }.copy(dock = next)
+    }
+
     fun isOnHome(key: String): Boolean = key in dock || grid.any {
         (it is HomeItem.App && it.key == key) || (it is HomeItem.Folder && key in it.keys)
     }

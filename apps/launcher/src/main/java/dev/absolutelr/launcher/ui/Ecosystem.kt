@@ -91,13 +91,17 @@ internal fun LrAppIcon(slot: LrSlot, repo: AppRepository, size: Dp) {
 
 /** LR Gaming and LR Optimizer side by side, below the clock. They open the apps; if one cannot be opened, they say why. */
 @Composable
-internal fun LrCards(slots: List<LrSlot>, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalCardColors.current
-    CompositionLocalProvider(LocalLrColors provides colors, LocalLrContentColor provides colors.textPrimary) {
-        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            slots.forEach { LrCard(it, repo, onOpen, onMenu, Modifier.weight(1f)) }
-        }
+internal fun LrCards(slots: List<LrSlot>, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit, modifier: Modifier = Modifier, mark: (LrSlot) -> Modifier = { Modifier }) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        slots.forEach { LrCardAlone(it, repo, onOpen, onMenu, Modifier.weight(1f).then(mark(it))) }
     }
+}
+
+/** One of the two, with the colours that both have. */
+@Composable
+internal fun LrCardAlone(slot: LrSlot, repo: AppRepository, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit, modifier: Modifier) {
+    val colors = LocalCardColors.current
+    CompositionLocalProvider(LocalLrColors provides colors, LocalLrContentColor provides colors.textPrimary) { LrCard(slot, repo, onOpen, onMenu, modifier) }
 }
 
 private val CardShape = RoundedCornerShape(19.dp)
@@ -136,21 +140,22 @@ private fun LrCard(slot: LrSlot, repo: AppRepository, onOpen: (LrSlot, Rect?) ->
 
 /** The same two, as rows of the list of favourites. */
 @Composable
-internal fun LrRows(slots: List<LrSlot>, repo: AppRepository, iconSize: Dp, showIcon: Boolean, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit) {
+internal fun LrRows(slots: List<LrSlot>, repo: AppRepository, iconSize: Dp, showIcon: Boolean, onOpen: (LrSlot, Rect?) -> Unit, onMenu: (AppEntry) -> Unit, free: Boolean = false, mark: (LrSlot) -> Modifier = { Modifier }) {
     val list = LocalListStyle.current
     slots.forEach { slot ->
         val coords = remember(slot.app) { arrayOfNulls<LayoutCoordinates>(1) }
         Row(
             Modifier
-                .fillMaxWidth()
+                .then(if (free) Modifier else Modifier.fillMaxWidth())
                 .onPlaced { coords[0] = it }
                 .lrPressable(role = Role.Button, onLongClick = slot.menu(onMenu)) { onOpen(slot, coords[0]?.toRect()) }
                 .semantics(mergeDescendants = true) { contentDescription = slot.spoken() }
-                .padding(horizontal = 16.dp, vertical = list.rowPad),
+                .then(if (free) Modifier.padding(FreePad) else Modifier.padding(horizontal = 16.dp, vertical = list.rowPad))
+                .then(mark(slot)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val name = @Composable {
-                Column(Modifier.weight(1f), horizontalAlignment = if (list.iconRight) Alignment.End else Alignment.Start) {
+                Column(if (free) Modifier else Modifier.weight(1f), horizontalAlignment = if (list.iconRight) Alignment.End else Alignment.Start) {
                     LrText(slot.label, style = rowStyle().copy(shadow = LabelShadow), maxLines = 1)
                     slot.note()?.let { LrText(it, style = Lr.type.caption.copy(shadow = LabelShadow), color = Lr.colors.warning, maxLines = 1) }
                 }

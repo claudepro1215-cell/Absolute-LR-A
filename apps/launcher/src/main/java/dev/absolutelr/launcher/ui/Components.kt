@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,18 +56,26 @@ import dev.absolutelr.design.LrText
 import dev.absolutelr.design.lrPressable
 import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRepository
+import dev.absolutelr.launcher.data.IconPick
+import dev.absolutelr.launcher.data.IconPlace
 import java.util.Locale
 
 internal val LabelShadow = Shadow(color = Color(0xD9000000), offset = Offset(0f, 1f), blurRadius = 9f)
 
-/** Icon from the cache when present (first frame), otherwise decoded off the main thread. */
+/**
+ * Icon from the cache when present (first frame), otherwise decoded off the main thread. [place]: where it is, for the icon that the person may have chosen there.
+ */
 @Composable
-internal fun AppIconImage(entry: AppEntry, repo: AppRepository, size: Dp, modifier: Modifier = Modifier) {
+internal fun AppIconImage(entry: AppEntry, repo: AppRepository, size: Dp, modifier: Modifier = Modifier, place: IconPlace? = null) {
+    val pick = place?.let { LocalIconPicks.current.of(it, entry.key) }
+    if (pick is IconPick.Drawing) { DrawnIcon(pick.name, size, modifier); return }
     val shape = LocalIconShape.current
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bitmap by loadedFor(repo.iconId(entry, px, shape), { repo.cachedIcon(entry, px, shape) }) { repo.icon(entry, px, shape) }
+    val bitmap by loadedFor(repo.iconId(entry, px, shape, pick), { repo.cachedIcon(entry, px, shape, pick) }) { repo.icon(entry, px, shape, pick) }
+    // the same icon at another size: until the new one is ready, the one there was
+    val same = remember(entry.key, entry.revision, shape, pick) { arrayOfNulls<ImageBitmap>(1) }
     Box(modifier.size(size)) {
-        val b = bitmap
+        val b = bitmap?.also { same[0] = it } ?: same[0]
         // the ones that were ready are simply there; only the ones that were waited for fade in
         val waited = remember { booleanArrayOf(false) }
         if (b != null) {
@@ -98,6 +107,7 @@ internal fun AppTile(
     onLongPress: (AppEntry) -> Unit,
     modifier: Modifier = Modifier,
     shadow: Boolean = false,
+    place: IconPlace? = null,
 ) {
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Column(
@@ -108,7 +118,7 @@ internal fun AppTile(
             .padding(vertical = LrSpacing.s),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AppIconImage(entry, repo, iconSize, Modifier.onPlaced { coords[0] = it })
+        AppIconImage(entry, repo, iconSize, Modifier.onPlaced { coords[0] = it }, place)
         if (showLabel) {
             Spacer(Modifier.height(6.dp))
             LrText(
@@ -130,10 +140,15 @@ internal fun rowStyle(): TextStyle = Lr.type.title.let { it.copy(fontSize = it.f
 /** Space between an icon and its name in the lists that follow the person's style. */
 internal val RowGap = 22.dp
 
+/** On the free desktop a row is as wide as what it says: this is the air around it, and the longest that a name can be. */
+internal val FreePad = 6.dp
+private val FreeName = 220.dp
+
 /**
  * List row (drawer list, favourites list, search): icon + name, generous touch target.
  * With [follow] the row takes the person's list style: icon on the left and the name next to it, as in the
  * reference, or mirrored; the row rhythm comes from the spacing setting.
+ * [free]: on the desktop that the person arranged, only as wide as its content. [mark] goes on that content.
  */
 @Composable
 internal fun AppListRow(
@@ -147,6 +162,9 @@ internal fun AppListRow(
     showIcon: Boolean = true,
     shadow: Boolean = false,
     follow: Boolean = false,
+    place: IconPlace? = null,
+    free: Boolean = false,
+    mark: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -155,16 +173,17 @@ internal fun AppListRow(
     val vPad = if (follow) list.rowPad else if (large) 9.dp else 7.dp
     Row(
         modifier
-            .fillMaxWidth()
+            .then(if (free) Modifier else Modifier.fillMaxWidth())
             .onPlaced { coords[0] = it }
             .lrPressable(role = Role.Button, onLongClick = { onLongPress(entry) }, onClick = { onOpen(entry, coords[0]?.toRect()) })
-            .padding(horizontal = LrSpacing.l, vertical = vPad),
+            .then(if (free) Modifier.padding(FreePad) else Modifier.padding(horizontal = LrSpacing.l, vertical = vPad))
+            .then(mark),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (right) Arrangement.End else Arrangement.Start,
     ) {
         if (right) trailing?.invoke()
         if (showIcon && !right) {
-            AppIconImage(entry, repo, iconSize)
+            AppIconImage(entry, repo, iconSize, place = place)
             Spacer(Modifier.width(if (follow) RowGap else 14.dp))
         }
         val style = if (follow || large) rowStyle() else Lr.type.body.copy(fontSize = Lr.type.body.fontSize * 1.08f)
@@ -173,11 +192,11 @@ internal fun AppListRow(
             style = if (shadow) style.copy(shadow = LabelShadow) else style,
             maxLines = 1,
             textAlign = if (right) TextAlign.End else null,
-            modifier = Modifier.weight(1f),
+            modifier = if (free) Modifier.widthIn(max = FreeName) else Modifier.weight(1f),
         )
         if (showIcon && right) {
             Spacer(Modifier.width(RowGap))
-            AppIconImage(entry, repo, iconSize)
+            AppIconImage(entry, repo, iconSize, place = place)
         }
         if (!right) trailing?.invoke()
     }
@@ -226,15 +245,16 @@ internal fun FolderTile(
 @Composable
 internal fun FolderRow(
     name: String, apps: List<AppEntry>, repo: AppRepository, iconSize: Dp, onOpen: () -> Unit, onLongPress: () -> Unit,
-    large: Boolean, showIcon: Boolean, shadow: Boolean, follow: Boolean = false,
+    large: Boolean, showIcon: Boolean, shadow: Boolean, follow: Boolean = false, free: Boolean = false, mark: Modifier = Modifier,
 ) {
     val list = LocalListStyle.current
     val right = follow && list.iconRight
     Row(
         Modifier
-            .fillMaxWidth()
+            .then(if (free) Modifier else Modifier.fillMaxWidth())
             .lrPressable(role = Role.Button, onLongClick = onLongPress, onClick = onOpen)
-            .padding(horizontal = LrSpacing.l, vertical = if (follow) list.rowPad else if (large) 9.dp else 7.dp),
+            .then(if (free) Modifier.padding(FreePad) else Modifier.padding(horizontal = LrSpacing.l, vertical = if (follow) list.rowPad else if (large) 9.dp else 7.dp))
+            .then(mark),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val style = if (follow || large) rowStyle() else Lr.type.body
@@ -242,7 +262,7 @@ internal fun FolderRow(
         if (right) {
             count()
             Spacer(Modifier.width(10.dp))
-            LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, textAlign = TextAlign.End, modifier = if (free) Modifier.widthIn(max = FreeName) else Modifier.weight(1f))
             if (showIcon) {
                 Spacer(Modifier.width(RowGap))
                 FolderPlate(apps, repo, iconSize)
@@ -252,7 +272,8 @@ internal fun FolderRow(
                 FolderPlate(apps, repo, iconSize)
                 Spacer(Modifier.width(RowGap))
             }
-            LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, modifier = Modifier.weight(1f))
+            LrText(name, style = if (shadow) style.copy(shadow = LabelShadow) else style, maxLines = 1, modifier = if (free) Modifier.widthIn(max = FreeName) else Modifier.weight(1f))
+            if (free) Spacer(Modifier.width(10.dp))
             count()
         }
     }

@@ -65,6 +65,7 @@ import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRepository
 import dev.absolutelr.launcher.data.Category
 import dev.absolutelr.launcher.data.HomeItem
+import dev.absolutelr.launcher.data.IconPlace
 import dev.absolutelr.launcher.data.LrApp
 import dev.absolutelr.launcher.data.LrAppState
 import dev.absolutelr.launcher.data.LrSlot
@@ -80,7 +81,14 @@ internal sealed interface LauncherSheet {
     data class FolderActions(val folderId: String, val name: String) : LauncherSheet
     data class GroupActions(val group: Group, val custom: Boolean) : LauncherSheet
     data class TextInput(val title: String, val initial: String, val onDone: (String) -> Unit) : LauncherSheet
-    data class PickApp(val title: String, val onPick: (AppEntry) -> Unit) : LauncherSheet
+    data class PickApp(val title: String, val onPick: (AppEntry) -> Unit, val without: Set<String> = emptySet()) : LauncherSheet
+    /** [back]: where it goes once chosen. */
+    data class PickIcon(val place: IconPlace, val entry: AppEntry, val back: LauncherSheet = None) : LauncherSheet
+    data class Bar(val place: IconPlace) : LauncherSheet
+    /** A piece of the desktop that is being arranged. */
+    data class Piece(val id: String) : LauncherSheet
+    data object AddPiece : LauncherSheet
+    data object LeaveEditor : LauncherSheet
     data object HomeMenu : LauncherSheet
     data class LrTrouble(val problem: LrProblem) : LauncherSheet
 }
@@ -125,6 +133,11 @@ internal fun ColumnScope.AppActionsContent(
     onHide: () -> Unit,
     onInfo: () -> Unit,
     onUninstall: () -> Unit,
+    /** To move it on the desktop. Null if it is not there. */
+    onArrange: (() -> Unit)? = null,
+    /** The places where it is, whose icon can be another one. */
+    places: List<IconPlace> = emptyList(),
+    onIcon: (IconPlace) -> Unit = {},
 ) {
     SheetHeader(entry.label, if (entry.isWorkProfile) "Perfil de trabajo" else entry.packageName, entry, repo)
     val loaded by loadedFor(entry.key, { null }) { loadShortcuts(entry) }
@@ -147,6 +160,8 @@ internal fun ColumnScope.AppActionsContent(
         Spacer(Modifier.height(LrSpacing.s))
     }
     Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+        onArrange?.let { LrActionRow("Mover en el escritorio", DeskIcons.All, it, tone = LrTone.Accent) }
+        places.forEach { p -> LrActionRow(if (places.size == 1) "Cambiar ícono" else "Cambiar ícono · ${p.title()}", LrIcons.Image, { onIcon(p) }) }
         LrActionRow(if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos", if (isFavorite) LrIcons.Close else LrIcons.Plus, onToggleFavorite)
         if (isTopLevelFavorite) {
             Row {
@@ -155,10 +170,10 @@ internal fun ColumnScope.AppActionsContent(
             }
         }
         LrActionRow(if (inDock) "Quitar de la barra inferior" else "Poner en la barra inferior", LrIcons.Display, onToggleDock)
-        LrActionRow(if (isFloating) "Quitar de la columna flotante" else "Agregar a la columna flotante", LrIcons.Pulse, onToggleFloating)
+        LrActionRow(if (isFloating) "Quitar de la barra flotante" else "Agregar a la barra flotante", LrIcons.Pulse, onToggleFloating)
         if (isFloating) {
             Row {
-                LrActionRow("Subir en la columna", LrIcons.ChevronLeft, { onMoveFloating(-1) }, Modifier.weight(1f))
+                LrActionRow("Subir en la barra", LrIcons.ChevronLeft, { onMoveFloating(-1) }, Modifier.weight(1f))
                 LrActionRow("Bajar", LrIcons.ChevronRight, { onMoveFloating(1) }, Modifier.weight(1f))
             }
         }
@@ -253,9 +268,10 @@ internal fun ColumnScope.PickAppContent(title: String, apps: List<AppEntry>, rep
 @Composable
 internal fun ColumnScope.HomeMenuContent(
     onCustomize: () -> Unit, onWallpaper: () -> Unit, onWidget: () -> Unit, lrApps: List<LrSlot>, repo: AppRepository, onOpenLr: (LrSlot) -> Unit, onSystemSettings: () -> Unit,
-    onLrSettings: (LrSlot) -> Unit = {}, orphan: AppEntry? = null, onRemoveOrphan: (AppEntry) -> Unit = {},
+    onLrSettings: (LrSlot) -> Unit = {}, orphan: AppEntry? = null, onRemoveOrphan: (AppEntry) -> Unit = {}, onArrange: () -> Unit = {},
 ) {
     SheetHeader("LR Launcher")
+    LrActionRow("Editar escritorio", DeskIcons.All, onArrange, tone = LrTone.Accent)
     LrActionRow("Personalizar", LrIcons.Sliders, onCustomize, tone = LrTone.Accent)
     LrActionRow("Fondo de pantalla", LrIcons.Image, onWallpaper)
     LrActionRow("Agregar widget", LrIcons.Plus, onWidget)
@@ -276,11 +292,13 @@ internal fun ColumnScope.HomeMenuContent(
 }
 
 @Composable
-internal fun ColumnScope.FolderActionsContent(name: String, onOpen: () -> Unit, onRename: () -> Unit, onMove: (Int) -> Unit, onDissolve: () -> Unit) {
+internal fun ColumnScope.FolderActionsContent(name: String, onOpen: () -> Unit, onRename: () -> Unit, onMove: ((Int) -> Unit)?, onDissolve: () -> Unit, onArrange: () -> Unit = {}) {
     SheetHeader(name, "Carpeta")
     LrActionRow("Abrir", LrIcons.Folder, onOpen)
+    LrActionRow("Mover en el escritorio", DeskIcons.All, onArrange, tone = LrTone.Accent)
     LrActionRow("Renombrar", LrIcons.Sliders, onRename)
-    Row {
+    // on the free desktop the order says nothing: each one is where it was put
+    if (onMove != null) Row {
         LrActionRow("Subir", LrIcons.ChevronLeft, { onMove(-1) }, Modifier.weight(1f))
         LrActionRow("Bajar", LrIcons.ChevronRight, { onMove(1) }, Modifier.weight(1f))
     }

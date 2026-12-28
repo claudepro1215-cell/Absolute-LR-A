@@ -24,6 +24,8 @@ class SettingsTest {
         swipeLeftApp = "com.a/.Main#0", swipeRightApp = "com.b/.Main#0", doubleTapApp = "com.c/.Main#0",
         searchHistory = false, searchPlace = SearchPlace.TOP, searchOnOpen = true, searchAutoOpen = true, searchFuzzy = false, searchActions = false, searchHidden = true,
         boldText = true, highContrast = true, lessTransparency = true, haptics = false,
+        desk = Desk(407f, 904f, mapOf("a:com.a/.Main$1#0" to Spot(Side.RIGHT, 12.5f, 300f, 1.25f, 0f, 0f, true, NameAt.BELOW, 80f, 90f)), DeskRules(grid = true)),
+        icons = IconPicks().set(IconPlace.FLOATING, "com.a/.Main#0", IconPick.OfApp("com.b/.Main#0")),
     )
 
     @Test fun everySettingSurvivesClosingTheLauncher() {

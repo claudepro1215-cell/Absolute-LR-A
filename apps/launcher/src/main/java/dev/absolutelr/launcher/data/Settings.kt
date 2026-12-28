@@ -168,6 +168,10 @@ data class LauncherSettings(
     val highContrast: Boolean = false,
     val lessTransparency: Boolean = false,
     val haptics: Boolean = true,
+    /** The desktop as the person arranged it. Null: home is laid out by itself, as always. */
+    val desk: Desk? = null,
+    /** The icons that the person changed. */
+    val icons: IconPicks = IconPicks(),
 ) {
     fun encode(): String = listOf(
         "v" to VERSION,
@@ -188,6 +192,7 @@ data class LauncherSettings(
         "history" to searchHistory, "searchPlace" to searchPlace.name, "searchOnOpen" to searchOnOpen, "searchAuto" to searchAutoOpen,
         "searchFuzzy" to searchFuzzy, "searchActions" to searchActions, "searchHidden" to searchHidden,
         "bold" to boldText, "contrast" to highContrast, "solid" to lessTransparency, "haptics" to haptics,
+        "desk" to (desk?.encode() ?: ""), "icons" to icons.encode(),
     ).joinToString("\n") { (k, v) -> "$k=${v.toString().replace("\n", " ")}" }
 
     /**
@@ -271,6 +276,7 @@ data class LauncherSettings(
                 searchAutoOpen = b("searchAuto", d.searchAutoOpen), searchFuzzy = b("searchFuzzy", d.searchFuzzy), searchActions = b("searchActions", d.searchActions),
                 searchHidden = b("searchHidden", d.searchHidden),
                 boldText = b("bold", d.boldText), highContrast = b("contrast", d.highContrast), lessTransparency = b("solid", d.lessTransparency), haptics = b("haptics", d.haptics),
+                desk = m["desk"]?.takeIf { it.isNotEmpty() }?.let(Desk::decode), icons = m["icons"]?.let(IconPicks::decode) ?: d.icons,
             )
         }
 

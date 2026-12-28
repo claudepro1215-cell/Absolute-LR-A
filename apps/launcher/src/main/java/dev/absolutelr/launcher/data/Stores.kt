@@ -20,6 +20,11 @@ class HomeStore(context: Context) {
         return true
     }
 
+    /** What the floating column had before the person began to change it, to be able to go back. */
+    fun keepColumn() { if (!prefs.contains(COLUMN)) prefs.edit().putString(COLUMN, _layout.value.floating.joinToString("\n")).apply() }
+    fun originalColumn(): List<String>? = prefs.getString(COLUMN, null)?.split('\n')?.filter { it.isNotBlank() }
+    fun forgetColumn() = prefs.edit().remove(COLUMN).apply()
+
     private fun load(): HomeLayout {
         prefs.getString(KEY, null)?.let { return HomeLayout.decode(it) }
         val legacy = prefs.getString(LEGACY_KEY, null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
@@ -29,6 +34,7 @@ class HomeStore(context: Context) {
     private companion object {
         const val KEY = "layout_v2"
         const val LEGACY_KEY = "pinned"
+        const val COLUMN = "floating_original"
     }
 }
 
@@ -48,8 +54,8 @@ class SettingsStore(context: Context) {
     }
 
     /** Stores the current configuration (named, or automatic when leaving the customisation screen). */
-    fun snapshot(name: String) {
-        val list = SettingsSnapshot.push(_snapshots.value, SettingsSnapshot(System.currentTimeMillis(), name, _settings.value))
+    fun snapshot(name: String, what: LauncherSettings = _settings.value) {
+        val list = SettingsSnapshot.push(_snapshots.value, SettingsSnapshot(System.currentTimeMillis(), name, what))
         _snapshots.value = list
         prefs.edit().putString(SNAPS, SettingsSnapshot.encodeAll(list)).apply()
     }

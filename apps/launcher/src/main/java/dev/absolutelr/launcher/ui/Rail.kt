@@ -54,6 +54,9 @@ import kotlin.math.sin
 /** Distance between letters when there is room: the same as in the reference. */
 private val IdealPitch = 19.dp
 internal val RailWidth = 46.dp
+/** Up from the lower edge of the screen: the middle of the rail within reach of the thumb. It ends at nine tenths, like the reference. */
+internal const val RailRise = 0.105f
+internal fun railHeight(letters: Int, screenHeight: Dp): Dp = min(IdealPitch * (letters + 1), screenHeight * 0.60f)
 /** The letters go over the whitest part of the disk: they carry their own dark with them. */
 private val InkShadow = Shadow(Color.Black, Offset.Zero, 7f)
 /** From the edge of the screen to the middle of the letters. */
@@ -79,10 +82,15 @@ internal fun BoxScope.AlphabetRail(
     /** Screenshots only: draws it as if a finger were on this mark. */
     pinned: Int = -1,
     alpha: () -> Float = { 1f },
+    /** Only the rail, without its place at the edge: the free desktop puts it where the person did. */
+    alone: Boolean = false,
+    /** Whether the letters open up to the right: towards the middle of the screen, wherever the rail is. */
+    toRight: () -> Boolean = { hand == Hand.LEFT },
+    onTouch: () -> Unit = {},
 ) {
     val n = letters.size + 1
     val density = LocalDensity.current
-    val height = min(IdealPitch * n, screenHeight * 0.60f)
+    val height = railHeight(letters.size, screenHeight)
     val pitch = height / n
     val pitchPx = with(density) { pitch.toPx() }
     val right = hand == Hand.RIGHT
@@ -103,6 +111,7 @@ internal fun BoxScope.AlphabetRail(
     val star_ by rememberUpdatedState(onStar)
     val letter_ by rememberUpdatedState(onLetter)
     val release_ by rememberUpdatedState(onRelease)
+    val touch_ by rememberUpdatedState(onTouch)
     val tick by rememberUpdatedState(feel.haptics)
     val rest = Lr.colors.textSecondary
     val on = Lr.colors.accent
@@ -110,9 +119,7 @@ internal fun BoxScope.AlphabetRail(
 
     Box(
         modifier
-            .align(if (right) Alignment.BottomEnd else Alignment.BottomStart)
-            // the middle of the rail within reach of the thumb: it ends at nine tenths of the screen, like the reference
-            .offset(y = -screenHeight * 0.105f)
+            .then(if (alone) Modifier else Modifier.align(if (right) Alignment.BottomEnd else Alignment.BottomStart).offset(y = -screenHeight * RailRise))
             .width(RailWidth)
             .height(height)
             .systemGestureExclusion()
@@ -125,6 +132,7 @@ internal fun BoxScope.AlphabetRail(
                 if (!enabled) Modifier else Modifier.pointerInput(n) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
+                        touch_()
                         var last = -1
                         fun pick(y: Float) {
                             finger = y.coerceIn(0f, size.height.toFloat())
@@ -158,7 +166,7 @@ internal fun BoxScope.AlphabetRail(
     ) {
         Canvas(Modifier.matchParentSize()) {
             val x0 = if (right) size.width - RailCentre.toPx() else RailCentre.toPx()
-            val into = if (right) -1f else 1f
+            val into = if (toRight()) 1f else -1f
             val p = size.height / n
             for (i in 0 until n) {
                 val y = (i + 0.5f) * p

@@ -126,10 +126,18 @@ class AppRepository(private val context: Context) {
     }
 
     /** What makes one icon different from another, in the cache and on screen. */
-    fun iconId(entry: AppEntry, sizePx: Int, shape: IconShape) = "${entry.key}|${entry.revision}|$sizePx|$shape"
+    fun iconId(entry: AppEntry, sizePx: Int, shape: IconShape, pick: IconPick? = null) = "${entry.key}|${entry.revision}|$sizePx|$shape" + when (pick) {
+        null -> ""
+        // the other app may be updated too
+        is IconPick.OfApp -> "|${pick.key}|${revisions[pick.key.substringBefore('/')] ?: 0}|${infos.containsKey(pick.key)}"
+        else -> "|" + pick.encode()
+    }
 
-    fun cachedIcon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? =
-        iconSource?.invoke(entry, sizePx, shape) ?: iconCache.get(iconId(entry, sizePx, shape))
+    fun cachedIcon(entry: AppEntry, sizePx: Int, shape: IconShape, pick: IconPick? = null): ImageBitmap? =
+        iconSource?.invoke(entry, sizePx, shape) ?: iconCache.get(iconId(entry, sizePx, shape, pick))
+
+    /** The pictures of the person. */
+    val pictures by lazy { IconFiles(context) }
 
     /** Screenshot tests only: supplies icons without PackageManager. Always null in the app. */
     @androidx.annotation.VisibleForTesting
@@ -142,15 +150,18 @@ class AppRepository(private val context: Context) {
      * [IconShape.LR] redraws every icon in one shape: adaptive icons keep their own
      * layers, legacy icons sit on a titanium plate. Same silhouette everywhere.
      */
-    suspend fun icon(entry: AppEntry, sizePx: Int, shape: IconShape): ImageBitmap? {
+    suspend fun icon(entry: AppEntry, sizePx: Int, shape: IconShape, pick: IconPick? = null): ImageBitmap? {
         iconSource?.invoke(entry, sizePx, shape)?.let { return it }
-        val ck = iconId(entry, sizePx, shape)
+        val ck = iconId(entry, sizePx, shape, pick)
         iconCache.get(ck)?.let { return it }
         return withContext(Dispatchers.IO) {
-            val info = infos[entry.key] ?: return@withContext null
+            val picture = (pick as? IconPick.Picture)?.let { pictures.load(it.file) }
+            // an app that is no longer there, or a picture that cannot be read: the icon of always, not an empty place
+            val info = (pick as? IconPick.OfApp)?.let { infos[it.key] } ?: infos[entry.key] ?: return@withContext null
             val bmp = try {
-                when (shape) {
-                    IconShape.SYSTEM -> info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                when {
+                    picture != null -> IconShaper.render(BitmapDrawable(context.resources, picture), sizePx, shape)
+                    shape == IconShape.SYSTEM -> info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
                     else -> {
                         val shaped = IconShaper.render(info.getIcon(densityDpi), sizePx, shape)
                         if (entry.isWorkProfile) {

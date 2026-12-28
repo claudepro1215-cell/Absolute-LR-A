@@ -8,6 +8,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.absolutelr.launcher.data.AppCategories
@@ -19,12 +22,15 @@ import dev.absolutelr.launcher.data.AppSort
 import dev.absolutelr.launcher.data.Backdrop
 import dev.absolutelr.launcher.data.Backup
 import dev.absolutelr.launcher.data.Category
+import dev.absolutelr.launcher.data.Desk
 import dev.absolutelr.launcher.data.DrawerIndex
 import dev.absolutelr.launcher.data.DrawerModel
 import dev.absolutelr.launcher.data.DrawerStyle
 import dev.absolutelr.launcher.data.HomeItem
 import dev.absolutelr.launcher.data.HomeLayout
 import dev.absolutelr.launcher.data.HomeStore
+import dev.absolutelr.launcher.data.IconPick
+import dev.absolutelr.launcher.data.IconPlace
 import dev.absolutelr.launcher.data.LauncherSettings
 import dev.absolutelr.launcher.data.LrApp
 import dev.absolutelr.launcher.data.LrAppState
@@ -33,11 +39,14 @@ import dev.absolutelr.launcher.data.Organization
 import dev.absolutelr.launcher.data.Section
 import dev.absolutelr.launcher.data.SettingsSnapshot
 import dev.absolutelr.launcher.data.SettingsStore
+import dev.absolutelr.launcher.data.Spot
 import dev.absolutelr.launcher.data.StartGuard
 import dev.absolutelr.launcher.data.Usage
 import dev.absolutelr.launcher.data.organizationStore
 import dev.absolutelr.launcher.data.usageStore
 import dev.absolutelr.launcher.data.widgetStore
+import dev.absolutelr.launcher.ui.Before
+import dev.absolutelr.launcher.ui.DeskEditor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -264,6 +273,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             Toast.makeText(app, "El Launcher se cerró dos veces al arrancar. Apagué el agujero negro; podés volver a activarlo en Personalizar › Fondo", Toast.LENGTH_LONG).show()
         }
         viewModelScope.launch { delay(6_000); guard.lasted() }
+        // the pictures that no icon uses any more, once nothing else is going on. The copies of the settings count: going back to one of them brings its icons
+        viewModelScope.launch {
+            delay(40_000)
+            val used = settings.value.icons.pictures + snapshots.value.flatMap { it.settings.icons.pictures } + settingsStore.before?.let(Backup::decode)?.settings?.icons?.pictures.orEmpty()
+            if (editor == null) withContext(Dispatchers.IO) { repo.pictures.sweep(used) }
+        }
         viewModelScope.launch {
             repo.changes.collectLatest {
                 var now = repo.loadApps()
@@ -282,6 +297,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val old = { key: String -> LrApp.isPast(key.substringBefore('/'), heir.substringBefore('/')) }
         homeStore.edit { it.replace(old, heir).takeIf { new -> new != it } }
         orgStore.update { it.replace(old, heir) }
+        settingsStore.update { it.copy(desk = it.desk?.replace(old, heir), icons = it.icons.replace(old, heir)) }
     }
 
     fun setQuery(q: String) {
@@ -357,11 +373,87 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun addToHome(e: AppEntry) = edit("Favoritos llenos (${HomeLayout.MAX_GRID})") { it.addToGrid(e.key) }
 
-    fun removeFromHome(e: AppEntry) = edit(null) { it.remove(e.key) }
+    fun removeFromHome(e: AppEntry): Boolean = edit(null) { it.remove(e.key) }.also { settingsStore.update { it.copy(desk = it.desk?.without(Desk.APP + e.key)) } }
 
     fun toggleDock(e: AppEntry) = edit("Barra inferior llena (${HomeLayout.MAX_DOCK})") { it.toggleDock(e.key) }
 
-    fun toggleFloating(e: AppEntry) = edit("Columna flotante llena (${HomeLayout.MAX_FLOATING})") { it.toggleFloating(e.key) }
+    // ---------------------------------------------------------- the bars, and their icons
+
+    /** What the column had before the first change stays noted, to be able to go back to it. */
+    fun toggleFloating(e: AppEntry): Boolean { homeStore.keepColumn(); return toggle(e) }
+
+    /** The order that is seen, and with it what was added or taken out. */
+    fun arrange(place: IconPlace, keys: List<String>) {
+        if (place == IconPlace.FLOATING) { homeStore.keepColumn(); edit(null) { it.arrangeFloating(home.value.floating.map { e -> e.key }, keys) } }
+        else edit(null) { it.arrangeDock(home.value.dock.map { e -> e.key }, keys) }
+    }
+
+    private fun shown(place: IconPlace) = (if (place == IconPlace.FLOATING) home.value.floating else home.value.dock).map { it.key }
+    fun addTo(place: IconPlace, e: AppEntry) { if (e.key !in shown(place)) arrange(place, shown(place) + e.key) }
+    fun takeOut(place: IconPlace, e: AppEntry) {
+        if (place == IconPlace.FLOATING) homeStore.keepColumn()
+        edit(null) { if (place == IconPlace.FLOATING) it.copy(floating = it.floating - e.key) else it.copy(dock = it.dock - e.key) }
+        settingsStore.update { it.copy(icons = it.icons.set(place, e.key, null)) }
+    }
+
+    fun pickIcon(place: IconPlace, key: String, pick: IconPick?) { if (place == IconPlace.FLOATING) homeStore.keepColumn(); settingsStore.update { it.copy(icons = it.icons.set(place, key, pick)) } }
+
+    /** Copies the picture and uses it. */
+    fun pickPicture(place: IconPlace, key: String, from: Uri) {
+        viewModelScope.launch {
+            val name = withContext(Dispatchers.IO) { repo.pictures.take(from) }
+            if (name == null) toast("Esa imagen no se pudo leer") else pickIcon(place, key, IconPick.Picture(name))
+        }
+    }
+
+    /** The column as it was before it was changed: its apps, its order, their icons and its size. Where it is on the desktop is something else. */
+    fun restoreColumn() {
+        settingsStore.snapshot("Antes de restaurar la barra")
+        homeStore.originalColumn()?.let { was -> edit(null) { it.copy(floating = was) } }
+        val d = LauncherSettings()
+        settingsStore.update { it.copy(icons = it.icons.without(IconPlace.FLOATING), floatingIconDp = d.floatingIconDp, floatingLabels = d.floatingLabels) }
+        homeStore.forgetColumn()
+        toast("La barra flotante quedó como al principio")
+    }
+
+    // ---------------------------------------------------------- the free desktop
+
+    /** The desktop while it is being arranged. It lives here so that turning the screen or changing its resolution does not lose it. */
+    internal var editor by mutableStateOf<DeskEditor?>(null)
+        private set
+
+    fun edit(from: Desk, select: String?) { if (editor == null) editor = DeskEditor(from, Before(layout.value, settings.value, widgetIds.value), select) }
+
+    /** Whether there is something that would be lost by leaving now. */
+    val unsaved: Boolean get() = editor?.let { it.changed || layout.value != it.before.layout || settings.value != it.before.settings || widgetIds.value != it.before.widgets } ?: false
+
+    fun saveDesk() {
+        val e = editor ?: return
+        if (unsaved) {
+            settingsStore.snapshot("Antes de editar el escritorio", e.before.settings)
+            settingsStore.update { it.copy(desk = e.toDesk()) }
+        }
+        editor = null
+    }
+
+    fun leaveDesk() {
+        val e = editor ?: return
+        if (layout.value != e.before.layout) homeStore.edit { e.before.layout }
+        settingsStore.update { e.before.settings }
+        editor = null
+    }
+
+    /** Home lays itself out again, as it came. The one that the person made stays among the copies. */
+    fun originalDesk() {
+        editor?.let { e -> settingsStore.update { it.copy(desk = e.before.settings.desk) } }
+        if (settings.value.desk != null) settingsStore.snapshot("Antes de la distribución original")
+        settingsStore.update { it.copy(desk = null) }
+        editor = null
+    }
+
+    fun foundPlaces(all: Map<String, Spot>) = settingsStore.update { s -> s.copy(desk = s.desk?.let { d -> d.copy(spots = d.spots + all.filterKeys { it !in d.spots }) }) }
+
+    private fun toggle(e: AppEntry) = edit("Barra flotante llena (${HomeLayout.MAX_FLOATING})") { it.toggleFloating(e.key) }
 
     fun moveFloating(e: AppEntry, delta: Int) = edit(null) { it.moveFloating(e.key, delta) }
 
@@ -439,9 +531,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     private val _canUndoBring = MutableStateFlow(settingsStore.before != null)
     val canUndoBring: StateFlow<Boolean> = _canUndoBring.asStateFlow()
 
-    private fun backup() = Backup(settings.value, layout.value, organization.value, usage.value, snapshots.value)
+    private fun backup() = Backup(settings.value, layout.value, organization.value, usage.value, snapshots.value, repo.pictures.pack(settings.value.icons.pictures))
 
     private fun put(b: Backup) {
+        repo.pictures.unpack(b.pictures) // before the settings that name them
         settingsStore.bring(b.settings, b.snapshots)
         homeStore.edit { b.layout }
         orgStore.update { b.organization }

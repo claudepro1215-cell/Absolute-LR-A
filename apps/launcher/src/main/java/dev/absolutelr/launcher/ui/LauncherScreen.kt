@@ -12,6 +12,7 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -42,11 +43,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -74,12 +77,20 @@ import dev.absolutelr.launcher.data.AppEntry
 import dev.absolutelr.launcher.data.AppRow
 import dev.absolutelr.launcher.data.Backdrop
 import dev.absolutelr.launcher.data.Backup
+import dev.absolutelr.launcher.data.Desk
 import dev.absolutelr.launcher.data.BoxTransition
 import dev.absolutelr.launcher.data.DrawerStyle
+import dev.absolutelr.launcher.data.EcoStyle
 import dev.absolutelr.launcher.data.GestureAction
 import dev.absolutelr.launcher.data.HolePower
+import dev.absolutelr.launcher.data.Hand
 import dev.absolutelr.launcher.data.HomeItem
 import dev.absolutelr.launcher.data.HomeStyle
+import dev.absolutelr.launcher.data.IconPlace
+import dev.absolutelr.launcher.data.NameAt
+import dev.absolutelr.launcher.data.Plot
+import dev.absolutelr.launcher.data.Side
+import dev.absolutelr.launcher.data.LrAppState
 import dev.absolutelr.launcher.data.LrSlot
 import dev.absolutelr.launcher.data.Organization
 import kotlinx.coroutines.Dispatchers
@@ -148,6 +159,11 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     var customizeTab by remember { mutableStateOf(CustomizeTab.HOME) }
     var settingsOnEnter by remember { mutableStateOf(settings) }
     var pendingWidget by remember { mutableIntStateOf(-1) }
+    // the desktop: what is being arranged, and the request to begin, with what it begins with
+    val editor = vm.editor
+    val map = remember { DeskMap() }
+    var arrange by remember { mutableStateOf<String?>(null) }
+    var pictureFor by remember { mutableStateOf<LauncherSheet.PickIcon?>(null) }
 
     fun showSheet(s: LauncherSheet) {
         if (s != LauncherSheet.None) lastSheet = s
@@ -169,6 +185,13 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
         customizing = true
     }
 
+    /** [select]: the piece that is already chosen when it opens; "" for none. */
+    fun openEditor(select: String = "") {
+        closeAll(animated = false)
+        customizing = false
+        arrange = select
+    }
+
     fun closeCustomize() {
         if (vm.settings.value != settingsOnEnter) vm.snapshot("Automática")
         customizing = false
@@ -179,14 +202,45 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
         focus.clearFocus()
     }
 
+    /** Everything as it was when the editor opened, also the widgets that were brought meanwhile. */
+    fun cancelEdit() {
+        vm.editor?.let { e -> (vm.widgetIds.value - e.before.widgets.toSet()).forEach { vm.removeWidget(it); widgets.release(it) } }
+        vm.leaveDesk()
+    }
+
+    /** What can be done with a bar, from wherever it is being done: [back] is where it goes on after choosing something. */
+    fun barActions(place: IconPlace, back: LauncherSheet = LauncherSheet.None): BarActions {
+        val apps = if (place == IconPlace.DOCK) home.dock else home.floating
+        return BarActions(
+            order = { vm.arrange(place, it) }, icon = { e -> showSheet(LauncherSheet.PickIcon(place, e, back)) }, remove = { e -> vm.takeOut(place, e) },
+            add = { showSheet(LauncherSheet.PickApp("Agregar a la ${place.title().lowercase()}", { e -> vm.addTo(place, e); showSheet(back) }, apps.map { it.key }.toSet())) },
+            restore = if (place == IconPlace.FLOATING) vm::restoreColumn else null,
+        )
+    }
+
+    /** The piece of the desktop where this app is. */
+    fun pieceOf(e: AppEntry): String? = when {
+        settings.homeStyle != HomeStyle.MINIMAL && layout.grid.any { it is HomeItem.App && it.key == e.key } -> Desk.APP + e.key
+        settings.showFloating && layout.isFloating(e.key) -> Desk.COLUMN
+        settings.showDock && layout.isInDock(e.key) -> Desk.DOCK
+        lrApps.any { (it.state as? LrAppState.Ready)?.entry?.key == e.key } && settings.eco != EcoStyle.HIDDEN -> Desk.LR + lrApps.first { (it.state as? LrAppState.Ready)?.entry?.key == e.key }.app.name
+        else -> null
+    }
+
     // what is written goes to the search, and only in this direction
     LaunchedEffect(Unit) { state.text.follow(vm::setQuery) }
 
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
-                LauncherEvent.CloseAll -> { if (customizing) closeCustomize(); closeAll(animated = true) }
-                LauncherEvent.Reset -> closeAll(animated = false)
+                LauncherEvent.CloseAll -> when {
+                    vm.editor == null -> { if (customizing) closeCustomize(); closeAll(animated = true) }
+                    // the button of home, in the middle of arranging: nothing is lost without asking
+                    vm.unsaved -> showSheet(LauncherSheet.LeaveEditor)
+                    else -> { closeSheet(); cancelEdit() }
+                }
+                // it goes to choose a picture and comes back: what was open is what it comes back to. And what is being arranged waits for whoever is coming back
+                LauncherEvent.Reset -> if (pictureFor == null && vm.editor == null) closeAll(animated = false)
             }
         }
     }
@@ -282,6 +336,11 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
             widgets.release(id)
         }
     }
+    val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val p = pictureFor
+        pictureFor = null
+        if (p != null && uri != null) { vm.pickPicture(p.place, p.entry.key, uri); showSheet(p.back) }
+    }
     val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { it?.let(vm::saveCopy) }
     val bringCopy = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::bringCopy) }
     fun ask(open: () -> Unit) { try { open() } catch (e: Exception) { vm.toast("Este sistema no ofrece el selector de archivos") } }
@@ -316,6 +375,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     }
 
     BackHandler(enabled = true) {}
+    BackHandler(enabled = editor != null) { if (vm.unsaved) showSheet(LauncherSheet.LeaveEditor) else cancelEdit() }
     BoxBack(drawer) { if (state.searching && drawer.isOpen) { state.text.clear(); state.searching = false } else drawer.animateTo(0f) }
 
     LauncherBackdrop(settings, hole, peek = customizing, hosted = hosted)
@@ -335,6 +395,23 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                 if (wasClosed && velocity > SWIPE_DOWN_PX_S) perform(currentSettings.swipeDown, "")
             },
         )
+        val frame = rememberFrame(maxWidth, maxHeight)
+        val marks = remember(letters) { letters.map { it.first } }
+        val railOnHome = settings.homeStyle != HomeStyle.GRID
+        val rail = remember { RailTravel(scope) }
+        rail.motion = motion
+        // home has to be on screen, still and from its start: from there each piece takes the place that it has
+        LaunchedEffect(arrange, customizing) {
+            val select = arrange
+            if (select == null || customizing) return@LaunchedEffect
+            map.scroll?.scrollTo(0)
+            repeat(3) { withFrameNanos { } }
+            val now = vm.settings.value
+            val tall = with(density) { railHeight(marks.size, screenHeight).value }
+            val railAt = if (now.showAlphabetRail && railOnHome && marks.isNotEmpty()) (if (now.hand == Hand.RIGHT) Side.RIGHT else Side.LEFT) to frame.height * (1 - RailRise) - tall else null
+            vm.edit(now.desk ?: map.read(frame, density, railAt), select.ifEmpty { null })
+            arrange = null
+        }
         val edge = with(density) { 36.dp.toPx() }
         val swipeMin = with(density) { 90.dp.toPx() }
         val homeGestures = Modifier
@@ -394,7 +471,16 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     val f = home.favorites.firstOrNull { it.id == id } as? HomeCell.FolderCell
                     if (f != null) showSheet(LauncherSheet.FolderActions(f.id, f.name))
                 },
-                widgets = { WidgetArea(widgetIds, widgets) },
+                widgets = { WidgetArea(widgetIds, widgets) { map.mark(Desk.WIDGET + it, sized = true) } },
+                map = map,
+                onAddToColumn = { showSheet(LauncherSheet.Bar(IconPlace.FLOATING)) },
+                free = remember(editor, widgetIds, marks, rail) {
+                    FreeParts(
+                        editor = editor, letters = marks, rail = editor != null, onFound = vm::foundPlaces,
+                        widgets = widgetIds.mapNotNull { id -> widgets.about(id, density.density, context.packageManager)?.let { (h, name) -> Triple(id, h, name) } }, widget = { WidgetAlone(it, widgets) },
+                        onPlace = { id, p -> if (id == Desk.RAIL && rail.home != p) rail.home = p },
+                    )
+                },
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -408,8 +494,18 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                         scaleX = s
                         scaleY = s
                     }
-                    .then(homeGestures)
-                    .then(dragModifier),
+                    .then(if (editor == null) homeGestures.then(dragModifier) else Modifier),
+            )
+        }
+        if (editor != null) {
+            DeskSurface(editor, frame)
+            DeskTools(
+                editor, frame,
+                ToolActions(
+                    save = { vm.saveDesk(); closeSheet() }, cancel = { cancelEdit(); closeSheet() }, edit = { showSheet(LauncherSheet.Piece(it)) }, add = { showSheet(LauncherSheet.AddPiece) },
+                    original = { vm.originalDesk(); closeSheet(); vm.toast("Volvió la distribución original. La tuya quedó en Personalizar › Copias") },
+                    editable = { it != Desk.RAIL && !it.startsWith(Desk.WIDGET) && !it.startsWith(Desk.LR) },
+                ),
             )
         }
 
@@ -434,7 +530,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                 onClearRecents = vm::clearRecents,
             )
         }
-        if (!customizing) Ready(drawer, loaded) {
+        if (!customizing && editor == null) Ready(drawer, loaded) {
             // the veil does not travel with the box: scaled, it would leave the edges uncovered
             val veil = if (settings.lessTransparency) 1f else settings.boxOpacity
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Space.Void, alpha = veil * drawer.progress) })
@@ -467,14 +563,27 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
         }
 
         // ---- the alphabet: one, shared by home and the box, so it does not move when one becomes the other
-        val railOnHome = settings.homeStyle != HomeStyle.GRID
-        if (settings.showAlphabetRail && !customizing && letters.isNotEmpty()) RailPlace({ !state.searching && (railOnHome || drawer.isVisible) }) { on, light ->
-            val marks = remember(letters) { letters.map { it.first } }
+        if (settings.showAlphabetRail && !customizing && editor == null && letters.isNotEmpty()) RailPlace({ !state.searching && (railOnHome || drawer.isVisible) }) { on, light ->
+            // where the person put it on home; in the box, at its edge as always: there the list leaves room for it
+            val free = settings.desk != null && railOnHome
+            fun away() = if (free) 1f - rail.at(drawer.progress) else 0f
             AlphabetRail(
                 letters = marks, hand = settings.hand, wave = settings.railWave && !motion.reduced, screenHeight = screenHeight,
                 onStar = { state.focus = null; drawer.animateTo(0f) },
                 onLetter = { c -> state.tidy(settings.boxTab); state.letter(c); if (!drawer.isOpen) drawer.animateTo(1f) },
-                onRelease = { state.focus = null },
+                onRelease = { state.focus = null; rail.release(drawer.progress) },
+                onTouch = { rail.hold(drawer.progress) },
+                toRight = { val left = settings.hand == Hand.LEFT; val h = rail.home; if (away() < 0.5f || h == null) left else h.cx < frame.width / 2 },
+                modifier = if (!free) Modifier else Modifier.graphicsLayer {
+                    val p = away(); val h = rail.home
+                    if (p <= 0f || h == null) return@graphicsLayer
+                    // from its place at the edge to the one on home. The rail is drawn RailRise above this layer: when it is scaled, so is that
+                    val d = density.density; val s = 1f + (h.w * d / size.width - 1f) * p; val rise = frame.height * RailRise * d
+                    val x0 = if (settings.hand == Hand.RIGHT) frame.width * d - size.width else 0f; val y0 = frame.height * d - size.height
+                    transformOrigin = TransformOrigin(0f, 0f); scaleX = s; scaleY = s
+                    translationX = (h.x * d - x0) * p
+                    translationY = (h.y * d - (y0 - rise)) * p - rise + rise * s
+                },
                 enabled = on,
                 alpha = { light() * presence.pageAt.coerceIn(0f, 1f) * (if (railOnHome) 1f else drawer.progress) },
             )
@@ -534,6 +643,9 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     clearRecents = vm::clearRecents,
                     reset = vm::resetSettings,
                     close = ::closeCustomize,
+                    arrange = { if (vm.settings.value != settingsOnEnter) vm.snapshot("Automática"); openEditor() },
+                    original = vm::originalDesk,
+                    bar = { place -> barActions(place) },
                 ),
             )
         }
@@ -546,7 +658,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     val fav = layout.isOnHome(e.key)
                     AppActionsContent(
                         entry = e, repo = vm.repo, isFavorite = fav, inDock = layout.isInDock(e.key), isFloating = layout.isFloating(e.key), folderOf = layout.folderOf(e.key),
-                        isTopLevelFavorite = layout.grid.any { it is HomeItem.App && it.key == e.key },
+                        isTopLevelFavorite = settings.desk == null && layout.grid.any { it is HomeItem.App && it.key == e.key },
                         category = org.allCategories.firstOrNull { it.id == org.categoryOf(e.key, e.autoCategory) }?.name ?: "",
                         section = org.sectionOf(e.key)?.name,
                         loadShortcuts = vm::shortcuts,
@@ -568,6 +680,13 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                         onHide = { vm.setHidden(e, true); closeSheet() },
                         onInfo = { vm.openAppInfo(e); closeSheet() },
                         onUninstall = { vm.uninstall(e); closeSheet() },
+                        onArrange = pieceOf(e)?.let { id -> { openEditor(id) } },
+                        places = buildList {
+                            if (settings.homeStyle != HomeStyle.MINIMAL && layout.grid.any { it is HomeItem.App && it.key == e.key }) add(IconPlace.HOME)
+                            if (settings.showFloating && layout.isFloating(e.key)) add(IconPlace.FLOATING)
+                            if (settings.showDock && layout.isInDock(e.key)) add(IconPlace.DOCK)
+                        },
+                        onIcon = { p -> showSheet(LauncherSheet.PickIcon(p, e)) },
                     )
                 }
                 is LauncherSheet.FolderPicker -> FolderPickerContent(
@@ -596,7 +715,8 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     name = s.name,
                     onOpen = { closeSheet(); openFolderId = s.folderId },
                     onRename = { showSheet(LauncherSheet.TextInput("Renombrar carpeta", s.name) { n -> vm.renameFolder(s.folderId, n); closeSheet() }) },
-                    onMove = { d -> vm.moveFavorite(s.folderId, d) },
+                    onMove = if (settings.desk == null) ({ d: Int -> vm.moveFavorite(s.folderId, d) }) else null,
+                    onArrange = { openEditor(s.folderId) },
                     onDissolve = { vm.dissolveFolder(s.folderId); closeSheet() },
                 )
                 is LauncherSheet.GroupActions -> GroupActionsContent(
@@ -614,7 +734,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                 is LauncherSheet.TextInput -> TextInputContent(s.title, s.initial, s.onDone)
                 is LauncherSheet.PickApp -> {
                     val apps by vm.apps.collectAsStateWithLifecycle()
-                    PickAppContent(s.title, apps, vm.repo, s.onPick)
+                    PickAppContent(s.title, apps.filter { it.key !in s.without }, vm.repo, s.onPick)
                 }
                 LauncherSheet.HomeMenu -> HomeMenuContent(
                     onCustomize = { closeSheet(); openCustomize() },
@@ -624,7 +744,35 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     onSystemSettings = { closeSheet(); safeStart(context, Intent(Settings.ACTION_SETTINGS)) },
                     onLrSettings = { closeSheet(); if (vm.openLrSettings(it)) hole.pulse(0.8f) },
                     orphan = orphan, onRemoveOrphan = { closeSheet(); vm.uninstall(it) },
+                    onArrange = { openEditor() },
                 )
+                is LauncherSheet.PickIcon -> {
+                    val apps by vm.apps.collectAsStateWithLifecycle()
+                    PickIconContent(
+                        s.entry, s.place, apps, vm.repo,
+                        onPick = { p -> vm.pickIcon(s.place, s.entry.key, p); showSheet(s.back) },
+                        onPicture = { pictureFor = s; ask { pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
+                    )
+                }
+                is LauncherSheet.Bar -> BarContent(s.place, if (s.place == IconPlace.DOCK) home.dock else home.floating, vm.repo, settings, vm::updateSettings, barActions(s.place, s))
+                LauncherSheet.AddPiece -> AddPieceContent(
+                    settings, onWidget = ::addWidget, update = { c -> vm.updateSettings(c); closeSheet() },
+                    onApp = { showSheet(LauncherSheet.PickApp("Agregar al escritorio", { e -> if (settings.homeStyle == HomeStyle.MINIMAL) vm.updateSettings { it.copy(homeStyle = HomeStyle.LIST) }; vm.addToHome(e); closeSheet() }, layout.grid.mapNotNull { (it as? HomeItem.App)?.key }.toSet())) },
+                )
+                LauncherSheet.LeaveEditor -> LeaveContent({ vm.saveDesk(); closeSheet() }, { cancelEdit(); closeSheet() }, ::closeSheet)
+                is LauncherSheet.Piece -> when (s.id) {
+                    Desk.COLUMN, Desk.DOCK -> { val place = if (s.id == Desk.DOCK) IconPlace.DOCK else IconPlace.FLOATING; BarContent(place, if (place == IconPlace.DOCK) home.dock else home.floating, vm.repo, settings, vm::updateSettings, barActions(place, s)) }
+                    Desk.CLOCK, Desk.INFO -> PieceClockContent(s.id == Desk.CLOCK, settings, vm::updateSettings)
+                    else -> {
+                        val cell = home.favorites.firstOrNull { it.id == s.id }; val app = (cell as? HomeCell.AppCell)?.entry; val f = cell as? HomeCell.FolderCell
+                        if (cell != null) PieceAppContent(
+                            app?.label ?: f?.name ?: "", editor?.items?.get(s.id)?.name ?: NameAt.AUTO, { n -> editor?.name(s.id, n) },
+                            onIcon = app?.let { e -> { showSheet(LauncherSheet.PickIcon(IconPlace.HOME, e, s)) } },
+                            onRename = f?.let { { showSheet(LauncherSheet.TextInput("Renombrar carpeta", it.name) { n -> vm.renameFolder(it.id, n); closeSheet() }) } },
+                            onRemove = { if (app != null) vm.removeFromHome(app) else if (f != null) vm.dissolveFolder(f.id); editor?.lose(s.id); closeSheet() },
+                        )
+                    }
+                }
                 is LauncherSheet.LrTrouble -> LrTroubleContent(
                     problem = s.problem, repo = vm.repo,
                     // the state now, not the one of the failure: it may have been installed while this was open
@@ -655,6 +803,24 @@ private fun Ready(drawer: DrawerController, loaded: Boolean, content: @Composabl
         },
         content = content,
     )
+}
+
+/**
+ * The alphabet between its place on home and the one of the box. While a finger is on it, it does not move: the letters would go by under a finger that is still.
+ */
+private class RailTravel(private val scope: kotlinx.coroutines.CoroutineScope) {
+    /** Where the person put it. Read while drawing. */
+    var home by mutableStateOf<Plot?>(null)
+    var motion: MotionSpeedSpec = MotionSpeedSpec.NORMAL
+    private var held by mutableStateOf<Float?>(null)
+    private val late = Animatable(0f)
+
+    fun at(progress: Float): Float = held ?: (progress + late.value).coerceIn(0f, 1f)
+    fun hold(progress: Float) { held = at(progress) }
+    fun release(progress: Float) {
+        val from = held ?: return
+        scope.launch { late.snapTo(from - progress); held = null; late.animateTo(0f, motion.panel()) }
+    }
 }
 
 /** On its own so that opening and closing does not compose the whole screen again. */

@@ -193,11 +193,11 @@ def hint():
     if app is None: ok(False, 'la caja no muestra las apps'); return
     e = find(app, ns)
     x, y = middle(e); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1.5)
-    if find('columna flotante') is None: sh(f'input swipe {W // 2} {int(H * .85)} {W // 2} {int(H * .45)} 400'); time.sleep(1)
+    if find('barra flotante') is None: sh(f'input swipe {W // 2} {int(H * .85)} {W // 2} {int(H * .45)} 400'); time.sleep(1)
     shot('menu')
-    if not tap('columna flotante', 1.5): return
+    if not tap('barra flotante', 1.5): return
     home(2); shot('inicio_con_columna')
-    ok(find(HINT) is None, 'con una app en la columna flotante, el mensaje se fue')
+    ok(find(HINT) is None, 'con una app en la barra flotante, el mensaje se fue')
     sh(f'am force-stop {PKG}'); home(0)
     seen = 0
     for i in range(4): seen += find(HINT) is not None
