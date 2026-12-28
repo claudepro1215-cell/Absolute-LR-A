@@ -95,7 +95,9 @@ def put(layout, settings):
     for f, name, text in (('lr_launcher', 'layout_v2', layout), ('lr_launcher_settings', 'settings_v2', settings)):
         open(os.path.join(OUT, f + '.xml'), 'w').write("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"%s\">%s</string>\n</map>\n" % (name, text.replace('\n', '&#10;')))
         adb('push', os.path.join(OUT, f + '.xml'), f'/data/local/tmp/{f}.xml'); sh(f'cp /data/local/tmp/{f}.xml {D}/{f}.xml')
-    sh(f'chown -R {uid}:{uid} {D}; chmod 660 {D}/*; restorecon -R {D}'); home(6)
+    # Android starts the launcher again as soon as it is closed, maybe before this was written: closed once more, it can only start with this
+    sh(f'cp /data/local/tmp/lr_launcher.xml /data/local/tmp/lr_launcher_settings.xml {D}/; chown -R {uid}:{uid} {D}; am force-stop {PKG}; cp /data/local/tmp/lr_launcher.xml /data/local/tmp/lr_launcher_settings.xml {D}/')
+    sh(f'chown -R {uid}:{uid} {D}; chmod 660 {D}/*; restorecon -R {D}'); home(6); ok(saved('desk') == next((l[5:] for l in settings.splitlines() if l.startswith('desk=')), ''), 'arranca con la configuración puesta')
 def clock_at(t='1010'): sh(f'settings put global auto_time 0; date 1228{t}2026.05 >/dev/null; am broadcast -a android.intent.action.TIME_SET >/dev/null'); time.sleep(1); sh('am start -a android.settings.SETTINGS'); time.sleep(2); home() # home reads the time again when it comes back
 def differs(a, b, box=(0, 60, 610, 1310)):
     d = ImageChops.difference(a.crop(box), b.crop(box)).convert('L'); return sum(d.histogram()[13:])
@@ -179,8 +181,11 @@ for name, dx, y in ways:
 arranged = pieces(); shot('todo_movido'); ok(not overlapped(arranged), 'ninguno quedó encima de otro', ', '.join(overlapped(arranged)))
 
 note('== 2. Todo junto hacia arriba, y uno solo a otra altura')
-press('Todo'); was = pieces(); top = min(p[1] for p in was.values()); got = drag(cont_name, 0, -400); now = pieces()
-moves = {k: (now[k][1] - was[k][1]) / K for k in was if k in now}; ok(max(moves.values()) - min(moves.values()) < 1.5 and max(moves.values()) < -5, '«Todo» sube junto, sin comprimirse, hasta el borde', f'{min(moves.values()):.0f} dp'); shot('todo_arriba')
+def clear():
+    """The pieces that the tools do not cover: Android gives the others cut by them."""
+    ns = nodes(); a, b = panel(ns); return {k: p for k, p in pieces(ns).items() if p[3] < a or p[1] > b}
+press('Todo'); was = clear(); got = drag(cont_name, 0, -400); now = clear()
+moves = {k: (now[k][1] - was[k][1]) / K for k in was if k in now}; ok(max(moves.values()) - min(moves.values()) < 1.5 and max(moves.values()) < -5, '«Todo» sube junto, sin comprimirse, hasta el borde', f'{len(moves)} a la vista, todos {min(moves.values()):.0f} dp'); shot('todo_arriba')
 ok(min(p[1] for p in now.values()) >= 36, 'y no se mete debajo de la barra de estado', str(min(p[1] for p in now.values())))
 sh('input tap 330 900'); time.sleep(1); was = pieces(); got = drag('LR Optimizer', 0, 420); now = pieces(); ok(got and abs(got[0]) < 7 and abs(got[1] - 420) < 9 and same(was, now) == ['LR Optimizer'], 'LR Optimizer, sola, a otra altura; los demás no se mueven', f'{got} · {same(was, now)}')
 p0 = pieces()['Reloj']; grab_point('Reloj'); x, y = mid({'bounds': '[%d,%d][%d,%d]' % p0}); sh(f'input tap {x} {y}'); time.sleep(1)
@@ -193,7 +198,19 @@ sh(f'input swipe {q[2]} {q[3]} {q[2] + 60} {q[3] + 24} 800'); time.sleep(1.5); r
 press('Deshacer', 1.5); ok(not same({'x': q}, {'x': pieces()[chrome_name]}, 3), 'deshacer vuelve atrás'); press('Rehacer', 1.5); ok(not same({'x': r}, {'x': pieces()[chrome_name]}, 3), 'y rehacer lo repite')
 at, _ = grab_point('Reloj'); sh(f'input tap {at[0]} {at[1]}'); time.sleep(1); press('Bloquear', 1); a = pieces()['Reloj']; got = drag('Reloj', 60, 200); ok(got is not None and abs(got[0]) < 1 and abs(got[1]) < 1, 'bloqueado, no se mueve', str(got)); shot('bloqueado')
 ps = pieces(); a, b = ps['LR Gaming'], ps[cont_name]; got = drag(cont_name, (a[0] - b[0]) / K + 10, (a[1] - b[1]) / K + 6); ps = pieces(); ok(not overlapped(ps), 'soltado encima de LR Gaming, se corre al lado', f'{got} · {find("Lo corr.*") is not None}'); shot('soltado_encima')
-press('Cuadrícula', 1); press('Márgenes', 1.5); shot('margenes'); ok(find('Margen de arriba') is not None and find('Permitir superponer') is not None, 'márgenes, separación, guías y superponer están a mano'); press('Márgenes', 1); press('Cuadrícula', 1)
+note('== Elegir varios, guías, cuadrícula y márgenes')
+sh('input tap 300 900'); time.sleep(1); hold(*grab_point(clock_name)[0]); one = find('Mover ' + clock_name); ok(one is not None and one.get('selected') == 'true', 'mantener pulsado elige'); hold(*grab_point(chrome_name)[0]); ok(find('2 elementos') is not None, 'y mantener pulsado otro lo suma'); shot('dos_elegidos')
+n0 = find(r'Separaci.n -?\d+'); press('Más separación', 1); n1 = find(r'Separaci.n -?\d+'); ok(n0 is not None and n1 is not None and said(n0) != said(n1), 'la separación entre ellos se ajusta', f'{n0 and said(n0)} → {n1 and said(n1)}'); press('Deshacer', 1)
+sh('input tap 300 900'); time.sleep(1); at, q = grab_point('LR Optimizer'); a = pieces()['LR Gaming']; x, y = at; tx, ty = x + a[0] - q[0] + 5, y - 120
+sh(f'input motionevent DOWN {x} {y}; ' + '; '.join(f'input motionevent MOVE {x + (tx - x) * i // 8} {y + (ty - y) * i // 8}' for i in range(1, 9))); time.sleep(1); shot('guias'); sh(f'input motionevent UP {tx} {ty}'); time.sleep(1); b = pieces()['LR Optimizer']; ok(abs(b[0] - a[0]) <= 1, 'cerca del borde de otro, se alinea solo', f'{a[0]} y {b[0]} px'); press('Deshacer', 1)
+press('Cuadrícula', 1); got = drag('LR Optimizer', 0, -33); b = pieces()['LR Optimizer']; shot('cuadricula'); press('Deshacer', 1); ok(got is not None and got != (0, 0), 'con la cuadrícula, cae en sus pasos', f'{got} · izquierda {b[0] / K:.0f} dp'); press('Cuadrícula', 1)
+before = pieces(); press('Márgenes', 1.5); e = find('Margen a los lados'); sl = [x for x in nodes() if x.get('class', '').endswith('SeekBar')]; note('  deslizadores: ' + ' '.join(x['bounds'] for x in sl)[:200])
+if ok(e is not None and len(sl) >= 3, 'los márgenes están a mano'): a, b, c, d = rect(sl[2]); sh(f'input tap {a + (c - a) * 2 // 3} {(b + d) // 2}'); time.sleep(1.5); shot('margenes')
+for _ in range(5):
+    if find('Permitir superponer'): break
+    ns = nodes(); a, b = panel(ns); sh(f'input swipe 80 {b - 260} 80 {b - 480} 500'); time.sleep(1)
+ok(find('Permitir superponer') is not None and find('Llegar hasta los bordes') is not None, 'también superponer y llegar hasta los bordes'); shot('margenes_abajo'); press('Márgenes', 1.5)
+v = clear(); ok(all(p[0] >= 38 * K and p[2] <= 610 - 38 * K for k, p in v.items() if k != 'Reloj') and not overlapped(v), 'con más margen a los lados, todo queda adentro y sin taparse', str({k: (round(p[0] / K), round(p[2] / K)) for k, p in v.items()})[:300]); shot('con_margen'); press('Deshacer', 1.5); ok(not same(clear(), {k: v for k, v in before.items() if k in clear()}), 'y deshacer lo devuelve')
 
 note('== Guardar, y con la app cerrada y vuelta a abrir')
 final = pieces(); shot('final_en_el_editor'); press('Guardar', 2.5); MINE = saved('desk'); ok(find('Guardar') is None and saved('desk').startswith('1;'), 'se guardó', saved('desk')[:160]); clock_at(); home(3); mine = shot('mi_escritorio'); w0 = where()
@@ -257,12 +274,12 @@ home(); e = find('Abecedario'); ok(e is not None and max(abs(x - y) for x, y in 
 if e: a, b, c, d = rect(e); sh(f'input tap {(a + c) // 2} {b + (d - b) * 2 // 5}'); time.sleep(2); shot('letra_tocada'); f = find('Abecedario'); ok(find('Todas') is not None and f is not None and rect(f)[0] > 500, 'tocar una letra abre la caja, y ahí el abecedario va a su borde', str(f and rect(f))); home(); f = find('Abecedario'); ok(f is not None and abs(rect(f)[1] - b) < 4 and abs(rect(f)[0] - a) < 4, 'al volver, regresa a su lugar', str(f and rect(f)))
 
 note('== Un widget: agregar, mover y cambiar de tamaño')
-editor(); press('Agregar', 2); press('Un widget', 3); shot('elegir_widget'); e = next((x for x in nodes() if re.search('Analog|Digital|Clock', said(x))), None)
-if e:
-    tap(e, 3); e2 = next((x for x in nodes() if re.search('Digital|Analog', said(x))), None); front() != PKG and e2 is not None and tap(e2, 3); press('Create|Crear|Allow|Add', 3, 1, False)
-    ps = pieces(); wid = next((k for k in ps if k not in arranged and re.search('lock|igital|nalog', k)), None); shot('widget')
+note('  el selector de Android para esto: ' + (sh('cmd package query-activities --brief -a android.appwidget.action.APPWIDGET_PICK').replace('\n', ' ') or 'no existe'))
+editor(); had = set(pieces()); press('Agregar', 2); press('Un widget', 4); shot('elegir_widget'); offers = [said(x) for x in nodes() if said(x).startswith('Widget ')]; note('  ofrece: ' + ' | '.join(offers)[:400])
+if ok(offers, 'el selector de widgets muestra los del teléfono'):
+    press(re.escape(next((o for o in offers if o.endswith('de Clock')), offers[0])), 3); shot('android_pregunta_por_el_widget'); press('Create|Crear|Allow', 4, 2, False)
+    ps = pieces(); wid = next((k for k in ps if k not in had), None); shot('widget')
     if ok(wid is not None, 'el widget llega a un lugar libre', ', '.join(ps)): ok(not overlapped(ps), 'sin tapar nada', ', '.join(overlapped(ps))); got = drag(wid, 0, 30); ok(got is not None and (got[0], got[1]) != (0, 0), 'se mueve', str(got)); at, q = grab_point(wid); sh(f'input tap {at[0]} {at[1]}'); time.sleep(1); q = pieces()[wid]; sh(f'input swipe {q[2]} {q[3]} {q[2] - 90} {q[3] - 30} 800'); time.sleep(1.5); r = pieces()[wid]; ok(r[2] - r[0] < q[2] - q[0] - 40, 'y cambia de ancho y de alto', f'{(q[2]-q[0])/K:.0f}×{(q[3]-q[1])/K:.0f} → {(r[2]-r[0])/K:.0f}×{(r[3]-r[1])/K:.0f} dp'); shot('widget_cambiado')
-else: note('  este Android no mostró el selector de widgets: ' + front())
 if front() != PKG: home()
 press('Cancelar', 2, 2, False); home(); w3 = where(); ok(not same({k: v for k, v in w2.items()}, w3), 'cancelar también saca el widget agregado', str(same(w2, w3)))
 
@@ -285,7 +302,12 @@ def hole():
     """What the hole says of itself in Personalizar, and the work of home at rest."""
     home(6); a = ticks(); time.sleep(12); b = ticks(); m = re.search(r'TOTAL PSS:\s+(\d+)', sh(f'dumpsys meminfo {PKG}')); mb = int(m.group(1)) // 1024 if m else 0
     sh(f'dumpsys gfxinfo {PKG} reset >/dev/null'); time.sleep(8); g = sh(f'dumpsys gfxinfo {PKG}'); f = re.search(r'Total frames rendered: (\d+)', g); return (b - a) * 10 / 12, mb, int(f.group(1)) if f else -1
-MOVE = 'v=5\nholePower=BALANCED\nfloating=true\nbackdrop=HOLE\nholeVisits=NEVER'
-put(LAYOUT, MOVE); a = hole(); note(f'  sin organizar: {a[0]:.0f} ms de procesador por segundo, {a[1]} MB, {a[2]} cuadros de la interfaz en 8 s')
-put(LAYOUT, MOVE + '\ndesk=' + MINE); b = hole(); shot('organizado_con_el_agujero'); note(f'  organizado: {b[0]:.0f} ms por segundo, {b[1]} MB, {b[2]} cuadros de la interfaz en 8 s')
-ok(b[0] < a[0] * 1.15 + 15 and b[2] <= a[2] + 12, 'el escritorio organizado no cuesta más en reposo', f'{a} → {b}')
+# a small screen with the same dp: this machine has no graphics card, and at the size of before it draws one frame per second whatever is on top
+sh('wm size 244x542; wm density 96'); time.sleep(6)
+MOVE = 'v=5\nholePower=BALANCED\nfloating=true\nbackdrop=HOLE\nholeVisits=NEVER\nmaxRefresh=false'
+def rhythm(): return next((l.split('LrHole')[-1].split(':', 1)[-1].strip() for l in reversed(sh('logcat -d -s LrHole').split('\n')) if '/s at' in l), '?')
+def measured(what, settings):
+    put(LAYOUT, settings); time.sleep(12); sh('logcat -c'); a = hole(); time.sleep(25); f = rhythm(); note(f'  {what}: {a[0]:.0f} ms de procesador por segundo, {a[1]} MB, {a[2]} cuadros de la interfaz en 8 s · agujero: {f}'); return a
+a = measured('sin organizar', MOVE); shot('sin_organizar_con_el_agujero'); b = measured('organizado', MOVE + '\ndesk=' + MINE); shot('organizado_con_el_agujero')
+a2 = measured('sin organizar, agujero quieto', MOVE.replace('BALANCED', 'STILL')); b2 = measured('organizado, agujero quieto', MOVE.replace('BALANCED', 'STILL') + '\ndesk=' + MINE)
+ok(b2[0] <= a2[0] + 8 and b2[2] <= a2[2] + 4, 'organizado, el inicio en reposo no trabaja de más', f'{a2} → {b2}'); ok(b[0] < a[0] * 1.15 + 15, 'ni con el agujero en movimiento', f'{a} → {b}')

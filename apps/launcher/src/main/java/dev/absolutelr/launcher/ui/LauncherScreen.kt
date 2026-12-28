@@ -2,7 +2,7 @@ package dev.absolutelr.launcher.ui
 
 import android.app.Activity
 import android.app.ActivityOptions
-import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
@@ -322,19 +322,17 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
         }
     }
 
+    /** It is ours now. Some ask for something before showing anything. */
+    fun arrived(id: Int) {
+        val info = widgets.manager.getAppWidgetInfo(id)
+        if (info?.configure != null && info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL == 0 && activity != null) runCatching { widgets.host.startAppWidgetConfigureActivityForResult(activity, id, 0, 0x4C52, null) }
+        if (!vm.settings.value.showWidgets) vm.updateSettings { it.copy(showWidgets = true) }
+        vm.addWidget(id)
+    }
     val pickWidget = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val id = pendingWidget
         pendingWidget = -1
-        if (id < 0) return@rememberLauncherForActivityResult
-        if (r.resultCode == Activity.RESULT_OK && widgets.isBound(id)) {
-            val info = widgets.manager.getAppWidgetInfo(id)
-            if (info?.configure != null && activity != null) {
-                runCatching { widgets.host.startAppWidgetConfigureActivityForResult(activity, id, 0, 0x4C52, null) }
-            }
-            vm.addWidget(id)
-        } else {
-            widgets.release(id)
-        }
+        if (id >= 0) { if (r.resultCode == Activity.RESULT_OK && widgets.isBound(id)) arrived(id) else widgets.release(id) }
     }
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val p = pictureFor
@@ -345,18 +343,20 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
     val bringCopy = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::bringCopy) }
     fun ask(open: () -> Unit) { try { open() } catch (e: Exception) { vm.toast("Este sistema no ofrece el selector de archivos") } }
 
-    fun addWidget() {
+    /** Android has to let this launcher show it: it asks once for each one, or for all of them from then on if the person says so. */
+    fun bring(offer: WidgetOffer) {
         closeSheet()
         val id = widgets.allocate()
+        if (widgets.bind(id, offer)) { arrived(id); return }
         pendingWidget = id
-        try {
-            pickWidget.launch(Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-        } catch (e: Exception) {
+        try { pickWidget.launch(widgets.ask(id, offer)) } catch (e: Exception) {
             widgets.release(id)
             pendingWidget = -1
-            vm.toast("Este sistema no ofrece el selector de widgets")
+            vm.toast("Este sistema no deja agregar widgets a otros launchers")
         }
     }
+
+    fun addWidget() = showSheet(LauncherSheet.PickWidget)
 
     val launch: (AppEntry, Rect?) -> Unit = { entry, bounds -> hole.pulse(0.3f); vm.launch(entry, bounds, revealOptions(view, bounds)) }
     // light runs through the disk only if the app really opened
@@ -759,6 +759,7 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: LauncherWidgets) {
                     settings, onWidget = ::addWidget, update = { c -> vm.updateSettings(c); closeSheet() },
                     onApp = { showSheet(LauncherSheet.PickApp("Agregar al escritorio", layout.grid.mapNotNull { (it as? HomeItem.App)?.key }.toSet()) { e -> if (settings.homeStyle == HomeStyle.MINIMAL) vm.updateSettings { it.copy(homeStyle = HomeStyle.LIST) }; vm.addToHome(e); closeSheet() }) },
                 )
+                LauncherSheet.PickWidget -> PickWidgetContent(widgets, ::bring)
                 LauncherSheet.LeaveEditor -> LeaveContent({ vm.saveDesk(); closeSheet() }, { cancelEdit(); closeSheet() }, ::closeSheet)
                 is LauncherSheet.Piece -> when (s.id) {
                     Desk.COLUMN, Desk.DOCK -> { val place = if (s.id == Desk.DOCK) IconPlace.DOCK else IconPlace.FLOATING; BarContent(place, if (place == IconPlace.DOCK) home.dock else home.floating, vm.repo, settings, vm::updateSettings, barActions(place, s)) }

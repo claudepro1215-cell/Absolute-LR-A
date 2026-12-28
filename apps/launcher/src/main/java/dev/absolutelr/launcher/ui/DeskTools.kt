@@ -286,10 +286,11 @@ private fun PieceTools(e: DeskEditor, actions: ToolActions) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         if (e.selected.size > 1) {
             Mini(DeskIcons.AlignLeft, "Alinear a la izquierda") { e.line(Side.LEFT) }; Mini(DeskIcons.AlignCenter, "Alinear al centro") { e.line(Side.CENTER) }; Mini(DeskIcons.AlignRight, "Alinear a la derecha") { e.line(Side.RIGHT) }
-            val now = e.spacing()
-            Mini(DeskIcons.Minus, "Menos separación") { e.space(((now ?: 0) - 2).coerceAtLeast(0)) }
-            LrText("${now ?: 0} dp", style = Lr.type.numeric.copy(fontSize = 13.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.width(44.dp).semantics { contentDescription = "Separación ${now ?: 0}" })
-            Mini(LrIcons.Plus, "Más separación") { e.space((now ?: 0).coerceAtLeast(0) + 2) }
+            e.spacing()?.let { now ->
+                Mini(DeskIcons.Minus, "Menos separación") { e.space((now - 2).coerceAtLeast(0)) }
+                LrText("$now dp", style = Lr.type.numeric.copy(fontSize = 13.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.width(44.dp).semantics { contentDescription = "Separación $now" })
+                Mini(LrIcons.Plus, "Más separación") { e.space(now + 2) }
+            }
         } else {
             Mini(DeskIcons.Minus, "Achicar") { e.grow(-1) }
             LrText("${((one?.let { e.items[it]?.scale } ?: 1f) * 100).roundToInt()} %", style = Lr.type.numeric.copy(fontSize = 13.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.width(46.dp))

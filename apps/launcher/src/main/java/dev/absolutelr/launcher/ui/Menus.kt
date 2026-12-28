@@ -88,6 +88,7 @@ internal sealed interface LauncherSheet {
     /** A piece of the desktop that is being arranged. */
     data class Piece(val id: String) : LauncherSheet
     data object AddPiece : LauncherSheet
+    data object PickWidget : LauncherSheet
     data object LeaveEditor : LauncherSheet
     data object HomeMenu : LauncherSheet
     data class LrTrouble(val problem: LrProblem) : LauncherSheet

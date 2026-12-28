@@ -1,5 +1,27 @@
 # LR Launcher 2.0
 
+## 3.1, escritorio libre y barra flotante (rama `launcher-9-escritorio`)
+
+Sale de `launcher-8-final` (3.0.0 b31). **Sin tocar nada, el inicio es el mismo**: la distribución que se acomoda sola sigue siendo la de fábrica. La libre empieza cuando la persona guarda por
+primera vez en el editor.
+
+- **Por qué no cambiaban los íconos de la barra**: no era una falla al refrescar. `HomeLayout.floating` guardaba solo las claves de las apps y `AppIconImage` dibujaba siempre el ícono que cada app
+  declara. No había dónde guardar otro, y Personalizar no tenía ningún control para el ícono, el orden ni los accesos: solo tamaño, lado y nombres.
+- **Íconos** (`IconPicks`, dentro de `LauncherSettings`): por lugar (escritorio, barra flotante, barra inferior). El de otra app, un dibujo de la colección LR (`DeskIcons.Drawings`) o una imagen
+  (`IconFiles` la copia, a 288 px, a la carpeta del Launcher; no se pide ningún permiso). Si la otra app se desinstala, vuelve el original. Las imágenes que ya nadie usa se borran solas.
+- **Barra** (`BarEditor`): ordenar arrastrando, agregar, quitar, cambiar el ícono. «Restaurar» devuelve apps, orden, íconos y tamaño a como estaban antes del primer cambio.
+- **Modelo** (`Desk`, sin Android, con pruebas): cada elemento es un `Spot` en dp de la pantalla donde se ordenó, medido desde el lado que tiene más cerca. Va adentro de `LauncherSettings`, así
+  que se guarda, se copia, se restaura y viaja en el archivo de copia como cualquier otro ajuste.
+- **Al abrir el editor nada salta** (`DeskMap`): el inicio de siempre anota dónde quedó cada elemento, y la distribución libre parte de ahí.
+- **Otra resolución** (`Desk.settle`): si la pantalla mide menos dp, todo se achica lo justo y conserva sus proporciones; acostada, se reacomoda. Un texto que creció o un elemento nuevo va al lugar
+  libre más cercano. Lo que la persona superpuso a propósito queda como lo dejó.
+- **Editor** (`DeskEditor`, `DeskSurface`, `DeskTools`): arrastrar, mantener pulsado para elegir varios, esquina para el tamaño, guías, cuadrícula, márgenes, separación, bloqueo, deshacer. Lo que sigue
+  al dedo se lee al dibujar o al ubicar: no se vuelve a componer nada hasta soltar. Cancelar deja también íconos, accesos y widgets como estaban.
+- **En reposo cuesta lo mismo**: es una sola medida y una sola ubicación. El motor del agujero no se tocó.
+- **Abecedario**: en el inicio está donde se lo puso; en la caja va a su borde, porque ahí la lista le deja lugar.
+- **Prueba en Android 15** (`[escritorio]`, `tools/emulator/escritorio.py`): cada elemento movido con el dedo, los íconos, el reinicio del Launcher y del teléfono comparados píxel por píxel, otra
+  resolución y la apertura de LR Gaming, LR Optimizer y LR Settings.
+
 ## 3.0, Final Edition (rama `launcher-8-final`)
 
 Junta `launcher-7-optimizer` (LR Optimizer) y `launcher-8-gaming` (LR Gaming 3 y su logo rojo). LR Gaming y LR Optimizer no se tocaron.

@@ -98,7 +98,12 @@ internal class DeskEditor(from: Desk, val before: Before, select: String? = null
             fresh[id] = Item(p.x, p.y, ((s?.scale ?: 1f) * by * p.w / sizes.getValue(id).w).coerceIn(Spot.MIN * 0.5f, Spot.MAX), s?.w ?: 0f, s?.h ?: 0f, s?.locked ?: false, s?.name ?: NameAt.AUTO)
         }
         items.putAll(fresh)
-        if (!ready) { ready = true; if (start == null) start = Step(items.toMap(), rules) } else if (sizing == null && moving.isEmpty()) selected = fresh.keys.toSet()
+        if (!ready) { ready = true; if (start == null) start = Step(items.toMap(), rules); return }
+        // what already had its place and only took a moment to be seen (the battery is read after the first frame) is not a change, nor something new to look at
+        val late = fresh.filterKeys { it in source.spots || it == Desk.INFO }
+        start = start?.let { Step(late + it.items, it.rules) }
+        val news = fresh.keys - late.keys
+        if (news.isNotEmpty() && sizing == null && moving.isEmpty()) selected = news
     }
 
     fun toDesk(): Desk {
@@ -265,8 +270,11 @@ internal class DeskEditor(from: Desk, val before: Before, select: String? = null
         if (over > 0.5f) { note = "No entran con esa separación"; return }
         commit(next, ids)
     }
-    /** The separation that they have now, if it is the same for all. */
-    fun spacing(): Int? { val l = free(selected).mapNotNull(::plot).sortedBy { it.y }; if (l.size < 2) return null; return Math.round(l.zipWithNext { a, b -> b.y - a.bottom }.average().toFloat()) }
+    /** The separation that they have now. Null if they are not one below the other: then it would mean nothing. */
+    fun spacing(): Int? {
+        val gaps = free(selected).mapNotNull(::plot).sortedBy { it.y }.zipWithNext { a, b -> b.y - a.bottom }
+        return if (gaps.isEmpty() || gaps.any { it < -0.75f }) null else Math.round(gaps.average().toFloat())
+    }
 
     fun line(side: Side) {
         val ids = free(selected); if (ids.isEmpty()) return
