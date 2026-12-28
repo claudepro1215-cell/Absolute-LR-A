@@ -262,6 +262,7 @@ class GamingScreensTest {
         override val recording = MutableStateFlow<Int?>(null)
         override val busy = MutableStateFlow(false)
         override val message = MutableStateFlow<String?>(null)
+        override val sure = MutableStateFlow<Profile?>(null)
         override val closing = MutableStateFlow(false)
         override val profiles = MutableStateFlow(Profile.DEFAULTS)
         override fun toggleQuiet() = Unit

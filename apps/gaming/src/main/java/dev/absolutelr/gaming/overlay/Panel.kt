@@ -82,6 +82,7 @@ interface Deck {
     val recording: StateFlow<Int?>
     val busy: StateFlow<Boolean>
     val message: StateFlow<String?>
+    /** The mode that was touched once and wants to be touched again. Its question goes below the modes: above, it would move them away from the finger. */ val sure: StateFlow<Profile?>
     val closing: StateFlow<Boolean>
     val profiles: StateFlow<List<Profile>>
     fun toggleQuiet()
@@ -202,6 +203,7 @@ private fun Controls(t: Deck, leave: () -> Unit) {
     val rec by t.recording.collectAsState()
     val busy by t.busy.collectAsState()
     val message by t.message.collectAsState()
+    val sure by t.sure.collectAsState()
     val live by t.live.collectAsState()
     val profiles by t.profiles.collectAsState()
     Column(Modifier.fillMaxHeight().padding(vertical = 14.dp)) {
@@ -231,9 +233,10 @@ private fun Controls(t: Deck, leave: () -> Unit) {
         Say("Perfil", color = Horizon.Titanium)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            profiles.forEach { p -> Choice(listOf(p.id to p.name), live?.profile?.id, { t.use(p) }) }
+            profiles.forEach { p -> Choice(listOf(p.id to if (sure?.id == p.id) "¿Usar ${p.name}?" else p.name), live?.profile?.id, { t.use(p) }) }
         }
-        live?.outcomes?.filter { it.result != Result.DONE }?.forEach { Say("${it.step.title}: ${it.note.replaceFirstChar(Char::lowercase)}", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp)) }
+        sure?.let { Say("Es experimental: gasta mucho más y calienta más. Tocalo otra vez para usarlo.", style = Type.small, color = Horizon.Alarm, modifier = Modifier.padding(top = 6.dp)) }
+        if (sure == null) live?.outcomes?.filter { it.result != Result.DONE }?.forEach { Say("${it.step.title}: ${it.note.replaceFirstChar(Char::lowercase)}", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp)) }
     }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Act("Seguir jugando", leave, weight = Weight.MAIN)

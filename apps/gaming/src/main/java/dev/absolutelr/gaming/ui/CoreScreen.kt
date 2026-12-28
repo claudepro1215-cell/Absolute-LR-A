@@ -190,13 +190,15 @@ private fun Modes(ui: Ui, o: Orders, tight: Boolean, modifier: Modifier) {
     val now = ui.profile
     val fixed = ui.chosen?.let { ui.configs[it.pkg]?.profile } != null
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Choice(Command.entries.map { it to it.title }, ui.settings.command, o::command)
+        Choice(Command.entries.map { it to if (tight) it.brief else it.title }, ui.settings.command, o::command)
         Spacer(Modifier.height(if (tight) 4.dp else 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Profile.MODES.forEach { m ->
                 val on = m.id == now.id
-                Orb(Glyphs.of(m), m.name, on, { if (ui.live == null) o.mode(m) else o.go(Place.PROFILES) }, size = if (tight) 36.dp else 46.dp, room = if (tight) 26.dp else 34.dp, note = if (tight) null else if (on && ui.live != null) "en uso" else if (on && fixed) "fijado" else if (on && ui.settings.command == Command.AUTO) "lo eligió LR" else if (m.experimental) "experimental" else null)
+                Orb(Glyphs.of(m), m.name, on, { if (ui.live == null) o.mode(m) else o.go(Place.PROFILES) }, size = if (tight) 36.dp else 46.dp, room = if (tight) 10.dp else 34.dp, bare = tight, note = if (tight) null else if (on && ui.live != null) "en uso" else if (on && fixed) "fijado" else if (on && ui.settings.command == Command.AUTO) "lo eligió LR" else if (m.experimental) "experimental" else null)
             }
         }
+        // on a small screen the names do not fit below each one: only the one that is lit says it
+        if (tight) Say(now.name + if (now.experimental) ", experimental" else "", style = Type.small, color = Horizon.Flare, lines = 1)
     }
 }

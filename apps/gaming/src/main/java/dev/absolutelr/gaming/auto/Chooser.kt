@@ -8,9 +8,9 @@ import dev.absolutelr.gaming.profile.Profile
 import dev.absolutelr.gaming.profile.Tweaks
 
 /** Who decides. */
-enum class Command(val title: String, val about: String) {
-    AUTO("LR maneja todo", "Elige el modo de cada juego con lo que aprendió de él, lo ajusta mientras jugás y deshace lo que no sirve. Lo que vos fijes en un juego se respeta."),
-    MANUAL("Manejo todo yo", "Nada se elige solo. Cada juego usa exactamente lo que le pongas, y LR AI como mucho sugiere."),
+enum class Command(val title: String, /** where there is little room */ val brief: String, val about: String) {
+    AUTO("LR maneja todo", "Decide LR", "Elige el modo de cada juego con lo que aprendió de él, lo ajusta mientras jugás y deshace lo que no sirve. Lo que vos fijes en un juego se respeta."),
+    MANUAL("Manejo todo yo", "Decido yo", "Nada se elige solo. Cada juego usa exactamente lo que le pongas, y LR AI como mucho sugiere."),
 }
 
 /** The mode that LR chose for a game, and why. */

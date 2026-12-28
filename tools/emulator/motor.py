@@ -27,7 +27,7 @@ linked = link(); ok(linked, 'el servicio de Shizuku está corriendo', 'no se pud
 sh(f'mkdir -p /data/data/{PKG}/shared_prefs && chown $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/shared_prefs && chmod 771 /data/data/{PKG}/shared_prefs && restorecon /data/data/{PKG}/shared_prefs')
 prefs('balanced', json.dumps({'ai': {'mode': 'AUTO', 'target': 40, 'source': 'BATTERY', 'floor': 30, 'levers': ['LIMIT', 'SCREEN']}}))
 sh('dumpsys battery unplug; dumpsys battery set level 80; dumpsys battery set temp 350')
-note('sesión: ' + sh(f'am start-foreground-service -n {PKG}/.session.SessionService -a start --es pkg {GAME}').strip()[:200]); time.sleep(4)
+note('sesión: ' + sh(f'am start-foreground-service -n {PKG}/dev.absolutelr.gaming.session.SessionService -a start --es pkg {GAME}').strip()[:200]); time.sleep(4)
 sh(f'am start -W -n {GAME}/.GameActivity', timeout=90)
 ok(until(on_top, 60) is not None, 'el juego quedó al frente', 'el juego no se abrió'); time.sleep(10)
 pid = sh(f'pidof {GAME}').strip()
@@ -54,7 +54,7 @@ free = drawn(15); note(f'sin el límite vuelve a dibujar {mid(free)} por segundo
 note(f'memoria: {pss():.0f} MB')
 cpu = sh(f'top -b -n 4 -d 4 -o PID,%CPU,ARGS | grep {PKG}')
 note('CPU (% de un núcleo): ' + ', '.join(f"{l.split()[1]} {l.split()[2].replace(PKG, 'app')}" for l in cpu.strip().split('\n')[-2:] if len(l.split()) > 2))
-sh(f'am startservice -n {PKG}/.session.SessionService -a stop'); time.sleep(8)
+sh(f'am startservice -n {PKG}/dev.absolutelr.gaming.session.SessionService -a stop'); time.sleep(8)
 ok('standard' in sh(f'cmd game list-modes {GAME}').split('available')[0], 'al terminar, el modo de juego volvió a estándar', 'el modo de juego quedó cambiado')
 ok('SessionService' not in sh(f'dumpsys activity services {PKG} | grep ServiceRecord'), 'no queda ningún servicio', 'el servicio sigue vivo')
 try:

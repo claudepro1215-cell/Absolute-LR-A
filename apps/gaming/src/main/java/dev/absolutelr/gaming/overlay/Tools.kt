@@ -31,6 +31,7 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
     override val color = MutableStateFlow(ColorHelp.NONE)
     override val brightness = MutableStateFlow<Float?>(null)
     override val message = MutableStateFlow<String?>(null)
+    override val sure = MutableStateFlow<Profile?>(null)
     override val busy = MutableStateFlow(false)
     override val closing = MutableStateFlow(false)
     override val recording = CaptureService.recording
@@ -43,7 +44,7 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
         landscape.value = overlays.anchor.landscape
         brightness.value = overlays.anchor.brightness
         closing.value = false
-        asked = null
+        sure.value = null
         message.value = null
     }
 
@@ -94,13 +95,12 @@ class Tools(private val overlays: Overlays, private val app: App) : Deck {
         CaptureActivity.open(app, record = true)
     }
 
-    private var asked: String? = null
     override fun use(p: Profile) {
         val l = live.value ?: return
         if (busy.value || p.id == l.profile.id) return
         // the same warning as in the app, in the words that fit here
-        if (p.experimental && asked != p.id) { asked = p.id; say("${p.name} es experimental: gasta mucho más y calienta más. Tocalo otra vez para usarlo."); return }
-        asked = null
+        if (p.experimental && sure.value?.id != p.id) { sure.value = p; return }
+        sure.value = null
         busy.value = true
         if (l.turn > 0) { say("Es una pasada de la comparativa: el modo no se cambia"); busy.value = false; return }
         app.store.game(l.pkg) { it.copy(profile = p.id) }
