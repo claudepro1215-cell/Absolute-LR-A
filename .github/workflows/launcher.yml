@@ -175,3 +175,29 @@ jobs:
           timeout 1500 python3 tools/emulator/fondo.py beta.apk fondo || true
           zip -qr fondo.zip fondo; gh release upload "launcher-$GITHUB_RUN_NUMBER" fondo.zip --clobber
           grep -q '^0 problemas' fondo/resumen.txt
+  # the free desktop and the floating bar on a real Android 15, with a screen that measures the same as the one of the phone: moved with a finger, closed, and turned off and on
+  escritorio:
+    needs: borrador
+    if: contains(github.event.head_commit.message, '[escritorio]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ANTES: launcher-31 # 3.0.0, the last one that was delivered
+      GAMING: gaming-12
+      OPTIMIZER: optimizer-37
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mover todo, cambiar los íconos y reiniciar el teléfono
+        env: { LR_EMU_MEM: "3584", LR_EMU_LCD: 610x1356, LR_EMU_DPI: "240", LR_EMU_GPU: swangle_indirect }
+        run: |
+          pip install -q pillow; mkdir -p apk
+          gh release download "$ANTES" -p '*-beta.apk' -O apk/antes.apk; gh release download "launcher-$GITHUB_RUN_NUMBER" -p '*-beta.apk' -O apk/ahora.apk # the same file that is delivered
+          gh release download "$GAMING" -p 'LR-Gaming-*-prueba.apk' -O apk/gaming.apk; gh release download "$OPTIMIZER" -p '*-prueba.apk' -O apk/optimizer.apk
+          timeout 900 tools/emulator/boot.sh 35
+          timeout 2700 python3 tools/emulator/escritorio.py escritorio || true
+          zip -qr escritorio.zip escritorio; gh release upload "launcher-$GITHUB_RUN_NUMBER" escritorio.zip --clobber
+          grep -q '^0 problemas' escritorio/resumen.txt
