@@ -53,6 +53,11 @@ class Access(private val c: Context) {
     fun saver() = open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
     fun developer() = open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) || open(Intent(Settings.ACTION_SETTINGS))
 
+    /** The other apps of ABSOLUTE LR that are on this phone. */
+    fun kin(): Set<Kin> = Kin.entries.filter { it.found() != null }.toSet()
+    fun visit(k: Kin): Boolean = k.found()?.let { open(it) } ?: false
+    private fun Kin.found() = names.firstNotNullOfOrNull { c.packageManager.getLaunchIntentForPackage(it) }
+
     fun openShizuku(): Boolean = c.packageManager.getLaunchIntentForPackage(Link.SHIZUKU)?.let { open(it) } ?: false
     /** Its official page: the app is installed by the person, from there or from Google Play. */
     fun getShizuku() = open(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")))

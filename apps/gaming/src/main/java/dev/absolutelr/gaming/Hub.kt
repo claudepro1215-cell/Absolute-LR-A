@@ -37,6 +37,7 @@ import dev.absolutelr.gaming.profile.Profile
 import dev.absolutelr.gaming.profile.Refresh
 import dev.absolutelr.gaming.profile.Sweep
 import dev.absolutelr.gaming.session.SessionService
+import dev.absolutelr.gaming.system.Kin
 import dev.absolutelr.gaming.session.Telemetry
 import dev.absolutelr.gaming.ui.AiTab
 import dev.absolutelr.gaming.ui.Allowed
@@ -123,7 +124,7 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
 
     private fun refresh() {
         val a = app.access
-        _ui.update { it.copy(rates = app.engine.rates(), allowed = Allowed(a.overlay(), a.quiet(), a.usage(), a.notifications(), a.battery(), a.popup(), a.xiaomi, Link.state.value, Link.uid == 0, _ui.value.live == null && app.engine.pending), rival = Captain.rival(app)) }
+        _ui.update { it.copy(rates = app.engine.rates(), allowed = Allowed(a.overlay(), a.quiet(), a.usage(), a.notifications(), a.battery(), a.popup(), a.xiaomi, Link.state.value, Link.uid == 0, _ui.value.live == null && app.engine.pending, a.kin()), rival = Captain.rival(app)) }
     }
 
     /** The app is on screen: looks at the phone once per second. When it is not, nobody looks. */
@@ -307,6 +308,8 @@ class Hub(application: Application) : AndroidViewModel(application), Orders {
             say(if (r == null) "Shizuku no contestó: no se cerró nada" else if (r.closed.isNotEmpty()) "${app.library.label(pkg)} se cerró" else "Android no dejó cerrar ${app.library.label(pkg)}: está haciendo algo")
         }
     }
+
+    override fun visit(k: Kin) { if (!app.access.visit(k)) say("${k.title} ya no está instalada") }
 
     override fun fix(f: Fix) {
         when (f) {

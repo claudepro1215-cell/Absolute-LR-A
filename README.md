@@ -9,7 +9,7 @@ Todo corre como apps normales: **no hace falta root ni flashear nada** para prob
 |---|---|---|
 | `apps/camera` | **LR Camera**: motor RAW propio (LR Fusion 2), Live Photos, video hasta lo que dé la cámara, galería y diagnóstico | 1.1, falta validar en el teléfono ([auditoría](docs/CAMERA-AUDIT.md)) |
 | `apps/launcher` | LR Launcher: inicio, cajón, widgets, personalización, accesos a Center y Gaming | 1.2 |
-| `apps/gaming` | **LR Gaming**: centro de control horizontal, agujero negro en tiempo real, FPS y sesiones, perfiles, HUD, panel y **LR AI** (motor térmico adaptativo) | 2.0, falta validar en el teléfono ([documento](docs/GAMING.md)) |
+| `apps/gaming` | **LR Gaming**: cuatro modos, Memory Exceptions, Vivid, perfiles por juego, monitor, comparativa, HUD y panel, con **LR AI** (motor térmico adaptativo) o todo a mano | 3.0, falta validar en el teléfono ([documento](docs/GAMING.md)) |
 | `apps/center` | LR Center: estado general, tendencias, térmico, batería, memoria | 0.2 |
 | `apps/cameraprobe` | LR Camera Probe: inventario de lo que publican las cámaras | 0.2; reemplazado por el explorador de LR Camera |
 | `core/designsystem` | LR Design System: tokens, tipografía, movimiento, componentes Compose | en uso |

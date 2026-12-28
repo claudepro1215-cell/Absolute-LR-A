@@ -1,5 +1,7 @@
 package dev.absolutelr.gaming.ui
 
+import dev.absolutelr.design.LrShapes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import dev.absolutelr.gaming.auto.Command
 import dev.absolutelr.gaming.hole.HoleQuality
 import dev.absolutelr.gaming.link.LinkState
+import dev.absolutelr.gaming.system.Kin
 
 /** What the app may do on this phone, what it is for, and what no app can do. */
 @Composable
@@ -28,6 +31,11 @@ fun SystemScreen(ui: Ui, o: Orders) {
     val a = ui.allowed
     Row(Modifier.fillMaxSize().padding(LocalEdges.current)) {
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            if (a.owed) Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).background(Horizon.Coal.copy(alpha = 0.82f), LrShapes.medium).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Say("Quedaron cambios sin reponer", color = Horizon.Alarm)
+                Say(if (a.link == LinkState.READY || a.link == LinkState.CONNECTED) "Si este aviso sigue, HyperOS no lo permite: activá «Depuración USB (ajustes de seguridad)»." else "Una partida se cortó de golpe. Al iniciar Shizuku, todo vuelve solo a como estaba.", style = Type.small, color = Horizon.Titanium)
+                if (a.link == LinkState.STOPPED) Act("Abrir Shizuku", { o.allow(Permit.LINK) }, weight = Weight.QUIET)
+            }
             Permission("Mostrar sobre otras apps", "HUD, panel, brillo, orientación y frecuencia de pantalla durante el juego.", a.overlay) { o.allow(Permit.OVERLAY) }
             Permission("Acceso al uso de apps", "Saber cuándo entrás y salís del juego, y cuánto jugaste. Sin esto, la sesión no se pausa sola.", a.usage) { o.allow(Permit.USAGE) }
             Permission("No molestar", "Silenciar notificaciones mientras jugás.", a.quiet) { o.allow(Permit.QUIET) }
@@ -62,6 +70,9 @@ fun SystemScreen(ui: Ui, o: Orders) {
             Toggle("Grabar el sonido del juego", ui.settings.recordAudio, { v -> o.settings { it.copy(recordAudio = v) } }, detail = "Algunos juegos no lo permiten y el video queda mudo")
             Hairline(Modifier.padding(vertical = 6.dp))
             Line("Terminar la sesión sola", detail = "Después de este tiempo fuera del juego") { Choice(listOf(1, 3, 10).map { it to "$it min" }, ui.settings.autoEnd, { v -> o.settings { it.copy(autoEnd = v) } }) }
+            Hairline(Modifier.padding(vertical = 6.dp))
+            Say("El resto de Absolute LR", style = Type.title)
+            Kin.entries.forEach { k -> Line(k.title, detail = k.about) { if (k in a.kin) Act("Abrir", { o.visit(k) }) else Say("No instalada", style = Type.label, color = Horizon.Dim) } }
             Hairline(Modifier.padding(vertical = 6.dp))
             Say("Lo que ninguna app puede hacer", style = Type.title)
             Say(
@@ -101,7 +112,6 @@ private fun LinkBlock(a: Allowed, o: Orders) {
         Spacer(Modifier.height(6.dp))
         Say("Con él: FPS y tiempo de cada cuadro, CPU y GPU, temperaturas, tope de FPS, resolución, modo rendimiento, liberar memoria, frenar el segundo plano y Vivid. Solo puede dar una lista cerrada de órdenes, y ninguna toca datos de otras apps.", style = Type.small, color = Horizon.Titanium)
         Spacer(Modifier.height(8.dp))
-        if (a.owed) Say(if (!on) "Una partida se cortó y quedaron cambios sin reponer. Al iniciar Shizuku, vuelven solos." else "Quedan cambios por reponer. Si este aviso sigue, HyperOS no lo permite: activá «Depuración USB (ajustes de seguridad)».", style = Type.small, color = Horizon.Alarm, modifier = Modifier.padding(bottom = 8.dp))
         when (a.link) {
             LinkState.ABSENT -> { Act("Conseguir Shizuku", { o.allow(Permit.LINK) }, weight = Weight.MAIN); Say("Es una app gratuita y de código abierto. Después de instalarla, volvé acá.", style = Type.small, color = Horizon.Titanium, modifier = Modifier.padding(top = 6.dp)) }
             LinkState.STOPPED -> {

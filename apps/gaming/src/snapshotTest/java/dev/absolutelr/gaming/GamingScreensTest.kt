@@ -231,6 +231,7 @@ class GamingScreensTest {
     @Test fun compare() = shoot("comparar", base.copy(place = Place.SESSIONS, opened = opened(second), against = opened(first)))
     @Test fun noSessions() = shoot("sesiones-vacio", base.copy(place = Place.SESSIONS, heads = emptyList()))
     @Test fun lab() = shoot("laboratorio", base.copy(place = Place.LAB, lab = LabState(series = FloatArray(180) { 62f - 11f * (1 - 1f / (1 + it / 60f)) + sin(it * 0.7f) * 0.6f }, result = LabResult(LabKind.GPU, now, 180, 61.4f, 53.2f, 32.1f, 39.4f), history = listOf(LabResult(LabKind.GPU, now, 180, 61.4f, 53.2f, 32.1f, 39.4f), LabResult(LabKind.CPU, now - 90_000_000, 60, 4100f, 4010f, 31f, 34f)))))
+    @Test fun systemOwes() = shoot("sistema-sin-reponer", base.copy(place = Place.SYSTEM, allowed = all.copy(link = LinkState.STOPPED, owed = true, kin = setOf(dev.absolutelr.gaming.system.Kin.OPTIMIZER))))
     @Test fun system() = shoot("sistema", base.copy(place = Place.SYSTEM, allowed = Allowed(overlay = true, usage = true, xiaomi = true, popup = null, link = LinkState.STOPPED)))
 
     @Test fun otherScreens() {

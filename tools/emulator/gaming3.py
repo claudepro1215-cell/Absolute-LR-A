@@ -81,9 +81,15 @@ if 'modos' in PARTS:
             if tap_text('Buscar una app'): sh('input text "tienda"'); time.sleep(2); sh('input keyevent BACK'); time.sleep(1); tap_text('Tienda de prueba'); time.sleep(4); ok('ignore' not in back(SHOP), 'protegida en medio de la partida, queda libre en el momento', f'sigue frenada: {back(SHOP)}'); shot('proteger_jugando')
             sh(f'monkey -p {GAME} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1'); time.sleep(3)
         if mode == 'max':  # the panel, to see where its modes are
-            sh(f'am startservice -n {SVC} -a panel'); time.sleep(2.5); shot('panel'); sh(f'input swipe {int(W * 0.85)} {int(H * 0.7)} {int(W * 0.85)} {int(H * 0.2)} 300'); time.sleep(1.2); shot('panel_abajo'); sh(f'am startservice -n {SVC} -a panel'); time.sleep(1)
-        time.sleep(22)
-        cpu = sh(f'top -b -n 3 -d 3 -o PID,%CPU,ARGS | grep {PKG}').strip().split('\n')[-2:]; note(f'{mode}: CPU de LR Gaming (% de un núcleo): ' + ', '.join(' '.join(l.split()[1:3]).replace(PKG, 'app') for l in cpu if len(l.split()) > 2) + f'; memoria {pss():.0f} MB')
+            sh(f'am startservice -n {SVC} -a panel'); time.sleep(2.5); shot('panel'); sh(f'input swipe {int(W * 0.85)} {int(H * 0.7)} {int(W * 0.85)} {int(H * 0.2)} 300'); time.sleep(1.2); shot('panel_abajo')
+            px = lambda x, y: sh(f'input tap {int(W * x)} {int(H * y)}')
+            px(0.688, 0.677); time.sleep(1.2); shot('panel_extreme_avisa'); ok('0.8' not in sh(f'cmd game list-configs {GAME}'), 'Extreme desde el panel primero avisa', 'el panel aplicó Extreme sin avisar')
+            px(0.688, 0.677); r = until(lambda: '0.8' in sh(f'cmd game list-configs {GAME}'), 25, 2); ok(r is not None, 'y al tocarlo otra vez cambia el modo en medio de la partida', 'el panel no cambió de modo'); time.sleep(8); shot('panel_extreme')
+            ok(sh(f'pidof {CHAT}').strip() == before[CHAT] and 'ignore' not in back(CHAT) and sh(f'pidof {MUSIC}').strip() == before[MUSIC], 'el cambio de modo respetó a la protegida y a la que suena', 'el cambio de modo tocó a una protegida')
+            px(0.81, 0.55); time.sleep(0.5)  # another mode, and the session ends right after: nothing may be left on
+        if mode != 'max':
+            time.sleep(22)
+            cpu = sh(f'top -b -n 3 -d 3 -o PID,%CPU,ARGS | grep {PKG}').strip().split('\n')[-2:]; note(f'{mode}: CPU de LR Gaming (% de un núcleo): ' + ', '.join(' '.join(l.split()[1:3]).replace(PKG, 'app') for l in cpu if len(l.split()) > 2) + f'; memoria {pss():.0f} MB')
         dead(); after = state()
         for t in was:
             skip = re.compile(r'^(next_|volume_|.*(time|count|_ms|uptime|boot|token|timestamp|version|zen_duration|etag).*)', re.I)

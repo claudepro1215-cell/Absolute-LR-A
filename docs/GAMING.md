@@ -1,40 +1,148 @@
-# LR Gaming (Project Event Horizon)
+# LR Gaming 3.0
 
-> **2.0** suma [LR AI](LR-AI.md), el motor térmico y de rendimiento adaptativo (Project Void), y el material para que lo
-> audite otra herramienta ([`void/`](void/README.md)).
+Centro de control para jugar, horizontal, con el agujero negro de ABSOLUTE LR en rojo sobre negro. Módulo `apps/gaming`, app
+`dev.absolutelr.gaming`. Hecho para un Xiaomi 12T Pro con HyperOS 3 y Android 15; anda en cualquier Android 13 o más nuevo.
 
-Centro de control gaming, horizontal, con el agujero negro de ABSOLUTE LR en ultramar. Módulo `apps/gaming`, app
-independiente `dev.absolutelr.gaming`. No depende de las otras apps ni las modifica. Frame Generation queda afuera.
+**Regla de la casa:** nada dice «activo» sin haberlo comprobado, y todo lo que se cambia vuelve a como estaba.
 
-## 1. Qué se reutilizó y qué es nuevo
+## 1. Quién decide
 
-| Pieza | Origen |
+| | Qué hace |
 |---|---|
-| Geometría de la marca (agujero negro) | `tools/brand/absolute_mark.svg`, la misma de LR Launcher, iluminada en ultramar |
-| `core/designsystem` | Base de texto, íconos y presión. La paleta y los componentes de Gaming viven en el módulo: nada compartido cambió |
-| `core/sysinfo` | Batería, memoria, frecuencias de CPU, y la idea de `Reading` (medido, estimado, no disponible) |
-| Clave de firma y CI | Los mismos. `gaming.yml` compila solo esta app y no toca las publicaciones de las demás |
-| Todo lo demás | Nuevo |
+| **LR maneja todo** | Elige el modo de cada juego con lo que LR AI aprendió de él, lo ajusta mientras jugás, detecta los juegos aunque los abras desde otro lado y deshace lo que no sirve. Dice por qué eligió cada modo. Nunca elige Extreme |
+| **Manejo todo yo** | Nada cambia sin que lo elijas. LR AI solo sugiere. Hay un modo general y uno por juego |
 
-La marca anterior de LR Gaming (escudo naranja) sigue en la tarjeta de LR Launcher: cambiarla es tocar una app estable y
-queda para cuando se decida.
+Lo que se fija en un juego se respeta con los dos.
 
-## 2. Arquitectura
+## 2. Los cuatro modos
+
+| | Balanced | Stable FPS | Max FPS | Extreme (experimental) |
+|---|---|---|---|---|
+| Tope de FPS | – | 60 | sin tope, y sin el de 60 de Android 15 | sin tope, y sin el de 60 de Android 15 |
+| Resolución | la del juego | 90 % | la del juego | 80 % |
+| Pantalla | la del sistema | máxima | máxima | máxima |
+| Modo del juego | – | personalizado | rendimiento | personalizado |
+| Modo rendimiento de HyperOS | – | – | sí | sí |
+| Rendimiento sostenido | – | si Xiaomi lo incluye | – | – |
+| Liberar memoria | si falta | las pesadas | todas las que esperan | también las que trabajan atrás, y se repasa |
+| Frenar el segundo plano | – | sí | sí | sí |
+| Wi-Fi de baja latencia | sí | sí | sí | sí |
+| Sin búsqueda de redes | – | sí | sí | sí |
+| Sin gestos de tres dedos | sí | sí | sí | sí |
+| Con el calor | LR AI cuida tu objetivo | LR AI cuida tu objetivo | actúa desde 45 °C | solo en emergencia |
+
+Extreme avisa y pide confirmación, en la app y en el panel. Android acepta un solo modo de juego a la vez: con tope o resolución se usa
+el personalizado, y el de «rendimiento» del propio juego queda afuera. Las protecciones de temperatura y batería de Android y de Xiaomi no se tocan
+en ningún modo: no hay código para eso.
+
+Aparte están **Ahorro** y los perfiles propios. Cada juego puede tener ajustes encima de su modo (`Tweaks`): tope, Hz, resolución, memoria,
+segundo plano, toques, Wi-Fi, Vivid, ANGLE, excepciones propias y preparación.
+
+## 3. Memory Exceptions
+
+- Lo protegido no se cierra, no se frena y no entra en ninguna limpieza, en ningún modo, tampoco al cambiar de modo en medio de una
+  partida. Vive fuera de los perfiles. También hay excepciones que valen solo para un juego.
+- Si protegés una app mientras jugás, queda libre en el momento.
+- **Nunca se tocan**, protegidas o no: teclado, launcher, teléfono, mensajes, accesibilidad, la alarma que va a sonar, fondo animado,
+  administradores, servicios de Google y de Xiaomi, Shizuku, las apps de LR y, con una VPN encendida, las apps que pueden llevarla.
+- **Lo que está sonando** (música, llamada, navegación, descarga) no se frena ni se cierra en ningún modo.
+- Cierra con las órdenes de Android (`am kill`, `am stop-app`), que no cancelan alarmas. Después mira qué procesos quedan: solo se dice «cerró» de lo que
+  ya no está, y la memoria ganada se mide.
+- Una app que vuelve sola una y otra vez se deja en paz: cerrarla gasta más.
+- **Lo que LR no puede evitar:** con muy poca memoria, Android elige solo qué cerrar. Para eso hay que bloquearla también en Recientes
+  de HyperOS; esas se leen y se ofrecen para proteger acá con un toque.
+
+## 4. Vivid
+
+Usa los controles reales del panel, no un filtro encima del juego: no oscurece, no cambia el brillo y no le cuesta nada a la GPU.
+
+| Camino | Cuándo | Intensidad |
+|---|---|---|
+| Deslizadores de «Ajustes avanzados» de HyperOS (`expert_data`) | si el teléfono los tiene | sí, siempre desde lo que tenías |
+| Esquema «Saturado» de HyperOS (`screen_optimize_mode`) | si no | no |
+| Saturación del compositor de Android | solo con root | sí |
+
+La saturación del compositor se probó primero: un Android 15 le contesta «Operation not permitted» a ADB, así que sin root no se ofrece. Los
+valores originales se guardan antes de tocar nada y se borran recién cuando volvieron.
+
+## 5. Medir y comparar
+
+- **Monitor:** FPS, promedio, 1 % más lento, tiempo de cuadro, CPU, GPU, RAM, temperaturas, estado térmico, Hz, consumo y quién usa el
+  teléfono. Cada número dice si está medido, estimado o sin dato. Al lado, qué lo perjudica y un botón para resolverlo.
+- **Comparativa:** cinco pasadas iguales (sin LR Gaming y con cada modo). Cada una cierra el juego y lo abre de nuevo, espera que el
+  teléfono se enfríe y termina sola. «Mejor» o «Peor» solo si la diferencia pasa el 3 % y no parece suerte (Mann–Whitney sobre bloques de 5 s).
+  Stable FPS se juzga por el 1 % más lento. Dice qué no se pudo aplicar y por qué dos pasadas no son comparables.
+- **Laboratorio:** carga fija de GPU o CPU, para ver cuánto se pierde con el calor.
+- **Cómo se miden los FPS.** `SurfaceFlinger --latency` da el instante en que cada cuadro llegó a la pantalla. Se lee dos veces por
+  segundo, porque Android guarda 128 y a 120 Hz eso es un segundo. Una imagen quieta son 0 cuadros nuevos: es una pausa y no una caída.
+
+## 6. Permisos, y qué cambia con Shizuku
+
+| Permiso | Para qué | Si falta |
+|---|---|---|
+| Mostrar sobre otras apps | HUD, panel, bloqueo, bordes, brillo, orientación, Hz | No hay nada encima del juego |
+| Acceso al uso de apps | Saber cuándo entrás y salís; detectar juegos | La sesión se termina a mano o por imagen quieta |
+| No molestar | Silenciar mientras jugás | Se omite |
+| Notificaciones | El aviso de la sesión | La sesión anda igual |
+| Shizuku (optativo) | Lo de la tabla de abajo | «Requiere Shizuku» en cada función |
+| Wi-Fi, red, reinicio | Baja latencia; volver a detectar al reiniciar | Se dan solos al instalar |
+
+Sin permiso de internet: nada sale del teléfono.
+
+| Función | Sin root ni Shizuku | Con Shizuku (ADB) | Con root |
+|---|---|---|---|
+| Batería, consumo estimado, RAM, frecuencia de CPU, estado térmico, Hz | ✔ | ✔ | ✔ |
+| HUD, panel, brillo, orientación, bloqueo de toques, bordes | ✔ | ✔ | ✔ |
+| Frecuencia de pantalla | se pide | además, las claves del sistema | ✔ |
+| Wi-Fi de baja latencia, No molestar | ✔ | ✔ | ✔ |
+| Memory Exceptions, perfiles por juego, detección | se guardan y detectan | ✔ con efecto | ✔ |
+| FPS, 1 % más lento, comparativa, uso de CPU, procesos | ✘ | ✔ | ✔ |
+| Temperaturas de CPU, GPU y carcasa; uso de GPU | ✘ | si Xiaomi las publica | ✔ |
+| Tope de FPS, resolución, modo del juego | ✘ | ✔ en apps declaradas como juego | ✔ |
+| Sacar el tope de 60 de Android 15 | ✘ | ✔ | ✔ |
+| Modo rendimiento de HyperOS, rendimiento sostenido | ✘ | ✔ / si lo incluye | ✔ |
+| Liberar memoria, frenar el segundo plano | ✘ | ✔ | ✔ |
+| Vivid | ✘ | ✔ | ✔ |
+| Sin gestos de tres dedos, sin búsqueda de redes, ANGLE, preparar el juego | ✘ | ✔ | ✔ |
+| Frecuencias, gobernadores, voltajes, límites térmicos | ✘ | ✘ | **no se intenta** |
+
+En HyperOS, además de Shizuku hace falta «Depuración USB (ajustes de seguridad)»: sin eso Xiaomi le quita a ADB el permiso de escribir ajustes.
+
+## 7. Estados
+
+Settings › Funciones muestra las 19 funciones, cada una con su estado: Disponible, Activa, No compatible, Requiere permisos, Requiere
+Shizuku, Experimental o Error. «No compatible» y «Error» salen de lo que el teléfono contestó la última vez que se pidió, con el motivo.
+
+## 8. Arquitectura
 
 ```
 Hub (un estado, órdenes) ──► ui/        Compose. Una sola escena: cambiar de sección mueve la cámara
-   │                         hole/      OpenGL ES 3 en su propio hilo
-   ├─► profile/ Engine       aplica, comprueba y deshace; anota en disco lo que cambia
-   ├─► session/ Service      vive solo durante una partida: mide, graba la sesión, dibuja el HUD
-   │      └─► overlay/       HUD, acceso lateral, panel, bloqueo, bordes: una ventana cada uno, solo mientras se usa
-   ├─► link/                 proceso con permisos de ADB o root que presta Shizuku, solo mientras alguien lo necesita
-   ├─► capture/              captura y grabación
-   ├─► lab/                  prueba sostenida de GPU y CPU
-   ├─► ai/                   LR AI: pronóstico del calor, diagnóstico, pruebas antes y después, memoria por juego ([detalle](LR-AI.md))
-   └─► perf/                 Kotlin puro, sin Android: cuadros, caídas, cuellos de botella, comparación. Probado en JVM
+   │                         hole/      OpenGL ES 3 en su propio hilo; durante un juego no existe
+   ├─► profile/ Engine       aplica, comprueba y deshace; anota en disco lo que cambia. Un cambio por vez
+   ├─► auto/                 quién decide y con qué modo
+   ├─► memory/               qué hay abierto (Roster, sin Android) y quién se puede cerrar (Keeper)
+   ├─► vivid/                los colores del panel
+   ├─► check/                qué perjudica al rendimiento, con su prueba
+   ├─► bench/                la comparación de los modos
+   ├─► feature/              las funciones y su estado
+   ├─► session/ Service      mide, graba la sesión, dibuja el HUD; espera juegos si se lo pedís
+   │      └─► overlay/       HUD, panel, bloqueo, bordes
+   ├─► link/                 proceso con permisos de ADB que presta Shizuku, solo mientras alguien lo necesita
+   ├─► ai/                   LR AI ([detalle](LR-AI.md))
+   └─► perf/                 Kotlin puro: cuadros, caídas, comparación
 ```
 
-## 3. El agujero negro
+**Sumar una optimización:** un valor en `Change`, su paso en `Plan.of`, su rama en `Engine.put` (que anota antes de cambiar), cómo se
+deshace en `Engine.undo` y su fila en `Feature`. Si falta la rama que la aplica, no compila.
+
+**Seguridad.** El proceso con permisos solo ejecuta órdenes con la forma exacta de `link/Orders.kt`, comprobada de ese lado: sin shell, sin
+ajustes sueltos, sin límites térmicos, sin datos de otras apps. Lo que se anota para reponer no viaja en las copias a otro teléfono.
+
+**Deshacer.** Brillo, orientación y Hz se piden con una ventana de un píxel: si la app muere, Android los suelta. El resto se anota en
+disco antes de cambiarlo y se repone al terminar; si la app se cierra de golpe, cuando Android la reinicia o al abrirla; si Shizuku se
+cortó, apenas vuelve. Mientras quede algo pendiente, Settings lo dice.
+
+## 9. El agujero negro
 
 - **Física:** cada píxel lanza un fotón y sigue su camino en la métrica de Schwarzschild. De ahí salen la sombra, el anillo de
   fotones, el disco visto por arriba y por abajo, y las estrellas deformadas. No hay ninguna imagen.
@@ -47,79 +155,52 @@ Hub (un estado, órdenes) ──► ui/        Compose. Una sola escena: cambiar
   baja de nivel si se pierden cuadros (12 seguidos, o más del 12 % en 90), con el estado térmico o con el ahorro de batería, y
   sube solo tras 540 cuadros en hora. Sin tocar la pantalla baja a 30 cuadros por segundo a los 15 s y a 20 al minuto y medio.
 - **Fuera de la app:** el hilo termina y se liberan contexto y texturas. Durante un juego no usa nada.
-- **Estados:** reposo, listo, sesión, laboratorio, caída por el horizonte al iniciar, y corrimiento al rojo cuando cae el
-  rendimiento. El azul es luz que se acerca; el rojo, luz que se aleja: en toda la app solo se usa para lo que se pierde.
+- **Estados:** reposo, listo, sesión, laboratorio, caída por el horizonte al iniciar. Cuando cae el rendimiento, el disco se apaga
+  hasta quedar en brasa: con todo en rojo, el aviso es la falta de luz. Los problemas van en ámbar, que no se usa para nada más.
+- **Color:** centro negro absoluto, anillos rojos y resplandor mínimo sobre negro. Los tonos medios se bajaron a propósito para que
+  queden los anillos y no una mancha roja.
 
-## 4. Qué es real y qué necesita
+**Logo:** el anillo cortado por una hoja de luz (`tools/brand/gaming_mark.svg`). Es el de arriba a la izquierda, el del ícono, el del
+ajuste rápido, el del widget y el de la tarjeta de LR Launcher.
 
-| Función | Sin nada | Mostrar sobre apps | Enlace (Shizuku por ADB) | Root |
-|---|---|---|---|---|
-| Batería, consumo estimado, RAM, frecuencia de CPU, estado térmico, Hz | ✔ | | | |
-| FPS, tiempo de cuadro, 1 % más lento, estabilidad, caídas | ✘ | | ✔ | ✔ |
-| Uso de CPU | ✘ (cerrado desde Android 8) | | ✔ | ✔ |
-| Temperaturas de CPU, GPU y carcasa | ✘ | | ✔ si el fabricante las publica | ✔ |
-| Uso y frecuencia de GPU | se prueba | | se prueba; depende de la versión de HyperOS | ✔ |
-| HUD, panel, bloqueo de toques, bordes | | ✔ | | |
-| Brillo, orientación y frecuencia de pantalla durante el juego | | ✔ | además ajusta las claves del sistema | |
-| No molestar | permiso propio de Android | | | |
-| Límite de FPS, resolución, modo de juego | ✘ | | ✔ solo en apps declaradas como juego, y si el fabricante no lo apagó | ✔ |
-| Hilos del juego, su RAM, tamaño real de la imagen | ✘ | | ✔ | ✔ |
-| Margen térmico de Android | ✔ (estimado por Android) | | ✔ | ✔ |
-| Cerrar apps en caché | ✘ (Android 14 lo cerró) | | ✔ | ✔ |
-| Ahorro de batería, filtros de color | ✘ | | ✔ con «Depuración USB (ajustes de seguridad)» | ✔ |
-| Rendimiento fijo | ✘ | | ✔ si Xiaomi lo incluye | ✔ |
-| Captura | con diálogo de Android | | ✔ inmediata | |
-| Grabación con sonido del juego | con diálogo de Android; el juego puede prohibir el sonido | | | |
-| Frecuencias, gobernadores, voltajes, límites térmicos | ✘ | ✘ | ✘ | kernel; **no se intenta** |
+## 10. Integración con Absolute LR
 
-**Cómo se miden los FPS.** `SurfaceFlinger --latency` da el instante en que cada cuadro llegó a la pantalla. Se lee dos veces
-por segundo, porque Android guarda 128 y a 120 Hz eso es un segundo; las ventanas se superponen y cada cuadro cuenta una vez.
-Una imagen quieta son 0 cuadros nuevos: se marca como pausa y no como caída.
+- **LR Launcher 2.4.1** (rama `launcher-8-gaming`): la tarjeta abre LR Gaming, definitiva o de prueba, con el logo nuevo; al mantenerla
+  aparecen Exceptions, Monitor y Comparativa.
+- **LR Optimizer y LR System** se abren desde Settings.
+- **LR System 1.0** (rama `system-8-final`) abre solo el paquete definitivo, `dev.absolutelr.gaming`. No se modificó.
+- **Puerta para las otras apps:** `dev.absolutelr.gaming.OPEN` con el texto `page`: `games`, `performance`, `ai`, `compare`,
+  `exceptions`, `display`, `monitor`, `sessions`, `settings`. Un nombre desconocido abre el Dashboard.
 
-**Definiciones.** *Caída*: dos segundos o más por debajo del 80 % de lo habitual en los 30 s de alrededor. *1 % más lento*: FPS
-del 1 % de cuadros más lentos. *Estabilidad*: parte del tiempo en cuadros que duran hasta una vez y media la mediana. *Sin
-diferencia clara*: menos del 3 %.
+## 11. Firma
 
-**Deshacer.** Brillo, orientación y frecuencia se piden con una ventana de un píxel: si la app muere, Android los suelta solo.
-Lo que sí queda en el sistema (modo de juego, claves de pantalla, ahorro) se anota antes de cambiarlo y se repone al terminar
-la sesión o, si algo salió mal, la próxima vez que se abre la app con el enlace activo.
+La clave de LR (huella `ad27f83e…be316f`) la tiene solo el dueño: no está en el repositorio ni en GitHub, y nada de esto genera claves.
+Por eso cada compilación deja dos APK iguales por dentro:
 
-## 5. Límites del Xiaomi 12T Pro con HyperOS
+| | Nombre | Firma |
+|---|---|---|
+| `…-prueba.apk` | `dev.absolutelr.gaming.prueba` | la de las versiones de prueba. Se instala ya, al lado de la definitiva |
+| `…-sin-firmar.apk` | `dev.absolutelr.gaming` | ninguna: Android no la instala hasta firmarla |
 
-- **Shizuku sin root** hay que iniciarlo después de cada reinicio, y la primera vez pide Wi-Fi para la depuración inalámbrica.
-- **«Depuración USB (ajustes de seguridad)»**: sin ese interruptor, Xiaomi le quita a ADB el permiso de escribir ajustes.
-- **«Abrir ventanas en segundo plano»**: permiso de HyperOS sin API pública; hace falta para capturar o grabar desde el panel.
-- **Frecuencia de pantalla:** HyperOS decide por juego. Se pide, se mide y se dice cuál quedó.
-- **Gesto de volver:** «Bordes» se queda con los toques de los costados y le pide a Android que no lea gestos ahí. Los gestos
-  de HyperOS los maneja su launcher y puede ignorarlo.
-- **Opacidad del HUD:** con los toques pasando al juego, Android permite hasta 80 %.
+Para firmar la definitiva en la PC, con `lr-firma-nueva.p12`:
 
-## 6. Pruebas
+```
+apksigner sign --ks lr-firma-nueva.p12 --ks-key-alias lr --out LR-Gaming-3.0.0.apk LR-Gaming-3.0.0-…-sin-firmar.apk
+apksigner verify --print-certs LR-Gaming-3.0.0.apk     # SHA-256: ad27f83e…be316f
+```
 
-- `gradle :apps:gaming:testDebugUnitTest`: lógica de medición, análisis, perfiles, archivos de sesión y animación.
-- `-Psnapshots :apps:gaming:recordPaparazziDebug`: todas las pantallas en seis tamaños. OpenGL no existe ahí: el fondo es una
-  imagen hecha con los mismos shaders.
-- `[emulador]` en el mensaje del commit: `tools/emulator/gaming.py` usa la app en Android 15 con un juego falso de ritmo
-  conocido (`tools/testgame`), con Shizuku, y compara lo medido con lo dibujado.
+La LR Gaming 2.0 se firmó con otra clave: hay que desinstalarla una vez.
 
-- `[motor]`: `tools/emulator/motor.py` prueba LR AI de punta a punta en una pantalla chica, donde un límite de FPS se nota.
-- `[sonda]`: `tools/emulator/probe.py` le pregunta a Android qué le deja hacer a ADB. Con `[solo sonda]` no se compila la app.
+## 12. Investigación
 
-Los resultados de LR AI están en [`LR-AI.md`](LR-AI.md#8-lo-que-contestó-un-android-15-real-emulador).
+| Tema | Qué se encontró | Qué se hizo |
+|---|---|---|
+| Tope de 60 FPS de Android 15 | Android 15 puede limitar los juegos a 60 Hz; hay un interruptor para desarrolladores ([Android](https://developer.android.com/games/optimize/display-refresh-rate-change), [Android Authority](https://www.androidauthority.com/android-15-override-game-fps-3429655/)) | Se usa ese interruptor durante la partida |
+| Performance Hint API (ADPF) | Solo acepta hilos de la propia app | No se usa: sería un placebo |
+| Game Turbo | No tiene una puerta pública para otras apps | No se simula. Lo que hace por debajo y se puede pedir está en los modos |
+| Gesto de tres dedos | Xiaomi reconoce que puede cortar los toques en juegos ([Xiaomi](https://www.mi.com/global/support/faq/details/KA-673391/)) | Se apaga mientras jugás |
+| Wi-Fi de baja latencia | Vale con la app en primer plano y la pantalla encendida ([Android](https://source.android.com/docs/core/connect/wifi-low-latency)) | Se pide y se comprueba. La orden que lo fuerza es solo para root |
+| ANGLE | Android puede dibujar OpenGL sobre Vulkan, app por app. Según el juego ayuda o empeora | Experimental, por juego, apagado |
+| Compilar el juego por adelantado | `cmd package compile`. Sirve a juegos en Java o Kotlin; poco a los que traen su motor nativo | «Preparar el juego», con esa aclaración |
+| Limpiadores de RAM | Cerrar todo sin mirar gasta más: las apps vuelven | Solo lo que espera, con excepciones, y se mide |
 
-### Resultado de la compilación 8, versión 1.0 (23-dic-2026)
-
-48 pruebas unitarias y de pantallas, sin fallas. En el emulador (Android 15, sin GPU, enlace por ADB con Shizuku 13.6), sin problemas:
-
-| Comprobación | Resultado |
-|---|---|
-| FPS medidos contra dibujados | mediana 5,9 contra 6; se ve la caída del juego falso. El emulador es lento: falta comprobarlo a 60 y 120 |
-| «Máxima estabilidad» | Android registró `Scaling:0.85, Fps:60` en modo personalizado |
-| Al terminar | modo de juego, No molestar y frecuencia de pantalla como estaban; ningún servicio vivo |
-| Agujero fuera de la app | su hilo termina |
-| Memoria (PSS, sin contar la gráfica) | 29 MB con la app a la vista, 32 MB durante el juego |
-| CPU durante el juego | 6 % de un núcleo de ese emulador |
-
-**Sin probar:** nada se midió en el 12T Pro. La captura, la grabación, el botón de ajustes rápidos y el widget compilan, pero
-nadie los usó todavía. En una corrida anterior, con el emulador saturado, Android marcó una vez la app como sin respuesta al
-cambiar de sección; no se repitió.

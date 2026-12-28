@@ -1,6 +1,6 @@
 # LR AI: motor térmico y de rendimiento adaptativo
 
-Parte de LR Gaming 2.0. Mira cómo se comporta **este** juego en **este** teléfono, cambia una cosa por vez, comprueba si sirvió y
+Parte de LR Gaming desde la 2.0. Mira cómo se comporta **este** juego en **este** teléfono, cambia una cosa por vez, comprueba si sirvió y
 la deshace si no. No usa la red ni manda nada afuera.
 
 Prioridades, en este orden: salud térmica del teléfono; FPS estables con cuadros parejos; el máximo que se pueda sostener.
@@ -97,6 +97,16 @@ aprendido pesa la cuarta parte.
 - El perfil es el techo: LR AI nunca pide más de lo que el perfil permite.
 - Cada palanca se puede apagar. Bajar la resolución y el brillo vienen apagados.
 - Si otra app cambia el límite que puso, se aparta por esa sesión. Avisa si Void ADB está instalado.
+
+### Desde la 3.0: el modo pone la prioridad
+
+| Modo | Qué hace LR AI con el calor |
+|---|---|
+| Balanced, Stable FPS, Ahorro y propios (*Cuida la temperatura*) | Todo lo de arriba, con tu objetivo |
+| Max FPS (*Aguanta más*) | Recién actúa desde los 45 °C, y no baja el ritmo para emparejar |
+| Extreme (*Solo emergencias*) | No baja nada hasta una emergencia: estado severo de Android, 48 °C de carcasa o 46 °C de batería |
+
+La emergencia vale en todos los modos. En «Manejo todo yo», LR AI solo sugiere; en una pasada de la comparativa «Sin LR Gaming», está apagado.
 
 ## 6. Seguridad
 

@@ -20,14 +20,13 @@
 - LRNet solo limpia ruido y desenfoque; en automático trabaja con poca luz.
 - El ajuste de color y de piel se hizo sin fotos del HP1 real.
 
-**LR Gaming 2.0**
-- LR AI no se probó en el 12T Pro. Falta saber si HyperOS publica el sensor de carcasa, si deja leer la GPU por ADB y si aplica el
-  límite de FPS en vivo (LR AI → Sensores lo dice). Los umbrales salen de una simulación: se ajustan con el informe del teléfono.
-- Void ADB y LR AI ajustan lo mismo: no usarlos en la misma partida.
-- Sin pruebas en el 12T Pro: fluidez del agujero, lectura de la GPU por ADB y respeto de los 120 Hz están por comprobar.
-- FPS, uso de CPU y GPU, límite de FPS y resolución necesitan Shizuku, que sin root se inicia de nuevo tras cada reinicio.
+**LR Gaming 3.0** (lista para validar en el teléfono: [`GAMING.md`](GAMING.md) §13 y §14)
+- Nada se midió en el 12T Pro: ni FPS, ni temperatura, ni consumo. La Comparativa existe para eso.
+- Falta saber si el teléfono acepta por ADB los ajustes propios de HyperOS (modo rendimiento, colores, gestos). La app lo comprueba y lo dice.
+- FPS, memoria y casi todos los cambios necesitan Shizuku, que sin root se inicia de nuevo tras cada reinicio.
 - Los modos de juego solo funcionan en apps declaradas como juego.
-- La tarjeta de LR Gaming en LR Launcher sigue con la marca anterior y no abre la app.
+- Void ADB y LR AI ajustan lo mismo: no usarlos en la misma partida.
+- LR System abre solo la versión definitiva, que hay que firmar con la clave de LR.
 
 **LR Launcher 1.2**
 - Recientes y la animación de volver al inicio dependen del launcher del sistema (`RESEARCH.md §4`). En HyperOS,
@@ -55,7 +54,7 @@
 3. Decidir 50 y 200 MP según el informe del explorador.
 4. LR Center: apps activas por consumo (`UsageStatsManager`) y tiles de Ajustes rápidos.
 5. LR Center: usar el enlace por ADB de LR Gaming para CPU, GPU y temperaturas, en lugar de un helper con root.
-6. LR Gaming: tres sesiones de 15 minutos del mismo juego en el teléfono, crear el informe de LR AI y ajustar con esos datos.
+6. LR Gaming: hacer la Comparativa en el teléfono con un juego pesado, crear el informe de LR AI y ajustar con esos datos.
 7. Fase 1 del plan (flashear LineageOS 24.0) **solo con autorización explícita**.
 
 ## Mediciones

@@ -119,6 +119,7 @@ private fun Left(ui: Ui, o: Orders, tight: Boolean, modifier: Modifier) {
                 }
             }
         }
+        if (ui.allowed.owed) Row(Modifier.lrPressable(role = Role.Button) { o.go(Place.SYSTEM) }.padding(top = 8.dp)) { Say("Quedaron cambios de una partida sin reponer. Ver", style = Type.small, color = Horizon.Alarm) }
         Spacer(Modifier.height(14.dp))
         val profile = ui.profile
         val why = live?.why ?: if (live == null) ui.modeOf(game?.pkg).second else null

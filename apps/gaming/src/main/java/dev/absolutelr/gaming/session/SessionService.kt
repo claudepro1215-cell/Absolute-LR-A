@@ -83,7 +83,7 @@ class SessionService : Service() {
             PANEL -> if (_live.value != null) overlays.togglePanel() else rest()
             STOP -> finish()
             // Android ended the app in the middle of something and brings the service back: the session is not resumed, but the phone goes back to how it was
-            null -> scope.launch { App.get(this@SessionService).engine.heal(); withContext(Dispatchers.Main) { if (_live.value == null) rest() } }
+            null -> App.get(this).let { app -> scope.launch { app.engine.heal(); withContext(Dispatchers.Main) { if (_live.value == null) { if (app.store.settings.value.detect) watch() else rest() } } } }
             else -> if (_live.value == null) rest()
         }
         return START_STICKY
